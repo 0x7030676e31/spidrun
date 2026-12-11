@@ -4,6 +4,7 @@ import {
     collection,
     doc,
     type Firestore,
+    type FirestoreError,
     getDocs,
     onSnapshot,
     type QuerySnapshot,
@@ -68,13 +69,22 @@ export async function readAllEncoded(db: Firestore, uid: string): Promise<string
 }
 
 /** Delivers every decodable run in the log, sorted by createdAt, on each change. */
-export function subscribeRuns(db: Firestore, uid: string, onRuns: (runs: RunRecord[]) => void): Unsubscribe {
-    return onSnapshot(logCollection(db, uid), (snapshot) => {
-        const runs = entriesOf(snapshot)
-            .map(tryDecode)
-            .filter((r): r is RunRecord => r !== null)
-            .sort((a, b) => a.createdAt - b.createdAt);
+export function subscribeRuns(
+    db: Firestore,
+    uid: string,
+    onRuns: (runs: RunRecord[]) => void,
+    onError?: (error: FirestoreError) => void,
+): Unsubscribe {
+    return onSnapshot(
+        logCollection(db, uid),
+        (snapshot) => {
+            const runs = entriesOf(snapshot)
+                .map(tryDecode)
+                .filter((r): r is RunRecord => r !== null)
+                .sort((a, b) => a.createdAt - b.createdAt);
 
-        onRuns(runs);
-    });
+            onRuns(runs);
+        },
+        onError,
+    );
 }

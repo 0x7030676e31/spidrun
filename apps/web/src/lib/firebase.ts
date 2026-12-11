@@ -39,6 +39,7 @@ export function initFirebase(
 
     const auth = getAuth(app);
     const db = initializeFirestore(app, {
+        ignoreUndefinedProperties: true,
         localCache: hasIndexedDb()
             ? persistentLocalCache({ tabManager: persistentMultipleTabManager() })
             : memoryLocalCache(),

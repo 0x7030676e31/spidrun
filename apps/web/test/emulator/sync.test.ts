@@ -4,7 +4,7 @@ import { GoogleAuthProvider, signInWithCredential, type User } from "firebase/au
 import { doc, setDoc, type Unsubscribe } from "firebase/firestore";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { signInAsGuest, signInOrLink } from "../../src/lib/auth";
+import { PENDING_MERGE_KEY, replayPendingMerge, signInAsGuest, signInOrLink } from "../../src/lib/auth";
 import { type FirebaseHandles, initFirebase } from "../../src/lib/firebase";
 import { saveProfile, subscribeProfile } from "../../src/lib/profileDoc";
 import { appendRun, readAllEncoded, subscribeRuns } from "../../src/lib/runsLog";
@@ -227,5 +227,76 @@ describe("guest sign-in", () => {
             [encodeRun(shared), encodeRun(guestOnly)].sort(),
         );
         expect(await runsOf(h, account.uid, 2)).toEqual([shared, guestOnly]);
+    });
+});
+
+function memoryStorage(): Storage {
+    const items = new Map<string, string>();
+
+    return {
+        get length() {
+            return items.size;
+        },
+        clear: () => items.clear(),
+        getItem: (key) => items.get(key) ?? null,
+        key: (index) => [...items.keys()][index] ?? null,
+        removeItem: (key) => {
+            items.delete(key);
+        },
+        setItem: (key, value) => {
+            items.set(key, value);
+        },
+    };
+}
+
+describe("pending guest merge", () => {
+    beforeEach(() => {
+        vi.stubGlobal("localStorage", memoryStorage());
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    test("a stashed merge is replayed into the signed-in account and cleared", async () => {
+        const existing = record();
+        const stashed = record({ digits: 7, endPos: 7, createdAt: Date.UTC(2026, 11, 11, 10) });
+        const h = handles();
+        const user = await signInGoogle(h, "alice");
+        await appendRun(h.db, user.uid, existing);
+
+        localStorage.setItem(PENDING_MERGE_KEY, JSON.stringify([encodeRun(stashed), encodeRun(existing)]));
+        await replayPendingMerge(h);
+
+        expect((await readAllEncoded(h.db, user.uid)).sort()).toEqual(
+            [encodeRun(existing), encodeRun(stashed)].sort(),
+        );
+        expect(localStorage.getItem(PENDING_MERGE_KEY)).toBeNull();
+    });
+
+    test("a guest session leaves the stash for a later sign-in", async () => {
+        const h = handles();
+        const guest = await signInAsGuest(h);
+        const stash = JSON.stringify([encodeRun(record())]);
+
+        localStorage.setItem(PENDING_MERGE_KEY, stash);
+        await replayPendingMerge(h);
+
+        expect(await readAllEncoded(h.db, guest.uid)).toEqual([]);
+        expect(localStorage.getItem(PENDING_MERGE_KEY)).toBe(stash);
+    });
+
+    test("merging into an existing account clears the stash once the runs are appended", async () => {
+        const owner = handles();
+        const account = await signInGoogle(owner, "alice");
+
+        const h = handles();
+        const guest = await signInAsGuest(h);
+        await appendRun(h.db, guest.uid, record());
+
+        await signInOrLink(h, googleCredential("alice"));
+
+        expect(await readAllEncoded(h.db, account.uid)).toEqual([encodeRun(record())]);
+        expect(localStorage.getItem(PENDING_MERGE_KEY)).toBeNull();
     });
 });

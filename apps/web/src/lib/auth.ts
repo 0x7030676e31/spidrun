@@ -19,6 +19,56 @@ import { appendEncoded, readAllEncoded } from "./runsLog";
 
 export type Provider = "google" | "github";
 
+/** A JSON array of encoded runs. */
+export const PENDING_MERGE_KEY = "spidrun:pendingMerge";
+
+/** Null where localStorage is missing or blocked, e.g. in Node or some private modes. */
+function storage(): Storage | null {
+    try {
+        return typeof localStorage === "undefined" ? null : localStorage;
+    } catch {
+        return null;
+    }
+}
+
+function writePendingMerge(encoded: string[]): void {
+    try {
+        storage()?.setItem(PENDING_MERGE_KEY, JSON.stringify(encoded));
+    } catch (error) {
+        console.warn("could not stash the guest merge", error);
+    }
+}
+
+function clearPendingMerge(): void {
+    try {
+        storage()?.removeItem(PENDING_MERGE_KEY);
+    } catch (error) {
+        console.warn("could not clear the guest merge", error);
+    }
+}
+
+function readPendingMerge(): string[] | null {
+    let raw: string | null | undefined;
+
+    try {
+        raw = storage()?.getItem(PENDING_MERGE_KEY);
+    } catch {
+        return null;
+    }
+
+    if (raw === null || raw === undefined) {
+        return null;
+    }
+
+    try {
+        const parsed: unknown = JSON.parse(raw);
+
+        return Array.isArray(parsed) ? parsed.filter((r): r is string => typeof r === "string") : [];
+    } catch {
+        return [];
+    }
+}
+
 function authProvider(provider: Provider): AuthProvider {
     return provider === "google" ? new GoogleAuthProvider() : new GithubAuthProvider();
 }
@@ -61,16 +111,44 @@ async function mergeAfterConflict(
     return mergeGuestInto(h, guestRuns, credential);
 }
 
-/** Signs in with the credential and appends the guest's runs to that account's log. */
+/**
+ * Signs in with the credential and appends the guest's runs to that account's log. The runs are
+ * stashed in localStorage first: once signed in the guest's log is out of reach, so an append that
+ * never commits is replayed by `replayPendingMerge` on the next start.
+ */
 export async function mergeGuestInto(
     h: FirebaseHandles,
     guestRuns: string[],
     credential: AuthCredential,
 ): Promise<User> {
-    const { user } = await signInWithCredential(h.auth, credential);
+    writePendingMerge(guestRuns);
+
+    let user: User;
+
+    try {
+        user = (await signInWithCredential(h.auth, credential)).user;
+    } catch (error) {
+        clearPendingMerge();
+        throw error;
+    }
+
     await appendEncoded(h.db, user.uid, guestRuns);
+    clearPendingMerge();
 
     return user;
+}
+
+/** Appends a stashed guest merge to the signed-in account. A no-op without a stash or for a guest. */
+export async function replayPendingMerge(h: FirebaseHandles): Promise<void> {
+    const pending = readPendingMerge();
+    const user = h.auth.currentUser;
+
+    if (pending === null || user === null || user.isAnonymous) {
+        return;
+    }
+
+    await appendEncoded(h.db, user.uid, pending);
+    clearPendingMerge();
 }
 
 /** The credential path, shared by tests and native sign-in: links a guest, or signs in. */
