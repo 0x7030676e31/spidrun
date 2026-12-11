@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Profile: settings, frontier and a cached summary. Private to its owner.
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      // Monthly run log: { runs: string[] } of packed run records. Append-only.
+      match /log/{month} {
+        allow read, delete: if isOwner(uid);
+
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['runs'])
+          && request.resource.data.runs is list;
+
+        allow update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['runs'])
+          && request.resource.data.runs is list
+          && request.resource.data.runs.hasAll(resource.data.runs);
+      }
+    }
+  }
+}

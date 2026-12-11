@@ -8,13 +8,17 @@
     "scripts": {
         "lint": "biome check .",
         "format": "biome check --write .",
-        "typecheck": "tsc -p packages/core --noEmit",
-        "test": "vitest run --dir packages/core",
-        "gen:pi": "bun packages/core/scripts/generate-pi.ts"
+        "typecheck": "tsc -p packages/core --noEmit && tsc -p firebase --noEmit",
+        "test": "vitest run --dir packages/core --config packages/core/vitest.config.ts",
+        "gen:pi": "bun packages/core/scripts/generate-pi.ts",
+        "test:rules": "firebase emulators:exec --only firestore --project demo-spidrun \"bunx vitest run --config firebase/vitest.config.ts\""
     },
     "devDependencies": {
         "@biomejs/biome": "^2.6.10",
+        "@firebase/rules-unit-testing": "^6.0.0",
         "@types/node": "^26.6.12",
+        "firebase": "^13.5.0",
+        "firebase-tools": "^15.39.0",
         "typescript": "^7.0.2",
         "vitest": "^5.1.2"
     }
