@@ -49,7 +49,7 @@ Items marked **(call)** are decisions Claude made that the owner has not explici
 ## 3. Architecture
 
 ```
-spidrun/                    pnpm workspace monorepo (call)
+spidrun/                    Bun workspace monorepo
 ├─ packages/core/           pure TypeScript game logic, no DOM, unit-tested (Vitest)
 │    pi digits access · run engine (lives, input styles, scoring) · daily challenge generator
 │    streak/day logic · chunk progress · stats (dps, accuracy, splits)
@@ -190,7 +190,12 @@ You also set the number of chunks, and whether to drill whole chunks or only the
   - current and longest streak
   - total digits typed
   - a chunk-map summary
-- **Share:** generates an image card on the device (best, streak, chunk progress, a mini calendar), shared through the system share sheet (Web Share API on the web, Capacitor Share on Android), or downloaded.
+  - **Goal:** a target digit count you set (e.g. 3,500). The profile shows two progress bars toward it:
+    - all-time best as a percentage of the goal
+    - chunks mastered as a percentage of the chunks needed to reach the goal (call)
+
+    It also shows how many digits are left to go. When you reach the goal, you're prompted to set a new one.
+- **Share:** generates an image card on the device (best, goal progress, streak, chunk progress, a mini calendar), shared through the system share sheet (Web Share API on the web, Capacitor Share on Android), or downloaded.
 - **No discoverable or public profiles** for now. Sharing is image-only.
 
 ### 6.7 Progression tab
@@ -268,7 +273,49 @@ You also set the number of chunks, and whether to drill whole chunks or only the
 
 ---
 
-## 9. Left to the builder
+## 9. Tooling (approved)
+
+**Repo and code**
+- **Repo:** public, at `github.com/0x7030676e31/spidrun`.
+- **Bun:** workspaces, installs and scripts.
+- **TypeScript:** strict mode.
+- **Vite:** dev server and build.
+- **Vitest:** tests, run through Bun.
+- **Biome:** lint and format.
+
+**Web app**
+- **UI:** SolidJS, with `@solidjs/router` for routing and `solid-motionone` for animation.
+- **Styling:** SCSS modules (`sass-embedded`), with CSS custom properties for runtime theme values.
+- **Charts:** uPlot.
+- **Share images:** the Canvas API.
+- **Sound:** the Web Audio API.
+- **Fonts:** self-hosted.
+
+**Backend**
+- Firebase JS SDK, using Auth and Firestore.
+- Rule tests with `firebase-tools` and `@firebase/rules-unit-testing`.
+
+**Android**
+- **Capacitor:** wraps the web app, with the plugins `@capacitor-firebase/authentication`, `haptics`, `local-notifications`, `preferences`, `share`, `status-bar`, `splash-screen` and `app`.
+- **Widgets:** Kotlin + Jetpack Glance.
+- **Build:** Gradle on JDK 21.
+
+**CI/CD on GitHub Actions** (all builds and deploys happen on GitHub)
+- `ci.yml` runs on every push and pull request: lint, type check, unit tests, and the Firestore rules emulator tests.
+- `deploy-web.yml` runs on push to `main`:
+  - deploys the site to Cloudflare Pages through `wrangler-action`
+  - deploys the Firestore rules
+  - generates `version.json` from the latest release tag
+- `release-android.yml` runs on a `v*` tag:
+  - builds a signed APK and attaches it to a GitHub Release
+  - triggers the web deploy
+- The site links to `releases/latest/download/spidrun.apk`.
+- **Secrets:**
+  - Cloudflare: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+  - Firebase: `FIREBASE_SERVICE_ACCOUNT`
+  - APK signing: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
+
+## 10. Left to the builder
 
 - CSS approach, component structure, and the exact animation timings and colors, within §7.
 - Sound assets.
