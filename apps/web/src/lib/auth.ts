@@ -16,57 +16,23 @@ import {
 
 import type { FirebaseHandles } from "./firebase";
 import { appendEncoded, readAllEncoded } from "./runsLog";
+import { readStringList, removeKey, writeStringList } from "./storage";
 
 export type Provider = "google" | "github";
 
 /** A JSON array of encoded runs. */
 export const PENDING_MERGE_KEY = "spidrun:pendingMerge";
 
-/** Null where localStorage is missing or blocked, e.g. in Node or some private modes. */
-function storage(): Storage | null {
-    try {
-        return typeof localStorage === "undefined" ? null : localStorage;
-    } catch {
-        return null;
-    }
-}
-
 function writePendingMerge(encoded: string[]): void {
-    try {
-        storage()?.setItem(PENDING_MERGE_KEY, JSON.stringify(encoded));
-    } catch (error) {
-        console.warn("could not stash the guest merge", error);
-    }
+    writeStringList(PENDING_MERGE_KEY, encoded);
 }
 
 function clearPendingMerge(): void {
-    try {
-        storage()?.removeItem(PENDING_MERGE_KEY);
-    } catch (error) {
-        console.warn("could not clear the guest merge", error);
-    }
+    removeKey(PENDING_MERGE_KEY);
 }
 
 function readPendingMerge(): string[] | null {
-    let raw: string | null | undefined;
-
-    try {
-        raw = storage()?.getItem(PENDING_MERGE_KEY);
-    } catch {
-        return null;
-    }
-
-    if (raw === null || raw === undefined) {
-        return null;
-    }
-
-    try {
-        const parsed: unknown = JSON.parse(raw);
-
-        return Array.isArray(parsed) ? parsed.filter((r): r is string => typeof r === "string") : [];
-    } catch {
-        return [];
-    }
+    return readStringList(PENDING_MERGE_KEY);
 }
 
 function authProvider(provider: Provider): AuthProvider {

@@ -52,6 +52,7 @@ const BLIP_VOLUME = 0.08;
 
 export function createWebFeedback(o: { sound: () => boolean; haptics: () => boolean }): Feedback {
     let audio: AudioContext | null = null;
+    let audioFailed = false;
 
     function vibrate(pattern: VibrationPattern): void {
         if (o.haptics() && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
@@ -61,8 +62,13 @@ export function createWebFeedback(o: { sound: () => boolean; haptics: () => bool
 
     /** Created on first use, which is a key press, so autoplay rules allow it. */
     function audioContext(): AudioContext | null {
-        if (audio === null && typeof AudioContext !== "undefined") {
-            audio = new AudioContext();
+        if (audio === null && !audioFailed && typeof AudioContext !== "undefined") {
+            try {
+                audio = new AudioContext();
+            } catch (error) {
+                audioFailed = true;
+                console.warn("sound is off: could not create an AudioContext", error);
+            }
         }
 
         return audio;
@@ -80,7 +86,7 @@ export function createWebFeedback(o: { sound: () => boolean; haptics: () => bool
         }
 
         if (ctx.state === "suspended") {
-            void ctx.resume();
+            ctx.resume().catch(() => {});
         }
 
         let start = ctx.currentTime;

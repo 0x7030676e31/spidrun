@@ -36,7 +36,8 @@ import { replayPendingMerge, signInAsGuest } from "../lib/auth";
 import { type FirebaseHandles, initFirebase } from "../lib/firebase";
 import { loadPi } from "../lib/pi";
 import { saveProfile, subscribeProfile } from "../lib/profileDoc";
-import { appendRun, subscribeRuns } from "../lib/runsLog";
+import { appendEncoded, appendRun, subscribeRuns } from "../lib/runsLog";
+import { flushUnsavedRuns, stashUnsavedRun } from "../lib/unsavedRuns";
 
 export interface DerivedState {
     runs: Accessor<RunRecord[]>;
@@ -158,6 +159,18 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
         return guestSignIn;
     }
 
+    /** Waits for the persisted session first, so a returning user isn't replaced by a new guest. */
+    function signInGuestIfNobody(): void {
+        h.auth
+            .authStateReady()
+            .then(() => h.auth.currentUser ?? ensureGuest())
+            .catch(logFailure("guest sign-in"));
+    }
+
+    // A first launch offline can't create the guest, so try again once the network is back.
+    window.addEventListener("online", signInGuestIfNobody);
+    onCleanup(() => window.removeEventListener("online", signInGuestIfNobody));
+
     async function currentUid(): Promise<string> {
         await h.auth.authStateReady();
 
@@ -186,7 +199,7 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
         });
 
         if (uid === null) {
-            ensureGuest().catch(logFailure("guest sign-in"));
+            signInGuestIfNobody();
 
             return;
         }
@@ -200,7 +213,17 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
     // The ID token listener, unlike onAuthStateChanged, also fires when a guest is linked to a
     // provider, which keeps the uid but changes isAnonymous.
     const stopAuth = onIdTokenChanged(h.auth, (next) => {
-        setUser(next === null ? null : { uid: next.uid, isAnonymous: next.isAnonymous });
+        const current = user();
+
+        if (next?.uid !== current?.uid || next?.isAnonymous !== current?.isAnonymous) {
+            setUser(next === null ? null : { uid: next.uid, isAnonymous: next.isAnonymous });
+        }
+
+        if (next !== null) {
+            flushUnsavedRuns((encoded) => appendEncoded(h.db, next.uid, encoded)).catch(
+                logFailure("saving stashed runs"),
+            );
+        }
 
         if (next !== null && !next.isAnonymous) {
             replayPendingMerge(h).catch(logFailure("replaying the guest merge"));
@@ -224,10 +247,21 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
         handles: h,
         pi: () => (pi.state === "ready" ? pi() : undefined),
 
+        /** Without a user, or if the append fails, the run is stashed until the auth listener flushes it. */
         saveRun(record) {
-            currentUid()
-                .then((uid) => appendRun(h.db, uid, record))
-                .catch(logFailure("saving a run"));
+            const uid = h.auth.currentUser?.uid;
+
+            if (uid === undefined) {
+                stashUnsavedRun(record);
+                signInGuestIfNobody();
+
+                return;
+            }
+
+            appendRun(h.db, uid, record).catch((error: unknown) => {
+                stashUnsavedRun(record);
+                logFailure("saving a run")(error);
+            });
         },
 
         updateProfile(patch) {

@@ -138,4 +138,23 @@ describe("renderWithAppState", () => {
 
         expect(await screen.findByText("500 / 15 / 14159")).toBeTruthy();
     });
+
+    it("merges layouts per chunk like Firestore's merge", async () => {
+        const first = { breaks: [50], sections: [], changedAt: 1 };
+        const second = { breaks: [25, 75], sections: [], changedAt: 2 };
+
+        function Layouts() {
+            const state = useAppState();
+
+            return <p>layouts {Object.keys(state.profile().layouts).join(",")}</p>;
+        }
+
+        const { updateProfile } = renderWithAppState(() => <Layouts />, {
+            profile: { layouts: { "1": first } },
+        });
+
+        updateProfile({ layouts: { "2": second } });
+
+        expect(await screen.findByText("layouts 1,2")).toBeTruthy();
+    });
 });

@@ -16,7 +16,7 @@ interface AppStateOverrides {
 
 const fullPi = createPiDigits(piText.trim());
 
-/** Renders `ui` with in-memory app state. `updateProfile` applies its patch; `saveRun` only records calls. */
+/** Renders `ui` with in-memory app state. `updateProfile` merges its patch like Firestore; `saveRun` only records calls. */
 export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOverrides = {}) {
     const [runs, setRuns] = createSignal<RunRecord[]>(overrides.runs ?? []);
     const [profile, setProfile] = createSignal<Profile>({ ...defaultProfile(), ...overrides.profile });
@@ -25,8 +25,13 @@ export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOve
     const pi = overrides.pi ?? fullPi;
 
     const saveRun = vi.fn<(record: RunRecord) => void>();
+    // Mirrors saveProfile's setDoc merge: layouts merge per chunk, other fields are replaced.
     const updateProfile = vi.fn((patch: Partial<Profile>) => {
-        setProfile((current) => ({ ...current, ...patch }));
+        setProfile((current) => ({
+            ...current,
+            ...patch,
+            layouts: { ...current.layouts, ...patch.layouts },
+        }));
     });
 
     const result = render(() => {
