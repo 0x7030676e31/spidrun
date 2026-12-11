@@ -11,8 +11,8 @@ import {
 
 export type TimerMode = "live" | "end";
 export type ScrambleMode = "off" | "perRun" | "perDigit";
-type KeypadSize = "s" | "m" | "l";
-type KeypadHand = "left" | "right" | "center";
+export type KeypadSize = "s" | "m" | "l";
+export type KeypadHand = "left" | "right" | "center";
 
 export interface Profile {
     keypad: KeypadKind;

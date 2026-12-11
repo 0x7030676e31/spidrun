@@ -1,0 +1,46 @@
+@use "../../styles/mixins" as *;
+
+.keypad {
+    --key-size: 72px;
+
+    display: grid;
+    grid-template-columns: repeat(3, var(--key-size));
+    grid-auto-rows: var(--key-size);
+    gap: var(--s3);
+    justify-content: center;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &[data-size="s"] {
+        --key-size: 56px;
+    }
+
+    &[data-size="l"] {
+        --key-size: 92px;
+    }
+
+    @media (min-width: 640px) {
+        &[data-hand="left"] {
+            justify-content: start;
+        }
+
+        &[data-hand="right"] {
+            justify-content: end;
+        }
+    }
+}
+
+.key {
+    @include pressable;
+
+    font: inherit;
+    font-size: 1.75rem;
+    font-weight: 700;
+    touch-action: manipulation;
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.5;
+    }
+}
