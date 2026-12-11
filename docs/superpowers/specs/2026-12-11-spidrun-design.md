@@ -61,7 +61,9 @@ spidrun/                    Bun workspace monorepo
 - **The rules live in `packages/core`.** The UI calls into it and never re-implements rules. This is how web and Android stay identical.
 - **Backend:** Firebase Auth and Cloud Firestore on the free Spark plan, with nothing else.
 - **Hosting:** Cloudflare Pages serves the SPA with a fallback for client-side routes, plus the APK and `version.json`.
-- **Pi data:** the first 100,000 digits ship as a static text file (call). That's about 100 KB, or about 45 KB gzipped, and is lazy-loaded and cached. A unit test checks a checksum against a trusted source.
+- **Pi data:** the first 100,000 digits ship as a static text file. That's about 100 KB, or about 45 KB gzipped, and is lazy-loaded and cached.
+  - A script generates it with two Machin-type formulas and writes it only if the two agree on every digit.
+  - A unit test recomputes all 100,000 digits with a third, unrelated algorithm (Chudnovsky) and compares them to the file.
 - **Digit indexing:** digit 1 is the first digit after the decimal point (3.**1**415…). The leading 3 is never counted or typed.
 
 ---
@@ -76,22 +78,32 @@ spidrun/                    Bun workspace monorepo
 - **Privacy:** each user's data lives only under `users/{uid}`. Firestore rules allow reads and writes only where `request.auth.uid == uid`, and there is no cross-user access.
 - **Offline:** Firestore offline persistence is on, so runs work with no connection and sync later.
 
-### Data model (call)
+### Data model and storage format
+Storage is kept small to stay well inside the free tier (1 GiB stored, 50k reads a day).
+
 ```
-users/{uid}                 profile, settings, frontier, cached summaries
-                            (streak, freezes, all-time best)
-users/{uid}/runs/{runId}    append-only: mode, inputStyle, startDigit, digitsReached,
-                            livesLeft, durationMs, dps, accuracy, splits[], mistakes[],
-                            localDay, createdAt
-users/{uid}/days/{YYYY-MM-DD}
-                            derived summary: bestRankedRun {digits, livesLeft},
-                            challengePassed, practiceDigits
-users/{uid}/chunks/{n}      group breaks within the chunk, progress, lastPracticedAt
+users/{uid}               profile doc: settings (incl. group breaks per chunk with changedAt,
+                          goal, reference best, day-rollover hour, keypad…), frontier,
+                          cached summary (streak, freezes, all-time best) — a cache only
+users/{uid}/log/{YYYY-MM} { runs: string[] }: that month's runs, each one a packed record
 ```
 
+- **Packed run records:**
+  - binary: a version byte, then varint fields (mode, input style, lives left, start digit, end position, correct digits, duration, createdAt, local day, threshold, chunk target, challenge result)
+  - delta-encoded split times (in centiseconds) and mistake positions
+  - encoded as base64url
+  - about 100–200 bytes per run
+
+  Digits per second and accuracy are recalculated, not stored. The version byte allows format changes later.
+- **Appending:** new runs are added with `arrayUnion`. Two offline devices then merge on the server instead of overwriting each other, and re-sending the same record is harmless. A month holds thousands of runs, well under the 1 MiB document limit.
+- **Reads:** a new device loads a year of history in 12 reads. After that, Firestore's offline cache handles it.
+- **The log is the only real data.** Day summaries, streaks, bests, chunk progress and `lastPracticedAt` are all calculated from the runs log plus settings.
+  - Changing a chunk's group breaks stores a `changedAt`. Attempts from runs before it are ignored, which is how a breaks change resets that chunk's progress.
+- **Scale:** at 20 runs a day you'd use about 1 MB a year.
+
 **The conflict rule protects anti-goal 3.**
-- Runs are append-only and use client-generated IDs, so two offline devices never overwrite each other.
-- Day summaries, streaks and bests are recomputed from runs after a sync. A stale summary can always be rebuilt and is never the only copy of anything.
+- Runs are append-only, and merging them with `arrayUnion` means no overwrites. The rules only allow log updates that keep every existing entry.
+- Anything derived from runs can always be rebuilt, so a stale cache is never the only copy of anything.
 
 ---
 
@@ -102,7 +114,10 @@ A day is **done** if **either** of these happens:
 2. **Daily sequence challenge:** you pass it (see §6.2).
 
 Streak rules:
-- **Day boundary:** local midnight. The local date is stamped on the run when it's played, so traveling never retroactively breaks a streak.
+- **Day boundary:** local midnight by default. A **"day ends at"** setting can move it from 00:00 up to 04:00, so anything played before that hour counts for the previous day.
+  - A change to the setting applies from the next day onward.
+  - The day is stamped on the run when it's saved, so traveling or changing the setting never rewrites history.
+- **A run belongs to the day it started on.** A run from 23:40 to 00:25 counts for the earlier day.
 - **Freezes:** you earn 1 freeze for every 7 streak days and can hold up to 2. A freeze is spent automatically when you miss a day.
 - **Today can only go up, and past days are final.** During the day, the best run and the challenge mark can only improve. At local midnight the day is finalized and never recomputed. Each run also stores the threshold that applied when it was played, so a later PB or a reset of the reference best can't flip a past day.
 - **Reference best (call):** for a returning memorizer, 50% of an old peak can be unreachable. So the reference best used by the 50% rule can be reset or overridden in settings, while the historical record is kept.
@@ -130,6 +145,9 @@ Each calendar day shows:
 ### 6.1 Ranked: from memory
 - Recite starting at digit 1. You have **3 lives**, and a run ends when all of them are lost.
 - In **classic** style, a wrong digit costs a life and briefly locks input (call: about 800 ms). This way one slip can't burn several lives in a row.
+- **No pause in ranked.** Leaving the app doesn't stop the clock.
+- **Idle timeout:** default 5 minutes, adjustable from 1 to 15. After that long without input, the run ends automatically. The end time is set to the last keypress, so dead time doesn't count toward duration or digits per second.
+- **Hard cap: 6 hours.** A sanity limit. When it triggers, the run ends with the reason "time limit".
 - **Splits:** a split every 100 digits (each chunk), compared against your PB. Green means ahead, red means behind, and gold marks your best-ever segment. The results screen shows all splits.
 - Your best run of the day feeds the calendar, and your best overall sets the PB.
 - **One shared PB** across classic and runway. Each run records which input style it used, for stats only.
@@ -277,6 +295,12 @@ You also set the number of chunks, and whether to drill whole chunks or only the
 
 **Repo and code**
 - **Repo:** public, at `github.com/0x7030676e31/spidrun`.
+- **Code style:**
+  - Biome: double quotes, semicolons, 4-space indent
+  - imports grouped as external, then a blank line, then local
+  - a blank line between function bodies and between unrelated declarations
+
+  `CLAUDE.md` records the style.
 - **Bun:** workspaces, installs and scripts.
 - **TypeScript:** strict mode.
 - **Vite:** dev server and build.

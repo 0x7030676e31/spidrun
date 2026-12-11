@@ -50,7 +50,19 @@ Also build the Firestore security rules and a CI workflow.
   - Ranked runs never count toward mastery and never change chunk progress.
 - **All-time best:** only ranked runs set it. It's shared between classic and runway.
 - **No public data:** Firestore access is allowed only where `request.auth.uid == uid`.
-- **Tooling:** Bun 1.3+ (`bun.lock`), Node 22 in CI for firebase-tools, and JDK 21 for the emulator in CI.
+- **Ranked timing:**
+  - **Idle timeout:** default 300,000 ms (5 min). The run ends with reason `idle`, and `endedAt` is set to the last input time.
+  - **Hard cap:** 21,600,000 ms (6 h). The run ends with reason `timeLimit`.
+- **Day attribution:** a run belongs to the day it **started** on, computed as `dayKeyFor(start, rolloverHour)`, where `rolloverHour` is in 0..4 and defaults to 0. Before `rolloverHour`, a time counts as the previous calendar day.
+- **Storage:**
+  - Runs are encoded with `encodeRun`/`decodeRun` as a version byte plus varints, with delta-encoded splits (in centiseconds) and mistakes, in base64url.
+  - They're stored in `users/{uid}/log/{YYYY-MM}` as `{ runs: string[] }`, appended with `arrayUnion`.
+  - Everything else is derived from the log.
+- **Code style:**
+  - Biome: double quotes, semicolons always, 4-space indent.
+  - Imports are grouped: external, then a blank line, then local.
+  - A blank line between function bodies and between unrelated declarations, followed by hand where Biome can't enforce it.
+- **Tooling:** Bun 1.4+ (`bun.lock`), Node 22 in CI for firebase-tools, and JDK 21 for the emulator in CI.
 
 ## Review Focus
 
@@ -60,6 +72,8 @@ Also build the Firestore security rules and a CI workflow.
 4. **Day keys across DST and month or year edges.** `addDays` must not skip or repeat a day on DST changes, so arithmetic is done on UTC dates parsed from the key. Test is in Task 6.
 5. **Practice backspace at the start position, and a runway submit with an empty buffer.** Both must be no-ops, never a negative cursor. Tests are in Task 3.
 
+Also covered: an idle run's `endedAt` must be the last input time, not the tick time that noticed the idleness (Task 2). And a codec round-trip must be lossless at the edges: no splits, 0 mistakes, `lives: null`, positions near 100,000 (Task 9).
+
 ---
 
 ## File structure
@@ -67,6 +81,7 @@ Also build the Firestore security rules and a CI workflow.
 ```
 package.json                 root: workspaces, scripts (lint, typecheck, test, test:rules), devDeps
 biome.json
+CLAUDE.md                    code style + project conventions
 tsconfig.base.json
 firebase.json                emulator config → firebase/firestore.rules
 .github/workflows/ci.yml
@@ -77,21 +92,22 @@ packages/core/
   data/pi-100k.txt           100,000 digits, no "3.", no newline
   scripts/generate-pi.ts     writes data/pi-100k.txt after the two formulas agree
   src/index.ts               re-exports the public API
-  src/pi/compute.ts          BigInt Machin and Störmer formulas
+  src/pi/compute.ts          BigInt Machin and Störmer formulas + Chudnovsky (verification)
   src/pi/digits.ts           PiDigits accessor
   src/util/rng.ts            fnv1a + mulberry32
   src/util/day.ts            DayKey helpers
   src/run/types.ts           run config, state, actions, events, records
   src/run/engine.ts          createRun, step
   src/run/milestones.ts
-  src/run/stats.ts           runStats, compareSplits, updateBestSegments, toRunRecord
+  src/run/stats.ts           runStats, recordStats, compareSplits, updateBestSegments, toRunRecord
   src/sequence/session.ts    prompts + sequence reducer
   src/sequence/daily.ts      dailyChallengePrompts
   src/days/days.ts           doneThreshold, summarizeDay, computeStreak
-  src/chunks/chunks.ts       ranges, groups, mastery, groupAttemptsFromRun
+  src/chunks/chunks.ts       ranges, groups, mastery, groupAttemptsFromRun, foldChunkProgress
   src/chunks/review.ts       errorWeights, pickReviewChunks
   src/chunks/goal.ts         goalProgress
   src/keypad/keypad.ts       grids, scramble, patternPath
+  src/storage/codec.ts       encodeRun / decodeRun, monthKey
   test/*.test.ts             one test file per src module
 firebase/firestore.rules
 firebase/tests/rules.test.ts
@@ -103,13 +119,13 @@ firebase/vitest.config.ts
 ### Task 1: Workspace, CI and pi digits
 
 **Files:**
-- Create: the root `package.json`, `biome.json`, `tsconfig.base.json` and `.github/workflows/ci.yml`
+- Create: the root `package.json`, `biome.json`, `CLAUDE.md`, `tsconfig.base.json` and `.github/workflows/ci.yml`
 - Create: under `packages/core/`, the `package.json`, `tsconfig.json`, `vitest.config.ts`, `src/pi/compute.ts`, `src/pi/digits.ts`, `scripts/generate-pi.ts`, `data/pi-100k.txt` and `src/index.ts`
 - Test: `packages/core/test/pi.test.ts`
 
 **Interfaces:**
 - Produces:
-  - `computePiDigits(n: number, formula: 'machin' | 'stormer'): string`, which returns n digits after the decimal point.
+  - `computePiDigits(n: number, formula: 'machin' | 'stormer' | 'chudnovsky'): string`, which returns n digits after the decimal point.
   - `interface PiDigits { readonly length: number; at(pos: number): number; slice(from: number, to: number): string }`. Positions are 1-indexed and `to` is inclusive. Out of range throws `RangeError`.
   - `createPiDigits(text: string): PiDigits`
 
@@ -120,10 +136,15 @@ firebase/vitest.config.ts
       - `lint`: `biome check .`
       - `typecheck`: `tsc -p packages/core --noEmit`
       - `test`: `vitest run --dir packages/core`
-      - `test:rules`: added in Task 9
+      - `test:rules`: added in Task 10
       - `gen:pi`: `bun packages/core/scripts/generate-pi.ts`
     - devDeps: `typescript`, `vitest`, `@biomejs/biome`
   - **`tsconfig.base.json`:** `strict`, `noUncheckedIndexedAccess`, `target ES2022`, `module ESNext`, `moduleResolution Bundler`.
+  - **`biome.json`:**
+    - formatter: `indentStyle: "space"`, `indentWidth: 4`
+    - javascript formatter: `quoteStyle: "double"`, `semicolons: "always"`
+    - `assist.actions.source.organizeImports` with groups `[":PACKAGE:", ":NODE:"], ":BLANK_LINE:", [":PATH:", ":ALIAS:"]`, i.e. external first, then a blank line, then local
+  - **`CLAUDE.md`:** project overview pointing to the spec and plans, the code-style rules from Global Constraints, and `bun run lint|typecheck|test|test:rules`.
   - Run `bun install` and check that `bun.lock` was created.
 
 - [ ] **Step 2: Write the failing tests.**
@@ -146,6 +167,10 @@ test('bundled data: 100k digits, known start, Feynman point at 762–767', () =>
   expect(pi.at(1)).toBe(1);
   expect(pi.at(2)).toBe(4);
 });
+test('the whole bundled file matches an independent Chudnovsky computation', () => {
+  const text = readFileSync('data/pi-100k.txt', 'utf8');
+  expect(computePiDigits(100_000, 'chudnovsky')).toBe(text);
+}, 120_000);
 test('out of range throws', () => {
   const pi = createPiDigits('1415');
   expect(() => pi.at(0)).toThrow(RangeError);
@@ -161,6 +186,7 @@ test('out of range throws', () => {
   - The formulas:
     - Machin: `16·atan(1/5) − 4·atan(1/239)`
     - Störmer: `44·atan(1/57) + 7·atan(1/239) − 12·atan(1/682) + 24·atan(1/12943)`
+  - Chudnovsky: binary splitting over BigInt, plus an integer square root by Newton's method on `10005 · 10^(2·(n+10))`.
   - Take the string, drop the leading `3`, and return the first n digits.
 
 - [ ] **Step 5: Implement `createPiDigits`** over the raw string. It should validate that the text is `/^\d+$/`.
@@ -180,7 +206,7 @@ test('out of range throws', () => {
   - `bun run typecheck`
   - `bun run test`
 
-  The rules job is added in Task 9.
+  The rules job is added in Task 10.
 
 - [ ] **Step 9: Run `bun run lint && bun run typecheck`.** Expect a clean result.
 
@@ -207,6 +233,8 @@ interface RunConfig {
   startDigit: number; endDigit: number | null;   // null = pi.length
   lives: number | null;                           // null = no lives (flag errors, allow backspace)
   lockoutMs: number;                              // 800 for classic with lives
+  idleTimeoutMs: number | null;                   // ranked: 300_000; null = never
+  maxDurationMs: number | null;                   // ranked: 21_600_000; null = never
   chunkTarget: number | null;
 }
 interface Entry { pos: number; digit: number; correct: boolean; t: number }
@@ -214,14 +242,15 @@ type RunAction =
   | { type: 'digit'; digit: number; t: number }
   | { type: 'backspace'; t: number }
   | { type: 'submit'; t: number }
-  | { type: 'quit'; t: number };
+  | { type: 'quit'; t: number }
+  | { type: 'tick'; t: number };                  // the UI sends this about once a second; it only checks timeouts
 type RunEvent =
   | { type: 'correct'; pos: number; t: number }
   | { type: 'wrong'; pos: number; typed: number; t: number }
   | { type: 'lifeLost'; livesLeft: number; t: number }
   | { type: 'milestone'; count: number; tier: MilestoneTier; t: number }
   | { type: 'split'; index: number; elapsedMs: number; t: number }
-  | { type: 'ended'; reason: 'outOfLives' | 'reachedEnd' | 'quit'; t: number };
+  | { type: 'ended'; reason: 'outOfLives' | 'reachedEnd' | 'quit' | 'idle' | 'timeLimit'; t: number };
 interface RunState {
   config: RunConfig;
   cursor: number;              // next position to type
@@ -229,7 +258,7 @@ interface RunState {
   livesLeft: number | null; lockedUntil: number;
   correctCount: number; wrongCount: number; mistakes: number[];
   lastMilestone: number; splits: number[];
-  startedAt: number | null; endedAt: number | null;
+  startedAt: number | null; lastInputAt: number | null; endedAt: number | null;
   events: RunEvent[];
 }
 createRun(config: RunConfig): RunState
@@ -240,7 +269,7 @@ milestoneTier(count: number): MilestoneTier | null
 - [ ] **Step 1: Write the failing tests.** Pi starts `1 4 1 5 9 2 6 5 3 5`.
 
 ```ts
-const ranked = (o: Partial<RunConfig> = {}): RunConfig => ({ mode: 'ranked', inputStyle: 'classic', startDigit: 1, endDigit: null, lives: 3, lockoutMs: 800, chunkTarget: null, ...o });
+const ranked = (o: Partial<RunConfig> = {}): RunConfig => ({ mode: 'ranked', inputStyle: 'classic', startDigit: 1, endDigit: null, lives: 3, lockoutMs: 800, idleTimeoutMs: 300_000, maxDurationMs: 21_600_000, chunkTarget: null, ...o });
 test('correct digits advance the cursor and set startedAt on the first digit', () => {
   let s = createRun(ranked());
   s = step(pi, s, { type: 'digit', digit: 1, t: 1000 });
@@ -274,6 +303,17 @@ test('typing digit endDigit ends with reachedEnd', () => {
   expect(s.events.at(-1)).toMatchObject({ type: 'ended', reason: 'reachedEnd' });
 });
 test('quit ends the run', () => { /* reason 'quit', endedAt = t */ });
+test('idle: a tick past the idle timeout ends the run at the last input time', () => {
+  let s = step(pi, createRun(ranked()), { type: 'digit', digit: 1, t: 1000 });
+  s = step(pi, s, { type: 'tick', t: 1000 + 299_999 }); expect(s.endedAt).toBeNull();
+  s = step(pi, s, { type: 'tick', t: 1000 + 300_000 });
+  expect(s.endedAt).toBe(1000); expect(s.events.at(-1)).toMatchObject({ type: 'ended', reason: 'idle' });
+});
+test('ticks before the first digit never end a run', () => { /* tick at t = 10_000_000 with startedAt null → unchanged */ });
+test('timeLimit: a tick or digit at startedAt + maxDurationMs ends the run', () => {
+  // maxDurationMs 10_000, idle off: digits every second; the tick at startedAt + 10_000 → reason 'timeLimit', endedAt = that t
+});
+test('a digit arriving after the idle deadline ends the run as idle and is not counted', () => {});
 test('milestoneTier', () => {
   expect([19, 20, 40, 100, 500, 1000, 1500, 2000].map(milestoneTier)).toEqual([null, 20, 20, 100, 500, 1000, 500, 1000]);
 });
@@ -289,6 +329,11 @@ test('milestone and split events fire at 20 and 100 correct digits from digit 1'
 - [ ] **Step 3: Implement `milestoneTier`, `createRun` and `step` for classic input.** The rules:
   - A digit is ignored when `t < lockedUntil` or the run has ended.
   - The lockout only applies when `lives !== null`.
+  - Every action first runs `checkTimeouts(state, t)`:
+    - Idle is measured from `lastInputAt`.
+    - The time limit is measured from `startedAt`.
+    - Timeouts are checked before applying the action.
+  - Any digit, backspace or submit updates `lastInputAt`.
   - Milestones fire only when `correctCount > lastMilestone`, which stops a re-fire after a practice backspace.
   - A split is pushed when a correct digit is committed at a `pos` that's a multiple of 100.
   - Leave runway input and no-lives input as `TODO(Task 3)` branches. A test in Task 3 covers them.
@@ -359,17 +404,19 @@ interface SplitRow { index: number; elapsedMs: number; segmentMs: number; deltaV
 compareSplits(current: number[], pb: number[] | null, bestSegments: number[]): SplitRow[]
 updateBestSegments(best: number[], splits: number[]): number[]
 interface RunRecord {
-  id: string; mode: RunMode; inputStyle: InputStyle;
+  mode: RunMode; inputStyle: InputStyle;
   startDigit: number; endPos: number;            // last committed position (startDigit − 1 if none)
   digits: number;                                // correctCount
-  livesLeft: number | null; durationMs: number; dps: number; accuracy: number;
-  splits: number[]; mistakes: number[];
+  livesLeft: number | null; durationMs: number;
+  splits: number[];                              // elapsed ms, rounded to 10 ms
+  mistakes: number[];                            // positions of every wrong attempt, ascending order not required
   chunkTarget: number | null;
   threshold: number | null;                      // ranked only: the done threshold in force when played
   challengePassed: boolean | null;               // challenge only
   localDay: string; createdAt: number;
 }
-toRunRecord(s: RunState, meta: { id: string; localDay: string; createdAt: number; threshold: number | null }): RunRecord
+toRunRecord(s: RunState, meta: { localDay: string; threshold: number | null; challengePassed?: boolean | null }): RunRecord   // createdAt = startedAt
+recordStats(r: RunRecord): { dps: number; accuracy: number }   // accuracy = digits / (digits + mistakes.length)
 ```
 
 - [ ] **Step 1: Write the failing tests.**
@@ -386,7 +433,8 @@ test('compareSplits with no PB: delta null, every segment gold when bestSegments
 test('updateBestSegments keeps the per-index minimum and extends the array', () => {
   expect(updateBestSegments([61000], [60000, 125000])).toEqual([60000, 65000]);
 });
-test('toRunRecord copies the state and stats; endPos = cursor − 1', () => {});
+test('toRunRecord copies the state; endPos = cursor − 1; createdAt = startedAt; splits rounded to 10 ms', () => {});
+test('recordStats derives dps and accuracy from a record', () => {});
 ```
 
 - [ ] **Step 2: Run `bun run test`.** Expect FAIL.
@@ -403,7 +451,7 @@ test('toRunRecord copies the state and stats; endPos = cursor − 1', () => {});
 - Test: `packages/core/test/sequence.test.ts`
 
 **Interfaces:**
-- Consumes: `PiDigits`, `InputStyle`
+- Consumes: `PiDigits`, `InputStyle`, `RunRecord` (Task 4)
 - Produces:
 
 ```ts
@@ -422,6 +470,9 @@ createSequence(config: SequenceConfig): SequenceState
 stepSequence(pi: PiDigits, s: SequenceState, a: SequenceAction): SequenceState
 sequenceResult(s: SequenceState): { passed: number; total: number; passRate: number; challengePassed: boolean }   // challengePassed = passRate ≥ 0.8
 dailyChallengePrompts(dayKey: string, uid: string, referenceBest: number): Prompt[]
+sequenceToRunRecord(s: SequenceState, meta: { mode: 'sequence' | 'challenge'; localDay: string }): RunRecord
+  // startDigit = first prompt's answerFrom; endPos = last prompt's answerTo; digits = correct answer digits;
+  // challengePassed set for the challenge (null for sequence); threshold null
 ```
 
 - [ ] **Step 1: Write the failing tests.**
@@ -440,6 +491,7 @@ test('the run ends when all prompts are done or lives reach 0', () => {});
 test('challenge: 16/20 passes, 15/20 fails', () => {
   // build a state with results = 16 × pass + 4 × fail → challengePassed true; 15/5 → false
 });
+test('sequenceToRunRecord sets challengePassed for the challenge and null for a plain sequence', () => {});
 test('daily challenge is deterministic per day+uid and differs across days', () => {
   expect(dailyChallengePrompts('2026-12-11', 'u1', 3200)).toEqual(dailyChallengePrompts('2026-12-11', 'u1', 3200));
   expect(dailyChallengePrompts('2026-12-12', 'u1', 3200)).not.toEqual(dailyChallengePrompts('2026-12-11', 'u1', 3200));
@@ -474,6 +526,7 @@ test('daily challenge window: 1..floor(best/2), or 1..100 while best < 40; 20 pr
 ```ts
 type DayKey = string;                                   // 'YYYY-MM-DD'
 localDayKey(d: Date): DayKey                            // local calendar date
+dayKeyFor(d: Date, rolloverHour: number): DayKey        // d.getHours() < rolloverHour → previous calendar day
 addDays(key: DayKey, n: number): DayKey                 // UTC arithmetic on the parsed key
 doneThreshold(referenceBest: number): number            // max(1, ceil(best * 0.5))
 interface DaySummary {
@@ -499,6 +552,12 @@ test('summarizeDay: the stored threshold is used, not today’s best (past days 
 test('summarizeDay: best ranked = most digits, tie broken by more lives left', () => {});
 test('summarizeDay: a passed challenge alone marks the day done; practice digits are summed from practice/learn/review', () => {});
 test('localDayKey uses the local date', () => { expect(localDayKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05'); });
+test('dayKeyFor with a rollover hour', () => {
+  expect(dayKeyFor(new Date(2026, 0, 6, 1, 30), 2)).toBe('2026-01-05');
+  expect(dayKeyFor(new Date(2026, 0, 6, 2, 0), 2)).toBe('2026-01-06');
+  expect(dayKeyFor(new Date(2026, 0, 1, 0, 10), 1)).toBe('2025-12-31');
+  expect(dayKeyFor(new Date(2026, 0, 6, 0, 10), 0)).toBe('2026-01-06');
+});
 test('addDays across month, year and DST edges', () => {
   expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
   expect(addDays('2026-03-28', 2)).toBe('2026-03-30');   // EU DST start
@@ -543,11 +602,14 @@ validBreaks(breaks: number[]): boolean                              // strictly 
 groupsOf(n: number, breaks: number[]): { from: number; to: number }[]
 interface GroupProgress { cleanStreak: number; mastered: boolean }
 interface ChunkDoc { breaks: number[]; groups: GroupProgress[]; lastPracticedAt: number | null }
+interface BreaksSetting { breaks: number[]; changedAt: number }   // stored in the profile settings, per chunk
 newChunkDoc(breaks?: number[]): ChunkDoc
-setBreaks(doc: ChunkDoc, breaks: number[]): ChunkDoc                // resets groups
+foldChunkProgress(runs: RunRecord[], settings: Map<number, BreaksSetting>): Map<number, ChunkDoc>
+  // runs sorted by createdAt; for each chunk, only runs with createdAt ≥ changedAt count (a breaks change resets progress)
 applyAttempt(p: GroupProgress, clean: boolean): GroupProgress       // clean → streak+1, mastered at 3; unclean → {0, false}
 chunkPercent(doc: ChunkDoc): number                                 // floor(100 · mastered/groups)
 groupAttemptsFromRun(run: RunRecord, breaksOf: (chunk: number) => number[]): { chunk: number; group: number; clean: boolean }[]
+  // a learn run must carry chunkTarget too; a review run may span several chunks
 type ReviewStrategy = 'stale' | 'errors' | 'mixed';
 errorWeights(runs: RunRecord[], now: number, halfLifeDays?: number): Map<number, number>   // default 14
 pickReviewChunks(o: { candidates: number[]; chunks: Map<number, ChunkDoc>; errors: Map<number, number>; strategy: ReviewStrategy; count: number }): number[]
@@ -562,7 +624,8 @@ test('groupsOf with custom breaks', () => {
   expect(groupsOf(1, [10, 16])).toEqual([{ from: 1, to: 10 }, { from: 11, to: 16 }, { from: 17, to: 100 }]);
 });
 test('validBreaks rejects unsorted, duplicate and out-of-range values', () => {});
-test('mastery: 3 clean in a row masters; unclean resets; setBreaks resets progress', () => {});
+test('mastery: 3 clean in a row masters; unclean resets', () => {});
+test('foldChunkProgress: runs before a breaks changedAt are ignored for that chunk; lastPracticedAt = latest counting run', () => {});
 test('groupAttemptsFromRun: only learn/review, or practice with chunkTarget; ranked yields []', () => {});
 test('groupAttemptsFromRun: only fully covered groups count; clean = no mistake in the group', () => {
   // practice chunkTarget 1, startDigit 1, endPos 15, mistakes [12], default breaks → [{group 0 clean}] (group 1 = 11..20 not fully covered)
@@ -622,7 +685,54 @@ test('index exports the public API', () => { /* import * as core from '../src/in
 
 ---
 
-### Task 9: Firestore security rules and CI rules job
+### Task 9: Run record codec
+
+**Files:**
+- Create: `packages/core/src/storage/codec.ts`
+- Modify: `packages/core/src/index.ts` (exports)
+- Test: `packages/core/test/codec.test.ts`
+
+**Interfaces:**
+- Consumes: `RunRecord` (Task 4)
+- Produces:
+
+```ts
+CODEC_VERSION = 1;
+encodeRun(r: RunRecord): string             // base64url, no padding
+decodeRun(s: string): RunRecord             // throws on an unknown version or truncated input
+monthKey(localDay: string): string          // '2026-12-11' → '2026-12'
+```
+
+**Layout of version 1.** Every integer is an unsigned LEB128 varint, and nullable fields are stored as value + 1, with 0 meaning null.
+- The version byte
+- `mode` index, `inputStyle` index
+- `livesLeft+1`, `startDigit`, `endPos − startDigit + 1`, `digits`
+- `durationMs / 10` (rounded), and `createdAt` in seconds plus a separate `createdAt % 1000` (so the full milliseconds survive)
+- `localDay` as days since 2020-01-01
+- `threshold+1`, `chunkTarget+1`, and `challengePassed` as 0 = null, 1 = false, 2 = true
+- `splits.length` followed by split deltas in centiseconds
+- `mistakes.length` followed by the mistakes sorted ascending, delta-encoded
+
+  Decoding returns the mistakes sorted. Order isn't meaningful.
+
+- [ ] **Step 1: Write the failing tests.**
+
+```ts
+test('round-trip of a full ranked record', () => { expect(decodeRun(encodeRun(rec))).toEqual(rec); });
+test('round-trip at the edges: no splits, no mistakes, nulls, positions near 100000', () => {});
+test('a 3200-digit ranked run with 32 splits and 2 mistakes encodes to ≤ 200 characters', () => {});
+test('unknown version and truncated input throw', () => {});
+test('monthKey', () => { expect(monthKey('2026-12-11')).toBe('2026-12'); });
+```
+
+- [ ] **Step 2: Run `bun run test`.** Expect FAIL.
+- [ ] **Step 3: Implement `codec.ts`.** Use a `Uint8Array` writer and reader, and `btoa`/`atob` with the url-safe alphabet. Both are available in Bun and browsers.
+- [ ] **Step 4: Run `bun run test`.** Expect PASS.
+- [ ] **Step 5: Commit** with the message `feat(core): compact run record codec`.
+
+---
+
+### Task 10: Firestore security rules and CI rules job
 
 **Files:**
 - Create: `firebase.json`, `firebase/firestore.rules`, `firebase/vitest.config.ts`, `firebase/tests/rules.test.ts`
@@ -630,17 +740,19 @@ test('index exports the public API', () => { /* import * as core from '../src/in
 
 **Interfaces:**
 - Produces: the rules contract that Plan 2's sync layer relies on.
-  - Under `users/{uid}`, the owner can read and write the profile doc and `days/*` and `chunks/*`.
-  - `runs/*` can be created, read and deleted by the owner, and **never updated**, because runs are append-only.
+  - The owner can read and write `users/{uid}`, the profile doc.
+  - `users/{uid}/log/{month}`:
+    - The owner can read, create and delete it.
+    - An **update** is allowed only if `request.resource.data.runs` still contains every existing entry (`hasAll`) and `runs` is the only field. In other words, append only.
   - Everything else is denied.
 
 - [ ] **Step 1: Write the failing tests.** They use `initializeTestEnvironment({ projectId: 'demo-spidrun', firestore: { rules } })`.
 
 ```ts
-test('owner can write and read their profile, days and chunks', async () => { /* assertSucceeds for alice on users/alice, users/alice/days/2026-12-11, users/alice/chunks/33 */ });
+test('owner can write and read their profile and log', async () => { /* assertSucceeds for alice on users/alice and users/alice/log/2026-12 */ });
 test('another user cannot read or write alice’s data', async () => { /* assertFails for bob on each path */ });
 test('unauthenticated access is denied', async () => {});
-test('runs: owner can create, read and delete; update is denied', async () => {});
+test('log: arrayUnion append succeeds; an update removing an entry fails; adding another field fails', async () => {});
 test('top-level paths outside users/ are denied', async () => { /* e.g. /leaderboard/x */ });
 ```
 
@@ -655,9 +767,12 @@ service cloud.firestore {
     function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
     match /users/{uid} {
       allow read, write: if isOwner(uid);
-      match /days/{day}     { allow read, write: if isOwner(uid); }
-      match /chunks/{chunk} { allow read, write: if isOwner(uid); }
-      match /runs/{runId}   { allow read, create, delete: if isOwner(uid); }
+      match /log/{month} {
+        allow read, create, delete: if isOwner(uid);
+        allow update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['runs'])
+          && request.resource.data.runs.hasAll(resource.data.runs);
+      }
     }
   }
 }
