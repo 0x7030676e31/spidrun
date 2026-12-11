@@ -22,7 +22,7 @@ export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOve
     const [profile, setProfile] = createSignal<Profile>({ ...defaultProfile(), ...overrides.profile });
     const now = overrides.now ?? new Date();
     const user = overrides.user ?? { uid: "test-user", isAnonymous: true };
-    const pi = overrides.pi ?? fullPi;
+    const pi = "pi" in overrides ? overrides.pi : fullPi;
 
     const saveRun = vi.fn<(record: RunRecord) => void>();
     // Mirrors saveProfile's setDoc merge: layouts merge per chunk, other fields are replaced.

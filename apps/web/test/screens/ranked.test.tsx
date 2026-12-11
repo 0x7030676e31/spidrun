@@ -1,0 +1,108 @@
+import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Feedback } from "../../src/lib/feedback";
+import Ranked from "../../src/screens/Ranked";
+import { createFakeClock } from "../support/fakeClock";
+import { renderWithAppState } from "../support/testAppState";
+
+afterEach(cleanup);
+
+const PI = "14159265358979323846";
+const LOCKOUT_PAST_MS = 900;
+const WRONG_DIGIT = 0;
+
+function stubFeedback(): Feedback {
+    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn() };
+}
+
+function startRun(overrides: Parameters<typeof renderWithAppState>[1] = {}) {
+    const clock = createFakeClock(new Date(2026, 11, 11, 12).getTime());
+    const feedback = stubFeedback();
+    const view = renderWithAppState(() => <Ranked clock={clock} feedback={feedback} />, overrides);
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    return { ...view, clock, feedback };
+}
+
+const press = (digit: number): boolean =>
+    fireEvent.pointerDown(screen.getByRole("button", { name: String(digit) }), {
+        button: 0,
+        pointerType: "touch",
+    });
+
+describe("Ranked", () => {
+    it("shows the threshold and input style before starting", () => {
+        renderWithAppState(() => <Ranked clock={createFakeClock(0)} feedback={stubFeedback()} />, {
+            profile: { inputStyle: "runway" },
+        });
+
+        expect(screen.getByText(/runway/i)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    });
+
+    it("disables Start while pi is loading", () => {
+        renderWithAppState(() => <Ranked clock={createFakeClock(0)} feedback={stubFeedback()} />, {
+            pi: undefined,
+        });
+
+        expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("counts the first five correct digits in the HUD", () => {
+        const { container, feedback } = startRun();
+
+        for (const char of PI.slice(0, 5)) {
+            press(Number(char));
+        }
+
+        expect(container.querySelector("[data-count]")?.textContent).toBe("5");
+        expect(feedback.key).toHaveBeenCalledWith(true);
+    });
+
+    it("ends on the third wrong digit, saves the ranked run and shows the results", () => {
+        const { container, clock, saveRun } = startRun();
+
+        for (const char of PI.slice(0, 5)) {
+            press(Number(char));
+        }
+
+        for (let i = 0; i < 3; i++) {
+            clock.advance(LOCKOUT_PAST_MS);
+            press(WRONG_DIGIT);
+        }
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "ranked", digits: 5 });
+        expect(container.querySelector('[data-result="digits"]')?.textContent).toBe("5");
+        expect(container.querySelector('[data-result="new-pb"]')).not.toBeNull();
+    });
+
+    it("keeps runway digits pending until Enter", () => {
+        const { container } = startRun({ profile: { inputStyle: "runway" } });
+
+        for (const char of PI.slice(0, 3)) {
+            fireEvent.keyDown(window, { key: char });
+        }
+
+        expect(container.querySelectorAll("[data-pending]")).toHaveLength(3);
+        expect(container.querySelector("[data-count]")?.textContent).toBe("0");
+
+        fireEvent.keyDown(window, { key: "Enter" });
+
+        expect(container.querySelectorAll("[data-pending]")).toHaveLength(0);
+        expect(container.querySelector("[data-count]")?.textContent).toBe("3");
+    });
+
+    it("returns to the start screen from the results", () => {
+        const { clock } = startRun();
+
+        press(1);
+        clock.advance(10);
+        fireEvent.keyDown(window, { key: "Escape" });
+        fireEvent.click(screen.getByRole("button", { name: "Again" }));
+
+        expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    });
+});

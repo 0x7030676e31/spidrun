@@ -1,3 +1,205 @@
-export default function Ranked() {
-    return <h1>Ranked</h1>;
+import { keypadGrid, type RunEvent, type RunRecord, rankedRunConfig } from "@spidrun/core";
+import { createSignal, type JSX, Match, onCleanup, Show, Switch } from "solid-js";
+
+import DigitList from "../components/DigitList/DigitList";
+import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import RunHud from "../components/RunHud/RunHud";
+import { createWebFeedback, type Feedback } from "../lib/feedback";
+import { useAppState } from "../state/AppState";
+import { type Clock, createRunController, systemClock } from "../state/runController";
+import styles from "./Ranked.module.scss";
+import Results from "./Results";
+
+const NOW_REFRESH_MS = 200;
+
+interface RankedProps {
+    clock?: Clock;
+    feedback?: Feedback;
+}
+
+interface RunProps {
+    clock: Clock;
+    feedback: Feedback;
+    threshold: number;
+    pbSplits: number[] | null;
+    onFinished(record: RunRecord): void;
+    onAbandoned(): void;
+}
+
+interface Finished {
+    record: RunRecord;
+    pbBefore: RunRecord | null;
+    bestSegmentsBefore: number[];
+}
+
+function Run(p: RunProps): JSX.Element {
+    const app = useAppState();
+    const pi = app.pi();
+
+    if (pi === undefined) {
+        return <p>Loading pi...</p>;
+    }
+
+    const profile = app.profile;
+    const runway = (): boolean => profile().inputStyle === "runway";
+    const [now, setNow] = createSignal(p.clock.now());
+
+    const controller = createRunController({
+        pi,
+        config: rankedRunConfig({ inputStyle: profile().inputStyle, idleTimeoutMs: profile().idleTimeoutMs }),
+        clock: p.clock,
+        rollover: profile().rollover,
+        threshold: p.threshold,
+        onFinished: p.onFinished,
+    });
+
+    const stopRefresh = p.clock.setInterval(() => setNow(p.clock.now()), NOW_REFRESH_MS);
+
+    onCleanup(() => {
+        stopRefresh();
+        controller.dispose();
+    });
+
+    controller.onEvents((events: RunEvent[]) => {
+        for (const event of events) {
+            if (event.type === "correct") {
+                p.feedback.key(true);
+            } else if (event.type === "wrong") {
+                p.feedback.key(false);
+            } else if (event.type === "lifeLost") {
+                p.feedback.lifeLost();
+            } else if (event.type === "milestone") {
+                p.feedback.milestone(event.tier);
+            }
+        }
+    });
+
+    const quit = (): void => {
+        const neverStarted = controller.state().startedAt === null;
+
+        controller.quit();
+
+        if (neverStarted) {
+            p.onAbandoned();
+        }
+    };
+
+    useKeyboardInput(
+        {
+            digit: controller.digit,
+            backspace: runway() ? controller.backspace : undefined,
+            submit: runway() ? controller.submit : undefined,
+            quit,
+        },
+        () => true,
+    );
+
+    return (
+        <div class={styles.run}>
+            <RunHud
+                state={controller.state()}
+                now={now}
+                timer={profile().timer}
+                pbSplits={p.pbSplits}
+                goal={profile().goal}
+            />
+            <DigitList
+                entries={controller.state().entries}
+                buffer={controller.state().buffer}
+                cursor={controller.state().cursor}
+                group={profile().digitGroup}
+                showLeadingThree
+            />
+            <Keypad
+                grid={keypadGrid(profile().keypad)}
+                size={profile().keypadSize}
+                hand={profile().keypadHand}
+                onDigit={controller.digit}
+                onBackspace={runway() ? controller.backspace : undefined}
+                onSubmit={runway() ? controller.submit : undefined}
+            />
+        </div>
+    );
+}
+
+export default function Ranked(p: RankedProps): JSX.Element {
+    const app = useAppState();
+    const clock = p.clock ?? systemClock;
+    const feedback =
+        p.feedback ??
+        createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
+
+    const [running, setRunning] = createSignal<{
+        threshold: number;
+        pbBefore: RunRecord | null;
+        bestSegmentsBefore: number[];
+    } | null>(null);
+    const [finished, setFinished] = createSignal<Finished | null>(null);
+
+    const start = (): void => {
+        setFinished(null);
+        setRunning({
+            threshold: app.threshold(),
+            pbBefore: app.pb(),
+            bestSegmentsBefore: app.bestSegments(),
+        });
+    };
+
+    const onFinished = (record: RunRecord): void => {
+        const before = running();
+
+        app.saveRun(record);
+        setFinished({
+            record,
+            pbBefore: before?.pbBefore ?? null,
+            bestSegmentsBefore: before?.bestSegmentsBefore ?? [],
+        });
+        setRunning(null);
+    };
+
+    return (
+        <Switch>
+            <Match when={finished()}>
+                {(result) => (
+                    <Results
+                        record={result().record}
+                        pbBefore={result().pbBefore}
+                        bestSegmentsBefore={result().bestSegmentsBefore}
+                        onAgain={() => setFinished(null)}
+                    />
+                )}
+            </Match>
+            <Match when={running()}>
+                {(run) => (
+                    <Run
+                        clock={clock}
+                        feedback={feedback}
+                        threshold={run().threshold}
+                        pbSplits={run().pbBefore?.splits ?? null}
+                        onFinished={onFinished}
+                        onAbandoned={() => setRunning(null)}
+                    />
+                )}
+            </Match>
+            <Match when={true}>
+                <div class={styles.pre}>
+                    <h1>Ranked</h1>
+                    <dl>
+                        <dt>Today's threshold</dt>
+                        <dd data-threshold>{app.threshold()}</dd>
+                        <dt>Personal best</dt>
+                        <dd data-pb>{app.pb()?.digits ?? "none yet"}</dd>
+                        <dt>Input style</dt>
+                        <dd>{app.profile().inputStyle}</dd>
+                    </dl>
+                    <Show when={app.pi() === undefined}>
+                        <p>Loading pi...</p>
+                    </Show>
+                    <button type="button" disabled={app.pi() === undefined} onClick={start}>
+                        Start
+                    </button>
+                </div>
+            </Match>
+        </Switch>
+    );
 }

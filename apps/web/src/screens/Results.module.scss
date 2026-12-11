@@ -1,0 +1,11 @@
+.results {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s4);
+    padding: var(--s4);
+
+    h1 {
+        font-size: 3rem;
+    }
+}
