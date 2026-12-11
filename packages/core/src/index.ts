@@ -11,5 +11,6 @@ export * from "./run/stats";
 export * from "./run/types";
 export * from "./sequence/daily";
 export * from "./sequence/session";
+export * from "./storage/codec";
 export * from "./util/day";
 export * from "./util/rng";
