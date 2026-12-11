@@ -1,0 +1,63 @@
+.hud {
+    --heat: var(--muted);
+
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+
+    &[data-heat="1"] {
+        --heat: var(--tier-20);
+    }
+
+    &[data-heat="2"] {
+        --heat: var(--gold);
+    }
+
+    &[data-heat="3"] {
+        --heat: var(--bad);
+    }
+}
+
+.time {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.count {
+    color: var(--heat);
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.lives {
+    display: inline-flex;
+    gap: var(--s1);
+}
+
+.pip {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--bad);
+
+    &[data-pip="spent"] {
+        background: var(--surface);
+    }
+}
+
+.delta {
+    font-variant-numeric: tabular-nums;
+
+    &[data-split-delta="ahead"] {
+        color: var(--good);
+    }
+
+    &[data-split-delta="behind"] {
+        color: var(--bad);
+    }
+}
+
+.goal {
+    color: var(--gold);
+    font-weight: 700;
+}

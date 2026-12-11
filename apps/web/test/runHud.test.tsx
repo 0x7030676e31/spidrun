@@ -1,0 +1,142 @@
+import { cleanup, render } from "@solidjs/testing-library";
+import { createRun, type RunConfig, type RunState, type SplitRow } from "@spidrun/core";
+import { afterEach, describe, expect, it } from "vitest";
+
+import RunHud, { heatLevel } from "../src/components/RunHud/RunHud";
+import SplitsTable from "../src/components/SplitsTable/SplitsTable";
+
+afterEach(cleanup);
+
+const config: RunConfig = {
+    mode: "ranked",
+    inputStyle: "classic",
+    startDigit: 1,
+    endDigit: null,
+    lives: 3,
+    lockoutMs: 0,
+    idleTimeoutMs: null,
+    maxDurationMs: null,
+    chunkTarget: null,
+};
+
+function stateWith(patch: Partial<RunState>): RunState {
+    return { ...createRun(config), startedAt: 1000, ...patch };
+}
+
+describe("RunHud", () => {
+    it("shows time live and hides it in end mode until the run ends", () => {
+        const running = stateWith({});
+        const live = render(() => (
+            <RunHud state={running} now={() => 6000} timer="live" pbSplits={null} goal={null} />
+        ));
+        expect(live.container.querySelector("[data-time]")?.textContent).toBe("0:05");
+        cleanup();
+
+        const hidden = render(() => (
+            <RunHud state={running} now={() => 6000} timer="end" pbSplits={null} goal={null} />
+        ));
+        expect(hidden.container.querySelector("[data-time]")).toBeNull();
+        cleanup();
+
+        const ended = stateWith({ endedAt: 66000 });
+        const shown = render(() => (
+            <RunHud state={ended} now={() => 99000} timer="end" pbSplits={null} goal={null} />
+        ));
+        expect(shown.container.querySelector("[data-time]")?.textContent).toBe("1:05");
+    });
+
+    it("renders lives as pips with spent ones marked", () => {
+        const { container } = render(() => (
+            <RunHud
+                state={stateWith({ livesLeft: 2 })}
+                now={() => 1000}
+                timer="live"
+                pbSplits={null}
+                goal={null}
+            />
+        ));
+        const pips = container.querySelectorAll("[data-pip]");
+
+        expect(pips).toHaveLength(3);
+        expect([...pips].map((p) => p.getAttribute("data-pip"))).toEqual(["full", "full", "spent"]);
+    });
+
+    it("renders no pips without lives", () => {
+        const { container } = render(() => (
+            <RunHud
+                state={stateWith({ livesLeft: null })}
+                now={() => 1000}
+                timer="live"
+                pbSplits={null}
+                goal={null}
+            />
+        ));
+
+        expect(container.querySelector("[data-pip]")).toBeNull();
+    });
+
+    it("marks the goal once reached", () => {
+        const below = render(() => (
+            <RunHud
+                state={stateWith({ correctCount: 9 })}
+                now={() => 1000}
+                timer="live"
+                pbSplits={null}
+                goal={10}
+            />
+        ));
+        expect(below.container.querySelector("[data-goal-reached]")).toBeNull();
+        cleanup();
+
+        const reached = render(() => (
+            <RunHud
+                state={stateWith({ correctCount: 10 })}
+                now={() => 1000}
+                timer="live"
+                pbSplits={null}
+                goal={10}
+            />
+        ));
+        expect(reached.container.querySelector("[data-goal-reached]")).not.toBeNull();
+    });
+
+    it("shows the delta of the latest split against the pb", () => {
+        const { container } = render(() => (
+            <RunHud
+                state={stateWith({ splits: [5000, 11000] })}
+                now={() => 12000}
+                timer="live"
+                pbSplits={[5000, 10000]}
+                goal={null}
+            />
+        ));
+        const delta = container.querySelector("[data-split-delta]");
+
+        expect(delta?.getAttribute("data-split-delta")).toBe("behind");
+        expect(delta?.textContent).toBe("+1.0s");
+    });
+});
+
+describe("heatLevel", () => {
+    it("steps at 1, 2 and 3 digits per second", () => {
+        expect([0.5, 1, 2.9, 3].map(heatLevel)).toEqual([0, 1, 2, 3]);
+    });
+});
+
+describe("SplitsTable", () => {
+    it("marks ahead, behind and gold rows", () => {
+        const rows: SplitRow[] = [
+            { index: 0, elapsedMs: 5000, segmentMs: 5000, deltaVsPbMs: -500, gold: true },
+            { index: 1, elapsedMs: 11000, segmentMs: 6000, deltaVsPbMs: 700, gold: false },
+            { index: 2, elapsedMs: 17000, segmentMs: 6000, deltaVsPbMs: null, gold: false },
+        ];
+        const { container } = render(() => <SplitsTable rows={rows} />);
+        const trs = container.querySelectorAll("tbody tr");
+
+        expect(trs[0]?.getAttribute("data-delta")).toBe("ahead");
+        expect(trs[0]?.hasAttribute("data-gold")).toBe(true);
+        expect(trs[1]?.getAttribute("data-delta")).toBe("behind");
+        expect(trs[1]?.hasAttribute("data-gold")).toBe(false);
+        expect(trs[2]?.hasAttribute("data-delta")).toBe(false);
+    });
+});

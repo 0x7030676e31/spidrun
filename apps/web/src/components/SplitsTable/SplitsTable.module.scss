@@ -1,0 +1,23 @@
+.table {
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    width: 100%;
+
+    td {
+        padding: var(--s2) var(--s3);
+        text-align: right;
+    }
+
+    tr[data-delta="ahead"] td:last-child {
+        color: var(--good);
+    }
+
+    tr[data-delta="behind"] td:last-child {
+        color: var(--bad);
+    }
+
+    tr[data-gold] td:nth-child(3) {
+        color: var(--gold);
+        font-weight: 700;
+    }
+}

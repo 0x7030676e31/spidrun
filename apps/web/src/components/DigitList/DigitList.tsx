@@ -1,0 +1,138 @@
+import { type Entry, milestoneTier } from "@spidrun/core";
+import { createEffect, createMemo, For, Index, type JSX, Show } from "solid-js";
+
+import styles from "./DigitList.module.scss";
+
+interface DigitListProps {
+    entries: Entry[];
+    buffer?: number[];
+    group: 10 | 20;
+    hint?: number | null;
+    showLeadingThree?: boolean;
+}
+
+interface ExtraCell {
+    pos: number;
+    digit: number;
+    kind: "pending" | "hint";
+}
+
+type Cell = Entry | ExtraCell;
+
+const LINE_LENGTH = 100;
+
+function isExtra(cell: Cell): cell is ExtraCell {
+    return "kind" in cell;
+}
+
+function chunkBy<T>(items: T[], keyOf: (item: T) => number): T[][] {
+    const chunks: T[][] = [];
+    let lastKey: number | null = null;
+
+    for (const item of items) {
+        const key = keyOf(item);
+
+        if (key !== lastKey) {
+            chunks.push([]);
+            lastKey = key;
+        }
+
+        chunks[chunks.length - 1]?.push(item);
+    }
+
+    return chunks;
+}
+
+export default function DigitList(p: DigitListProps): JSX.Element {
+    let scroller: HTMLDivElement | undefined;
+
+    const tiers = createMemo(() => {
+        const result = new Map<Entry, number>();
+        let correct = 0;
+
+        for (const entry of p.entries) {
+            if (!entry.correct) {
+                continue;
+            }
+
+            correct += 1;
+            const tier = milestoneTier(correct);
+
+            if (tier !== null) {
+                result.set(entry, tier);
+            }
+        }
+
+        return result;
+    });
+
+    const cells = createMemo((): Cell[] => {
+        const result: Cell[] = [...p.entries];
+        let pos = (p.entries[p.entries.length - 1]?.pos ?? 0) + 1;
+
+        for (const digit of p.buffer ?? []) {
+            result.push({ pos, digit, kind: "pending" });
+            pos += 1;
+        }
+
+        if (p.hint !== null && p.hint !== undefined) {
+            result.push({ pos, digit: p.hint, kind: "hint" });
+        }
+
+        return result;
+    });
+
+    const lines = createMemo(() =>
+        chunkBy(cells(), (cell) => Math.ceil(cell.pos / LINE_LENGTH)).map((line) =>
+            chunkBy(line, (cell) => Math.ceil(cell.pos / p.group)),
+        ),
+    );
+
+    createEffect(() => {
+        cells();
+
+        if (scroller) {
+            scroller.scrollTop = scroller.scrollHeight;
+        }
+    });
+
+    return (
+        <div class={styles.list} ref={scroller}>
+            <Index each={lines()}>
+                {(groups, lineIndex) => (
+                    <div class={styles.line} data-line>
+                        <Show when={lineIndex === 0 && p.showLeadingThree && p.entries[0]?.pos === 1}>
+                            <span class={styles.leading} data-leading>
+                                3.
+                            </span>
+                        </Show>
+                        <Index each={groups()}>
+                            {(group) => (
+                                <span class={styles.group} data-group>
+                                    <For each={group()}>
+                                        {(cell) => (
+                                            <span
+                                                class={styles.digit}
+                                                data-pos={cell.pos}
+                                                data-tier={isExtra(cell) ? undefined : tiers().get(cell)}
+                                                data-wrong={!isExtra(cell) && !cell.correct ? "" : undefined}
+                                                data-pending={
+                                                    isExtra(cell) && cell.kind === "pending" ? "" : undefined
+                                                }
+                                                data-hint={
+                                                    isExtra(cell) && cell.kind === "hint" ? "" : undefined
+                                                }
+                                            >
+                                                {cell.digit}
+                                            </span>
+                                        )}
+                                    </For>
+                                </span>
+                            )}
+                        </Index>
+                    </div>
+                )}
+            </Index>
+        </div>
+    );
+}

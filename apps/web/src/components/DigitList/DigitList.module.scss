@@ -1,0 +1,92 @@
+.list {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 1.5rem;
+    line-height: 1.8;
+    overflow-y: auto;
+    padding: var(--s3);
+}
+
+.line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s4);
+}
+
+.leading {
+    color: var(--muted);
+}
+
+.group {
+    display: inline-flex;
+}
+
+.digit {
+    position: relative;
+    display: inline-block;
+    min-width: 1ch;
+    text-align: center;
+    color: var(--text);
+
+    &[data-wrong] {
+        color: var(--bad);
+        text-decoration: line-through;
+    }
+
+    &[data-pending] {
+        color: var(--muted);
+    }
+
+    &[data-hint] {
+        color: var(--muted);
+        opacity: 0.35;
+    }
+
+    &[data-tier] {
+        --marker: var(--tier-20);
+
+        border-radius: 6px;
+        color: var(--bg);
+        background: var(--marker);
+        box-shadow: 0 0 10px var(--marker);
+    }
+
+    &[data-tier="100"] {
+        --marker: var(--tier-100);
+    }
+
+    &[data-tier="500"] {
+        --marker: var(--tier-500);
+    }
+
+    &[data-tier="1000"] {
+        --marker: var(--tier-1000);
+    }
+
+    &[data-tier="500"]::after,
+    &[data-tier="1000"]::after {
+        content: "";
+        position: absolute;
+        inset: -4px -2px;
+        border-radius: 8px;
+        background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 70%) 50%, transparent 70%);
+        background-size: 250% 100%;
+        pointer-events: none;
+        animation: sweep 900ms ease-out 1;
+    }
+}
+
+@keyframes sweep {
+    from {
+        background-position: 150% 0;
+    }
+
+    to {
+        background-position: -50% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .digit::after {
+        animation: none;
+    }
+}
