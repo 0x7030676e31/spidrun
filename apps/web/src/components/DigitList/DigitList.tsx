@@ -6,6 +6,8 @@ import styles from "./DigitList.module.scss";
 interface DigitListProps {
     entries: Entry[];
     buffer?: number[];
+    /** Position of the next digit to type; where the buffer and hint start. */
+    cursor?: number;
     group: 10 | 20;
     hint?: number | null;
     showLeadingThree?: boolean;
@@ -68,7 +70,7 @@ export default function DigitList(p: DigitListProps): JSX.Element {
 
     const cells = createMemo((): Cell[] => {
         const result: Cell[] = [...p.entries];
-        let pos = (p.entries[p.entries.length - 1]?.pos ?? 0) + 1;
+        let pos = p.cursor ?? (p.entries[p.entries.length - 1]?.pos ?? 0) + 1;
 
         for (const digit of p.buffer ?? []) {
             result.push({ pos, digit, kind: "pending" });

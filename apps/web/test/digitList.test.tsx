@@ -55,6 +55,18 @@ describe("DigitList", () => {
         expect(pending[0]?.getAttribute("data-pos")).toBe("4");
     });
 
+    it("positions the buffer from the cursor when there are no entries", () => {
+        const { container } = render(() => (
+            <DigitList entries={[]} cursor={501} buffer={[1, 2, 3]} group={10} />
+        ));
+        const pending = container.querySelectorAll("[data-pending]");
+
+        expect(pending[0]?.getAttribute("data-pos")).toBe("501");
+        expect(pending[2]?.getAttribute("data-pos")).toBe("503");
+        expect(container.querySelectorAll("[data-group]")).toHaveLength(1);
+        expect(container.querySelectorAll("[data-line]")).toHaveLength(1);
+    });
+
     it("renders the hint after the last digit", () => {
         const { container } = render(() => <DigitList entries={entries(3)} hint={7} group={10} />);
 
