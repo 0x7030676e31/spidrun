@@ -7,7 +7,7 @@ import {
     rankedRunConfig,
 } from "@spidrun/core";
 import { createRoot } from "solid-js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createRunController, type RunController } from "../src/state/runController";
 import { createFakeClock } from "./support/fakeClock";
@@ -147,5 +147,19 @@ describe("createRunController", () => {
         expect(clock.activeIntervals()).toBe(0);
         expect(controller.state().endedAt).toBeNull();
         expect(records).toHaveLength(0);
+    });
+
+    it("still saves the run when an events listener throws", () => {
+        const { records, controller } = setup(practice, 1_000_000);
+        const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+        controller.onEvents(() => {
+            throw new Error("listener failed");
+        });
+
+        controller.digit(digitAt(1));
+        controller.quit();
+
+        expect(records).toHaveLength(1);
+        errors.mockRestore();
     });
 });

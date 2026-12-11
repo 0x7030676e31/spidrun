@@ -79,7 +79,11 @@ export function createRunController(o: RunControllerOptions): RunController {
 
         if (events.length > 0) {
             for (const listener of listeners) {
-                listener(events);
+                try {
+                    listener(events);
+                } catch (error) {
+                    console.error(error);
+                }
             }
         }
 
