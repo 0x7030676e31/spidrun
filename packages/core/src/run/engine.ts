@@ -88,33 +88,84 @@ function onDigit(pi: PiDigits, state: RunState, digit: number, t: number): RunSt
         return state;
     }
 
-    const s = touch(state, t);
+    if (state.config.inputStyle === "runway") {
+        if (state.cursor + state.buffer.length > lastDigit(pi, state)) {
+            return state;
+        }
 
-    if (s.config.inputStyle === "runway") {
-        throw new Error("TODO(Task 3): runway input");
+        return { ...touch(state, t), buffer: [...state.buffer, digit] };
     }
 
-    if (s.config.lives === null) {
-        throw new Error("TODO(Task 3): input without lives");
-    }
+    return checkDigit(pi, touch(state, t), digit, t);
+}
 
+/** Checks one digit at the cursor and applies the result (classic input, or one buffered runway digit). */
+function checkDigit(pi: PiDigits, s: RunState, digit: number, t: number): RunState {
     if (pi.at(s.cursor) === digit) {
         return commitCorrect(pi, s, digit, t);
     }
 
-    return loseLife(s, digit, t, s.config.lockoutMs);
+    if (s.config.lives === null) {
+        return commitWrong(pi, s, digit, t);
+    }
+
+    const lockoutMs = s.config.inputStyle === "classic" ? s.config.lockoutMs : 0;
+
+    return loseLife(s, digit, t, lockoutMs);
 }
 
 function onBackspace(state: RunState, t: number): RunState {
-    if (state.config.lives !== null && state.config.inputStyle === "classic") {
+    if (state.buffer.length > 0) {
+        return { ...touch(state, t), buffer: state.buffer.slice(0, -1) };
+    }
+
+    const last = state.entries.at(-1);
+
+    if (state.config.lives !== null || last === undefined) {
         return state.startedAt === null ? state : touch(state, t);
     }
 
-    throw new Error("TODO(Task 3): backspace");
+    return {
+        ...touch(state, t),
+        cursor: state.cursor - 1,
+        entries: state.entries.slice(0, -1),
+        correctCount: state.correctCount - (last.correct ? 1 : 0),
+    };
 }
 
-function onSubmit(_pi: PiDigits, _state: RunState, _t: number): RunState {
-    throw new Error("TODO(Task 3): submit");
+function onSubmit(pi: PiDigits, state: RunState, t: number): RunState {
+    if (state.buffer.length === 0) {
+        return state;
+    }
+
+    const buffered = state.buffer;
+    let s: RunState = { ...touch(state, t), buffer: [] };
+
+    for (const digit of buffered) {
+        const livesBefore = s.livesLeft;
+        s = checkDigit(pi, s, digit, t);
+
+        if (s.endedAt !== null || s.livesLeft !== livesBefore) {
+            break;
+        }
+    }
+
+    return s;
+}
+
+function commitWrong(pi: PiDigits, s: RunState, digit: number, t: number): RunState {
+    const pos = s.cursor;
+
+    const next: RunState = {
+        ...s,
+        cursor: pos + 1,
+        entries: [...s.entries, { pos, digit, correct: false, t }],
+        wrongCount: s.wrongCount + 1,
+        mistakes: [...s.mistakes, pos],
+        events: [...s.events, { type: "wrong", pos, typed: digit, t }],
+    };
+
+    return pos >= lastDigit(pi, s) ? end(next, "reachedEnd", t, t) : next;
 }
 
 function commitCorrect(pi: PiDigits, s: RunState, digit: number, t: number): RunState {
@@ -158,7 +209,7 @@ function loseLife(s: RunState, typed: number, t: number, lockoutMs: number): Run
     const next: RunState = {
         ...s,
         livesLeft,
-        lockedUntil: t + lockoutMs,
+        lockedUntil: lockoutMs > 0 ? t + lockoutMs : s.lockedUntil,
         wrongCount: s.wrongCount + 1,
         mistakes: [...s.mistakes, pos],
         events: [...s.events, { type: "wrong", pos, typed, t }, { type: "lifeLost", livesLeft, t }],
