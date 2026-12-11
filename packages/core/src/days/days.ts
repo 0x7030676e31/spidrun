@@ -1,0 +1,96 @@
+import type { RunRecord } from "../run/types";
+import { addDays, type DayKey } from "../util/day";
+
+export interface DaySummary {
+    day: DayKey;
+    bestRanked: { digits: number; livesLeft: number } | null;
+    challengePassed: boolean;
+    practiceDigits: number;
+    done: boolean;
+}
+
+export interface StreakInfo {
+    current: number;
+    longest: number;
+    freezes: number;
+    frozenDays: DayKey[];
+}
+
+const DONE_FRACTION = 0.5;
+const DAYS_PER_FREEZE = 7;
+const MAX_FREEZES = 2;
+const PRACTICE_MODES = new Set(["practice", "learn", "review"]);
+
+export function doneThreshold(referenceBest: number): number {
+    return Math.max(1, Math.ceil(referenceBest * DONE_FRACTION));
+}
+
+export function summarizeDay(day: DayKey, runs: RunRecord[]): DaySummary {
+    let bestRanked: DaySummary["bestRanked"] = null;
+    let challengePassed = false;
+    let practiceDigits = 0;
+    let rankedDone = false;
+
+    for (const run of runs) {
+        if (run.localDay !== day) {
+            continue;
+        }
+
+        if (run.mode === "ranked") {
+            const livesLeft = run.livesLeft ?? 0;
+            const better =
+                bestRanked === null ||
+                run.digits > bestRanked.digits ||
+                (run.digits === bestRanked.digits && livesLeft > bestRanked.livesLeft);
+
+            if (better) {
+                bestRanked = { digits: run.digits, livesLeft };
+            }
+
+            if (run.digits >= Math.max(1, run.threshold ?? 1)) {
+                rankedDone = true;
+            }
+        } else if (run.mode === "challenge" && run.challengePassed === true) {
+            challengePassed = true;
+        } else if (PRACTICE_MODES.has(run.mode)) {
+            practiceDigits += run.digits;
+        }
+    }
+
+    return { day, bestRanked, challengePassed, practiceDigits, done: rankedDone || challengePassed };
+}
+
+export function computeStreak(summaries: DaySummary[], today: DayKey): StreakInfo {
+    const doneDays = new Set(summaries.filter((s) => s.done).map((s) => s.day));
+    const first = summaries.map((s) => s.day).sort()[0];
+    const info: StreakInfo = { current: 0, longest: 0, freezes: 0, frozenDays: [] };
+
+    if (first === undefined) {
+        return info;
+    }
+
+    let sinceEarn = 0;
+
+    for (let day = first; day <= today; day = addDays(day, 1)) {
+        if (doneDays.has(day)) {
+            info.current += 1;
+            info.longest = Math.max(info.longest, info.current);
+            sinceEarn += 1;
+
+            if (sinceEarn === DAYS_PER_FREEZE) {
+                info.freezes = Math.min(MAX_FREEZES, info.freezes + 1);
+                sinceEarn = 0;
+            }
+        } else if (day === today) {
+            // today is still open: not doing it yet never breaks the streak
+        } else if (info.current > 0 && info.freezes > 0) {
+            info.freezes -= 1;
+            info.frozenDays.push(day);
+        } else {
+            info.current = 0;
+            sinceEarn = 0;
+        }
+    }
+
+    return info;
+}
