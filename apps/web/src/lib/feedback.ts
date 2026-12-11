@@ -1,0 +1,120 @@
+import type { MilestoneTier } from "@spidrun/core";
+
+export interface Feedback {
+    key(correct: boolean): void;
+    lifeLost(): void;
+    milestone(tier: MilestoneTier): void;
+}
+
+/** Durations in ms; arrays alternate vibrate and pause, as navigator.vibrate expects. */
+type VibrationPattern = number | number[];
+
+interface Blip {
+    hz: number;
+    ms: number;
+}
+
+const KEY_CORRECT_VIBRATION = 8;
+const KEY_WRONG_VIBRATION = 30;
+const LIFE_LOST_VIBRATION = [40, 30, 40];
+const MILESTONE_VIBRATION: Record<MilestoneTier, VibrationPattern> = {
+    20: 15,
+    100: [20, 40, 20],
+    500: [30, 40, 30, 40, 60],
+    1000: [40, 40, 40, 40, 120],
+};
+
+const KEY_CORRECT_BLIPS: Blip[] = [{ hz: 880, ms: 30 }];
+const KEY_WRONG_BLIPS: Blip[] = [{ hz: 160, ms: 90 }];
+const LIFE_LOST_BLIPS: Blip[] = [
+    { hz: 220, ms: 90 },
+    { hz: 150, ms: 140 },
+];
+const MILESTONE_BLIPS: Record<MilestoneTier, Blip[]> = {
+    20: [{ hz: 660, ms: 80 }],
+    100: [
+        { hz: 660, ms: 80 },
+        { hz: 880, ms: 110 },
+    ],
+    500: [
+        { hz: 660, ms: 80 },
+        { hz: 880, ms: 80 },
+        { hz: 1100, ms: 130 },
+    ],
+    1000: [
+        { hz: 660, ms: 80 },
+        { hz: 880, ms: 80 },
+        { hz: 1100, ms: 80 },
+        { hz: 1320, ms: 200 },
+    ],
+};
+const BLIP_VOLUME = 0.08;
+
+export function createWebFeedback(o: { sound: () => boolean; haptics: () => boolean }): Feedback {
+    let audio: AudioContext | null = null;
+
+    function vibrate(pattern: VibrationPattern): void {
+        if (o.haptics() && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+            navigator.vibrate(pattern);
+        }
+    }
+
+    /** Created on first use, which is a key press, so autoplay rules allow it. */
+    function audioContext(): AudioContext | null {
+        if (audio === null && typeof AudioContext !== "undefined") {
+            audio = new AudioContext();
+        }
+
+        return audio;
+    }
+
+    function play(blips: Blip[]): void {
+        if (!o.sound()) {
+            return;
+        }
+
+        const ctx = audioContext();
+
+        if (ctx === null) {
+            return;
+        }
+
+        if (ctx.state === "suspended") {
+            void ctx.resume();
+        }
+
+        let start = ctx.currentTime;
+
+        for (const blip of blips) {
+            const end = start + blip.ms / 1000;
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            oscillator.frequency.value = blip.hz;
+            gain.gain.setValueAtTime(BLIP_VOLUME, start);
+            gain.gain.exponentialRampToValueAtTime(0.0001, end);
+            oscillator.connect(gain).connect(ctx.destination);
+            oscillator.start(start);
+            oscillator.stop(end);
+
+            start = end;
+        }
+    }
+
+    return {
+        key(correct) {
+            vibrate(correct ? KEY_CORRECT_VIBRATION : KEY_WRONG_VIBRATION);
+            play(correct ? KEY_CORRECT_BLIPS : KEY_WRONG_BLIPS);
+        },
+
+        lifeLost() {
+            vibrate(LIFE_LOST_VIBRATION);
+            play(LIFE_LOST_BLIPS);
+        },
+
+        milestone(tier) {
+            vibrate(MILESTONE_VIBRATION[tier]);
+            play(MILESTONE_BLIPS[tier]);
+        },
+    };
+}
