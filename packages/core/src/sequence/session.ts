@@ -1,0 +1,192 @@
+import type { PiDigits } from "../pi/digits";
+import type { InputStyle, RunRecord } from "../run/types";
+
+export interface Prompt {
+    shownFrom: number;
+    shownTo: number;
+    answerFrom: number;
+    answerTo: number;
+}
+
+export interface SequenceConfig {
+    prompts: Prompt[];
+    lives: number | null;
+    inputStyle: InputStyle;
+}
+
+export type SequenceAction =
+    | { type: "digit"; digit: number; t: number }
+    | { type: "backspace"; t: number }
+    | { type: "submit"; t: number };
+
+export type PromptResult = "pass" | "fail";
+
+export interface SequenceState {
+    config: SequenceConfig;
+    index: number;
+    typed: number[];
+    buffer: number[];
+    results: PromptResult[];
+    livesLeft: number | null;
+    correctDigits: number;
+    startedAt: number | null;
+    endedAt: number | null;
+    mistakes: number[];
+}
+
+export interface SequenceResult {
+    passed: number;
+    total: number;
+    passRate: number;
+    challengePassed: boolean;
+}
+
+const CHALLENGE_PASS_RATE = 0.8;
+
+export function makePrompts(
+    range: { from: number; to: number },
+    shownLen: number,
+    answerLen: number,
+    count: number,
+    rng: () => number,
+): Prompt[] {
+    const maxStart = range.to - shownLen - answerLen + 1;
+
+    if (maxStart < range.from) {
+        throw new RangeError(`range ${range.from}..${range.to} is too small for ${shownLen}+${answerLen}`);
+    }
+
+    return Array.from({ length: count }, () => {
+        const shownFrom = range.from + Math.floor(rng() * (maxStart - range.from + 1));
+        const shownTo = shownFrom + shownLen - 1;
+
+        return { shownFrom, shownTo, answerFrom: shownTo + 1, answerTo: shownTo + answerLen };
+    });
+}
+
+export function createSequence(config: SequenceConfig): SequenceState {
+    return {
+        config,
+        index: 0,
+        typed: [],
+        buffer: [],
+        results: [],
+        livesLeft: config.lives,
+        correctDigits: 0,
+        startedAt: null,
+        endedAt: null,
+        mistakes: [],
+    };
+}
+
+function answerLength(p: Prompt): number {
+    return p.answerTo - p.answerFrom + 1;
+}
+
+/** Records the current prompt's result, moves to the next prompt and ends the run when appropriate. */
+function finishPrompt(s: SequenceState, result: PromptResult, t: number): SequenceState {
+    const livesLeft = result === "fail" && s.livesLeft !== null ? s.livesLeft - 1 : s.livesLeft;
+    const index = s.index + 1;
+    const done = index >= s.config.prompts.length || livesLeft === 0;
+
+    return {
+        ...s,
+        index,
+        typed: [],
+        buffer: [],
+        results: [...s.results, result],
+        livesLeft,
+        endedAt: done ? t : null,
+    };
+}
+
+/** Checks one digit of the current prompt's answer. */
+function checkDigit(pi: PiDigits, s: SequenceState, prompt: Prompt, digit: number, t: number): SequenceState {
+    const pos = prompt.answerFrom + s.typed.length;
+
+    if (pi.at(pos) !== digit) {
+        return finishPrompt({ ...s, mistakes: [...s.mistakes, pos] }, "fail", t);
+    }
+
+    const next = { ...s, typed: [...s.typed, digit], correctDigits: s.correctDigits + 1 };
+
+    return next.typed.length === answerLength(prompt) ? finishPrompt(next, "pass", t) : next;
+}
+
+export function stepSequence(pi: PiDigits, s: SequenceState, a: SequenceAction): SequenceState {
+    const prompt = s.config.prompts[s.index];
+
+    if (s.endedAt !== null || prompt === undefined) {
+        return s;
+    }
+
+    const started = { ...s, startedAt: s.startedAt ?? a.t };
+    const runway = s.config.inputStyle === "runway";
+
+    switch (a.type) {
+        case "digit":
+            if (!runway) {
+                return checkDigit(pi, started, prompt, a.digit, a.t);
+            }
+
+            if (s.buffer.length >= answerLength(prompt)) {
+                return s;
+            }
+
+            return { ...started, buffer: [...s.buffer, a.digit] };
+
+        case "backspace":
+            return runway && s.buffer.length > 0 ? { ...started, buffer: s.buffer.slice(0, -1) } : s;
+
+        case "submit": {
+            if (!runway || s.buffer.length < answerLength(prompt)) {
+                return s;
+            }
+
+            let next: SequenceState = { ...started, buffer: [] };
+
+            for (const digit of s.buffer) {
+                next = checkDigit(pi, next, prompt, digit, a.t);
+
+                if (next.index !== s.index) {
+                    break;
+                }
+            }
+
+            return next;
+        }
+    }
+}
+
+export function sequenceResult(s: SequenceState): SequenceResult {
+    const passed = s.results.filter((r) => r === "pass").length;
+    const total = s.config.prompts.length;
+    const passRate = total > 0 ? passed / total : 0;
+
+    return { passed, total, passRate, challengePassed: passRate >= CHALLENGE_PASS_RATE };
+}
+
+export function sequenceToRunRecord(
+    s: SequenceState,
+    meta: { mode: "sequence" | "challenge"; localDay: string },
+): RunRecord {
+    const prompts = s.config.prompts;
+    const startedAt = s.startedAt ?? 0;
+
+    return {
+        mode: meta.mode,
+        inputStyle: s.config.inputStyle,
+        startDigit: prompts[0]?.answerFrom ?? 1,
+        endPos: prompts.at(-1)?.answerTo ?? 0,
+        digits: s.correctDigits,
+        livesLeft: s.livesLeft,
+        durationMs: s.startedAt === null ? 0 : (s.endedAt ?? startedAt) - startedAt,
+        splits: [],
+        mistakes: [...s.mistakes],
+        chunkTarget: null,
+        threshold: null,
+        challengePassed: meta.mode === "challenge" ? sequenceResult(s).challengePassed : null,
+        localDay: meta.localDay,
+        createdAt: startedAt,
+    };
+}

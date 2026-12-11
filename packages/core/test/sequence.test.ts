@@ -1,0 +1,212 @@
+import { describe, expect, test } from "vitest";
+
+import { dailyChallengePrompts } from "../src/sequence/daily";
+import {
+    createSequence,
+    makePrompts,
+    type Prompt,
+    type SequenceAction,
+    type SequenceConfig,
+    type SequenceState,
+    sequenceResult,
+    sequenceToRunRecord,
+    stepSequence,
+} from "../src/sequence/session";
+import { fnv1a, mulberry32 } from "../src/util/rng";
+import { pi } from "./helpers";
+
+// pi digits: 1 4 1 5 9 2 6 5 3 5 8 9 7 9 3 2 3 8 4 6 ...
+
+function apply(state: SequenceState, actions: SequenceAction[]): SequenceState {
+    return actions.reduce((s, a) => stepSequence(pi, s, a), state);
+}
+
+function typeAnswer(state: SequenceState, digits: string, t = 1): SequenceState {
+    return apply(
+        state,
+        [...digits].map((ch) => ({ type: "digit", digit: Number(ch), t })),
+    );
+}
+
+// prompt A: shown 1..2 ("14"), answer 3..4 ("15"); prompt B: shown 5..6 ("92"), answer 7..8 ("65")
+const PROMPTS: Prompt[] = [
+    { shownFrom: 1, shownTo: 2, answerFrom: 3, answerTo: 4 },
+    { shownFrom: 5, shownTo: 6, answerFrom: 7, answerTo: 8 },
+];
+
+function config(overrides: Partial<SequenceConfig> = {}): SequenceConfig {
+    return { prompts: PROMPTS, lives: 3, inputStyle: "classic", ...overrides };
+}
+
+describe("rng", () => {
+    test("mulberry32 is deterministic and in [0, 1)", () => {
+        const a = mulberry32(fnv1a("seed"));
+        const b = mulberry32(fnv1a("seed"));
+        const values = Array.from({ length: 100 }, () => a());
+
+        expect(values).toEqual(Array.from({ length: 100 }, () => b()));
+        expect(values.every((v) => v >= 0 && v < 1)).toBe(true);
+    });
+});
+
+describe("makePrompts", () => {
+    test("stays inside the range and is contiguous", () => {
+        for (const p of makePrompts({ from: 1, to: 100 }, 10, 10, 50, mulberry32(1))) {
+            expect(p.shownFrom).toBeGreaterThanOrEqual(1);
+            expect(p.answerTo).toBeLessThanOrEqual(100);
+            expect(p.answerFrom).toBe(p.shownTo + 1);
+            expect(p.shownTo - p.shownFrom + 1).toBe(10);
+            expect(p.answerTo - p.answerFrom + 1).toBe(10);
+        }
+    });
+
+    test("a range exactly one prompt long yields that prompt", () => {
+        expect(makePrompts({ from: 1, to: 20 }, 10, 10, 2, mulberry32(7))).toEqual([
+            { shownFrom: 1, shownTo: 10, answerFrom: 11, answerTo: 20 },
+            { shownFrom: 1, shownTo: 10, answerFrom: 11, answerTo: 20 },
+        ]);
+    });
+
+    test("a range too small for one prompt throws", () => {
+        expect(() => makePrompts({ from: 1, to: 19 }, 10, 10, 1, mulberry32(7))).toThrow(RangeError);
+    });
+});
+
+describe("sequence session", () => {
+    test("completing all answer digits correctly passes the prompt", () => {
+        const s = typeAnswer(createSequence(config()), "15");
+
+        expect(s.results).toEqual(["pass"]);
+        expect(s.index).toBe(1);
+        expect(s.typed).toEqual([]);
+        expect(s.startedAt).toBe(1);
+    });
+
+    test("classic: a wrong digit fails the prompt, costs a life and moves on", () => {
+        const s = typeAnswer(createSequence(config()), "0");
+
+        expect(s.results).toEqual(["fail"]);
+        expect(s.livesLeft).toBe(2);
+        expect(s.index).toBe(1);
+        expect(s.mistakes).toEqual([3]);
+    });
+
+    test("without lives a wrong digit fails the prompt but costs nothing", () => {
+        const s = typeAnswer(createSequence(config({ lives: null })), "0");
+
+        expect(s.results).toEqual(["fail"]);
+        expect(s.livesLeft).toBeNull();
+    });
+
+    test("runway: submit checks the whole buffer; any wrong digit fails the prompt", () => {
+        let s = createSequence(config({ inputStyle: "runway" }));
+        s = typeAnswer(s, "19");
+        s = apply(s, [{ type: "backspace", t: 1 }]);
+        s = typeAnswer(s, "5");
+
+        expect(s.buffer).toEqual([1, 5]);
+
+        s = apply(s, [{ type: "submit", t: 2 }]);
+
+        expect(s.results).toEqual(["pass"]);
+
+        s = typeAnswer(s, "60");
+        s = apply(s, [{ type: "submit", t: 3 }]);
+
+        expect(s.results).toEqual(["pass", "fail"]);
+        expect(s.endedAt).toBe(3);
+    });
+
+    test("runway: an incomplete buffer cannot be submitted, and the buffer is capped at the answer length", () => {
+        let s = typeAnswer(createSequence(config({ inputStyle: "runway" })), "1");
+        const before = s;
+
+        s = apply(s, [{ type: "submit", t: 2 }]);
+        expect(s).toBe(before);
+
+        s = typeAnswer(s, "55");
+        expect(s.buffer).toEqual([1, 5]);
+    });
+
+    test("the run ends when all prompts are done", () => {
+        const s = typeAnswer(createSequence(config()), "1565");
+
+        expect(s.results).toEqual(["pass", "pass"]);
+        expect(s.endedAt).toBe(1);
+    });
+
+    test("the run ends when lives reach 0", () => {
+        const many = Array.from({ length: 5 }, () => PROMPTS[0] as Prompt);
+        const s = typeAnswer(createSequence(config({ prompts: many })), "000");
+
+        expect(s.livesLeft).toBe(0);
+        expect(s.results).toEqual(["fail", "fail", "fail"]);
+        expect(s.endedAt).toBe(1);
+    });
+
+    test("challenge: 16/20 passes, 15/20 fails", () => {
+        const twenty = Array.from({ length: 20 }, () => PROMPTS[0] as Prompt);
+        const base = createSequence(config({ prompts: twenty, lives: null }));
+        const results = (pass: number) => [
+            ...Array.from({ length: pass }, () => "pass" as const),
+            ...Array.from({ length: 20 - pass }, () => "fail" as const),
+        ];
+
+        expect(sequenceResult({ ...base, results: results(16) })).toEqual({
+            passed: 16,
+            total: 20,
+            passRate: 0.8,
+            challengePassed: true,
+        });
+        expect(sequenceResult({ ...base, results: results(15) }).challengePassed).toBe(false);
+    });
+
+    test("sequenceToRunRecord sets challengePassed for the challenge and null for a plain sequence", () => {
+        const s = typeAnswer(createSequence(config({ lives: null })), "1560");
+        const challenge = sequenceToRunRecord(s, { mode: "challenge", localDay: "2026-12-11" });
+        const plain = sequenceToRunRecord(s, { mode: "sequence", localDay: "2026-12-11" });
+
+        expect(challenge).toMatchObject({
+            mode: "challenge",
+            startDigit: 3,
+            endPos: 8,
+            digits: 3,
+            mistakes: [8],
+            challengePassed: false,
+            threshold: null,
+            livesLeft: null,
+        });
+        expect(plain.challengePassed).toBeNull();
+    });
+});
+
+describe("daily challenge", () => {
+    test("deterministic per day+uid and differs across days", () => {
+        expect(dailyChallengePrompts("2026-12-11", "u1", 3200)).toEqual(
+            dailyChallengePrompts("2026-12-11", "u1", 3200),
+        );
+        expect(dailyChallengePrompts("2026-12-12", "u1", 3200)).not.toEqual(
+            dailyChallengePrompts("2026-12-11", "u1", 3200),
+        );
+    });
+
+    test("window: 1..floor(best/2), or 1..100 while best < 40; 20 prompts of 10/10", () => {
+        const big = dailyChallengePrompts("2026-12-11", "u1", 3200);
+
+        expect(big).toHaveLength(20);
+        expect(Math.max(...big.map((p) => p.answerTo))).toBeLessThanOrEqual(1600);
+        expect(big.every((p) => p.shownTo - p.shownFrom === 9 && p.answerTo - p.answerFrom === 9)).toBe(true);
+
+        for (const best of [0, 39]) {
+            const small = dailyChallengePrompts("2026-12-11", "u1", best);
+
+            expect(Math.max(...small.map((p) => p.answerTo))).toBeLessThanOrEqual(100);
+        }
+    });
+
+    test("best 40 gives a window of exactly 1..20", () => {
+        const prompts = dailyChallengePrompts("2026-12-11", "u1", 40);
+
+        expect(prompts.every((p) => p.shownFrom === 1 && p.answerTo === 20)).toBe(true);
+    });
+});
