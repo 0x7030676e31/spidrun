@@ -1,0 +1,231 @@
+import { defaultProfile, encodeRun, type Profile, type RunRecord, sanitizeProfile } from "@spidrun/core";
+import { deleteApp } from "firebase/app";
+import { GoogleAuthProvider, signInWithCredential, type User } from "firebase/auth";
+import { doc, setDoc, type Unsubscribe } from "firebase/firestore";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import { signInAsGuest, signInOrLink } from "../../src/lib/auth";
+import { type FirebaseHandles, initFirebase } from "../../src/lib/firebase";
+import { saveProfile, subscribeProfile } from "../../src/lib/profileDoc";
+import { appendRun, readAllEncoded, subscribeRuns } from "../../src/lib/runsLog";
+
+const PROJECT = "demo-spidrun";
+const EMULATOR_ENV = { VITE_USE_EMULATORS: "true" };
+
+let open: FirebaseHandles[] = [];
+let appCount = 0;
+
+function handles(): FirebaseHandles {
+    appCount += 1;
+    const h = initFirebase(EMULATOR_ENV, `sync-test-${appCount}`);
+    open.push(h);
+
+    return h;
+}
+
+async function clearEmulators(): Promise<void> {
+    await fetch(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, {
+        method: "DELETE",
+    });
+    await fetch(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/accounts`, { method: "DELETE" });
+}
+
+beforeEach(async () => {
+    await clearEmulators();
+});
+
+afterEach(async () => {
+    await Promise.all(open.map((h) => deleteApp(h.app)));
+    open = [];
+    vi.restoreAllMocks();
+});
+
+function googleCredential(sub: string) {
+    return GoogleAuthProvider.credential(
+        JSON.stringify({ sub, email: `${sub}@example.com`, email_verified: true }),
+    );
+}
+
+async function signInGoogle(h: FirebaseHandles, sub: string): Promise<User> {
+    return (await signInWithCredential(h.auth, googleCredential(sub))).user;
+}
+
+function record(overrides: Partial<RunRecord> = {}): RunRecord {
+    return {
+        mode: "ranked",
+        inputStyle: "classic",
+        startDigit: 1,
+        endPos: 42,
+        digits: 42,
+        livesLeft: 1,
+        durationMs: 30_120,
+        splits: [10_000, 20_000],
+        mistakes: [17, 43],
+        chunkTarget: null,
+        threshold: 100,
+        challengePassed: null,
+        localDay: "2026-12-11",
+        createdAt: Date.UTC(2026, 11, 11, 9, 30, 0, 250),
+        ...overrides,
+    };
+}
+
+/** Resolves with the first value a subscription delivers that satisfies the predicate. */
+function firstMatching<T>(
+    subscribe: (deliver: (value: T) => void) => Unsubscribe,
+    matches: (value: T) => boolean,
+): Promise<T> {
+    return new Promise((resolve) => {
+        let unsubscribe: Unsubscribe | null = null;
+        let done = false;
+
+        unsubscribe = subscribe((value) => {
+            if (!done && matches(value)) {
+                done = true;
+                unsubscribe?.();
+                resolve(value);
+            }
+        });
+
+        if (done) {
+            unsubscribe();
+        }
+    });
+}
+
+function runsOf(h: FirebaseHandles, uid: string, count: number): Promise<RunRecord[]> {
+    return firstMatching(
+        (deliver) => subscribeRuns(h.db, uid, deliver),
+        (runs) => runs.length === count,
+    );
+}
+
+describe("runs log", () => {
+    test("appendRun then subscribeRuns delivers the decoded record", async () => {
+        const h = handles();
+        const user = await signInGoogle(h, "alice");
+        const run = record();
+
+        await appendRun(h.db, user.uid, run);
+
+        expect(await runsOf(h, user.uid, 1)).toEqual([run]);
+    });
+
+    test("runs in different months land in different log docs, sorted by createdAt", async () => {
+        const h = handles();
+        const user = await signInGoogle(h, "alice");
+        const december = record();
+        const november = record({ localDay: "2026-11-30", createdAt: Date.UTC(2026, 10, 30, 20) });
+
+        await appendRun(h.db, user.uid, december);
+        await appendRun(h.db, user.uid, november);
+
+        expect(await runsOf(h, user.uid, 2)).toEqual([november, december]);
+
+        const encoded = await readAllEncoded(h.db, user.uid);
+        expect(encoded.sort()).toEqual([encodeRun(december), encodeRun(november)].sort());
+    });
+
+    test("appending the same record twice stores it once", async () => {
+        const h = handles();
+        const user = await signInGoogle(h, "alice");
+
+        await appendRun(h.db, user.uid, record());
+        await appendRun(h.db, user.uid, record());
+
+        expect(await readAllEncoded(h.db, user.uid)).toEqual([encodeRun(record())]);
+    });
+
+    test("a log doc containing garbage still delivers the valid runs", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const h = handles();
+        const user = await signInGoogle(h, "alice");
+        const run = record();
+
+        await setDoc(doc(h.db, "users", user.uid, "log", "2026-12"), { runs: ["garbage", encodeRun(run)] });
+
+        expect(await runsOf(h, user.uid, 1)).toEqual([run]);
+        expect(warn).toHaveBeenCalled();
+    });
+});
+
+describe("profile", () => {
+    test("a missing profile doc gives the defaults", async () => {
+        const h = handles();
+        const user = await signInGoogle(h, "alice");
+
+        const profile = await firstMatching<Profile>(
+            (deliver) => subscribeProfile(h.db, user.uid, deliver),
+            () => true,
+        );
+
+        expect(profile).toEqual(defaultProfile());
+    });
+
+    test("a profile doc with invalid fields is sanitized", async () => {
+        const h = handles();
+        const user = await signInGoogle(h, "alice");
+
+        await setDoc(doc(h.db, "users", user.uid), { keypad: 7, goal: 3500 });
+
+        const profile = await firstMatching<Profile>(
+            (deliver) => subscribeProfile(h.db, user.uid, deliver),
+            (p) => p.goal === 3500,
+        );
+
+        expect(profile).toEqual(sanitizeProfile({ keypad: 7, goal: 3500 }));
+        expect(profile.keypad).toBe(defaultProfile().keypad);
+    });
+    test("saveProfile merges a patch into the stored profile", async () => {
+        const h = handles();
+        const user = await signInGoogle(h, "alice");
+
+        await saveProfile(h.db, user.uid, { goal: 3500 });
+        await saveProfile(h.db, user.uid, { sound: false });
+
+        const profile = await firstMatching<Profile>(
+            (deliver) => subscribeProfile(h.db, user.uid, deliver),
+            (p) => !p.sound,
+        );
+
+        expect(profile).toEqual({ ...defaultProfile(), goal: 3500, sound: false });
+    });
+});
+
+describe("guest sign-in", () => {
+    test("linking a guest to a fresh account keeps the uid and the runs", async () => {
+        const h = handles();
+        const guest = await signInAsGuest(h);
+        const run = record();
+
+        await appendRun(h.db, guest.uid, run);
+        const user = await signInOrLink(h, googleCredential("fresh"));
+
+        expect(user.uid).toBe(guest.uid);
+        expect(user.isAnonymous).toBe(false);
+        expect(await runsOf(h, user.uid, 1)).toEqual([run]);
+    });
+
+    test("linking a guest to an existing account merges the guest's runs into it", async () => {
+        const shared = record();
+        const guestOnly = record({ digits: 7, endPos: 7, createdAt: Date.UTC(2026, 11, 11, 10) });
+
+        const owner = handles();
+        const account = await signInGoogle(owner, "alice");
+        await appendRun(owner.db, account.uid, shared);
+
+        const h = handles();
+        const guest = await signInAsGuest(h);
+        await appendRun(h.db, guest.uid, shared);
+        await appendRun(h.db, guest.uid, guestOnly);
+
+        const user = await signInOrLink(h, googleCredential("alice"));
+
+        expect(user.uid).toBe(account.uid);
+        expect(h.auth.currentUser?.uid).toBe(account.uid);
+        expect((await readAllEncoded(h.db, account.uid)).sort()).toEqual(
+            [encodeRun(shared), encodeRun(guestOnly)].sort(),
+        );
+        expect(await runsOf(h, account.uid, 2)).toEqual([shared, guestOnly]);
+    });
+});

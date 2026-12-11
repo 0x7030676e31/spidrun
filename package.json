@@ -15,7 +15,7 @@
         "build": "bun run --cwd apps/web build",
         "test:web": "vitest run --config apps/web/vitest.config.ts",
         "gen:pi": "bun packages/core/scripts/generate-pi.ts",
-        "test:rules": "firebase emulators:exec --only firestore --project demo-spidrun \"bunx vitest run --config firebase/vitest.config.ts\""
+        "test:rules": "firebase emulators:exec --only firestore,auth --project demo-spidrun \"bunx vitest run --config firebase/vitest.config.ts && bunx vitest run --config firebase/vitest.web.config.ts\""
     },
     "devDependencies": {
         "@biomejs/biome": "^2.6.10",
