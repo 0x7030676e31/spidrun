@@ -135,7 +135,7 @@ describe("mastery", () => {
         expect(chunkPercent(progress.get(1) as ChunkDoc)).toBe(100);
         expect(progress.get(1)?.lastPracticedAt).toBe(5);
 
-        const reset = foldChunkProgress(runs, new Map([[1, { breaks: [50], changedAt: 4 }]]));
+        const reset = foldChunkProgress(runs, new Map([[1, { breaks: [50], sections: [], changedAt: 4 }]]));
         const doc = reset.get(1) as ChunkDoc;
 
         expect(doc.breaks).toEqual([50]);

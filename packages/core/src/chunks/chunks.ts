@@ -20,9 +20,11 @@ export interface ChunkDoc {
     lastPracticedAt: number | null;
 }
 
-/** Stored in the profile settings, per chunk. */
+/** Stored in the profile settings, per chunk. `sections` is a subset of `breaks`. */
 export interface BreaksSetting {
     breaks: number[];
+    sections: number[];
+    /** When the groups last changed; earlier runs no longer count toward this chunk's mastery. */
     changedAt: number;
 }
 

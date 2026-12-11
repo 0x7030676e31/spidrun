@@ -1,5 +1,6 @@
 export * from "./chunks/chunks";
 export * from "./chunks/goal";
+export * from "./chunks/layout";
 export * from "./chunks/review";
 export * from "./days/days";
 export * from "./keypad/keypad";
@@ -11,6 +12,7 @@ export * from "./run/stats";
 export * from "./run/types";
 export * from "./sequence/daily";
 export * from "./sequence/session";
+export * from "./settings/settings";
 export * from "./storage/codec";
 export * from "./util/day";
 export * from "./util/rng";

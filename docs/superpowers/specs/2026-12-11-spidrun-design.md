@@ -115,12 +115,17 @@ A day is **done** if **either** of these happens:
 
 Streak rules:
 - **Day boundary:** local midnight by default. A **"day ends at"** setting can move it from 00:00 up to 04:00, so anything played before that hour counts for the previous day.
-  - A change to the setting applies from the next day onward.
+  - A change to the setting applies from the next day onward, and it can be changed **at most once every 30 days**.
   - The day is stamped on the run when it's saved, so traveling or changing the setting never rewrites history.
 - **A run belongs to the day it started on.** A run from 23:40 to 00:25 counts for the earlier day.
 - **Freezes:** you earn 1 freeze for every 7 streak days and can hold up to 2. A freeze is spent automatically when you miss a day.
 - **Today can only go up, and past days are final.** During the day, the best run and the challenge mark can only improve. At local midnight the day is finalized and never recomputed. Each run also stores the threshold that applied when it was played, so a later PB or a reset of the reference best can't flip a past day.
-- **Reference best (call):** for a returning memorizer, 50% of an old peak can be unreachable. So the reference best used by the 50% rule can be reset or overridden in settings, while the historical record is kept.
+- **Reference best (enforced):** for a returning memorizer, 50% of an old peak can be unreachable. So the reference best used by the 50% rule can be **rebased**, but never set to an arbitrary number.
+  - A rebase sets it to your best ranked run of the last 30 days, today included.
+  - It's only allowed when that's lower than the current reference, and at most once every 30 days.
+  - Later ranked results raise it again automatically.
+  - Your all-time best record is kept.
+- **Fixed rules, not settings:** 3 lives, the 800 ms lockout, the 6 h cap, freeze rules, the daily challenge rules and the 50% rule. Core builds every ranked, sequence and challenge config itself, so the UI can't pass other values. The idle timeout is clamped to whole minutes between 1 and 15. Practice settings are free, because practice never affects streaks.
 
 Each calendar day shows:
 - **The best ranked run of the day:** highest digit count, with more lives left breaking a tie. It's styled by quality:
@@ -177,7 +182,14 @@ Each calendar day shows:
 
 ### 6.4 Learn (chunks)
 - Pi is divided into **fixed 100-digit chunks** (1–100, 101–200, …).
-- **You define your own groups within each chunk** by marking break points, e.g. `5820974944 | 592307 | 8164062862`. The default is groups of 10.
+- **You define your own groups within each chunk** by editing it as plain text. A space starts a new group and a newline starts a new **section**, for example:
+  ```
+  5820974944 592307 8164062862
+  0899862803 4825342117 0679
+  ```
+  The digits must stay exactly the chunk's digits, so only the spacing can change. The default is groups of 10 with no sections.
+  - Sections are drillable units of their own.
+  - Groups are the unit for mastery. Changing only the sections keeps mastery, while changing the groups resets it.
 - **Pattern view:** each group is drawn as a path over the numpad. The path uses **the same keypad layout you type on**, so the shapes match your muscle memory.
 - **Drills:**
   - each group on its own
