@@ -1,0 +1,189 @@
+import { type BreaksSetting, validBreaks } from "../chunks/chunks";
+import type { KeypadKind } from "../keypad/keypad";
+import type { InputStyle } from "../run/types";
+import {
+    IDLE_TIMEOUT_DEFAULT_MS,
+    normalizeIdleTimeoutMs,
+    type ReferenceBestSetting,
+    ROLLOVER_MAX_HOUR,
+    type RolloverChange,
+} from "./settings";
+
+export type TimerMode = "live" | "end";
+export type ScrambleMode = "off" | "perRun" | "perDigit";
+type KeypadSize = "s" | "m" | "l";
+type KeypadHand = "left" | "right" | "center";
+
+export interface Profile {
+    keypad: KeypadKind;
+    keypadSize: KeypadSize;
+    keypadHand: KeypadHand;
+    inputStyle: InputStyle;
+    timer: TimerMode;
+    digitGroup: 10 | 20;
+    sound: boolean;
+    haptics: boolean;
+    idleTimeoutMs: number;
+    hintDelaySec: number | null;
+    scramble: ScrambleMode;
+    goal: number | null;
+    /** Chunk number, at least 1. */
+    frontier: number;
+    /** Sorted ascending by effectiveFrom. */
+    rollover: RolloverChange[];
+    referenceBest: ReferenceBestSetting | null;
+    /** Key is the chunk number as a string. */
+    layouts: Record<string, BreaksSetting>;
+}
+
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const HINT_DELAY_MAX_SEC = 30;
+
+export function defaultProfile(): Profile {
+    return {
+        keypad: "phone",
+        keypadSize: "m",
+        keypadHand: "center",
+        inputStyle: "classic",
+        timer: "live",
+        digitGroup: 10,
+        sound: true,
+        haptics: true,
+        idleTimeoutMs: IDLE_TIMEOUT_DEFAULT_MS,
+        hintDelaySec: null,
+        scramble: "off",
+        goal: null,
+        frontier: 1,
+        rollover: [],
+        referenceBest: null,
+        layouts: {},
+    };
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+    return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function oneOf<T extends string>(v: unknown, options: readonly T[], fallback: T): T {
+    return options.find((o) => o === v) ?? fallback;
+}
+
+function isDay(v: unknown): v is string {
+    return typeof v === "string" && DAY_PATTERN.test(v);
+}
+
+function isIntegerIn(v: unknown, min: number, max: number): v is number {
+    return typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+}
+
+function isNumberArray(v: unknown): v is number[] {
+    return Array.isArray(v) && v.every((n) => typeof n === "number");
+}
+
+function sanitizeRollover(v: unknown): RolloverChange[] {
+    if (!Array.isArray(v)) {
+        return [];
+    }
+
+    const list: RolloverChange[] = [];
+
+    for (const item of v) {
+        if (!isRecord(item) || !isIntegerIn(item.hour, 0, ROLLOVER_MAX_HOUR) || !isDay(item.effectiveFrom)) {
+            return [];
+        }
+
+        const previous = list.at(-1);
+
+        if (previous !== undefined && item.effectiveFrom < previous.effectiveFrom) {
+            return [];
+        }
+
+        list.push({ hour: item.hour, effectiveFrom: item.effectiveFrom });
+    }
+
+    return list;
+}
+
+function sanitizeReferenceBest(v: unknown): ReferenceBestSetting | null {
+    if (!isRecord(v) || !isIntegerIn(v.value, 0, Number.MAX_SAFE_INTEGER) || !isDay(v.rebasedOn)) {
+        return null;
+    }
+
+    return { value: v.value, rebasedOn: v.rebasedOn };
+}
+
+function sanitizeBreaksSetting(v: unknown): BreaksSetting | null {
+    if (
+        !isRecord(v) ||
+        !isNumberArray(v.breaks) ||
+        !isNumberArray(v.sections) ||
+        typeof v.changedAt !== "number" ||
+        !Number.isFinite(v.changedAt) ||
+        v.changedAt < 0 ||
+        !validBreaks(v.breaks)
+    ) {
+        return null;
+    }
+
+    const { breaks, sections, changedAt } = v;
+
+    if (!sections.every((s) => breaks.includes(s))) {
+        return null;
+    }
+
+    return { breaks, sections, changedAt };
+}
+
+function sanitizeLayouts(v: unknown): Record<string, BreaksSetting> {
+    const layouts: Record<string, BreaksSetting> = {};
+
+    if (!isRecord(v)) {
+        return layouts;
+    }
+
+    for (const [key, value] of Object.entries(v)) {
+        const chunk = Number(key);
+        const setting = sanitizeBreaksSetting(value);
+
+        if (Number.isInteger(chunk) && chunk >= 1 && String(chunk) === key && setting !== null) {
+            layouts[key] = setting;
+        }
+    }
+
+    return layouts;
+}
+
+export function sanitizeProfile(raw: unknown): Profile {
+    const d = defaultProfile();
+
+    if (!isRecord(raw)) {
+        return d;
+    }
+
+    return {
+        keypad: oneOf(raw.keypad, ["phone", "calculator"], d.keypad),
+        keypadSize: oneOf(raw.keypadSize, ["s", "m", "l"], d.keypadSize),
+        keypadHand: oneOf(raw.keypadHand, ["left", "right", "center"], d.keypadHand),
+        inputStyle: oneOf(raw.inputStyle, ["classic", "runway"], d.inputStyle),
+        timer: oneOf(raw.timer, ["live", "end"], d.timer),
+        digitGroup: raw.digitGroup === 10 || raw.digitGroup === 20 ? raw.digitGroup : d.digitGroup,
+        sound: typeof raw.sound === "boolean" ? raw.sound : d.sound,
+        haptics: typeof raw.haptics === "boolean" ? raw.haptics : d.haptics,
+        idleTimeoutMs:
+            typeof raw.idleTimeoutMs === "number"
+                ? normalizeIdleTimeoutMs(raw.idleTimeoutMs)
+                : d.idleTimeoutMs,
+        hintDelaySec: isIntegerIn(raw.hintDelaySec, 1, HINT_DELAY_MAX_SEC)
+            ? raw.hintDelaySec
+            : d.hintDelaySec,
+        scramble: oneOf(raw.scramble, ["off", "perRun", "perDigit"], d.scramble),
+        goal: typeof raw.goal === "number" && Number.isFinite(raw.goal) && raw.goal > 0 ? raw.goal : d.goal,
+        frontier:
+            typeof raw.frontier === "number" && Number.isFinite(raw.frontier)
+                ? Math.max(1, Math.floor(raw.frontier))
+                : d.frontier,
+        rollover: sanitizeRollover(raw.rollover),
+        referenceBest: sanitizeReferenceBest(raw.referenceBest),
+        layouts: sanitizeLayouts(raw.layouts),
+    };
+}
