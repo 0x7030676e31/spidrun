@@ -1,9 +1,7 @@
 import type { RunRecord } from "../run/types";
 
 export const CHUNK_SIZE = 100;
-
 export const DEFAULT_BREAKS: number[] = [10, 20, 30, 40, 50, 60, 70, 80, 90];
-
 const CLEAN_PASSES_TO_MASTER = 3;
 
 export interface DigitRange {

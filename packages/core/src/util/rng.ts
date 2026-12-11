@@ -1,4 +1,3 @@
-/** 32-bit FNV-1a hash of a string. */
 export function fnv1a(s: string): number {
     let hash = 0x811c9dc5;
 

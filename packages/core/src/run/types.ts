@@ -1,9 +1,6 @@
 export type InputStyle = "classic" | "runway";
-
 export type RunMode = "ranked" | "sequence" | "challenge" | "practice" | "learn" | "review";
-
 export type MilestoneTier = 20 | 100 | 500 | 1000;
-
 export type EndReason = "outOfLives" | "reachedEnd" | "quit" | "idle" | "timeLimit";
 
 export interface RunConfig {
@@ -69,7 +66,6 @@ export interface RunRecord {
     startDigit: number;
     /** Last committed position; startDigit − 1 when nothing was committed. */
     endPos: number;
-    /** Correct digits. */
     digits: number;
     livesLeft: number | null;
     durationMs: number;

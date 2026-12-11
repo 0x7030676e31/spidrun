@@ -81,14 +81,14 @@ export function computeStreak(summaries: DaySummary[], today: DayKey): StreakInf
                 info.freezes = Math.min(MAX_FREEZES, info.freezes + 1);
                 sinceEarn = 0;
             }
-        } else if (day === today) {
-            // today is still open: not doing it yet never breaks the streak
-        } else if (info.current > 0 && info.freezes > 0) {
-            info.freezes -= 1;
-            info.frozenDays.push(day);
-        } else {
-            info.current = 0;
-            sinceEarn = 0;
+        } else if (day !== today) {
+            if (info.current > 0 && info.freezes > 0) {
+                info.freezes -= 1;
+                info.frozenDays.push(day);
+            } else {
+                info.current = 0;
+                sinceEarn = 0;
+            }
         }
     }
 

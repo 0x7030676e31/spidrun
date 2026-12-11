@@ -87,7 +87,6 @@ function answerLength(p: Prompt): number {
     return p.answerTo - p.answerFrom + 1;
 }
 
-/** Records the current prompt's result, moves to the next prompt and ends the run when appropriate. */
 function finishPrompt(s: SequenceState, result: PromptResult, t: number): SequenceState {
     const failed = result === "fail" && s.livesLeft !== null;
     const livesLeft = failed && s.livesLeft !== null ? s.livesLeft - 1 : s.livesLeft;
@@ -107,7 +106,6 @@ function finishPrompt(s: SequenceState, result: PromptResult, t: number): Sequen
     };
 }
 
-/** Checks one digit of the current prompt's answer. */
 function checkDigit(pi: PiDigits, s: SequenceState, prompt: Prompt, digit: number, t: number): SequenceState {
     const pos = prompt.answerFrom + s.typed.length;
 

@@ -99,7 +99,6 @@ function onDigit(pi: PiDigits, state: RunState, digit: number, t: number): RunSt
     return checkDigit(pi, touch(state, t), digit, t);
 }
 
-/** Checks one digit at the cursor and applies the result (classic input, or one buffered runway digit). */
 function checkDigit(pi: PiDigits, s: RunState, digit: number, t: number): RunState {
     if (pi.at(s.cursor) === digit) {
         return commitCorrect(pi, s, digit, t);

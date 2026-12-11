@@ -7,7 +7,6 @@ const ANSWER_LENGTH = 10;
 const MIN_WINDOW_END = SHOWN_LENGTH + ANSWER_LENGTH;
 const EARLY_WINDOW_CAP = 100;
 
-/** The daily challenge: the same prompts all day for a given user. */
 export function dailyChallengePrompts(dayKey: string, uid: string, referenceBest: number): Prompt[] {
     // The first half of your best, but early on the whole recited range (up to 100 digits) so the
     // window never shrinks as the best grows and stays wide enough for varied prompts.

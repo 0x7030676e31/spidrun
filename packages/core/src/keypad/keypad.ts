@@ -1,5 +1,4 @@
 export type KeypadKind = "phone" | "calculator";
-
 /** 4 rows × 3 columns; null marks an empty slot. */
 export type Grid = (number | null)[][];
 
@@ -26,7 +25,7 @@ export function keypadGrid(kind: KeypadKind): Grid {
     return (kind === "phone" ? PHONE : CALCULATOR).map((row) => [...row]);
 }
 
-/** The same ten slots as the standard grid, with the digits shuffled (Fisher–Yates). */
+/** Fisher–Yates shuffle of the digits over the standard slots. */
 export function scrambledGrid(rng: () => number): Grid {
     const digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 

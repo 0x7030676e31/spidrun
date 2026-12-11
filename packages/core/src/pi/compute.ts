@@ -34,7 +34,6 @@ function stormer(one: bigint): bigint {
     );
 }
 
-/** Integer square root (floor) by Newton's method. */
 function isqrt(n: bigint): bigint {
     if (n < 2n) {
         return n;

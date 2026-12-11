@@ -22,5 +22,10 @@ A Duolingo-style trainer for memorizing the digits of pi, for the web and Androi
 
 - Double quotes, semicolons always, 4-space indentation. Biome enforces these.
 - Imports in two groups: external packages first (including `node:`), then a blank line, then local imports. Biome sorts them.
-- A blank line between function bodies, between unrelated type or interface declarations, and between other unrelated top-level blocks. Inside a function, separate logical steps with a blank line. Do this by hand, because Biome keeps blank lines but doesn't add them.
+- Blank lines:
+  - Related one-line declarations stay together with no blank lines between them, e.g. a run of short type aliases or constants.
+  - Put a blank line between function bodies, multi-line declarations (interfaces, object types), and unrelated groups. Inside a function, separate logical steps with a blank line.
+  - Do this by hand, because Biome keeps blank lines but doesn't add them.
+- Comments only where needed. Code should explain itself through names and types. Comment what the code can't say: a non-obvious rule, a unit or format, a contract such as "returns the same object when nothing changed", or a note that helps you find your way around later. Don't restate the name.
+- Strongly typed: strict TypeScript, no `any`, no non-null assertions unless they're justified.
 - Digit positions are 1-indexed: digit 1 is the first digit after the decimal point.
