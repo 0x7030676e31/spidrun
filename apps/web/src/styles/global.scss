@@ -1,0 +1,18 @@
+@use "tokens";
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    touch-action: manipulation;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+    margin: 0;
+}

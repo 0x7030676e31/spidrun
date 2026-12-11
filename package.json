@@ -3,13 +3,17 @@
     "private": true,
     "type": "module",
     "workspaces": [
-        "packages/*"
+        "packages/*",
+        "apps/*"
     ],
     "scripts": {
         "lint": "biome check .",
         "format": "biome check --write .",
-        "typecheck": "tsc -p packages/core --noEmit && tsc -p firebase --noEmit",
+        "typecheck": "tsc -p packages/core --noEmit && tsc -p firebase --noEmit && tsc -p apps/web --noEmit",
         "test": "vitest run --dir packages/core --config packages/core/vitest.config.ts",
+        "dev": "bun run --cwd apps/web dev",
+        "build": "bun run --cwd apps/web build",
+        "test:web": "vitest run --config apps/web/vitest.config.ts",
         "gen:pi": "bun packages/core/scripts/generate-pi.ts",
         "test:rules": "firebase emulators:exec --only firestore --project demo-spidrun \"bunx vitest run --config firebase/vitest.config.ts\""
     },

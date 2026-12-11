@@ -1,0 +1,17 @@
+@mixin pressable($face: var(--surface), $edge: rgb(0 0 0 / 35%)) {
+    background: $face;
+    border: 0;
+    border-radius: var(--radius);
+    box-shadow: 0 4px 0 $edge;
+    color: var(--text);
+    cursor: pointer;
+    transition:
+        transform 80ms ease-out,
+        box-shadow 80ms ease-out;
+
+    &:active,
+    &[data-pressed] {
+        box-shadow: 0 0 0 $edge;
+        transform: translateY(4px) scale(0.98);
+    }
+}
