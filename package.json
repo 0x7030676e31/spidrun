@@ -1,0 +1,21 @@
+{
+    "name": "spidrun",
+    "private": true,
+    "type": "module",
+    "workspaces": [
+        "packages/*"
+    ],
+    "scripts": {
+        "lint": "biome check .",
+        "format": "biome check --write .",
+        "typecheck": "tsc -p packages/core --noEmit",
+        "test": "vitest run --dir packages/core",
+        "gen:pi": "bun packages/core/scripts/generate-pi.ts"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "^2.6.10",
+        "@types/node": "^26.6.12",
+        "typescript": "^7.0.2",
+        "vitest": "^5.1.2"
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "name": "@spidrun/core",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts",
+        "./data/pi-100k.txt": "./data/pi-100k.txt"
+    }
+}
