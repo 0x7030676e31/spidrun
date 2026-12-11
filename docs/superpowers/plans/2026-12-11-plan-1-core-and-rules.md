@@ -742,7 +742,7 @@ test('monthKey', () => { expect(monthKey('2026-12-11')).toBe('2026-12'); });
 - Produces: the rules contract that Plan 2's sync layer relies on.
   - The owner can read and write `users/{uid}`, the profile doc.
   - `users/{uid}/log/{month}`:
-    - The owner can read, create and delete it.
+    - The owner can read and create it. No delete (amended in the final review: delete-and-recreate would get around append-only).
     - An **update** is allowed only if `request.resource.data.runs` still contains every existing entry (`hasAll`) and `runs` is the only field. In other words, append only.
   - Everything else is denied.
 

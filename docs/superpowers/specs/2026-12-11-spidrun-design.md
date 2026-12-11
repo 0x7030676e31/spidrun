@@ -161,7 +161,7 @@ Each calendar day shows:
 - **3 lives.** A wrong digit costs a life and fails that prompt.
 - **Daily challenge variant:**
   - It has **20 prompts** and **no lives**. It's **passed at 80% or more**, meaning at least 16 of the 20 prompts fully correct. A wrong digit fails that prompt, and the challenge moves on to the next.
-  - **For new users (call):** while your best is too small for the window (under 40 digits), the window is digits 1 to 100.
+  - **Early on (call):** while half your best is under 100, the window is your whole recited range, capped at 100 and at least 20 digits. In other words, `max(⌊best/2⌋, min(max(best, 20), 100))`. The window never shrinks as your best grows.
   - The window is derived from your best, by default the first half (digits 1 to ⌊best/2⌋).
   - Prompts are seeded by the date plus your uid, so retries the same day get the same set. Unlimited attempts are allowed, and the day counts as passed if any attempt passes (call).
   - Prompt and answer lengths are 10 digits shown and 10 to type (call).

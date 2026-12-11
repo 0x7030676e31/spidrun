@@ -35,7 +35,7 @@ const PROMPTS: Prompt[] = [
 ];
 
 function config(overrides: Partial<SequenceConfig> = {}): SequenceConfig {
-    return { prompts: PROMPTS, lives: 3, inputStyle: "classic", ...overrides };
+    return { prompts: PROMPTS, lives: 3, inputStyle: "classic", lockoutMs: 0, ...overrides };
 }
 
 describe("rng", () => {
@@ -128,6 +128,21 @@ describe("sequence session", () => {
         expect(s.buffer).toEqual([1, 5]);
     });
 
+    test("classic with lives: a double-tap on a wrong key during the lockout costs only one life", () => {
+        let s = createSequence(config({ lockoutMs: 800 }));
+        s = apply(s, [
+            { type: "digit", digit: 0, t: 1000 },
+            { type: "digit", digit: 0, t: 1030 },
+        ]);
+
+        expect(s.livesLeft).toBe(2);
+        expect(s.results).toEqual(["fail"]);
+
+        s = apply(s, [{ type: "digit", digit: 6, t: 1800 }]);
+
+        expect(s.typed).toEqual([6]);
+    });
+
     test("the run ends when all prompts are done", () => {
         const s = typeAnswer(createSequence(config()), "1565");
 
@@ -190,7 +205,7 @@ describe("daily challenge", () => {
         );
     });
 
-    test("window: 1..floor(best/2), or 1..100 while best < 40; 20 prompts of 10/10", () => {
+    test("window: 1..floor(best/2) for a large best; 20 prompts of 10/10; small bests stay within 100", () => {
         const big = dailyChallengePrompts("2026-12-11", "u1", 3200);
 
         expect(big).toHaveLength(20);
@@ -204,9 +219,18 @@ describe("daily challenge", () => {
         }
     });
 
-    test("best 40 gives a window of exactly 1..20", () => {
-        const prompts = dailyChallengePrompts("2026-12-11", "u1", 40);
+    test("the window never jumps down as best grows, and stays within what was recited", () => {
+        const windowEnd = (best: number) =>
+            Math.max(...dailyChallengePrompts("2026-12-11", "u1", best).map((p) => p.answerTo));
 
-        expect(prompts.every((p) => p.shownFrom === 1 && p.answerTo === 20)).toBe(true);
+        expect(windowEnd(39)).toBeLessThanOrEqual(39);
+        expect(windowEnd(150)).toBeLessThanOrEqual(100);
+
+        for (const best of [40, 60, 100]) {
+            const prompts = dailyChallengePrompts("2026-12-11", "u1", best);
+
+            expect(new Set(prompts.map((p) => p.shownFrom)).size).toBeGreaterThan(1);
+            expect(windowEnd(best)).toBeLessThanOrEqual(best);
+        }
     });
 });

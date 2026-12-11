@@ -12,6 +12,8 @@ export interface SequenceConfig {
     prompts: Prompt[];
     lives: number | null;
     inputStyle: InputStyle;
+    /** Input lockout after a failed prompt, classic input with lives only (800 in the UI). */
+    lockoutMs: number;
 }
 
 export type SequenceAction =
@@ -28,6 +30,7 @@ export interface SequenceState {
     buffer: number[];
     results: PromptResult[];
     livesLeft: number | null;
+    lockedUntil: number;
     correctDigits: number;
     startedAt: number | null;
     endedAt: number | null;
@@ -72,6 +75,7 @@ export function createSequence(config: SequenceConfig): SequenceState {
         buffer: [],
         results: [],
         livesLeft: config.lives,
+        lockedUntil: 0,
         correctDigits: 0,
         startedAt: null,
         endedAt: null,
@@ -85,12 +89,15 @@ function answerLength(p: Prompt): number {
 
 /** Records the current prompt's result, moves to the next prompt and ends the run when appropriate. */
 function finishPrompt(s: SequenceState, result: PromptResult, t: number): SequenceState {
-    const livesLeft = result === "fail" && s.livesLeft !== null ? s.livesLeft - 1 : s.livesLeft;
+    const failed = result === "fail" && s.livesLeft !== null;
+    const livesLeft = failed && s.livesLeft !== null ? s.livesLeft - 1 : s.livesLeft;
     const index = s.index + 1;
     const done = index >= s.config.prompts.length || livesLeft === 0;
+    const lockout = failed && s.config.inputStyle === "classic" ? s.config.lockoutMs : 0;
 
     return {
         ...s,
+        lockedUntil: lockout > 0 ? t + lockout : s.lockedUntil,
         index,
         typed: [],
         buffer: [],
@@ -116,7 +123,7 @@ function checkDigit(pi: PiDigits, s: SequenceState, prompt: Prompt, digit: numbe
 export function stepSequence(pi: PiDigits, s: SequenceState, a: SequenceAction): SequenceState {
     const prompt = s.config.prompts[s.index];
 
-    if (s.endedAt !== null || prompt === undefined) {
+    if (s.endedAt !== null || prompt === undefined || a.t < s.lockedUntil) {
         return s;
     }
 

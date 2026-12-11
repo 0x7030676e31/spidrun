@@ -12,7 +12,8 @@ service cloud.firestore {
 
       // Monthly run log: { runs: string[] } of packed run records. Append-only.
       match /log/{month} {
-        allow read, delete: if isOwner(uid);
+        // No delete: delete-and-recreate would get around append-only.
+        allow read: if isOwner(uid);
 
         allow create: if isOwner(uid)
           && request.resource.data.keys().hasOnly(['runs'])

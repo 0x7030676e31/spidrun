@@ -109,9 +109,9 @@ describe("log is append-only", () => {
         await assertFails(setDoc(doc(alice, "users/alice/log/2026-11"), { runs: "AQID" }));
     });
 
-    test("owner can delete their log doc", async () => {
+    test("owner cannot delete a log doc (no delete-and-recreate around append-only)", async () => {
         await seedLog("alice", ["AQID"]);
 
-        await assertSucceeds(deleteDoc(doc(db("alice"), "users/alice/log/2026-12")));
+        await assertFails(deleteDoc(doc(db("alice"), "users/alice/log/2026-12")));
     });
 });
