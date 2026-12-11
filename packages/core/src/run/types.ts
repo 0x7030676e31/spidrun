@@ -61,3 +61,27 @@ export interface RunState {
     endedAt: number | null;
     events: RunEvent[];
 }
+
+/** A finished run as stored in the log. Digits per second and accuracy are derived, not stored. */
+export interface RunRecord {
+    mode: RunMode;
+    inputStyle: InputStyle;
+    startDigit: number;
+    /** Last committed position; startDigit − 1 when nothing was committed. */
+    endPos: number;
+    /** Correct digits. */
+    digits: number;
+    livesLeft: number | null;
+    durationMs: number;
+    /** Elapsed ms at each split, rounded to 10 ms. */
+    splits: number[];
+    /** Positions of every wrong attempt. */
+    mistakes: number[];
+    chunkTarget: number | null;
+    /** Ranked only: the done threshold in force when the run was played. */
+    threshold: number | null;
+    /** Challenge only. */
+    challengePassed: boolean | null;
+    localDay: string;
+    createdAt: number;
+}
