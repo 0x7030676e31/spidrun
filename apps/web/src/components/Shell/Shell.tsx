@@ -7,6 +7,7 @@ import { useAppState } from "../../state/AppState";
 import Character from "../Character/Character";
 import GoalBar from "../GoalBar/GoalBar";
 import Icon, { type IconName } from "../Icon/Icon";
+import SourceLinks from "../SourceLinks/SourceLinks";
 import styles from "./Shell.module.scss";
 
 interface Tab {
@@ -119,6 +120,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                     <Character size={28} />
                     <span>Profile</span>
                 </A>
+                <SourceLinks class={styles.sideFooter} />
             </nav>
         </div>
     );

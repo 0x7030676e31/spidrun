@@ -117,6 +117,18 @@ describe("Shell", () => {
         expect(nav?.querySelector('a[href="/profile"]')).not.toBeNull();
     });
 
+    it("links to the source and the author in the sidebar", () => {
+        const { container } = renderAt("/");
+        const nav = container.querySelector("[data-tabbar]");
+
+        expect(
+            nav?.querySelector('a[href="https://github.com/0x7030676e31/spidrun"]')?.textContent,
+        ).toContain("Source");
+        expect(nav?.querySelector('a[href="https://github.com/0x7030676e31"]')?.textContent).toBe(
+            "@0x7030676e31",
+        );
+    });
+
     it("shows a profile card in the rail, except on the profile itself", () => {
         const home = renderAt("/", { user: signedIn, profile: { goal: 3500 } });
         const card = home.container.querySelector("[data-rail-profile]");

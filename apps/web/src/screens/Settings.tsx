@@ -23,6 +23,7 @@ import { createSignal, For, type JSX, Show } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
+import SourceLinks from "../components/SourceLinks/SourceLinks";
 import { saveOptional } from "../lib/optionalNumber";
 import { useAppState } from "../state/AppState";
 import styles from "./Settings.module.scss";
@@ -295,6 +296,8 @@ export default function Settings(): JSX.Element {
                     </button>
                     <Show when={rebaseText()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
                 </section>
+
+                <SourceLinks />
             </div>
         </Page>
     );

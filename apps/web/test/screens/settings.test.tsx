@@ -1,5 +1,5 @@
 import { createMemoryHistory, MemoryRouter } from "@solidjs/router";
-import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
+import { cleanup, fireEvent, screen, within } from "@solidjs/testing-library";
 import type { RunRecord } from "@spidrun/core";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -26,6 +26,18 @@ const changeDayEnd = (hour: string): void => {
 };
 
 describe("Settings", () => {
+    it("links to the source and the author", () => {
+        renderSettings();
+        const page = within(screen.getByRole("main"));
+
+        expect(page.getByRole("link", { name: /Source/ }).getAttribute("href")).toBe(
+            "https://github.com/0x7030676e31/spidrun",
+        );
+        expect(page.getByRole("link", { name: "@0x7030676e31" }).getAttribute("href")).toBe(
+            "https://github.com/0x7030676e31",
+        );
+    });
+
     it("explains a rollover change inside the cooldown and saves nothing", () => {
         const { updateProfile } = renderSettings({
             profile: { rollover: [{ hour: 1, effectiveFrom: "2026-12-01" }] },
