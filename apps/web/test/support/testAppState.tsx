@@ -12,6 +12,8 @@ interface AppStateOverrides {
     now?: Date;
     user?: AppUser | null;
     pi?: PiDigits;
+    loaded?: boolean;
+    loadFailed?: boolean;
 }
 
 const fullPi = createPiDigits(piText.trim());
@@ -39,6 +41,8 @@ export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOve
             ...createDerivedState(runs, profile, () => now),
             user: () => user,
             handles: null,
+            loaded: () => overrides.loaded ?? true,
+            loadFailed: () => overrides.loadFailed ?? false,
             pi: () => pi,
             saveRun,
             updateProfile,

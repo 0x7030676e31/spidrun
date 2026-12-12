@@ -8,6 +8,7 @@ import {
 } from "@spidrun/core";
 import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 
+import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -37,7 +38,7 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
         const pi = app.pi();
         const user = app.user();
 
-        if (pi === undefined || user === null) {
+        if (pi === undefined || user === null || !app.loaded()) {
             return;
         }
 
@@ -90,10 +91,11 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
                         <Show when={app.pi() === undefined}>
                             <p>Loading pi...</p>
                         </Show>
+                        <LoadStatus />
                         <button
                             type="button"
                             data-variant="primary"
-                            disabled={app.pi() === undefined}
+                            disabled={app.pi() === undefined || !app.loaded()}
                             onClick={start}
                         >
                             Start

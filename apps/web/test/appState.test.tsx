@@ -10,7 +10,7 @@ import {
 import { createRoot, createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
 
-import { createDerivedState, type DerivedState, useAppState } from "../src/state/AppState";
+import { createDerivedState, createLoadTracker, type DerivedState, useAppState } from "../src/state/AppState";
 import { renderWithAppState } from "./support/testAppState";
 
 function run(overrides: Partial<RunRecord> = {}): RunRecord {
@@ -156,5 +156,41 @@ describe("renderWithAppState", () => {
         updateProfile({ layouts: { "2": second } });
 
         expect(await screen.findByText("layouts 1,2")).toBeTruthy();
+    });
+});
+
+describe("createLoadTracker", () => {
+    it("is loaded only after both the runs and the profile arrive, and resets for a new user", () => {
+        createRoot((dispose) => {
+            const load = createLoadTracker();
+
+            expect(load.loaded()).toBe(false);
+
+            load.runsArrived();
+            expect(load.loaded()).toBe(false);
+
+            load.profileArrived();
+            expect(load.loaded()).toBe(true);
+
+            load.reset();
+            expect(load.loaded()).toBe(false);
+            dispose();
+        });
+    });
+
+    it("stays unloaded after a failure and clears the failure on reset", () => {
+        createRoot((dispose) => {
+            const load = createLoadTracker();
+
+            load.profileArrived();
+            load.fail();
+
+            expect(load.loaded()).toBe(false);
+            expect(load.failed()).toBe(true);
+
+            load.reset();
+            expect(load.failed()).toBe(false);
+            dispose();
+        });
     });
 });

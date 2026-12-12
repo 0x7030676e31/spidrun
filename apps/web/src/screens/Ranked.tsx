@@ -3,6 +3,7 @@ import { createSignal, type JSX, Match, onCleanup, Show, Switch } from "solid-js
 
 import DigitList from "../components/DigitList/DigitList";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import RunHud from "../components/RunHud/RunHud";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
@@ -151,6 +152,10 @@ export default function Ranked(p: RankedProps): JSX.Element {
     const [finished, setFinished] = createSignal<Finished | null>(null);
 
     const start = (): void => {
+        if (!app.loaded()) {
+            return;
+        }
+
         setFinished(null);
         setRunning({
             threshold: app.threshold(),
@@ -214,10 +219,11 @@ export default function Ranked(p: RankedProps): JSX.Element {
                     <Show when={app.pi() === undefined}>
                         <p class={styles.note}>Loading pi...</p>
                     </Show>
+                    <LoadStatus />
                     <button
                         type="button"
                         data-variant="primary"
-                        disabled={app.pi() === undefined}
+                        disabled={app.pi() === undefined || !app.loaded()}
                         onClick={start}
                     >
                         Start

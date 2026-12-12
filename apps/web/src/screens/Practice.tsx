@@ -10,6 +10,7 @@ import {
 } from "@spidrun/core";
 import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 
+import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -60,7 +61,7 @@ export default function Practice(p: PracticeProps): JSX.Element {
     const start = (): void => {
         const pi = app.pi();
 
-        if (pi === undefined || problem() !== null) {
+        if (pi === undefined || !app.loaded() || problem() !== null) {
             return;
         }
 
@@ -185,7 +186,11 @@ export default function Practice(p: PracticeProps): JSX.Element {
                         <Show when={app.pi() === undefined}>
                             <p>Loading pi...</p>
                         </Show>
-                        <button type="submit" disabled={app.pi() === undefined || problem() !== null}>
+                        <LoadStatus />
+                        <button
+                            type="submit"
+                            disabled={app.pi() === undefined || !app.loaded() || problem() !== null}
+                        >
                             Start
                         </button>
                     </form>

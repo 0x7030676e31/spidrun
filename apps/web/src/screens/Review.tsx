@@ -8,6 +8,7 @@ import {
 } from "@spidrun/core";
 import { createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
+import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -41,6 +42,10 @@ export default function Review(p: ReviewProps): JSX.Element {
         Math.min(MAX_COUNT, Math.max(MIN_COUNT, Math.floor(Number(count())) || MIN_COUNT));
 
     const start = (): void => {
+        if (!app.loaded()) {
+            return;
+        }
+
         const frontier = app.profile().frontier;
         const candidates = frontier <= 1 ? [1] : Array.from({ length: frontier - 1 }, (_, i) => i + 1);
 
@@ -61,7 +66,7 @@ export default function Review(p: ReviewProps): JSX.Element {
     const go = (chunk: number): void => {
         const pi = app.pi();
 
-        if (pi === undefined) {
+        if (pi === undefined || !app.loaded()) {
             return;
         }
 
@@ -160,7 +165,8 @@ export default function Review(p: ReviewProps): JSX.Element {
                         <Show when={app.pi() === undefined}>
                             <p>Loading pi...</p>
                         </Show>
-                        <button type="submit" disabled={app.pi() === undefined}>
+                        <LoadStatus />
+                        <button type="submit" disabled={app.pi() === undefined || !app.loaded()}>
                             Start
                         </button>
                     </form>

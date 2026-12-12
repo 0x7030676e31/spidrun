@@ -22,6 +22,7 @@ import {
 } from "@spidrun/core";
 import { createSignal, For, type JSX, Show } from "solid-js";
 
+import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import { signOutUser } from "../lib/auth";
 import { useAppState } from "../state/AppState";
@@ -165,6 +166,10 @@ export default function Settings(): JSX.Element {
     };
 
     const changeDayEnd = (): void => {
+        if (!app.loaded()) {
+            return;
+        }
+
         const result = requestRolloverChange(profile().rollover, Number(dayEnd()), app.today());
 
         if (result.ok) {
@@ -176,6 +181,10 @@ export default function Settings(): JSX.Element {
     };
 
     const rebase = (): void => {
+        if (!app.loaded()) {
+            return;
+        }
+
         const result = rebaseReferenceBest(app.runs(), profile().referenceBest, app.today());
 
         if (result.ok) {
@@ -334,6 +343,7 @@ export default function Settings(): JSX.Element {
                 </section>
 
                 <section class={styles.section}>
+                    <LoadStatus />
                     <div class={styles.row}>
                         <Select<string>
                             label="Day ends at"
@@ -341,7 +351,7 @@ export default function Settings(): JSX.Element {
                             options={Array.from({ length: ROLLOVER_MAX_HOUR + 1 }, (_, h) => String(h))}
                             onChange={setDayEnd}
                         />
-                        <button type="button" onClick={changeDayEnd}>
+                        <button type="button" disabled={!app.loaded()} onClick={changeDayEnd}>
                             Change day end
                         </button>
                     </div>
@@ -349,7 +359,7 @@ export default function Settings(): JSX.Element {
                 </section>
 
                 <section class={styles.section}>
-                    <button type="button" onClick={rebase}>
+                    <button type="button" disabled={!app.loaded()} onClick={rebase}>
                         Rebase reference best
                     </button>
                     <Show when={rebaseText()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>

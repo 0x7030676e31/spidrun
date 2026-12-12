@@ -18,6 +18,7 @@ import {
 } from "@spidrun/core";
 import { createMemo, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
+import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import PatternView from "../components/PatternView/PatternView";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
@@ -94,7 +95,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const drill = (startDigit: number, endDigit: number): void => {
         const pi = app.pi();
 
-        if (pi === undefined) {
+        if (pi === undefined || !app.loaded()) {
             return;
         }
 
@@ -147,16 +148,19 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                     <Show when={app.pi() === undefined}>
                         <p>Loading pi...</p>
                     </Show>
+                    <LoadStatus />
                     <div class={styles.drills}>
                         <button
                             type="button"
                             data-variant="primary"
+                            disabled={!app.loaded()}
                             onClick={() => drill(range().from, range().to)}
                         >
                             Whole chunk
                         </button>
                         <button
                             type="button"
+                            disabled={!app.loaded()}
                             onClick={() => drill(Math.max(1, range().from - RUN_UP_DIGITS), range().to)}
                         >
                             Run-up
@@ -172,6 +176,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                             type="button"
                                             class={styles.small}
                                             aria-label={`Drill section ${rangeLabel(section)}`}
+                                            disabled={!app.loaded()}
                                             onClick={() => drill(section.from, section.to)}
                                         >
                                             Drill section
@@ -194,6 +199,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                                     type="button"
                                                     class={styles.small}
                                                     aria-label={`Drill group ${rangeLabel(group)}`}
+                                                    disabled={!app.loaded()}
                                                     onClick={() => drill(group.from, group.to)}
                                                 >
                                                     {rangeLabel(group)}

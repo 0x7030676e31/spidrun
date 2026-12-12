@@ -63,6 +63,10 @@ export interface AppState extends DerivedState {
     user: Accessor<AppUser | null>;
     /** Null when rendered without Firebase, as in screen tests. */
     handles: FirebaseHandles | null;
+    /** True once the runs and the profile have both arrived for the current user. Writes that build on them must wait. */
+    loaded: Accessor<boolean>;
+    /** True when a listener failed, so `loaded` won't become true on its own. */
+    loadFailed: Accessor<boolean>;
     /** Undefined until the digits have loaded. */
     pi: Accessor<PiDigits | undefined>;
     /** Fire and forget: the listeners deliver the write at once, even offline. Failures are logged. */
@@ -116,6 +120,37 @@ export function createDerivedState(
     };
 }
 
+export interface LoadTracker {
+    loaded: Accessor<boolean>;
+    failed: Accessor<boolean>;
+    reset(): void;
+    runsArrived(): void;
+    profileArrived(): void;
+    fail(): void;
+}
+
+/** Must run under a reactive owner, e.g. inside a component. */
+export function createLoadTracker(): LoadTracker {
+    const [runsIn, setRunsIn] = createSignal(false);
+    const [profileIn, setProfileIn] = createSignal(false);
+    const [failed, setFailed] = createSignal(false);
+
+    return {
+        loaded: () => runsIn() && profileIn(),
+        failed,
+        reset() {
+            batch(() => {
+                setRunsIn(false);
+                setProfileIn(false);
+                setFailed(false);
+            });
+        },
+        runsArrived: () => setRunsIn(true),
+        profileArrived: () => setProfileIn(true),
+        fail: () => setFailed(true),
+    };
+}
+
 export const AppStateContext = createContext<AppState>();
 
 export function useAppState(): AppState {
@@ -138,6 +173,7 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
     const [user, setUser] = createSignal<AppUser | null>(null);
     const [runs, setRuns] = createSignal<RunRecord[]>([]);
     const [profile, setProfile] = createSignal<Profile>(defaultProfile());
+    const load = createLoadTracker();
     const [now, setNow] = createSignal(new Date());
     const [pi] = createResource(() =>
         loadPi().catch((error: unknown) => {
@@ -196,6 +232,7 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
         batch(() => {
             setRuns([]);
             setProfile(defaultProfile());
+            load.reset();
         });
 
         if (uid === null) {
@@ -205,8 +242,34 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
         }
 
         listeners = [
-            subscribeRuns(h.db, uid, setRuns, logFailure("the runs listener")),
-            subscribeProfile(h.db, uid, setProfile, logFailure("the profile listener")),
+            subscribeRuns(
+                h.db,
+                uid,
+                (next) => {
+                    batch(() => {
+                        setRuns(next);
+                        load.runsArrived();
+                    });
+                },
+                (error) => {
+                    load.fail();
+                    logFailure("the runs listener")(error);
+                },
+            ),
+            subscribeProfile(
+                h.db,
+                uid,
+                (next) => {
+                    batch(() => {
+                        setProfile(next);
+                        load.profileArrived();
+                    });
+                },
+                (error) => {
+                    load.fail();
+                    logFailure("the profile listener")(error);
+                },
+            ),
         ];
     }
 
@@ -245,6 +308,8 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
         ...createDerivedState(runs, profile, now),
         user,
         handles: h,
+        loaded: load.loaded,
+        loadFailed: load.failed,
         pi: () => (pi.state === "ready" ? pi() : undefined),
 
         /** Without a user, or if the append fails, the run is stashed until the auth listener flushes it. */
