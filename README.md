@@ -2,7 +2,7 @@
 
 A daily trainer for memorizing the digits of pi. Learn them in chunks, drill the ones that slip, and put in one ranked run a day to keep your streak.
 
-Play it at **[spidrun.com](https://spidrun.com)**. This repository holds the source of that site. It isn't packaged for self-hosting.
+**[spidrun.com](https://spidrun.com)**
 
 ## What's in it
 
@@ -27,4 +27,4 @@ There's no backend code. The app is a static site, and the data lives in Firebas
 | `apps/web` | SolidJS, Vite and SCSS modules. Served by Cloudflare Workers as static assets. |
 | `firebase` | Firestore security rules and their emulator tests. |
 
-The UI calls into `core` and never re-implements a rule, so every client scores runs the same way. Pushes to `main` are tested and deployed by GitHub Actions.
+The UI calls into `core` and never re-implements a rule, so every client scores runs the same way.
