@@ -116,6 +116,36 @@ describe("Reference", () => {
         expect(container.querySelector('[data-line="1"] [data-label]')?.textContent).toBe("21");
     });
 
+    it("leaves room for the row's label, padding and gaps", () => {
+        // 350 px wide, 10 px characters: the digits start 120 px in and 12 px of padding close the row,
+        // which leaves 218 px, one group of ten with its gap.
+        let resize = (): void => {};
+
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                constructor(callback: () => void) {
+                    resize = callback;
+                }
+
+                observe(): void {}
+
+                disconnect(): void {}
+            },
+        );
+        vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(350);
+        vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockReturnValue(120);
+        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 100 } as DOMRect);
+
+        const { container } = renderWithAppState(() => <Reference />);
+        const line = container.querySelector<HTMLElement>("[data-line]");
+
+        line?.style.setProperty("padding-right", "12px");
+        resize();
+
+        expect(container.querySelector('[data-line="1"] [data-label]')?.textContent).toBe("11");
+    });
+
     it("renumbers the digits when the row length changes", () => {
         let resize = (): void => {};
         let width = 2000;
@@ -135,6 +165,7 @@ describe("Reference", () => {
             },
         );
         vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+        vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockReturnValue(100);
         vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 100 } as DOMRect);
 
         const { container } = renderWithAppState(() => <Reference />);

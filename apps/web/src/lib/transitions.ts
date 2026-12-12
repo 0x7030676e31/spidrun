@@ -21,13 +21,13 @@ export function transitionKind(from: string, to: string): TransitionKind {
 const COMMIT_POLL_MS = 10;
 const COMMIT_MAX_POLLS = 30;
 
-async function waitForCommit(to: string | number): Promise<void> {
-    const target = typeof to === "string" ? (to.split(/[?#]/)[0] ?? to) : null;
+async function waitForCommit(to: string): Promise<void> {
+    const target = to.split(/[?#]/)[0] ?? to;
 
     for (let i = 0; i < COMMIT_MAX_POLLS; i++) {
         await new Promise((resolve) => setTimeout(resolve, i === 0 ? 0 : COMMIT_POLL_MS));
 
-        if (target === null || window.location.pathname === target) {
+        if (window.location.pathname === target) {
             return;
         }
     }
@@ -43,23 +43,21 @@ function animationsAllowed(): boolean {
 /** Wraps every router navigation in a view transition; `data-nav` on <html> picks the animation. */
 export function installViewTransitions(): void {
     useBeforeLeave((e: BeforeLeaveEventArgs) => {
-        if (e.defaultPrevented || !animationsAllowed()) {
+        // Browser back and forward arrive as a history delta. The router replays those asynchronously,
+        // so the new page can't be awaited, and browsers draw their own back gesture anyway.
+        const to = e.to;
+
+        if (e.defaultPrevented || typeof to === "number" || !animationsAllowed()) {
             return;
         }
 
-        // Browser back and forward arrive as a history delta rather than a path.
-        const kind =
-            typeof e.to === "number"
-                ? e.to < 0
-                    ? "back"
-                    : "forward"
-                : transitionKind(e.from.pathname, e.to);
+        const kind = transitionKind(e.from.pathname, to);
 
         e.preventDefault();
         document.documentElement.dataset.nav = kind;
         document.startViewTransition(async () => {
             e.retry(true);
-            await waitForCommit(e.to);
+            await waitForCommit(to);
         });
     });
 }

@@ -7,8 +7,8 @@ import styles from "./Reference.module.scss";
 
 // Rows hold 100 digits until the width is measured, and wherever ResizeObserver is missing.
 const DEFAULT_ROW = 100;
-// The "3." column and the gaps around it, in characters.
-const LEAD_CH = 4;
+// Room for the label, the "3." column, the gaps and the padding, in characters, until a row can be measured.
+const ROW_CHROME_CH = 13;
 const LINE_HEIGHT_PX = 28;
 const OVERSCAN_LINES = 5;
 // jsdom has no layout, so the viewport reads as zero tall.
@@ -17,6 +17,18 @@ const FALLBACK_VIEWPORT_PX = 600;
 interface ReferenceProps {
     /** Fixes the row length instead of measuring it; for tests, where jsdom has no layout. */
     rowLength?: number;
+}
+
+/** Width of a row that isn't digits: from the row's left edge to the digits, plus its right padding. */
+function rowChromePx(viewport: HTMLElement, charPx: number): number {
+    const line = viewport.querySelector<HTMLElement>("[data-line]");
+    const digits = line?.lastElementChild;
+
+    if (line == null || !(digits instanceof HTMLElement)) {
+        return ROW_CHROME_CH * charPx;
+    }
+
+    return digits.offsetLeft + (Number.parseFloat(getComputedStyle(line).paddingRight) || 0);
 }
 
 export default function Reference(p: ReferenceProps): JSX.Element {
@@ -45,7 +57,11 @@ export default function Reference(p: ReferenceProps): JSX.Element {
 
             if (charPx > 0) {
                 setMeasured(
-                    digitsPerRow(target.clientWidth - LEAD_CH * charPx, charPx, app.profile().digitGroup),
+                    digitsPerRow(
+                        target.clientWidth - rowChromePx(target, charPx),
+                        charPx,
+                        app.profile().digitGroup,
+                    ),
                 );
             }
 
