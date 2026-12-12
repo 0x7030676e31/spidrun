@@ -198,7 +198,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         >
                             <h2>{outcomeCopy(record()).title}</h2>
                             <p>{outcomeCopy(record()).detail}</p>
-                            <button type="button" data-variant="primary" onClick={legendary}>
+                            <button type="button" data-variant="legend" onClick={legendary}>
                                 Try again
                             </button>
                             <button type="button" onClick={() => setLegendaryResult(null)}>
