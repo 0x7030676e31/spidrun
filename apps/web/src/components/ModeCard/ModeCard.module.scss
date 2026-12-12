@@ -1,0 +1,70 @@
+@use "../../styles/mixins" as *;
+
+.card {
+    @include pressable;
+
+    --face: var(--surface);
+
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+    min-height: 76px;
+    padding: var(--s3) var(--s4);
+    border: 2px solid var(--line);
+    text-align: left;
+    text-decoration: none;
+
+    &[data-variant="primary"] {
+        @include primary;
+
+        min-height: 92px;
+        border: 0;
+    }
+}
+
+.icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--r-control);
+    background: var(--surface-2);
+    color: var(--link);
+
+    [data-variant="primary"] & {
+        background: rgb(0 0 0 / 12%);
+        color: inherit;
+    }
+}
+
+.text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.title {
+    font-size: 1.125rem;
+    font-weight: 900;
+}
+
+.detail {
+    color: var(--text-2);
+    font-size: 0.875rem;
+    font-weight: 700;
+
+    [data-variant="primary"] & {
+        color: inherit;
+        opacity: 0.8;
+    }
+}
+
+.figure {
+    @include digits;
+
+    flex: none;
+    font-size: 1.5rem;
+    font-weight: 800;
+}

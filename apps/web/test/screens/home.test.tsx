@@ -47,14 +47,33 @@ describe("Home", () => {
 
         expect(screen.getByLabelText("Streak 3 days")).toBeTruthy();
         expect(screen.getByText("Done today")).toBeTruthy();
-        expect(screen.getByText("30 digits, 2 lives left")).toBeTruthy();
+        expect(screen.getByText("Best today: 30 digits, 2 lives left")).toBeTruthy();
     });
 
-    it("opens the frontier chunk from Learn", () => {
-        renderHome({ profile: { frontier: 4 } });
+    it("shows the threshold on the Ranked button", () => {
+        renderHome({ runs: [run({ localDay: "2026-12-10" })] });
 
-        const main = screen.getByRole("main");
+        const ranked = screen.getByRole("link", { name: /Ranked/ });
 
-        expect(main.querySelector('a[href="/chunks/4"]')).not.toBeNull();
+        expect(ranked.getAttribute("href")).toBe("/ranked");
+        expect(ranked.textContent).toContain("15");
+    });
+
+    it("continues the frontier chunk with its progress", () => {
+        renderHome({ profile: { frontier: 3 } });
+
+        const card = screen.getByRole("link", { name: /Chunk 3/ });
+
+        expect(card.getAttribute("href")).toBe("/chunks/3");
+        expect(card.textContent).toContain("0%");
+    });
+
+    it("shows the challenge as passed", () => {
+        renderHome({ runs: [run({ mode: "challenge", challengePassed: true })] });
+
+        const card = screen.getByRole("link", { name: /Daily challenge/ });
+
+        expect(card.getAttribute("href")).toBe("/challenge");
+        expect(card.textContent).toContain("Passed");
     });
 });

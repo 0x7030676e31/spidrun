@@ -24,6 +24,6 @@ describe("App routes", () => {
     it("renders Home for an unknown route", async () => {
         renderAt("/nowhere");
 
-        expect(await screen.findByRole("link", { name: "Ranked" })).toBeTruthy();
+        expect(await screen.findByRole("link", { name: /Ranked/ })).toBeTruthy();
     });
 });

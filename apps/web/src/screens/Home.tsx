@@ -1,55 +1,64 @@
-import { A } from "@solidjs/router";
-import { type JSX, Show } from "solid-js";
+import { chunkPercent, newChunkDoc } from "@spidrun/core";
+import type { JSX } from "solid-js";
 
+import ModeCard from "../components/ModeCard/ModeCard";
 import { useAppState } from "../state/AppState";
 import styles from "./Home.module.scss";
 
 export default function Home(): JSX.Element {
     const app = useAppState();
+    const summary = () => app.todaySummary();
+    const frontier = (): number => app.profile().frontier;
 
-    const links = (): [string, string][] => [
-        ["Ranked", "/ranked"],
-        ["Challenge", "/challenge"],
-        ["Practice", "/practice"],
-        ["Learn", `/chunks/${app.profile().frontier}`],
-        ["Sequence", "/sequence"],
-        ["Review", "/review"],
-        ["Chunks", "/chunks"],
-        ["Reference", "/reference"],
-        ["Settings", "/settings"],
-    ];
+    const status = (): string => {
+        const best = summary().bestRanked;
+
+        return best
+            ? `Best today: ${best.digits} digits, ${best.livesLeft} lives left`
+            : "No ranked run today";
+    };
+
+    const challengeAttempts = (): number =>
+        app.runs().filter((r) => r.mode === "challenge" && r.localDay === app.today()).length;
+
+    const frontierPercent = (): number => chunkPercent(app.chunks().get(frontier()) ?? newChunkDoc());
 
     return (
         <div class={styles.home}>
             <section class={styles.today} aria-label="Today">
-                <Show
-                    when={app.todaySummary().done}
-                    fallback={<span class={styles.todayTitle}>Not done today</span>}
-                >
-                    <span class={`${styles.todayTitle} ${styles.done}`}>Done today</span>
-                </Show>
-                <Show
-                    when={app.todaySummary().bestRanked}
-                    fallback={<span class={styles.muted}>No ranked run today</span>}
-                >
-                    {(best) => (
-                        <span>
-                            {best().digits} digits, {best().livesLeft} lives left
-                        </span>
-                    )}
-                </Show>
-                <span class={styles.muted}>
-                    {app.todaySummary().challengePassed ? "Challenge passed" : "Challenge not passed"}
+                <span class={styles.todayTitle} data-done={summary().done ? "" : undefined}>
+                    {summary().done ? "Done today" : "Not done yet"}
                 </span>
+                <span class={styles.muted}>{status()}</span>
             </section>
 
-            <nav class={styles.nav} aria-label="Modes">
-                {links().map(([label, href], i) => (
-                    <A href={href} data-variant={i === 0 ? "primary" : undefined}>
-                        {label}
-                    </A>
-                ))}
-            </nav>
+            <div class={styles.cards}>
+                <ModeCard
+                    primary
+                    href="/ranked"
+                    icon="trophy"
+                    title="Ranked"
+                    detail="Digits to reach today"
+                    figure={String(app.threshold())}
+                />
+                <ModeCard
+                    href="/challenge"
+                    icon="calendar-check"
+                    title="Daily challenge"
+                    detail={
+                        summary().challengePassed
+                            ? "Passed"
+                            : `${challengeAttempts()} ${challengeAttempts() === 1 ? "attempt" : "attempts"} today`
+                    }
+                />
+                <ModeCard
+                    href={`/chunks/${frontier()}`}
+                    icon="map"
+                    title={`Chunk ${frontier()}`}
+                    detail="Continue learning"
+                    figure={`${frontierPercent()}%`}
+                />
+            </div>
         </div>
     );
 }

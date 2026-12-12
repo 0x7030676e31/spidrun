@@ -2,134 +2,34 @@
 
 .home {
     @include page;
-}
 
-.top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s3);
-}
-
-.wordmark {
-    color: var(--go);
-    font-size: 1.75rem;
-    font-weight: 900;
-    letter-spacing: -0.02em;
-}
-
-.banner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--s1) var(--s3);
-    color: var(--text-2);
-    font-size: 0.875rem;
-}
-
-.stats {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr;
-    gap: var(--s3);
-}
-
-.stat,
-.streak {
-    @include card;
-
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: var(--s1);
-    padding: var(--s3) var(--s4);
-}
-
-.streak {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    column-gap: var(--s2);
-
-    > :last-child {
-        grid-column: 1 / -1;
-    }
-}
-
-.flame {
-    display: flex;
-    color: var(--muted);
-
-    &[data-lit] {
-        color: var(--heat-2);
-    }
-}
-
-.figure {
-    @include digits;
-
-    font-size: 1.75rem;
-    font-weight: 800;
-    line-height: 1.1;
-}
-
-.streak .figure {
-    font-size: 2.5rem;
-}
-
-.muted {
-    color: var(--text-2);
-    font-size: 0.875rem;
-    font-weight: 700;
+    padding-top: var(--s3);
 }
 
 .today {
-    @include card;
-
     display: flex;
     flex-direction: column;
     gap: var(--s1);
 }
 
 .todayTitle {
-    font-size: 1.125rem;
+    font-size: 1.5rem;
     font-weight: 900;
+
+    &[data-done] {
+        color: var(--ahead-ink);
+    }
 }
 
-.done {
-    color: var(--ahead-ink);
+.muted {
+    color: var(--text-2);
+    font-size: 0.9375rem;
+    font-weight: 700;
 }
 
-.nav {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--s3) var(--s3);
+.cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
     padding-bottom: var(--edge-depth);
-
-    @media (min-width: 560px) {
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-    a {
-        @include pressable;
-
-        --face: var(--surface);
-
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 56px;
-        padding: 0 var(--s3);
-        border: 2px solid var(--line);
-        text-decoration: none;
-    }
-
-    a[data-variant="primary"] {
-        @include primary;
-
-        grid-column: 1 / -1;
-        min-height: 64px;
-        border: 0;
-        font-size: 1.25rem;
-    }
 }
