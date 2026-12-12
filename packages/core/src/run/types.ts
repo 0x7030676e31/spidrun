@@ -1,5 +1,5 @@
 export type InputStyle = "classic" | "runway";
-export type RunMode = "ranked" | "sequence" | "challenge" | "practice" | "learn" | "review";
+export type RunMode = "ranked" | "sequence" | "challenge" | "practice" | "learn" | "review" | "legendary";
 export type MilestoneTier = 20 | 100 | 500 | 1000;
 export type EndReason = "outOfLives" | "reachedEnd" | "quit" | "idle" | "timeLimit";
 

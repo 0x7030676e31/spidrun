@@ -20,7 +20,34 @@ const ranked: RunRecord = {
     createdAt: 1_797_000_123_456,
 };
 
+const review: RunRecord = {
+    mode: "review",
+    inputStyle: "classic",
+    startDigit: 201,
+    endPos: 300,
+    digits: 100,
+    livesLeft: null,
+    durationMs: 40_000,
+    splits: [],
+    mistakes: [245],
+    chunkTarget: 3,
+    threshold: null,
+    challengePassed: null,
+    localDay: "2026-12-11",
+    createdAt: 1_797_000_123_456,
+};
+
 describe("codec", () => {
+    test("records stored before legendary existed still decode to their mode", () => {
+        expect(decodeRun("AQUAAMkByAFkoB-7l_DYBsgD6BMABAAAAfUB")).toEqual(review);
+    });
+
+    test("round-trip of a legendary record", () => {
+        const legendary: RunRecord = { ...review, mode: "legendary", livesLeft: 0 };
+
+        expect(decodeRun(encodeRun(legendary))).toEqual(legendary);
+    });
+
     test("round-trip of a full ranked record (mistakes come back sorted)", () => {
         expect(decodeRun(encodeRun(ranked))).toEqual({ ...ranked, mistakes: [812, 3105] });
     });

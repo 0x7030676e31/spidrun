@@ -7,7 +7,8 @@ import { addDays } from "../util/day";
  */
 export const CODEC_VERSION = 1;
 
-const MODES: RunMode[] = ["ranked", "sequence", "challenge", "practice", "learn", "review"];
+// Stored by index: only ever append.
+const MODES: RunMode[] = ["ranked", "sequence", "challenge", "practice", "learn", "review", "legendary"];
 const INPUT_STYLES: InputStyle[] = ["classic", "runway"];
 const EPOCH_DAY = "2020-01-01";
 const EPOCH_DAY_MS = Date.UTC(2020, 0, 1);

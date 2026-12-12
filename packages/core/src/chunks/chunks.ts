@@ -131,6 +131,13 @@ export function foldChunkProgress(
     const docs = new Map<number, ChunkDoc>();
 
     for (const run of sorted) {
+        // A legendary run tests the digits, not the groups: it only counts as practice.
+        if (run.mode === "legendary" && run.chunkTarget !== null) {
+            const doc = docs.get(run.chunkTarget) ?? newChunkDoc(breaksOf(run.chunkTarget));
+            docs.set(run.chunkTarget, { ...doc, lastPracticedAt: run.createdAt });
+            continue;
+        }
+
         for (const attempt of groupAttemptsFromRun(run, breaksOf)) {
             if (run.createdAt < (settings.get(attempt.chunk)?.changedAt ?? 0)) {
                 continue;

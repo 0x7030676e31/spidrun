@@ -111,7 +111,7 @@ export function rankedRunConfig(o: { inputStyle: InputStyle; idleTimeoutMs: numb
 }
 
 export function practiceRunConfig(o: {
-    mode: Exclude<RunMode, "ranked" | "sequence" | "challenge">;
+    mode: Exclude<RunMode, "ranked" | "sequence" | "challenge" | "legendary">;
     inputStyle: InputStyle;
     startDigit: number;
     endDigit: number | null;
