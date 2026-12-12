@@ -113,12 +113,13 @@ describe("Shell", () => {
         const { container } = renderAt("/");
         const nav = container.querySelector("[data-tabbar]");
 
-        // The π tile stands in for the "pi" in spidrun; the name is still read out whole.
+        // The π tile sits before the name, and the "pi" inside it is picked out.
         const wordmark = nav?.querySelector("[data-wordmark]");
 
         expect(wordmark?.getAttribute("aria-label")).toBe("spidrun");
-        expect(wordmark?.textContent).toBe("sdrun");
+        expect(wordmark?.textContent).toBe("spidrun");
         expect(wordmark?.querySelector("svg")).not.toBeNull();
+        expect(wordmark?.querySelector("[data-pi]")?.textContent).toBe("pi");
         expect(nav?.querySelector('a[href="/profile"]')).not.toBeNull();
     });
 

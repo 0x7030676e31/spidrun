@@ -15,6 +15,8 @@
     --go: #58cc02;
     --go-edge: #3f9a00;
     --go-ink: #0f2400;
+    --wordmark: var(--go);
+    --wordmark-pi: #d7ffb8;
     --link: #7fd94a;
 
     // Splits: ahead, behind, best segment. *-ink is the shade used as text.
@@ -80,6 +82,8 @@
     --muted: #7b888f;
 
     --go-edge: #46a302;
+    --wordmark: #46a302;
+    --wordmark-pi: var(--go-ink);
     --link: #2f7d00;
 
     --ahead-ink: #1d8a35;

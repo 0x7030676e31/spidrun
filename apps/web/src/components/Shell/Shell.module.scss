@@ -187,12 +187,16 @@ $tabbar-height: 64px;
     .wordmark {
         display: flex;
         align-items: center;
-        gap: 2px;
+        gap: 10px;
         margin: 0 var(--s4) var(--s5);
-        color: var(--go);
+        color: var(--wordmark);
         font-size: 1.75rem;
         font-weight: 900;
         letter-spacing: -0.02em;
+    }
+
+    .pi {
+        color: var(--wordmark-pi);
     }
 
     .sideProfile {

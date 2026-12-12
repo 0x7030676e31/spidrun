@@ -107,8 +107,14 @@ export default function Shell(p: ParentProps): JSX.Element {
 
             <nav class={styles.tabbar} data-tabbar aria-label="Main">
                 <span class={styles.wordmark} data-wordmark role="img" aria-label="spidrun">
-                    s<LogoMark size={34} />
-                    drun
+                    <LogoMark size={34} />
+                    <span>
+                        s
+                        <span class={styles.pi} data-pi>
+                            pi
+                        </span>
+                        drun
+                    </span>
                 </span>
                 <For each={TABS}>
                     {(tab) => (
