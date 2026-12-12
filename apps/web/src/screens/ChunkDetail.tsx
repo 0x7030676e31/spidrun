@@ -1,4 +1,4 @@
-import { A, useParams } from "@solidjs/router";
+import { useParams } from "@solidjs/router";
 import {
     type BreaksSetting,
     CHUNK_SIZE,
@@ -18,6 +18,7 @@ import {
 } from "@spidrun/core";
 import { createMemo, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
+import Page from "../components/Page/Page";
 import PatternView from "../components/PatternView/PatternView";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -141,15 +142,17 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                 )}
             </Match>
             <Match when={true}>
-                <div class={styles.detail}>
-                    <A href="/chunks">All chunks</A>
-                    <h1>Chunk {n()}</h1>
-                    <p>Digits {rangeLabel(range())}</p>
+                <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
+                    <p class={styles.range}>Digits {rangeLabel(range())}</p>
                     <Show when={app.pi() === undefined}>
                         <p>Loading pi...</p>
                     </Show>
                     <div class={styles.drills}>
-                        <button type="button" onClick={() => drill(range().from, range().to)}>
+                        <button
+                            type="button"
+                            data-variant="primary"
+                            onClick={() => drill(range().from, range().to)}
+                        >
                             Whole chunk
                         </button>
                         <button
@@ -167,6 +170,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                     <Show when={sections().length > 1}>
                                         <button
                                             type="button"
+                                            class={styles.small}
                                             aria-label={`Drill section ${rangeLabel(section)}`}
                                             onClick={() => drill(section.from, section.to)}
                                         >
@@ -188,6 +192,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                                 </Show>
                                                 <button
                                                     type="button"
+                                                    class={styles.small}
                                                     aria-label={`Drill group ${rangeLabel(group)}`}
                                                     onClick={() => drill(group.from, group.to)}
                                                 >
@@ -209,10 +214,10 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         />
                     </label>
                     <Show when={error()}>{(message) => <p role="alert">{message()}</p>}</Show>
-                    <button type="button" onClick={save}>
+                    <button type="button" class={styles.save} onClick={save}>
                         Save layout
                     </button>
-                </div>
+                </Page>
             </Match>
         </Switch>
     );

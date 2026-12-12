@@ -1,5 +1,6 @@
 import { createMemo, createSignal, For, type JSX, onMount, Show } from "solid-js";
 
+import Page from "../components/Page/Page";
 import { useAppState } from "../state/AppState";
 import styles from "./Reference.module.scss";
 
@@ -61,8 +62,7 @@ export default function Reference(): JSX.Element {
     };
 
     return (
-        <div class={styles.reference}>
-            <h1>Reference</h1>
+        <Page title="Reference">
             <form
                 class={styles.jump}
                 onSubmit={(event) => {
@@ -137,6 +137,6 @@ export default function Reference(): JSX.Element {
                     </div>
                 </div>
             </Show>
-        </div>
+        </Page>
     );
 }

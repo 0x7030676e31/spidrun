@@ -3,6 +3,7 @@ import { createSignal, type JSX, Match, onCleanup, Show, Switch } from "solid-js
 
 import DigitList from "../components/DigitList/DigitList";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import Page from "../components/Page/Page";
 import RunHud from "../components/RunHud/RunHud";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -190,23 +191,33 @@ export default function Ranked(p: RankedProps): JSX.Element {
                 )}
             </Match>
             <Match when={true}>
-                <div class={styles.pre}>
-                    <h1>Ranked</h1>
-                    <dl>
-                        <dt>Today's threshold</dt>
-                        <dd data-threshold>{app.threshold()}</dd>
-                        <dt>Personal best</dt>
-                        <dd data-pb>{app.pb()?.digits ?? "none yet"}</dd>
-                        <dt>Input style</dt>
-                        <dd>{app.profile().inputStyle}</dd>
+                <Page title="Ranked">
+                    <dl class={styles.facts}>
+                        <div>
+                            <dt>Today's threshold</dt>
+                            <dd data-threshold>{app.threshold()}</dd>
+                        </div>
+                        <div>
+                            <dt>Personal best</dt>
+                            <dd data-pb>{app.pb()?.digits ?? "none yet"}</dd>
+                        </div>
+                        <div>
+                            <dt>Input style</dt>
+                            <dd>{app.profile().inputStyle}</dd>
+                        </div>
                     </dl>
                     <Show when={app.pi() === undefined}>
-                        <p>Loading pi...</p>
+                        <p class={styles.note}>Loading pi...</p>
                     </Show>
-                    <button type="button" disabled={app.pi() === undefined} onClick={start}>
+                    <button
+                        type="button"
+                        data-variant="primary"
+                        disabled={app.pi() === undefined}
+                        onClick={start}
+                    >
                         Start
                     </button>
-                </div>
+                </Page>
             </Match>
         </Switch>
     );

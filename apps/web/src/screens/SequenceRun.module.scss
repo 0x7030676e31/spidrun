@@ -1,41 +1,84 @@
+@use "../styles/mixins" as *;
+
 .run {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--s3);
+    gap: var(--s4);
+    max-width: 720px;
     height: 100dvh;
-    padding: var(--s3);
+    margin: 0 auto;
+    padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+}
+
+.top {
+    display: flex;
+    align-self: stretch;
+    justify-content: space-between;
+    min-height: 32px;
+    font-weight: 800;
 }
 
 .progress {
-    align-self: flex-start;
+    @include digits;
+
+    color: var(--text-2);
+}
+
+.lives {
+    @include digits;
+
+    color: var(--behind-ink);
+}
+
+.prompt {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--s5);
+    width: 100%;
 }
 
 .shown,
 .answer {
-    font-family: var(--font-mono, monospace);
+    @include digits;
+
     font-size: 1.75rem;
-    letter-spacing: 0.1em;
-    word-break: break-all;
+    font-weight: 700;
+    letter-spacing: 0.08em;
     text-align: center;
+    word-break: break-all;
+}
+
+.shown {
+    color: var(--text-2);
 }
 
 .answer {
-    flex: 1;
-
     [data-pending] {
-        opacity: 0.6;
+        color: var(--text-2);
     }
 }
 
 .summary {
-    display: flex;
-    flex-direction: column;
+    @include page;
+
     align-items: center;
-    gap: var(--s4);
-    padding: var(--s4);
+    padding-top: var(--s7);
 
     h1 {
-        font-size: 3rem;
+        font-size: 2.5rem;
     }
+
+    > button {
+        align-self: stretch;
+    }
+}
+
+.score {
+    @include digits;
+
+    font-size: 3rem;
+    font-weight: 800;
 }

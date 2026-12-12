@@ -1,11 +1,64 @@
+@use "../styles/mixins" as *;
+
 .results {
+    @include page;
+}
+
+.hero {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s4);
-    padding: var(--s4);
+    align-items: baseline;
+    justify-content: center;
+    gap: var(--s2);
+    padding-top: var(--s5);
 
     h1 {
-        font-size: 3rem;
+        @include digits;
+
+        font-size: 4.5rem;
+        font-weight: 800;
+        line-height: 1;
     }
+}
+
+.caption {
+    color: var(--text-2);
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s2);
+
+    &:empty {
+        display: none;
+    }
+
+    p {
+        padding: var(--s1) var(--s3);
+        border-radius: 999px;
+        font-weight: 800;
+    }
+}
+
+.pb {
+    background: color-mix(in srgb, var(--gold) 20%, transparent);
+    color: var(--gold-ink);
+}
+
+.done {
+    background: color-mix(in srgb, var(--ahead) 18%, transparent);
+    color: var(--ahead-ink);
+}
+
+.stats {
+    @include stat-grid;
+}
+
+.splits {
+    @include card;
+
+    padding: var(--s3) var(--s2);
 }

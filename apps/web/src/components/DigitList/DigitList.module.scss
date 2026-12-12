@@ -1,15 +1,27 @@
+@use "../../styles/mixins" as *;
+
 .list {
-    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-    font-size: 1.5rem;
-    line-height: 1.8;
+    @include digits;
+
+    padding: var(--s2) var(--s1);
     overflow-y: auto;
-    padding: var(--s3);
+    font-size: 1.375rem;
+    font-weight: 500;
+    line-height: 1.75;
+    overscroll-behavior: contain;
 }
 
+// One line per 100 digits; the gap between lines is the bigger break.
 .line {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--s4);
+    gap: 0 0.75ch;
+
+    & + & {
+        margin-top: var(--s4);
+        padding-top: var(--s4);
+        border-top: 2px dashed var(--line);
+    }
 }
 
 .leading {
@@ -28,26 +40,49 @@
     color: var(--text);
 
     &[data-wrong] {
-        color: var(--bad);
-        text-decoration: line-through;
+        color: var(--behind-ink);
+        text-decoration: line-through 2px;
     }
 
     &[data-pending] {
-        color: var(--muted);
+        color: var(--text-2);
+        text-decoration: underline 2px var(--muted);
+        text-underline-offset: 6px;
     }
 
     &[data-hint] {
         color: var(--muted);
-        opacity: 0.35;
+        opacity: 0.5;
     }
 
     &[data-tier] {
         --marker: var(--tier-20);
 
-        border-radius: 6px;
-        color: var(--bg);
-        background: var(--marker);
-        box-shadow: 0 0 10px var(--marker);
+        z-index: 0;
+        color: var(--marker-ink);
+        font-weight: 800;
+
+        // The marker itself: a chip behind the digit, so the digit keeps its place in the list.
+        &::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset: 3px -3px;
+            border-radius: 6px;
+            background: var(--marker);
+        }
+    }
+
+    // Every 20th digit is the quietest tier: a bar under the digit, not a chip.
+    &[data-tier="20"] {
+        color: var(--text);
+        font-weight: 500;
+
+        &::before {
+            inset: auto 0 2px;
+            height: 3px;
+            border-radius: 2px;
+        }
     }
 
     &[data-tier="100"] {
@@ -62,30 +97,57 @@
         --marker: var(--tier-1000);
     }
 
+    // 500 and 1000 pulse once, settle into a glow, and send a light back along the line.
+    &[data-tier="500"]::before,
+    &[data-tier="1000"]::before {
+        box-shadow: 0 0 12px 1px var(--marker);
+        animation: pulse 700ms var(--ease) 1 both;
+    }
+
     &[data-tier="500"]::after,
     &[data-tier="1000"]::after {
         content: "";
         position: absolute;
-        inset: -4px -2px;
-        border-radius: 8px;
-        background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 70%) 50%, transparent 70%);
-        background-size: 250% 100%;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 3ch;
+        border-radius: 6px;
+        background: linear-gradient(90deg, transparent, var(--marker), transparent);
+        opacity: 0;
         pointer-events: none;
-        animation: sweep 900ms ease-out 1;
+        animation: sweep 900ms var(--ease) 150ms 1 both;
+    }
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+    }
+
+    35% {
+        transform: scale(1.45);
+    }
+
+    100% {
+        transform: scale(1);
     }
 }
 
 @keyframes sweep {
-    from {
-        background-position: 150% 0;
+    0% {
+        transform: translateX(0);
+        opacity: 0.8;
     }
 
-    to {
-        background-position: -50% 0;
+    100% {
+        transform: translateX(-24ch);
+        opacity: 0;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .digit::before,
     .digit::after {
         animation: none;
     }

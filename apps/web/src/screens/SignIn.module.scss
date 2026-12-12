@@ -1,11 +1,14 @@
+@use "../styles/mixins" as *;
+
 .signin {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s4);
-    padding: var(--s4);
+    @include form-card;
+
+    > button:last-of-type {
+        --face: transparent;
+        --face-edge: transparent;
+    }
 }
 
 .error {
-    color: var(--bad);
+    color: var(--behind-ink);
 }

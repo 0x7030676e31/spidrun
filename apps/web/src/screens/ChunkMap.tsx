@@ -2,6 +2,7 @@ import { A } from "@solidjs/router";
 import { chunkPercent, newChunkDoc } from "@spidrun/core";
 import { createMemo, For, type JSX } from "solid-js";
 
+import Page from "../components/Page/Page";
 import { useAppState } from "../state/AppState";
 import styles from "./ChunkMap.module.scss";
 
@@ -23,8 +24,7 @@ export default function ChunkMap(): JSX.Element {
     });
 
     return (
-        <div class={styles.map}>
-            <h1>Chunks</h1>
+        <Page title="Chunks">
             <ul class={styles.tiles}>
                 <For each={tiles()}>
                     {(tile) => (
@@ -34,20 +34,26 @@ export default function ChunkMap(): JSX.Element {
                             data-mastered={tile.mastered ? "" : undefined}
                             data-frontier={tile.frontier ? "" : undefined}
                         >
-                            <A href={`/chunks/${tile.n}`}>Chunk {tile.n}</A>
+                            <A class={styles.name} href={`/chunks/${tile.n}`}>
+                                Chunk {tile.n}
+                            </A>
                             <progress
                                 max={100}
                                 value={tile.percent}
                                 aria-label={`Chunk ${tile.n} progress`}
                             />
-                            <span>{tile.percent}%</span>
-                            <button type="button" onClick={() => app.updateProfile({ frontier: tile.n })}>
+                            <span class={styles.percent}>{tile.percent}%</span>
+                            <button
+                                type="button"
+                                class={styles.frontier}
+                                onClick={() => app.updateProfile({ frontier: tile.n })}
+                            >
                                 Set as frontier
                             </button>
                         </li>
                     )}
                 </For>
             </ul>
-        </div>
+        </Page>
     );
 }

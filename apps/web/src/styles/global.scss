@@ -1,4 +1,21 @@
 @use "tokens";
+@use "mixins" as *;
+
+@font-face {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 200 1000;
+    font-display: swap;
+    src: url("/fonts/nunito-latin-wght.woff2") format("woff2-variations");
+}
+
+@font-face {
+    font-family: "JetBrains Mono";
+    font-style: normal;
+    font-weight: 100 800;
+    font-display: swap;
+    src: url("/fonts/jetbrains-mono-latin-wght.woff2") format("woff2-variations");
+}
 
 *,
 *::before,
@@ -8,11 +25,110 @@
 
 html {
     touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
 }
 
 body {
+    margin: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: system-ui, sans-serif;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+ol,
+ul {
     margin: 0;
+}
+
+h1 {
+    font-size: 1.75rem;
+    font-weight: 900;
+    line-height: 1.1;
+}
+
+h2 {
+    font-size: 1.0625rem;
+    font-weight: 800;
+}
+
+a {
+    color: var(--link);
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--link);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+}
+
+button {
+    @include pressable;
+
+    min-height: 48px;
+    padding: 0 var(--s5);
+    font-size: 1rem;
+
+    &[data-variant="primary"],
+    &[type="submit"] {
+        @include primary;
+    }
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    color: var(--text-2);
+    font-size: 0.9375rem;
+    font-weight: 700;
+}
+
+input:not([type="checkbox"]),
+select,
+textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: var(--s2) var(--s3);
+    border: 2px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    transition: border-color var(--t-ui) var(--ease);
+
+    &:focus-visible {
+        border-color: var(--link);
+        outline: none;
+    }
+}
+
+input[type="number"] {
+    @include digits;
+}
+
+input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--go);
+}
+
+[role="alert"] {
+    color: var(--behind-ink);
+    font-weight: 700;
 }

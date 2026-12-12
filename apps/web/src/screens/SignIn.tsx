@@ -1,6 +1,7 @@
 import { useNavigate } from "@solidjs/router";
 import { createSignal, type JSX, Show } from "solid-js";
 
+import Page from "../components/Page/Page";
 import { type Provider, signInAsGuest, signInWithProvider } from "../lib/auth";
 import type { FirebaseHandles } from "../lib/firebase";
 import { useAppState } from "../state/AppState";
@@ -36,24 +37,25 @@ export default function SignIn(): JSX.Element {
     const disabled = (): boolean => app.handles === null || busy();
 
     return (
-        <div class={styles.signin}>
-            <h1>Sign in</h1>
-            <button type="button" disabled={disabled()} onClick={provider("google")}>
-                Continue with Google
-            </button>
-            <button type="button" disabled={disabled()} onClick={provider("github")}>
-                Continue with GitHub
-            </button>
-            <button type="button" disabled={disabled()} onClick={() => attempt(signInAsGuest)}>
-                Continue as guest
-            </button>
-            <Show when={error()}>
-                {(message) => (
-                    <p class={styles.error} role="alert">
-                        {message()}
-                    </p>
-                )}
-            </Show>
-        </div>
+        <Page title="Sign in">
+            <div class={styles.signin}>
+                <button type="button" disabled={disabled()} onClick={provider("google")}>
+                    Continue with Google
+                </button>
+                <button type="button" disabled={disabled()} onClick={provider("github")}>
+                    Continue with GitHub
+                </button>
+                <button type="button" disabled={disabled()} onClick={() => attempt(signInAsGuest)}>
+                    Continue as guest
+                </button>
+                <Show when={error()}>
+                    {(message) => (
+                        <p class={styles.error} role="alert">
+                            {message()}
+                        </p>
+                    )}
+                </Show>
+            </div>
+        </Page>
     );
 }

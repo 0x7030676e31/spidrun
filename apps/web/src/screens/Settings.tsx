@@ -22,6 +22,7 @@ import {
 } from "@spidrun/core";
 import { createSignal, For, type JSX, Show } from "solid-js";
 
+import Page from "../components/Page/Page";
 import { signOutUser } from "../lib/auth";
 import { useAppState } from "../state/AppState";
 import styles from "./Settings.module.scss";
@@ -184,159 +185,159 @@ export default function Settings(): JSX.Element {
     };
 
     return (
-        <div class={styles.settings}>
-            <h1>Settings</h1>
+        <Page title="Settings">
+            <div class={styles.settings}>
+                <section class={styles.section}>
+                    <Select<KeypadKind>
+                        label="Keypad layout"
+                        value={profile().keypad}
+                        options={["phone", "calculator"]}
+                        onChange={(keypad) => save({ keypad })}
+                    />
+                    <Select<KeypadSize>
+                        label="Keypad size"
+                        value={profile().keypadSize}
+                        options={["s", "m", "l"]}
+                        onChange={(keypadSize) => save({ keypadSize })}
+                    />
+                    <Select<KeypadHand>
+                        label="Hand offset"
+                        value={profile().keypadHand}
+                        options={["left", "center", "right"]}
+                        onChange={(keypadHand) => save({ keypadHand })}
+                    />
+                    <Check
+                        label="Wide Backspace and Enter keys"
+                        checked={profile().keypadWideKeys}
+                        onChange={(keypadWideKeys) => save({ keypadWideKeys })}
+                    />
+                    <Select<InputStyle>
+                        label="Input style"
+                        value={profile().inputStyle}
+                        options={["classic", "runway"]}
+                        onChange={(inputStyle) => save({ inputStyle })}
+                    />
+                    <Select<TimerMode>
+                        label="Timer"
+                        value={profile().timer}
+                        options={["live", "end"]}
+                        onChange={(timer) => save({ timer })}
+                    />
+                    <Select<10 | 20>
+                        label="Digit group"
+                        value={profile().digitGroup}
+                        options={[10, 20]}
+                        onChange={(digitGroup) => save({ digitGroup })}
+                    />
+                    <Select<ScrambleMode>
+                        label="Scramble"
+                        value={profile().scramble}
+                        options={["off", "perRun", "perDigit"]}
+                        onChange={(scramble) => save({ scramble })}
+                    />
+                    <Check label="Sound" checked={profile().sound} onChange={(sound) => save({ sound })} />
+                    <Check
+                        label="Haptics"
+                        checked={profile().haptics}
+                        onChange={(haptics) => save({ haptics })}
+                    />
+                </section>
 
-            <section class={styles.section}>
-                <Select<KeypadKind>
-                    label="Keypad layout"
-                    value={profile().keypad}
-                    options={["phone", "calculator"]}
-                    onChange={(keypad) => save({ keypad })}
-                />
-                <Select<KeypadSize>
-                    label="Keypad size"
-                    value={profile().keypadSize}
-                    options={["s", "m", "l"]}
-                    onChange={(keypadSize) => save({ keypadSize })}
-                />
-                <Select<KeypadHand>
-                    label="Hand offset"
-                    value={profile().keypadHand}
-                    options={["left", "center", "right"]}
-                    onChange={(keypadHand) => save({ keypadHand })}
-                />
-                <Check
-                    label="Wide Backspace and Enter keys"
-                    checked={profile().keypadWideKeys}
-                    onChange={(keypadWideKeys) => save({ keypadWideKeys })}
-                />
-                <Select<InputStyle>
-                    label="Input style"
-                    value={profile().inputStyle}
-                    options={["classic", "runway"]}
-                    onChange={(inputStyle) => save({ inputStyle })}
-                />
-                <Select<TimerMode>
-                    label="Timer"
-                    value={profile().timer}
-                    options={["live", "end"]}
-                    onChange={(timer) => save({ timer })}
-                />
-                <Select<10 | 20>
-                    label="Digit group"
-                    value={profile().digitGroup}
-                    options={[10, 20]}
-                    onChange={(digitGroup) => save({ digitGroup })}
-                />
-                <Select<ScrambleMode>
-                    label="Scramble"
-                    value={profile().scramble}
-                    options={["off", "perRun", "perDigit"]}
-                    onChange={(scramble) => save({ scramble })}
-                />
-                <Check label="Sound" checked={profile().sound} onChange={(sound) => save({ sound })} />
-                <Check
-                    label="Haptics"
-                    checked={profile().haptics}
-                    onChange={(haptics) => save({ haptics })}
-                />
-            </section>
+                <section class={styles.section}>
+                    <label>
+                        Idle timeout (minutes)
+                        <input
+                            type="number"
+                            min={IDLE_TIMEOUT_MIN_MS / MS_PER_MINUTE}
+                            max={IDLE_TIMEOUT_MAX_MS / MS_PER_MINUTE}
+                            value={profile().idleTimeoutMs / MS_PER_MINUTE}
+                            onChange={(event) =>
+                                save({
+                                    idleTimeoutMs: normalizeIdleTimeoutMs(
+                                        Number(event.currentTarget.value) * MS_PER_MINUTE,
+                                    ),
+                                })
+                            }
+                        />
+                    </label>
+                    <label>
+                        {`Hint delay (seconds, 1 to ${HINT_DELAY_MAX_SEC}, blank for none)`}
+                        <input
+                            type="number"
+                            value={profile().hintDelaySec ?? ""}
+                            onChange={(event) =>
+                                saveOptional(
+                                    event.currentTarget,
+                                    normalizeHintDelaySec,
+                                    (hintDelaySec) => save({ hintDelaySec }),
+                                    `Hint delay must be 1 to ${HINT_DELAY_MAX_SEC} seconds`,
+                                    setHintMessage,
+                                    profile().hintDelaySec,
+                                )
+                            }
+                        />
+                    </label>
+                    <Show when={hintMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
+                    <label>
+                        Goal (digits, blank for none)
+                        <input
+                            type="number"
+                            value={profile().goal ?? ""}
+                            onChange={(event) =>
+                                saveOptional(
+                                    event.currentTarget,
+                                    normalizeGoal,
+                                    (goal) => save({ goal }),
+                                    "Goal must be a positive number",
+                                    setGoalMessage,
+                                    profile().goal,
+                                )
+                            }
+                        />
+                    </label>
+                    <Show when={goalMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
+                    <label>
+                        Frontier chunk
+                        <input
+                            type="number"
+                            min={1}
+                            value={profile().frontier}
+                            onChange={(event) =>
+                                save({ frontier: normalizeFrontier(Number(event.currentTarget.value)) })
+                            }
+                        />
+                    </label>
+                </section>
 
-            <section class={styles.section}>
-                <label>
-                    Idle timeout (minutes)
-                    <input
-                        type="number"
-                        min={IDLE_TIMEOUT_MIN_MS / MS_PER_MINUTE}
-                        max={IDLE_TIMEOUT_MAX_MS / MS_PER_MINUTE}
-                        value={profile().idleTimeoutMs / MS_PER_MINUTE}
-                        onChange={(event) =>
-                            save({
-                                idleTimeoutMs: normalizeIdleTimeoutMs(
-                                    Number(event.currentTarget.value) * MS_PER_MINUTE,
-                                ),
-                            })
-                        }
-                    />
-                </label>
-                <label>
-                    {`Hint delay (seconds, 1 to ${HINT_DELAY_MAX_SEC}, blank for none)`}
-                    <input
-                        type="number"
-                        value={profile().hintDelaySec ?? ""}
-                        onChange={(event) =>
-                            saveOptional(
-                                event.currentTarget,
-                                normalizeHintDelaySec,
-                                (hintDelaySec) => save({ hintDelaySec }),
-                                `Hint delay must be 1 to ${HINT_DELAY_MAX_SEC} seconds`,
-                                setHintMessage,
-                                profile().hintDelaySec,
-                            )
-                        }
-                    />
-                </label>
-                <Show when={hintMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
-                <label>
-                    Goal (digits, blank for none)
-                    <input
-                        type="number"
-                        value={profile().goal ?? ""}
-                        onChange={(event) =>
-                            saveOptional(
-                                event.currentTarget,
-                                normalizeGoal,
-                                (goal) => save({ goal }),
-                                "Goal must be a positive number",
-                                setGoalMessage,
-                                profile().goal,
-                            )
-                        }
-                    />
-                </label>
-                <Show when={goalMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
-                <label>
-                    Frontier chunk
-                    <input
-                        type="number"
-                        min={1}
-                        value={profile().frontier}
-                        onChange={(event) =>
-                            save({ frontier: normalizeFrontier(Number(event.currentTarget.value)) })
-                        }
-                    />
-                </label>
-            </section>
+                <section class={styles.section}>
+                    <div class={styles.row}>
+                        <Select<string>
+                            label="Day ends at"
+                            value={dayEnd()}
+                            options={Array.from({ length: ROLLOVER_MAX_HOUR + 1 }, (_, h) => String(h))}
+                            onChange={setDayEnd}
+                        />
+                        <button type="button" onClick={changeDayEnd}>
+                            Change day end
+                        </button>
+                    </div>
+                    <Show when={dayEndMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
+                </section>
 
-            <section class={styles.section}>
-                <div class={styles.row}>
-                    <Select<string>
-                        label="Day ends at"
-                        value={dayEnd()}
-                        options={Array.from({ length: ROLLOVER_MAX_HOUR + 1 }, (_, h) => String(h))}
-                        onChange={setDayEnd}
-                    />
-                    <button type="button" onClick={changeDayEnd}>
-                        Change day end
+                <section class={styles.section}>
+                    <button type="button" onClick={rebase}>
+                        Rebase reference best
                     </button>
-                </div>
-                <Show when={dayEndMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
-            </section>
+                    <Show when={rebaseText()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
+                </section>
 
-            <section class={styles.section}>
-                <button type="button" onClick={rebase}>
-                    Rebase reference best
-                </button>
-                <Show when={rebaseText()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
-            </section>
-
-            <section class={styles.section}>
-                <button type="button" disabled={app.handles === null} onClick={signOut}>
-                    Sign out
-                </button>
-                <Show when={signOutError()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
-            </section>
-        </div>
+                <section class={styles.section}>
+                    <button type="button" disabled={app.handles === null} onClick={signOut}>
+                        Sign out
+                    </button>
+                    <Show when={signOutError()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
+                </section>
+            </div>
+        </Page>
     );
 }

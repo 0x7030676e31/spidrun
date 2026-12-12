@@ -1,17 +1,127 @@
-@mixin pressable($face: var(--surface), $edge: rgb(0 0 0 / 35%)) {
-    background: $face;
+// Chunky key or button: a flat face on a darker bottom edge that squishes on press.
+// Colors come from --face, --face-edge and --face-ink, so a variant only swaps those.
+@mixin pressable {
+    position: relative;
+    background: var(--face, var(--surface-2));
     border: 0;
-    border-radius: var(--radius);
-    box-shadow: 0 4px 0 $edge;
-    color: var(--text);
+    border-radius: var(--r-control);
+    box-shadow: 0 var(--edge-depth) 0 var(--face-edge, var(--edge));
+    color: var(--face-ink, var(--text));
     cursor: pointer;
+    font-family: var(--font-ui);
+    font-weight: 800;
     transition:
-        transform 80ms ease-out,
-        box-shadow 80ms ease-out;
+        transform var(--t-press) var(--ease),
+        box-shadow var(--t-press) var(--ease),
+        background-color var(--t-ui) var(--ease);
 
-    &:active,
+    &:focus-visible {
+        outline: 3px solid var(--link);
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.45;
+    }
+
+    &:active:not(:disabled),
     &[data-pressed] {
-        box-shadow: 0 0 0 $edge;
-        transform: translateY(4px) scale(0.98);
+        box-shadow: 0 0 0 var(--face-edge, var(--edge));
+        transform: translateY(var(--edge-depth));
+    }
+}
+
+@mixin primary {
+    --face: var(--go);
+    --face-edge: var(--go-edge);
+    --face-ink: var(--go-ink);
+}
+
+@mixin digits {
+    font-family: var(--font-digits);
+    font-variant-numeric: tabular-nums;
+}
+
+@mixin page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+    width: 100%;
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: var(--s5) var(--s4) var(--s7);
+}
+
+@mixin card {
+    padding: var(--s4) var(--s5);
+    border: 2px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+}
+
+// A run fills the screen: HUD on top, the digit list takes what is left, keypad at the bottom.
+@mixin run {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    max-width: 720px;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+
+    > :nth-child(2) {
+        flex: 1;
+        min-height: 0;
+        border: 2px solid var(--line);
+        border-radius: var(--r-card);
+        background: var(--surface);
+    }
+}
+
+// A row of dt/dd pairs, each wrapped in a div: label above, figure below.
+@mixin stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--s3);
+
+    @media (min-width: 560px) {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    > div {
+        @include card;
+
+        display: flex;
+        flex-direction: column;
+        gap: var(--s1);
+        padding: var(--s3) var(--s4);
+    }
+
+    dt {
+        color: var(--text-2);
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+
+    dd {
+        @include digits;
+
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+}
+
+// A setup form: fields stacked in one card, the submit button full width at the end.
+@mixin form-card {
+    @include card;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+    padding: var(--s5);
+
+    > button {
+        margin-top: var(--s2);
     }
 }

@@ -1,25 +1,48 @@
-.setup {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s4);
-    padding: var(--s4);
+@use "../styles/mixins" as *;
 
-    label {
-        display: flex;
-        flex-direction: column;
-        gap: var(--s1);
-    }
+.setup {
+    @include form-card;
 }
 
 .summary {
-    display: flex;
-    flex-direction: column;
+    @include page;
+
     align-items: center;
-    gap: var(--s4);
-    padding: var(--s4);
+}
+
+.hero {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s2);
+    padding-top: var(--s6);
 
     h1 {
-        font-size: 3rem;
+        @include digits;
+
+        font-size: 4.5rem;
+        font-weight: 800;
+        line-height: 1;
     }
+}
+
+.caption {
+    color: var(--text-2);
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.accuracy {
+    color: var(--text-2);
+    font-weight: 700;
+
+    span {
+        @include digits;
+
+        color: var(--text);
+        font-weight: 800;
+    }
+}
+
+.summary > button {
+    align-self: stretch;
 }

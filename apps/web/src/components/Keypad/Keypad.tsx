@@ -1,6 +1,7 @@
 import type { Grid, KeypadHand, KeypadSize } from "@spidrun/core";
 import { type Accessor, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js";
 
+import Icon from "../Icon/Icon";
 import styles from "./Keypad.module.scss";
 
 interface KeypadProps {
@@ -17,7 +18,7 @@ interface KeypadProps {
 
 interface KeyProps {
     label: string;
-    text: string;
+    children: JSX.Element;
     disabled: boolean;
     action?: "backspace" | "submit";
     /** CSS grid placement; action keys are placed by the stylesheet instead. */
@@ -69,7 +70,7 @@ function Key(p: KeyProps): JSX.Element {
             onPointerLeave={release}
             onClick={onClick}
         >
-            {p.text}
+            {p.children}
         </button>
     );
 }
@@ -93,12 +94,13 @@ export default function Keypad(p: KeypadProps): JSX.Element {
                             <Show when={digit !== null}>
                                 <Key
                                     label={String(digit)}
-                                    text={String(digit)}
                                     disabled={disabled()}
                                     row={r() + 1}
                                     col={c() + 1}
                                     onPress={() => p.onDigit(digit as number)}
-                                />
+                                >
+                                    {String(digit)}
+                                </Key>
                             </Show>
                         )}
                     </For>
@@ -107,20 +109,17 @@ export default function Keypad(p: KeypadProps): JSX.Element {
             <Show when={p.onBackspace}>
                 <Key
                     label="Backspace"
-                    text="⌫"
                     action="backspace"
                     disabled={disabled()}
                     onPress={() => p.onBackspace?.()}
-                />
+                >
+                    <Icon name="backspace" size={28} stroke={2.25} />
+                </Key>
             </Show>
             <Show when={p.onSubmit}>
-                <Key
-                    label="Submit"
-                    text="✓"
-                    action="submit"
-                    disabled={disabled()}
-                    onPress={() => p.onSubmit?.()}
-                />
+                <Key label="Submit" action="submit" disabled={disabled()} onPress={() => p.onSubmit?.()}>
+                    <Icon name="check" size={30} stroke={3} />
+                </Key>
             </Show>
         </div>
     );

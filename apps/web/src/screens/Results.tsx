@@ -23,25 +23,46 @@ export default function Results(p: ResultsProps): JSX.Element {
 
     return (
         <div class={styles.results}>
-            <h1 data-result="digits">{p.record.digits}</h1>
-            <dl>
-                <dt>Lives left</dt>
-                <dd data-result="lives">{p.record.livesLeft ?? 0}</dd>
-                <dt>Time</dt>
-                <dd data-result="duration">{formatClock(p.record.durationMs)}</dd>
-                <dt>Digits per second</dt>
-                <dd data-result="dps">{stats().dps.toFixed(2)}</dd>
-                <dt>Accuracy</dt>
-                <dd data-result="accuracy">{Math.round(stats().accuracy * 100)}%</dd>
+            <div class={styles.hero}>
+                <h1 data-result="digits">{p.record.digits}</h1>
+                <span class={styles.caption}>digits</span>
+            </div>
+            <div class={styles.badges}>
+                <Show when={isNewPb()}>
+                    <p class={styles.pb} data-result="new-pb">
+                        New personal best
+                    </p>
+                </Show>
+                <Show when={todayDone()}>
+                    <p class={styles.done} data-result="today-done">
+                        Today is done
+                    </p>
+                </Show>
+            </div>
+            <dl class={styles.stats}>
+                <div>
+                    <dt>Lives left</dt>
+                    <dd data-result="lives">{p.record.livesLeft ?? 0}</dd>
+                </div>
+                <div>
+                    <dt>Time</dt>
+                    <dd data-result="duration">{formatClock(p.record.durationMs)}</dd>
+                </div>
+                <div>
+                    <dt>Digits per second</dt>
+                    <dd data-result="dps">{stats().dps.toFixed(2)}</dd>
+                </div>
+                <div>
+                    <dt>Accuracy</dt>
+                    <dd data-result="accuracy">{Math.round(stats().accuracy * 100)}%</dd>
+                </div>
             </dl>
-            <Show when={isNewPb()}>
-                <p data-result="new-pb">New personal best</p>
+            <Show when={rows().length > 0}>
+                <section class={styles.splits} aria-label="Splits">
+                    <SplitsTable rows={rows()} />
+                </section>
             </Show>
-            <Show when={todayDone()}>
-                <p data-result="today-done">Today is done</p>
-            </Show>
-            <SplitsTable rows={rows()} />
-            <button type="button" onClick={p.onAgain}>
+            <button type="button" data-variant="primary" onClick={p.onAgain}>
                 Again
             </button>
         </div>

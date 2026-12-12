@@ -1,7 +1,15 @@
+@use "../styles/mixins" as *;
+
 .pre {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s4);
-    padding: var(--s4);
+    @include form-card;
+}
+
+.status {
+    font-size: 1.25rem;
+    font-weight: 900;
+}
+
+.attempts {
+    color: var(--text-2);
+    font-weight: 700;
 }

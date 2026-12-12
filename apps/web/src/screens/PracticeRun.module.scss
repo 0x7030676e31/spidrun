@@ -1,16 +1,16 @@
-.run {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s3);
-    height: 100dvh;
-    padding: var(--s3);
+@use "../styles/mixins" as *;
 
-    > :nth-child(2) {
-        flex: 1;
-        min-height: 0;
-    }
+.run {
+    @include run;
+
+    position: relative;
 }
 
 .quit {
-    align-self: flex-end;
+    position: absolute;
+    top: var(--s3);
+    right: var(--s4);
+    min-height: 40px;
+    padding: 0 var(--s4);
+    font-size: 0.9375rem;
 }

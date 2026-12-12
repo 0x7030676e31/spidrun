@@ -1,23 +1,47 @@
-.table {
-    border-collapse: collapse;
-    font-variant-numeric: tabular-nums;
-    width: 100%;
+@use "../../styles/mixins" as *;
 
-    td {
-        padding: var(--s2) var(--s3);
+.table {
+    @include digits;
+
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+
+    th {
+        padding: 0 var(--s3) var(--s2);
+        color: var(--muted);
+        font-family: var(--font-ui);
+        font-size: 0.8125rem;
+        font-weight: 700;
         text-align: right;
     }
 
+    td {
+        padding: var(--s2) var(--s3);
+        border-top: 1px solid var(--line);
+        text-align: right;
+    }
+
+    th:first-child,
+    td:first-child {
+        color: var(--muted);
+        text-align: left;
+    }
+
+    td:last-child {
+        font-weight: 800;
+    }
+
     tr[data-delta="ahead"] td:last-child {
-        color: var(--good);
+        color: var(--ahead-ink);
     }
 
     tr[data-delta="behind"] td:last-child {
-        color: var(--bad);
+        color: var(--behind-ink);
     }
 
     tr[data-gold] td:nth-child(3) {
-        color: var(--gold);
-        font-weight: 700;
+        color: var(--gold-ink);
+        font-weight: 800;
     }
 }

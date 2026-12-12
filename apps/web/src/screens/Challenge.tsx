@@ -8,6 +8,7 @@ import {
 } from "@spidrun/core";
 import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 
+import Page from "../components/Page/Page";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -73,25 +74,32 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
                 )}
             </Match>
             <Match when={app.user() === null}>
-                <div class={styles.pre}>
-                    <h1>Daily challenge</h1>
-                    <p>Sign in to take today's challenge.</p>
-                </div>
+                <Page title="Daily challenge">
+                    <p class={styles.status}>Sign in to take today's challenge</p>
+                </Page>
             </Match>
             <Match when={true}>
-                <div class={styles.pre}>
-                    <h1>Daily challenge</h1>
-                    <p data-status>
-                        {app.todaySummary().challengePassed ? "Passed today" : "Not passed yet"}
-                    </p>
-                    <p data-attempts>Attempts today: {attempts()}</p>
-                    <Show when={app.pi() === undefined}>
-                        <p>Loading pi...</p>
-                    </Show>
-                    <button type="button" disabled={app.pi() === undefined} onClick={start}>
-                        Start
-                    </button>
-                </div>
+                <Page title="Daily challenge">
+                    <div class={styles.pre}>
+                        <p class={styles.status} data-status>
+                            {app.todaySummary().challengePassed ? "Passed today" : "Not passed yet"}
+                        </p>
+                        <p class={styles.attempts} data-attempts>
+                            Attempts today: {attempts()}
+                        </p>
+                        <Show when={app.pi() === undefined}>
+                            <p>Loading pi...</p>
+                        </Show>
+                        <button
+                            type="button"
+                            data-variant="primary"
+                            disabled={app.pi() === undefined}
+                            onClick={start}
+                        >
+                            Start
+                        </button>
+                    </div>
+                </Page>
             </Match>
         </Switch>
     );

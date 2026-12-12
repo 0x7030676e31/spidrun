@@ -120,20 +120,29 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
 
     return (
         <div class={styles.run}>
-            <p class={styles.progress} data-progress>
-                {Math.min(controller.state().index + 1, p.config.prompts.length)} / {p.config.prompts.length}
-            </p>
-            <Show when={controller.state().livesLeft !== null}>
-                <p data-lives>{controller.state().livesLeft}</p>
-            </Show>
-            <p class={styles.shown} data-shown>
-                {shown().join("")}
-            </p>
-            <p class={styles.answer} data-answer>
-                <For each={slots()}>
-                    {(slot) => <span data-pending={slot.pending ? "" : undefined}>{slot.value ?? "_"}</span>}
-                </For>
-            </p>
+            <div class={styles.top}>
+                <p class={styles.progress} data-progress>
+                    {Math.min(controller.state().index + 1, p.config.prompts.length)} /{" "}
+                    {p.config.prompts.length}
+                </p>
+                <Show when={controller.state().livesLeft !== null}>
+                    <p class={styles.lives} data-lives>
+                        {controller.state().livesLeft}
+                    </p>
+                </Show>
+            </div>
+            <div class={styles.prompt}>
+                <p class={styles.shown} data-shown>
+                    {shown().join("")}
+                </p>
+                <p class={styles.answer} data-answer>
+                    <For each={slots()}>
+                        {(slot) => (
+                            <span data-pending={slot.pending ? "" : undefined}>{slot.value ?? "_"}</span>
+                        )}
+                    </For>
+                </p>
+            </div>
             <Keypad
                 grid={keypadGrid(profile().keypad)}
                 size={profile().keypadSize}
@@ -159,10 +168,10 @@ export function SequenceSummary(p: SequenceSummaryProps): JSX.Element {
             <Show when={p.challenge}>
                 <h1 data-result="verdict">{p.result.challengePassed ? "Passed" : "Not passed"}</h1>
             </Show>
-            <p data-result="score">
+            <p class={styles.score} data-result="score">
                 {p.result.passed} / {p.result.total}
             </p>
-            <button type="button" onClick={p.onAgain}>
+            <button type="button" data-variant="primary" onClick={p.onAgain}>
                 {p.challenge ? "Back" : "Again"}
             </button>
         </div>

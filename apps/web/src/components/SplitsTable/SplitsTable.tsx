@@ -15,6 +15,14 @@ export default function SplitsTable(p: { rows: SplitRow[] }): JSX.Element {
 
     return (
         <table class={styles.table}>
+            <thead>
+                <tr>
+                    <th scope="col">Split</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Segment</th>
+                    <th scope="col">vs PB</th>
+                </tr>
+            </thead>
             <tbody>
                 <For each={p.rows}>
                     {(row) => (

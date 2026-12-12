@@ -8,6 +8,7 @@ import {
 } from "@spidrun/core";
 import { createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
+import Page from "../components/Page/Page";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -103,65 +104,67 @@ export default function Review(p: ReviewProps): JSX.Element {
             </Match>
             <Match when={queue()}>
                 {(picked) => (
-                    <div class={styles.setup}>
-                        <h1>Review</h1>
-                        <Show when={picked().length > 0} fallback={<p>Nothing to review yet</p>}>
-                            <ol>
-                                <For each={picked()}>{(chunk) => <li>Chunk {chunk}</li>}</For>
-                            </ol>
-                        </Show>
-                        <Show when={next()} fallback={<p>Review finished</p>}>
-                            {(chunk) => (
-                                <button type="button" onClick={() => go(chunk())}>
-                                    Go
-                                </button>
-                            )}
-                        </Show>
-                        <button type="button" onClick={() => setQueue(null)}>
-                            Back
-                        </button>
-                    </div>
+                    <Page title="Review">
+                        <div class={styles.setup}>
+                            <Show when={picked().length > 0} fallback={<p>Nothing to review yet</p>}>
+                                <ol>
+                                    <For each={picked()}>{(chunk) => <li>Chunk {chunk}</li>}</For>
+                                </ol>
+                            </Show>
+                            <Show when={next()} fallback={<p>Review finished</p>}>
+                                {(chunk) => (
+                                    <button type="button" data-variant="primary" onClick={() => go(chunk())}>
+                                        Go
+                                    </button>
+                                )}
+                            </Show>
+                            <button type="button" onClick={() => setQueue(null)}>
+                                Back
+                            </button>
+                        </div>
+                    </Page>
                 )}
             </Match>
             <Match when={true}>
-                <form
-                    class={styles.setup}
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        start();
-                    }}
-                >
-                    <h1>Review</h1>
-                    <label>
-                        Strategy
-                        <select
-                            name="strategy"
-                            value={strategy()}
-                            onChange={(event) => setStrategy(event.currentTarget.value as ReviewStrategy)}
-                        >
-                            <option value="stale">Longest ago</option>
-                            <option value="errors">Most mistakes</option>
-                            <option value="mixed">Mixed</option>
-                        </select>
-                    </label>
-                    <label>
-                        Chunks ({MIN_COUNT} to {MAX_COUNT})
-                        <input
-                            type="number"
-                            name="count"
-                            min={MIN_COUNT}
-                            max={MAX_COUNT}
-                            value={count()}
-                            onInput={(event) => setCount(event.currentTarget.value)}
-                        />
-                    </label>
-                    <Show when={app.pi() === undefined}>
-                        <p>Loading pi...</p>
-                    </Show>
-                    <button type="submit" disabled={app.pi() === undefined}>
-                        Start
-                    </button>
-                </form>
+                <Page title="Review">
+                    <form
+                        class={styles.setup}
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            start();
+                        }}
+                    >
+                        <label>
+                            Strategy
+                            <select
+                                name="strategy"
+                                value={strategy()}
+                                onChange={(event) => setStrategy(event.currentTarget.value as ReviewStrategy)}
+                            >
+                                <option value="stale">Longest ago</option>
+                                <option value="errors">Most mistakes</option>
+                                <option value="mixed">Mixed</option>
+                            </select>
+                        </label>
+                        <label>
+                            Chunks ({MIN_COUNT} to {MAX_COUNT})
+                            <input
+                                type="number"
+                                name="count"
+                                min={MIN_COUNT}
+                                max={MAX_COUNT}
+                                value={count()}
+                                onInput={(event) => setCount(event.currentTarget.value)}
+                            />
+                        </label>
+                        <Show when={app.pi() === undefined}>
+                            <p>Loading pi...</p>
+                        </Show>
+                        <button type="submit" disabled={app.pi() === undefined}>
+                            Start
+                        </button>
+                    </form>
+                </Page>
             </Match>
         </Switch>
     );

@@ -1,13 +1,12 @@
-.setup {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s4);
-    padding: var(--s4);
+@use "../styles/mixins" as *;
 
-    label {
-        display: flex;
-        flex-direction: column;
-        gap: var(--s1);
+.setup {
+    @include form-card;
+
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    > :not(label:nth-of-type(-n + 4)) {
+        grid-column: 1 / -1;
     }
 }

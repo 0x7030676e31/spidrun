@@ -1,27 +1,32 @@
 @use "../../styles/mixins" as *;
 
 .keypad {
-    --key-size: 72px;
+    --cols: 3;
+    --key-base: 72px;
+    // Shrinks the keys before the keypad overflows a narrow screen.
+    --key-size: min(var(--key-base), (100vw - 2 * var(--s4) - (var(--cols) - 1) * var(--s3)) / var(--cols));
 
     display: grid;
-    grid-template-columns: repeat(3, var(--key-size));
+    grid-template-columns: repeat(var(--cols), var(--key-size));
     grid-auto-rows: var(--key-size);
     gap: var(--s3);
     justify-content: center;
+    padding-bottom: var(--edge-depth);
     touch-action: manipulation;
     user-select: none;
+    -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
 
     &[data-size="s"] {
-        --key-size: 56px;
+        --key-base: 60px;
     }
 
     &[data-size="l"] {
-        --key-size: 92px;
+        --key-base: 88px;
     }
 
     &[data-wide] {
-        grid-template-columns: repeat(4, var(--key-size));
+        --cols: 4;
     }
 
     @media (min-width: 640px) {
@@ -37,16 +42,20 @@
 
 .key {
     @include pressable;
+    @include digits;
 
-    font: inherit;
-    font-size: 1.75rem;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    padding: 0;
+    border-radius: var(--r-card);
+    font-size: calc(var(--key-size) * 0.42);
     font-weight: 700;
     touch-action: manipulation;
+}
 
-    &:disabled {
-        cursor: default;
-        opacity: 0.5;
-    }
+.key[data-action] {
+    --face-ink: var(--text-2);
 }
 
 .key[data-action="backspace"] {
@@ -55,6 +64,8 @@
 }
 
 .key[data-action="submit"] {
+    @include primary;
+
     grid-row: 4;
     grid-column: 3;
 }

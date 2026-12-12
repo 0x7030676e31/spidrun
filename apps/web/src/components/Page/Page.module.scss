@@ -1,0 +1,15 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    @include page;
+}
+
+.back {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: var(--s1);
+    margin-bottom: calc(-1 * var(--s3));
+    color: var(--text-2);
+    font-size: 0.9375rem;
+}

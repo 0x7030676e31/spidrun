@@ -1,19 +1,52 @@
+// Dark is the default; the light block overrides the same names.
 :root {
-    --bg: #131f24;
-    --surface: #1f2c34;
-    --text: #f1f7fb;
-    --muted: #8fa3ad;
-    --accent: #58cc02;
-    --good: #58cc02;
-    --bad: #ff4b4b;
-    --gold: #ffc800;
+    color-scheme: dark;
 
-    --tier-20: #1cb0f6;
-    --tier-100: #58cc02;
-    --tier-500: #ce82ff;
-    --tier-1000: #ffc800;
+    --bg: #11171b;
+    --surface: #1b242a;
+    --surface-2: #243038;
+    --edge: #0a0f12;
+    --line: rgb(238 243 246 / 9%);
+    --text: #eef3f6;
+    --text-2: #a7b4bb;
+    --muted: #6f7f88;
 
-    --radius: 16px;
+    // Primary action. Ink is the text drawn on the face.
+    --go: #58cc02;
+    --go-edge: #3f9a00;
+    --go-ink: #0f2400;
+    --link: #7fd94a;
+
+    // Splits: ahead, behind, best segment. *-ink is the shade used as text.
+    --ahead: #4fc764;
+    --behind: #ff5d5d;
+    --gold: #ffc21a;
+    --ahead-ink: var(--ahead);
+    --behind-ink: var(--behind);
+    --gold-ink: var(--gold);
+
+    // Milestone tiers, with the ink drawn on each marker.
+    --tier-20: #8cb4c5;
+    --tier-100: #ffab2e;
+    --tier-500: #a77bff;
+    --tier-1000: #fff1bd;
+    --marker-ink: #11171b;
+
+    // Combo heat, cool to hot.
+    --heat-1: #ffd166;
+    --heat-2: #ff9f1c;
+    --heat-3: #ff5a36;
+
+    --font-ui: "Nunito", system-ui, sans-serif;
+    --font-digits: "JetBrains Mono", ui-monospace, monospace;
+
+    --r-control: 12px;
+    --r-card: 16px;
+    --edge-depth: 4px;
+
+    --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+    --t-press: 60ms;
+    --t-ui: 160ms;
 
     --s1: 4px;
     --s2: 8px;
@@ -21,4 +54,33 @@
     --s4: 16px;
     --s5: 24px;
     --s6: 32px;
+    --s7: 48px;
+
+    --page-width: 640px;
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        color-scheme: light;
+
+        --bg: #f4f6f7;
+        --surface: #ffffff;
+        --surface-2: #eaeef0;
+        --edge: #cdd5da;
+        --line: rgb(26 35 40 / 10%);
+        --text: #1a2328;
+        --text-2: #4b5960;
+        --muted: #7b888f;
+
+        --go-edge: #46a302;
+        --link: #2f7d00;
+
+        --ahead-ink: #1d8a35;
+        --behind-ink: #cf2e2e;
+        --gold-ink: #946700;
+
+        --tier-20: #7fa9bb;
+        --tier-1000: #f3d77a;
+        --marker-ink: #1a2328;
+    }
 }

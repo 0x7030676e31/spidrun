@@ -11,6 +11,7 @@ import {
 } from "@spidrun/core";
 import { createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
+import Page from "../components/Page/Page";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -125,35 +126,36 @@ export default function Sequence(p: SequenceProps): JSX.Element {
                 )}
             </Match>
             <Match when={true}>
-                <form
-                    class={styles.setup}
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        start();
-                    }}
-                >
-                    <h1>Sequence</h1>
-                    <For each={fields}>
-                        {(field) => (
-                            <label>
-                                {field.label}
-                                <input
-                                    type="number"
-                                    name={field.name}
-                                    value={field.value()}
-                                    onInput={(event) => field.set(event.currentTarget.value)}
-                                />
-                            </label>
-                        )}
-                    </For>
-                    <Show when={error()}>{(code) => <p role="alert">{ERROR_MESSAGES[code()]}</p>}</Show>
-                    <Show when={app.pi() === undefined}>
-                        <p>Loading pi...</p>
-                    </Show>
-                    <button type="submit" disabled={app.pi() === undefined}>
-                        Start
-                    </button>
-                </form>
+                <Page title="Sequence">
+                    <form
+                        class={styles.setup}
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            start();
+                        }}
+                    >
+                        <For each={fields}>
+                            {(field) => (
+                                <label>
+                                    {field.label}
+                                    <input
+                                        type="number"
+                                        name={field.name}
+                                        value={field.value()}
+                                        onInput={(event) => field.set(event.currentTarget.value)}
+                                    />
+                                </label>
+                            )}
+                        </For>
+                        <Show when={error()}>{(code) => <p role="alert">{ERROR_MESSAGES[code()]}</p>}</Show>
+                        <Show when={app.pi() === undefined}>
+                            <p>Loading pi...</p>
+                        </Show>
+                        <button type="submit" disabled={app.pi() === undefined}>
+                            Start
+                        </button>
+                    </form>
+                </Page>
             </Match>
         </Switch>
     );

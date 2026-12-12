@@ -10,6 +10,7 @@ import {
 } from "@spidrun/core";
 import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 
+import Page from "../components/Page/Page";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -94,9 +95,17 @@ export default function Practice(p: PracticeProps): JSX.Element {
             <Match when={finished()}>
                 {(record) => (
                     <div class={styles.summary}>
-                        <h1 data-result="digits">{record().digits}</h1>
-                        <p data-result="accuracy">{Math.round(recordStats(record()).accuracy * 100)}%</p>
-                        <button type="button" onClick={() => setFinished(null)}>
+                        <div class={styles.hero}>
+                            <h1 data-result="digits">{record().digits}</h1>
+                            <span class={styles.caption}>digits</span>
+                        </div>
+                        <p class={styles.accuracy}>
+                            <span data-result="accuracy">
+                                {Math.round(recordStats(record()).accuracy * 100)}%
+                            </span>{" "}
+                            accuracy
+                        </p>
+                        <button type="button" data-variant="primary" onClick={() => setFinished(null)}>
                             Again
                         </button>
                     </div>
@@ -114,72 +123,73 @@ export default function Practice(p: PracticeProps): JSX.Element {
                 )}
             </Match>
             <Match when={true}>
-                <form
-                    class={styles.setup}
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        start();
-                    }}
-                >
-                    <h1>Practice</h1>
-                    <label>
-                        Start digit
-                        <input
-                            type="number"
-                            name="start"
-                            value={startDigit()}
-                            onInput={(event) => setStartDigit(event.currentTarget.value)}
-                        />
-                    </label>
-                    <label>
-                        End digit (optional)
-                        <input
-                            type="number"
-                            name="end"
-                            value={endDigit()}
-                            onInput={(event) => setEndDigit(event.currentTarget.value)}
-                        />
-                    </label>
-                    <label>
-                        Scramble
-                        <select
-                            name="scramble"
-                            value={scramble()}
-                            onChange={(event) => setScramble(event.currentTarget.value as ScrambleMode)}
-                        >
-                            <option value="off">Off</option>
-                            <option value="perRun">Once per run</option>
-                            <option value="perDigit">After every digit</option>
-                        </select>
-                    </label>
-                    <label>
-                        Hint delay in seconds (empty for off)
-                        <input
-                            type="number"
-                            name="hint"
-                            value={hintDelay()}
-                            onInput={(event) => setHintDelay(event.currentTarget.value)}
-                        />
-                    </label>
-                    <label>
-                        Timer
-                        <select
-                            name="timer"
-                            value={timer()}
-                            onChange={(event) => setTimer(event.currentTarget.value as TimerMode)}
-                        >
-                            <option value="live">Live</option>
-                            <option value="end">At the end</option>
-                        </select>
-                    </label>
-                    <Show when={problem()}>{(code) => <p role="alert">{ERROR_MESSAGES[code()]}</p>}</Show>
-                    <Show when={app.pi() === undefined}>
-                        <p>Loading pi...</p>
-                    </Show>
-                    <button type="submit" disabled={app.pi() === undefined || problem() !== null}>
-                        Start
-                    </button>
-                </form>
+                <Page title="Practice">
+                    <form
+                        class={styles.setup}
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            start();
+                        }}
+                    >
+                        <label>
+                            Start digit
+                            <input
+                                type="number"
+                                name="start"
+                                value={startDigit()}
+                                onInput={(event) => setStartDigit(event.currentTarget.value)}
+                            />
+                        </label>
+                        <label>
+                            End digit (optional)
+                            <input
+                                type="number"
+                                name="end"
+                                value={endDigit()}
+                                onInput={(event) => setEndDigit(event.currentTarget.value)}
+                            />
+                        </label>
+                        <label>
+                            Scramble
+                            <select
+                                name="scramble"
+                                value={scramble()}
+                                onChange={(event) => setScramble(event.currentTarget.value as ScrambleMode)}
+                            >
+                                <option value="off">Off</option>
+                                <option value="perRun">Once per run</option>
+                                <option value="perDigit">After every digit</option>
+                            </select>
+                        </label>
+                        <label>
+                            Hint delay in seconds (empty for off)
+                            <input
+                                type="number"
+                                name="hint"
+                                value={hintDelay()}
+                                onInput={(event) => setHintDelay(event.currentTarget.value)}
+                            />
+                        </label>
+                        <label>
+                            Timer
+                            <select
+                                name="timer"
+                                value={timer()}
+                                onChange={(event) => setTimer(event.currentTarget.value as TimerMode)}
+                            >
+                                <option value="live">Live</option>
+                                <option value="end">At the end</option>
+                            </select>
+                        </label>
+                        <Show when={problem()}>{(code) => <p role="alert">{ERROR_MESSAGES[code()]}</p>}</Show>
+                        <Show when={app.pi() === undefined}>
+                            <p>Loading pi...</p>
+                        </Show>
+                        <button type="submit" disabled={app.pi() === undefined || problem() !== null}>
+                            Start
+                        </button>
+                    </form>
+                </Page>
             </Match>
         </Switch>
     );

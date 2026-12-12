@@ -1,39 +1,34 @@
-.reference {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s3);
-    padding: var(--s4);
-}
+@use "../styles/mixins" as *;
 
 .jump {
     display: flex;
-    gap: var(--s2);
     align-items: end;
+    gap: var(--s3);
 
     label {
-        display: flex;
-        flex-direction: column;
-        gap: var(--s1);
+        flex: 1;
     }
 }
 
 .error {
-    color: var(--bad);
+    color: var(--behind-ink);
 }
 
 .viewport {
+    @include digits;
+
     position: relative;
-    height: 70vh;
-    overflow-y: auto;
-    border-radius: var(--radius);
+    height: 65vh;
+    overflow: auto;
+    border: 2px solid var(--line);
+    border-radius: var(--r-card);
     background: var(--surface);
-    font-family: ui-monospace, monospace;
+    font-size: 0.9375rem;
 }
 
 .line {
     position: absolute;
     left: 0;
-    right: 0;
     display: flex;
     align-items: center;
     gap: var(--s3);
@@ -42,8 +37,12 @@
 }
 
 .index {
-    width: 5ch;
+    @include digits;
+
+    width: 6ch;
+    flex: none;
     color: var(--muted);
+    font-size: 0.8125rem;
     text-align: right;
 }
 
@@ -53,8 +52,9 @@
     }
 
     &[data-highlight] {
+        border-radius: 4px;
         background: var(--gold);
-        color: var(--bg);
-        border-radius: 2px;
+        color: var(--marker-ink);
+        font-weight: 800;
     }
 }
