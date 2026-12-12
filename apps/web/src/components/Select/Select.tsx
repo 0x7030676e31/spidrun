@@ -14,6 +14,8 @@ interface SelectProps<T extends string | number> {
 // Matches the option height in the stylesheet; used to decide whether the list fits below the button.
 const OPTION_PX = 44;
 const LIST_MAX_PX = 280;
+// Space kept clear at the bottom of the screen, where phones show the fixed tab bar.
+const BOTTOM_CLEARANCE_PX = 80;
 
 /** A listbox-pattern dropdown: the button opens a list that takes focus and is driven by the keyboard. */
 export default function Select<T extends string | number>(p: SelectProps<T>): JSX.Element {
@@ -38,7 +40,11 @@ export default function Select<T extends string | number>(p: SelectProps<T>): JS
         const rect = button?.getBoundingClientRect();
         const height = Math.min(LIST_MAX_PX, p.options.length * OPTION_PX);
 
-        setAbove(rect !== undefined && rect.bottom + height > window.innerHeight && rect.top > height);
+        setAbove(
+            rect !== undefined &&
+                rect.bottom + height + BOTTOM_CLEARANCE_PX > window.innerHeight &&
+                rect.top > height,
+        );
         setActive(Math.max(0, p.options.indexOf(p.value)));
         setOpen(true);
         list?.focus();

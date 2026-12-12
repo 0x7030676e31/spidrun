@@ -108,4 +108,18 @@ describe("Select", () => {
 
         expect(screen.queryByRole("listbox")).toBeNull();
     });
+
+    it("opens upward when the list would run under the bottom tab bar", () => {
+        renderSelect();
+        const button = selectButton("Fruit");
+
+        // Three options need 132 px; 150 px are left below, but the tab bar covers the bottom of the screen.
+        vi.spyOn(button, "getBoundingClientRect").mockReturnValue({
+            top: window.innerHeight - 200,
+            bottom: window.innerHeight - 150,
+        } as DOMRect);
+        fireEvent.click(button);
+
+        expect(screen.getByRole("listbox").hasAttribute("data-above")).toBe(true);
+    });
 });
