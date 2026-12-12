@@ -1,4 +1,10 @@
-import { challengeConfig, createPiDigits, type RunRecord, type SequenceConfig } from "@spidrun/core";
+import {
+    challengeConfig,
+    createPiDigits,
+    RANKED_LOCKOUT_MS,
+    type RunRecord,
+    type SequenceConfig,
+} from "@spidrun/core";
 import { createRoot } from "solid-js";
 import { describe, expect, it } from "vitest";
 
@@ -36,11 +42,18 @@ function setup(config: SequenceConfig, mode: "sequence" | "challenge", startAt: 
 
 describe("createSequenceController", () => {
     it("saves a record when the last prompt is answered", () => {
-        const { records, controller } = setup(challengeConfig(prompts, "classic"), "challenge", 1_000_000);
+        const { clock, records, controller } = setup(
+            challengeConfig(prompts, "classic"),
+            "challenge",
+            1_000_000,
+        );
 
-        for (const pos of [4, 5, 9, 10]) {
-            controller.digit(digitAt(pos));
-        }
+        controller.digit(digitAt(4));
+        controller.digit(digitAt(5));
+        // Each finished prompt locks input for the lockout.
+        clock.advance(RANKED_LOCKOUT_MS);
+        controller.digit(digitAt(9));
+        controller.digit(digitAt(10));
 
         expect(records).toHaveLength(1);
         expect(records[0]?.challengePassed).toBe(true);

@@ -62,6 +62,10 @@ const SCRAMBLE_NAMES: Record<ScrambleMode, string> = {
     perDigit: "After every digit",
 };
 
+const hourName = (hour: number): string => `${String(hour).padStart(2, "0")}:00`;
+const DAY_END_HOURS = Array.from({ length: ROLLOVER_MAX_HOUR + 1 }, (_, h) => String(h));
+const DAY_END_NAMES = Object.fromEntries(DAY_END_HOURS.map((h) => [h, hourName(Number(h))]));
+
 function rolloverMessage(result: Exclude<RolloverResult, { ok: true }>): string {
     switch (result.reason) {
         case "cooldown":
@@ -69,7 +73,7 @@ function rolloverMessage(result: Exclude<RolloverResult, { ok: true }>): string 
         case "unchanged":
             return "Already set";
         case "outOfRange":
-            return `Choose an hour from 0 to ${ROLLOVER_MAX_HOUR}`;
+            return `Choose an hour from ${hourName(0)} to ${hourName(ROLLOVER_MAX_HOUR)}`;
     }
 }
 
@@ -246,7 +250,8 @@ export default function Settings(): JSX.Element {
                         <Select<string>
                             label="Day ends at"
                             value={dayEnd()}
-                            options={Array.from({ length: ROLLOVER_MAX_HOUR + 1 }, (_, h) => String(h))}
+                            options={DAY_END_HOURS}
+                            names={DAY_END_NAMES}
                             onChange={setDayEnd}
                         />
                         <button type="button" disabled={!app.loaded()} onClick={changeDayEnd}>

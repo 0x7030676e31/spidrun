@@ -12,7 +12,7 @@ export interface SequenceConfig {
     prompts: Prompt[];
     lives: number | null;
     inputStyle: InputStyle;
-    /** Input lockout after a failed prompt, classic input only (800 in the UI). */
+    /** Input lockout after each finished prompt, passed or failed, classic input only (800 in the UI). */
     lockoutMs: number;
 }
 
@@ -127,7 +127,8 @@ function finishPrompt(s: SequenceState, result: PromptResult, t: number): Sequen
     const livesLeft = failed && s.livesLeft !== null ? s.livesLeft - 1 : s.livesLeft;
     const index = s.index + 1;
     const done = index >= s.config.prompts.length || livesLeft === 0;
-    const lockout = result === "fail" && s.config.inputStyle === "classic" ? s.config.lockoutMs : 0;
+    // A pause after every finished prompt, so digits meant for one prompt never spill into the next.
+    const lockout = s.config.inputStyle === "classic" ? s.config.lockoutMs : 0;
 
     return {
         ...s,

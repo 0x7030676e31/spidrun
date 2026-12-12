@@ -27,6 +27,20 @@ const changeDayEnd = (hour: string): void => {
 };
 
 describe("Settings", () => {
+    it("names the day-end hours as times", () => {
+        renderSettings();
+
+        fireEvent.click(selectButton("Day ends at"));
+
+        expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+            "00:00",
+            "01:00",
+            "02:00",
+            "03:00",
+            "04:00",
+        ]);
+    });
+
     it("links to the source and the author", () => {
         renderSettings();
         const page = within(screen.getByRole("main"));
@@ -44,7 +58,7 @@ describe("Settings", () => {
             profile: { rollover: [{ hour: 1, effectiveFrom: "2026-12-01" }] },
         });
 
-        changeDayEnd("2");
+        changeDayEnd("02:00");
 
         expect(screen.getByText("You can change this again on 2026-12-30")).toBeTruthy();
         expect(updateProfile).not.toHaveBeenCalled();
@@ -53,7 +67,7 @@ describe("Settings", () => {
     it("saves a valid rollover change as the new history", () => {
         const { updateProfile } = renderSettings();
 
-        changeDayEnd("2");
+        changeDayEnd("02:00");
 
         expect(updateProfile).toHaveBeenCalledWith({ rollover: [{ hour: 2, effectiveFrom: "2026-12-12" }] });
     });
@@ -61,7 +75,7 @@ describe("Settings", () => {
     it("says when the rollover hour is already set", () => {
         const { updateProfile } = renderSettings();
 
-        changeDayEnd("0");
+        changeDayEnd("00:00");
 
         expect(screen.getByText("Already set")).toBeTruthy();
         expect(updateProfile).not.toHaveBeenCalled();

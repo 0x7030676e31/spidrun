@@ -234,11 +234,12 @@ describe("Challenge", () => {
                 press(i < 16 ? right : (right + WRONG_DIGIT_OFFSET) % 10);
 
                 if (i >= 16) {
-                    // A failed prompt locks input for the challenge's lockout.
-                    clock.advance(RANKED_LOCKOUT_MS);
                     break;
                 }
             }
+
+            // Each finished prompt locks input for the challenge's lockout.
+            clock.advance(RANKED_LOCKOUT_MS);
         });
 
         expect(container.querySelector('[data-result="verdict"]')?.textContent).toBe("Passed");
@@ -257,11 +258,12 @@ describe("Challenge", () => {
                 press(i < 15 ? right : (right + WRONG_DIGIT_OFFSET) % 10);
 
                 if (i >= 15) {
-                    // A failed prompt locks input for the challenge's lockout.
-                    clock.advance(RANKED_LOCKOUT_MS);
                     break;
                 }
             }
+
+            // Each finished prompt locks input for the challenge's lockout.
+            clock.advance(RANKED_LOCKOUT_MS);
         });
 
         expect(container.querySelector('[data-result="verdict"]')?.textContent).toBe("Not passed");
