@@ -153,6 +153,21 @@ function sanitizeLayouts(v: unknown): Record<string, BreaksSetting> {
     return layouts;
 }
 
+/** Null (no delay) unless a whole number of seconds from 1 to HINT_DELAY_MAX_SEC. */
+export function normalizeHintDelaySec(v: unknown): number | null {
+    return isIntegerIn(v, 1, HINT_DELAY_MAX_SEC) ? v : null;
+}
+
+/** Null (no goal) unless a positive finite number. */
+export function normalizeGoal(v: unknown): number | null {
+    return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/** A chunk number: rounded down, at least 1. */
+export function normalizeFrontier(v: unknown): number {
+    return typeof v === "number" && Number.isFinite(v) ? Math.max(1, Math.floor(v)) : 1;
+}
+
 export function sanitizeProfile(raw: unknown): Profile {
     const d = defaultProfile();
 
@@ -173,15 +188,10 @@ export function sanitizeProfile(raw: unknown): Profile {
             typeof raw.idleTimeoutMs === "number"
                 ? normalizeIdleTimeoutMs(raw.idleTimeoutMs)
                 : d.idleTimeoutMs,
-        hintDelaySec: isIntegerIn(raw.hintDelaySec, 1, HINT_DELAY_MAX_SEC)
-            ? raw.hintDelaySec
-            : d.hintDelaySec,
+        hintDelaySec: normalizeHintDelaySec(raw.hintDelaySec),
         scramble: oneOf(raw.scramble, ["off", "perRun", "perDigit"], d.scramble),
-        goal: typeof raw.goal === "number" && Number.isFinite(raw.goal) && raw.goal > 0 ? raw.goal : d.goal,
-        frontier:
-            typeof raw.frontier === "number" && Number.isFinite(raw.frontier)
-                ? Math.max(1, Math.floor(raw.frontier))
-                : d.frontier,
+        goal: normalizeGoal(raw.goal),
+        frontier: normalizeFrontier(raw.frontier),
         rollover: sanitizeRollover(raw.rollover),
         referenceBest: sanitizeReferenceBest(raw.referenceBest),
         layouts: sanitizeLayouts(raw.layouts),

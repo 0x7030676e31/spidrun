@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultProfile, type Profile, sanitizeProfile } from "../src/settings/profile";
+import {
+    defaultProfile,
+    normalizeFrontier,
+    normalizeGoal,
+    normalizeHintDelaySec,
+    type Profile,
+    sanitizeProfile,
+} from "../src/settings/profile";
 
 const full: Profile = {
     keypad: "calculator",
@@ -125,5 +132,28 @@ describe("sanitizeProfile", () => {
             sanitizeProfile({ referenceBest: { value: -1, rebasedOn: "2026-01-01" } }).referenceBest,
         ).toBeNull();
         expect(sanitizeProfile({ referenceBest: { value: 5, rebasedOn: "x" } }).referenceBest).toBeNull();
+    });
+});
+
+describe("field normalizers", () => {
+    it("normalizes the hint delay", () => {
+        expect(normalizeHintDelaySec(5)).toBe(5);
+        expect(normalizeHintDelaySec(0)).toBeNull();
+        expect(normalizeHintDelaySec(31)).toBeNull();
+        expect(normalizeHintDelaySec(2.5)).toBeNull();
+        expect(normalizeHintDelaySec(null)).toBeNull();
+    });
+
+    it("normalizes the goal", () => {
+        expect(normalizeGoal(300)).toBe(300);
+        expect(normalizeGoal(0)).toBeNull();
+        expect(normalizeGoal(Number.NaN)).toBeNull();
+        expect(normalizeGoal("x")).toBeNull();
+    });
+
+    it("normalizes the frontier", () => {
+        expect(normalizeFrontier(7.9)).toBe(7);
+        expect(normalizeFrontier(0)).toBe(1);
+        expect(normalizeFrontier(Number.NaN)).toBe(1);
     });
 });
