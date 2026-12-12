@@ -88,6 +88,14 @@ describe("Settings", () => {
         expect(updateProfile).toHaveBeenCalledWith({ referenceBest: { value: 40, rebasedOn: "2026-12-11" } });
     });
 
+    it("saves the wide keys option", () => {
+        const { updateProfile } = renderSettings();
+
+        fireEvent.click(screen.getByLabelText("Wide Backspace and Enter keys"));
+
+        expect(updateProfile).toHaveBeenCalledWith({ keypadWideKeys: true });
+    });
+
     it("saves the idle timeout in whole minutes, clamped by core", () => {
         const { updateProfile } = renderSettings();
 

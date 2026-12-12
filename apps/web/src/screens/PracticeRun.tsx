@@ -138,6 +138,7 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
                 grid={grid()}
                 size={profile.keypadSize}
                 hand={profile.keypadHand}
+                wideKeys={profile.keypadWideKeys}
                 onDigit={digit}
                 onBackspace={controller.backspace}
                 onSubmit={runway ? controller.submit : undefined}

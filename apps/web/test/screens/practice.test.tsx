@@ -72,6 +72,13 @@ describe("Practice setup", () => {
         expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe(String(START_DIGIT));
     });
 
+    it("passes the wide keys setting to the keypad", () => {
+        const { container } = renderPractice({ profile: { keypadWideKeys: true } });
+        start();
+
+        expect(container.querySelector("[data-wide]")).not.toBeNull();
+    });
+
     it("disables Start and explains when the start digit is out of range", () => {
         renderPractice();
         fill("start", "0");

@@ -19,13 +19,59 @@ describe("Keypad", () => {
         expect(onDigit).toHaveBeenCalledWith(5);
     });
 
-    it("ignores a bare click", () => {
+    it("ignores a pointer click, which follows the pointerdown that already fired", () => {
         const onDigit = vi.fn();
         render(() => <Keypad grid={keypadGrid("phone")} onDigit={onDigit} />);
 
-        fireEvent.click(screen.getByRole("button", { name: "5" }));
+        fireEvent.click(screen.getByRole("button", { name: "5" }), { detail: 1 });
 
         expect(onDigit).not.toHaveBeenCalled();
+    });
+
+    it("presses a key once on a keyboard or assistive-tech click", () => {
+        const onDigit = vi.fn();
+        const onSubmit = vi.fn();
+        render(() => <Keypad grid={keypadGrid("phone")} onDigit={onDigit} onSubmit={onSubmit} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "5" }), { detail: 0 });
+        fireEvent.click(screen.getByRole("button", { name: "Submit" }), { detail: 0 });
+
+        expect(onDigit).toHaveBeenCalledOnce();
+        expect(onDigit).toHaveBeenCalledWith(5);
+        expect(onSubmit).toHaveBeenCalledOnce();
+    });
+
+    it("ignores a keyboard click when disabled", () => {
+        const onDigit = vi.fn();
+        render(() => <Keypad grid={keypadGrid("phone")} onDigit={onDigit} disabled />);
+
+        fireEvent.click(screen.getByRole("button", { name: "5" }), { detail: 0 });
+
+        expect(onDigit).not.toHaveBeenCalled();
+    });
+
+    it("marks the keypad wide and its action keys when wideKeys is on", () => {
+        const { container } = render(() => (
+            <Keypad
+                grid={keypadGrid("phone")}
+                onDigit={() => {}}
+                onBackspace={() => {}}
+                onSubmit={() => {}}
+                wideKeys
+            />
+        ));
+
+        expect(container.querySelector("[data-wide]")).not.toBeNull();
+        expect(screen.getByRole("button", { name: "Backspace" }).getAttribute("data-action")).toBe(
+            "backspace",
+        );
+        expect(screen.getByRole("button", { name: "Submit" }).getAttribute("data-action")).toBe("submit");
+    });
+
+    it("is not wide by default", () => {
+        const { container } = render(() => <Keypad grid={keypadGrid("phone")} onDigit={() => {}} />);
+
+        expect(container.querySelector("[data-wide]")).toBeNull();
     });
 
     it("renders the calculator layout with 7 first", () => {

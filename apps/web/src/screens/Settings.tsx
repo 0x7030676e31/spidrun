@@ -206,6 +206,11 @@ export default function Settings(): JSX.Element {
                     options={["left", "center", "right"]}
                     onChange={(keypadHand) => save({ keypadHand })}
                 />
+                <Check
+                    label="Wide Backspace and Enter keys"
+                    checked={profile().keypadWideKeys}
+                    onChange={(keypadWideKeys) => save({ keypadWideKeys })}
+                />
                 <Select<InputStyle>
                     label="Input style"
                     value={profile().inputStyle}

@@ -11,12 +11,18 @@ interface KeypadProps {
     disabled?: boolean;
     size?: KeypadSize;
     hand?: KeypadHand;
+    /** Backspace and Submit move to a fourth column, two rows tall each. */
+    wideKeys?: boolean;
 }
 
 interface KeyProps {
     label: string;
     text: string;
     disabled: boolean;
+    action?: "backspace" | "submit";
+    /** CSS grid placement; action keys are placed by the stylesheet instead. */
+    row?: number;
+    col?: number;
     onPress(): void;
 }
 
@@ -41,17 +47,27 @@ function Key(p: KeyProps): JSX.Element {
         p.onPress();
     };
 
+    // Pointer input already fired on pointerdown; a click with detail 0 comes from Enter, Space or assistive tech.
+    const onClick = (event: MouseEvent): void => {
+        if (event.detail === 0 && !p.disabled) {
+            p.onPress();
+        }
+    };
+
     return (
         <button
             type="button"
             class={styles.key}
             aria-label={p.label}
             disabled={p.disabled}
+            data-action={p.action}
             data-pressed={pressed() ? "" : undefined}
+            style={p.row === undefined ? undefined : { "grid-row": p.row, "grid-column": p.col }}
             onPointerDown={onPointerDown}
             onPointerUp={release}
             onPointerCancel={release}
             onPointerLeave={release}
+            onClick={onClick}
         >
             {p.text}
         </button>
@@ -60,52 +76,52 @@ function Key(p: KeyProps): JSX.Element {
 
 export default function Keypad(p: KeypadProps): JSX.Element {
     const disabled = (): boolean => p.disabled === true;
+    const wide = (): boolean =>
+        p.wideKeys === true && (p.onBackspace !== undefined || p.onSubmit !== undefined);
 
     return (
-        <div class={styles.keypad} data-size={p.size ?? "m"} data-hand={p.hand ?? "center"}>
+        <div
+            class={styles.keypad}
+            data-size={p.size ?? "m"}
+            data-hand={p.hand ?? "center"}
+            data-wide={wide() ? "" : undefined}
+        >
             <For each={p.grid}>
                 {(row, r) => (
                     <For each={row}>
                         {(digit, c) => (
-                            <>
-                                <Show when={digit !== null}>
-                                    <Key
-                                        label={String(digit)}
-                                        text={String(digit)}
-                                        disabled={disabled()}
-                                        onPress={() => p.onDigit(digit as number)}
-                                    />
-                                </Show>
-                                <Show when={digit === null && r() === 3 && c() === 0 && p.onBackspace}>
-                                    <Key
-                                        label="Backspace"
-                                        text="⌫"
-                                        disabled={disabled()}
-                                        onPress={() => p.onBackspace?.()}
-                                    />
-                                </Show>
-                                <Show when={digit === null && r() === 3 && c() === 2 && p.onSubmit}>
-                                    <Key
-                                        label="Submit"
-                                        text="✓"
-                                        disabled={disabled()}
-                                        onPress={() => p.onSubmit?.()}
-                                    />
-                                </Show>
-                                <Show
-                                    when={
-                                        digit === null &&
-                                        r() === 3 &&
-                                        ((c() === 0 && !p.onBackspace) || (c() === 2 && !p.onSubmit))
-                                    }
-                                >
-                                    <span />
-                                </Show>
-                            </>
+                            <Show when={digit !== null}>
+                                <Key
+                                    label={String(digit)}
+                                    text={String(digit)}
+                                    disabled={disabled()}
+                                    row={r() + 1}
+                                    col={c() + 1}
+                                    onPress={() => p.onDigit(digit as number)}
+                                />
+                            </Show>
                         )}
                     </For>
                 )}
             </For>
+            <Show when={p.onBackspace}>
+                <Key
+                    label="Backspace"
+                    text="⌫"
+                    action="backspace"
+                    disabled={disabled()}
+                    onPress={() => p.onBackspace?.()}
+                />
+            </Show>
+            <Show when={p.onSubmit}>
+                <Key
+                    label="Submit"
+                    text="✓"
+                    action="submit"
+                    disabled={disabled()}
+                    onPress={() => p.onSubmit?.()}
+                />
+            </Show>
         </div>
     );
 }

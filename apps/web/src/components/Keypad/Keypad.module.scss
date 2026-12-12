@@ -20,6 +20,10 @@
         --key-size: 92px;
     }
 
+    &[data-wide] {
+        grid-template-columns: repeat(4, var(--key-size));
+    }
+
     @media (min-width: 640px) {
         &[data-hand="left"] {
             justify-content: start;
@@ -43,4 +47,24 @@
         cursor: default;
         opacity: 0.5;
     }
+}
+
+.key[data-action="backspace"] {
+    grid-row: 4;
+    grid-column: 1;
+}
+
+.key[data-action="submit"] {
+    grid-row: 4;
+    grid-column: 3;
+}
+
+[data-wide] > .key[data-action="backspace"] {
+    grid-row: 1 / span 2;
+    grid-column: 4;
+}
+
+[data-wide] > .key[data-action="submit"] {
+    grid-row: 3 / span 2;
+    grid-column: 4;
 }
