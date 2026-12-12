@@ -122,4 +122,18 @@ describe("Select", () => {
 
         expect(screen.getByRole("listbox").hasAttribute("data-above")).toBe(true);
     });
+
+    it("keeps the active option scrolled into view", () => {
+        const scrollIntoView = vi.fn();
+        Object.defineProperty(Element.prototype, "scrollIntoView", { value: scrollIntoView, configurable: true });
+        renderSelect();
+
+        fireEvent.click(selectButton("Fruit"));
+        key("End");
+
+        expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "nearest" });
+        expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole("option", { name: "Plum" }));
+
+        Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    });
 });

@@ -44,6 +44,7 @@ export default function Profile(): JSX.Element {
     const [goalMessage, setGoalMessage] = createSignal<string | null>(null);
     const [signOutError, setSignOutError] = createSignal<string | null>(null);
     let goalInput: HTMLInputElement | undefined;
+    let goalSection: HTMLElement | undefined;
 
     const saveGoal = (): void => {
         if (goalInput === undefined) {
@@ -117,7 +118,7 @@ export default function Profile(): JSX.Element {
                 </For>
             </dl>
 
-            <section class={styles.goal}>
+            <section class={styles.goal} ref={goalSection}>
                 <h2>Goal</h2>
                 <Show when={goal()} fallback={prompt("Set a goal")}>
                     {(g) => (
@@ -134,7 +135,12 @@ export default function Profile(): JSX.Element {
                 </Show>
             </section>
 
-            <Modal title="Goal" open={editing()} onClose={() => setEditing(false)}>
+            <Modal
+                title="Goal"
+                open={editing()}
+                onClose={() => setEditing(false)}
+                fallbackFocus={() => goalSection?.querySelector("button")}
+            >
                 <form
                     class={styles.editor}
                     onSubmit={(event) => {

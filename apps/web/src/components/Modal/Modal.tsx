@@ -7,6 +7,8 @@ interface ModalProps {
     title: string;
     open: boolean;
     onClose(): void;
+    /** Where focus goes on close when the element that opened the modal has left the page. */
+    fallbackFocus?(): HTMLElement | null | undefined;
     children: JSX.Element;
 }
 
@@ -32,7 +34,7 @@ export default function Modal(p: ModalProps): JSX.Element {
 
         onCleanup(() => {
             document.body.style.overflow = "";
-            opener?.focus();
+            (opener?.isConnected === true ? opener : p.fallbackFocus?.())?.focus();
         });
     });
 

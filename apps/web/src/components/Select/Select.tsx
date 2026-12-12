@@ -30,6 +30,12 @@ export default function Select<T extends string | number>(p: SelectProps<T>): JS
     const nameOf = (option: T): string => p.names?.[option] ?? String(option);
     const optionId = (i: number): string => `${id}-option-${i}`;
 
+    // Focus stays on the listbox (aria-activedescendant), so the active option has to be scrolled to by hand.
+    const activate = (i: number): void => {
+        setActive(i);
+        document.getElementById(optionId(i))?.scrollIntoView?.({ block: "nearest" });
+    };
+
     const onOutside = (event: PointerEvent): void => {
         if (!(event.target instanceof Node) || root?.contains(event.target) !== true) {
             close(false);
@@ -45,9 +51,9 @@ export default function Select<T extends string | number>(p: SelectProps<T>): JS
                 rect.bottom + height + BOTTOM_CLEARANCE_PX > window.innerHeight &&
                 rect.top > height,
         );
-        setActive(Math.max(0, p.options.indexOf(p.value)));
         setOpen(true);
         list?.focus();
+        activate(Math.max(0, p.options.indexOf(p.value)));
         document.addEventListener("pointerdown", onOutside);
     }
 
@@ -82,7 +88,7 @@ export default function Select<T extends string | number>(p: SelectProps<T>): JS
 
         if (move !== undefined) {
             event.preventDefault();
-            setActive(move());
+            activate(move());
         } else if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             choose(active());

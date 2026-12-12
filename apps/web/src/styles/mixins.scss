@@ -19,9 +19,10 @@
     cursor: pointer;
     font-family: var(--font-ui);
     font-weight: 800;
+    // The face springs back from a press at press speed; only easing into the hover lift is slow.
     transition:
-        transform var(--t-hover) var(--ease-hover),
-        box-shadow var(--t-hover) var(--ease-hover),
+        transform var(--t-press) var(--ease),
+        box-shadow var(--t-press) var(--ease),
         background-color var(--t-hover) var(--ease-hover),
         filter var(--t-hover) var(--ease-hover);
 
@@ -30,6 +31,8 @@
             box-shadow: 0 calc(var(--edge-depth) + 2px) 0 var(--face-edge, var(--edge));
             filter: brightness(1.08);
             transform: translateY(-2px);
+            transition-duration: var(--t-hover);
+            transition-timing-function: var(--ease-hover);
         }
     }
 

@@ -40,6 +40,14 @@
     @include pressable;
     @include digits;
 
+    // Typing taps the same keys fast: keys only brighten on hover, so a release snaps straight back.
+    @include hover {
+        &:not(:disabled, :active, [data-pressed]) {
+            box-shadow: 0 var(--edge-depth) 0 var(--face-edge, var(--edge));
+            transform: none;
+        }
+    }
+
     display: grid;
     place-items: center;
     min-height: 0;

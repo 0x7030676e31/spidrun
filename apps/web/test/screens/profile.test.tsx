@@ -136,6 +136,18 @@ describe("Profile", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 
+    it("returns focus to the goal's button after the first goal is saved", () => {
+        renderProfile({ user: github });
+
+        const open = screen.getByRole("button", { name: "Set a goal" });
+        open.focus();
+        fireEvent.click(open);
+        fireEvent.input(screen.getByLabelText("Goal (digits, blank for none)"), { target: { value: "500" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change goal" }));
+    });
+
     it("keeps the stored goal and explains a non-positive entry", () => {
         const { updateProfile } = renderProfile({ user: github, profile: { goal: 300 } });
 
