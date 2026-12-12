@@ -176,6 +176,11 @@ $tabbar-height: 64px;
         letter-spacing: -0.02em;
     }
 
+    .sideProfile {
+        align-items: center;
+        margin-top: auto;
+    }
+
     .tab,
     .sideProfile {
         display: flex;
@@ -200,11 +205,6 @@ $tabbar-height: 64px;
             background: color-mix(in srgb, var(--go) 12%, transparent);
             color: var(--link);
         }
-    }
-
-    .sideProfile {
-        align-items: center;
-        margin-top: auto;
     }
 
     .topbar {
