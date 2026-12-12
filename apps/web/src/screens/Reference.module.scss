@@ -28,6 +28,7 @@
 
 .line {
     position: absolute;
+    right: 0;
     left: 0;
     display: flex;
     align-items: center;
@@ -44,6 +45,20 @@
     color: var(--muted);
     font-size: 0.8125rem;
     text-align: right;
+}
+
+.lead {
+    width: 2ch;
+    flex: none;
+    margin-left: calc(-1 * var(--s2));
+    color: var(--muted);
+}
+
+// Measures one character of the digit font: ten zeros, read by width.
+.probe {
+    position: absolute;
+    visibility: hidden;
+    white-space: nowrap;
 }
 
 .digit {

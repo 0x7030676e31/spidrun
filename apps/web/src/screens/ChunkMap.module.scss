@@ -55,14 +55,16 @@ $node: 80px;
 
     display: grid;
     place-items: center;
-    width: 56px;
-    height: 56px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
     background: var(--surface-2);
     box-shadow: 0 var(--edge-depth) 0 var(--edge);
     color: var(--text-2);
     font-size: 1.25rem;
     font-weight: 800;
+    // The pressed edge hangs below the disc; lifting the disc by half of it centres the whole shape in the ring.
+    transform: translateY(calc(var(--edge-depth) / -2));
     transition: transform var(--t-press) var(--ease);
 
     [data-frontier] & {
@@ -79,6 +81,6 @@ $node: 80px;
 }
 
 .node:active .number {
-    transform: translateY(var(--edge-depth));
+    transform: translateY(calc(var(--edge-depth) / 2));
     box-shadow: 0 0 0 var(--edge);
 }

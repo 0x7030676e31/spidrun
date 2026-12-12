@@ -1,28 +1,62 @@
-import { createMemo, createSignal, For, type JSX, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js";
 
 import Page from "../components/Page/Page";
+import { digitsPerRow } from "../lib/rowLength";
 import { useAppState } from "../state/AppState";
 import styles from "./Reference.module.scss";
 
-const LINE_DIGITS = 100;
+// Rows hold 100 digits until the width is measured, and wherever ResizeObserver is missing.
+const DEFAULT_ROW = 100;
+// The "3." column and the gaps around it, in characters.
+const LEAD_CH = 4;
 const LINE_HEIGHT_PX = 28;
 const OVERSCAN_LINES = 5;
 // jsdom has no layout, so the viewport reads as zero tall.
 const FALLBACK_VIEWPORT_PX = 600;
 
-export default function Reference(): JSX.Element {
+interface ReferenceProps {
+    /** Fixes the row length instead of measuring it; for tests, where jsdom has no layout. */
+    rowLength?: number;
+}
+
+export default function Reference(p: ReferenceProps): JSX.Element {
     const app = useAppState();
+    const [measured, setMeasured] = createSignal(DEFAULT_ROW);
     const [scrollTop, setScrollTop] = createSignal(0);
     const [viewportHeight, setViewportHeight] = createSignal(FALLBACK_VIEWPORT_PX);
     const [jump, setJump] = createSignal("");
     const [highlight, setHighlight] = createSignal<number | null>(null);
     const [error, setError] = createSignal<string | null>(null);
     let viewport: HTMLDivElement | undefined;
+    let probe: HTMLSpanElement | undefined;
 
-    onMount(() => setViewportHeight(viewport?.clientHeight || FALLBACK_VIEWPORT_PX));
+    const rowLength = (): number => p.rowLength ?? measured();
+
+    onMount(() => {
+        setViewportHeight(viewport?.clientHeight || FALLBACK_VIEWPORT_PX);
+
+        if (typeof ResizeObserver === "undefined" || viewport === undefined) {
+            return;
+        }
+
+        const target = viewport;
+        const observer = new ResizeObserver(() => {
+            const charPx = (probe?.getBoundingClientRect().width ?? 0) / 10;
+
+            if (charPx > 0) {
+                setMeasured(
+                    digitsPerRow(target.clientWidth - LEAD_CH * charPx, charPx, app.profile().digitGroup),
+                );
+                setViewportHeight(target.clientHeight || FALLBACK_VIEWPORT_PX);
+            }
+        });
+
+        observer.observe(target);
+        onCleanup(() => observer.disconnect());
+    });
 
     const total = (): number => app.pi()?.length ?? 0;
-    const lineCount = (): number => Math.ceil(total() / LINE_DIGITS);
+    const lineCount = (): number => Math.ceil(total() / rowLength());
 
     const visible = createMemo(() => {
         const first = Math.max(0, Math.floor(scrollTop() / LINE_HEIGHT_PX) - OVERSCAN_LINES);
@@ -35,9 +69,9 @@ export default function Reference(): JSX.Element {
     });
 
     const digitsOf = (line: number): string => {
-        const from = line * LINE_DIGITS + 1;
+        const from = line * rowLength() + 1;
 
-        return app.pi()?.slice(from, Math.min(total(), from + LINE_DIGITS - 1)) ?? "";
+        return app.pi()?.slice(from, Math.min(total(), from + rowLength() - 1)) ?? "";
     };
 
     const go = (): void => {
@@ -50,7 +84,7 @@ export default function Reference(): JSX.Element {
             return;
         }
 
-        const top = Math.max(0, Math.floor((pos - 1) / LINE_DIGITS) * LINE_HEIGHT_PX - LINE_HEIGHT_PX);
+        const top = Math.max(0, Math.floor((pos - 1) / rowLength()) * LINE_HEIGHT_PX - LINE_HEIGHT_PX);
 
         setError(null);
         setHighlight(pos);
@@ -91,12 +125,14 @@ export default function Reference(): JSX.Element {
                 )}
             </Show>
             <Show when={app.pi()} fallback={<p>Loading digits</p>}>
-                <p class={styles.index}>3.</p>
                 <div
                     class={styles.viewport}
                     ref={viewport}
                     onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
                 >
+                    <span class={styles.probe} ref={probe} aria-hidden="true">
+                        0000000000
+                    </span>
                     <div style={{ height: `${lineCount() * LINE_HEIGHT_PX}px` }}>
                         <For each={visible()}>
                             {(line) => (
@@ -108,11 +144,18 @@ export default function Reference(): JSX.Element {
                                         height: `${LINE_HEIGHT_PX}px`,
                                     }}
                                 >
-                                    <span class={styles.index}>{line * LINE_DIGITS + 1}</span>
+                                    <span class={styles.index} data-label>
+                                        {line * rowLength() + 1}
+                                    </span>
+                                    <span class={styles.lead}>
+                                        <Show when={line === 0}>
+                                            <span data-leading>3.</span>
+                                        </Show>
+                                    </span>
                                     <span>
                                         <For each={[...digitsOf(line)]}>
                                             {(digit, i) => {
-                                                const pos = line * LINE_DIGITS + i() + 1;
+                                                const pos = line * rowLength() + i() + 1;
 
                                                 return (
                                                     <span

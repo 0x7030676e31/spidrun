@@ -5,6 +5,7 @@ import piText from "@spidrun/core/data/pi-100k.txt?raw";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../../src/App";
+import Reference from "../../src/screens/Reference";
 import { renderWithAppState } from "../support/testAppState";
 
 afterEach(cleanup);
@@ -62,5 +63,28 @@ describe("Reference", () => {
 
         expect(container.querySelector("[data-highlight]")).toBeNull();
         expect(screen.getByRole("alert").textContent).toContain("1");
+    });
+
+    it("sizes rows to the width, with the 3. in the first row's gutter", () => {
+        const { container } = renderWithAppState(() => <Reference rowLength={30} />);
+        const labels = [...container.querySelectorAll("[data-line]")]
+            .slice(0, 3)
+            .map((line) => line.querySelector("[data-label]")?.textContent);
+
+        expect(labels).toEqual(["1", "31", "61"]);
+        expect(container.querySelector('[data-line="0"] [data-leading]')?.textContent).toBe("3.");
+        expect(container.querySelector('[data-line="1"] [data-pos]')?.getAttribute("data-pos")).toBe("31");
+    });
+
+    it("jumps to the last digits with short rows", () => {
+        const { container } = renderWithAppState(() => <Reference rowLength={30} />);
+
+        fireEvent.input(screen.getByLabelText("Jump to digit"), { target: { value: "100000" } });
+        fireEvent.click(screen.getByRole("button", { name: "Go" }));
+
+        const row = container.querySelector("[data-highlight]")?.closest("[data-line]");
+
+        expect(row?.querySelector("[data-label]")?.textContent).toBe("99991");
+        expect(container.querySelector("[data-highlight]")?.getAttribute("data-pos")).toBe("100000");
     });
 });

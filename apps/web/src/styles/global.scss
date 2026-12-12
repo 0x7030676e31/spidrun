@@ -118,8 +118,17 @@ textarea {
     }
 }
 
+// Typed positions and counts need no spinner arrows.
 input[type="number"] {
     @include digits;
+
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+        margin: 0;
+        appearance: none;
+    }
 }
 
 input[type="checkbox"] {
