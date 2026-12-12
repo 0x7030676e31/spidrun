@@ -28,6 +28,7 @@ const full: Profile = {
         { hour: 0, effectiveFrom: "2026-03-01" },
     ],
     referenceBest: { value: 120, rebasedOn: "2026-02-02" },
+    theme: "light",
     layouts: { "2": { breaks: [10, 20], sections: [10], changedAt: 5 } },
 };
 
@@ -49,6 +50,7 @@ describe("defaultProfile", () => {
             frontier: 1,
             rollover: [],
             referenceBest: null,
+            theme: "system",
             layouts: {},
         });
     });
@@ -118,6 +120,14 @@ describe("sanitizeProfile", () => {
     it("accepts only 10 or 20 as digit group", () => {
         expect(sanitizeProfile({ digitGroup: 15 }).digitGroup).toBe(10);
         expect(sanitizeProfile({ digitGroup: 20 }).digitGroup).toBe(20);
+    });
+
+    it("keeps a valid theme and defaults a missing or unknown one to system", () => {
+        const { theme: _, ...noTheme } = full;
+
+        expect(sanitizeProfile(full).theme).toBe("light");
+        expect(sanitizeProfile(noTheme).theme).toBe("system");
+        expect(sanitizeProfile({ ...full, theme: "blue" }).theme).toBe("system");
     });
 
     it("ignores a stored keypadWideKeys", () => {

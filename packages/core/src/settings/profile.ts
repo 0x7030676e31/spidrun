@@ -11,6 +11,7 @@ import {
 
 export type TimerMode = "live" | "end";
 export type ScrambleMode = "off" | "perRun" | "perDigit";
+export type Theme = "system" | "dark" | "light";
 export type KeypadSize = "s" | "m" | "l";
 export type KeypadHand = "left" | "right" | "center";
 
@@ -18,7 +19,6 @@ export interface Profile {
     keypad: KeypadKind;
     keypadSize: KeypadSize;
     keypadHand: KeypadHand;
-    /** Backspace and Submit span wider than a digit key. */
     inputStyle: InputStyle;
     timer: TimerMode;
     digitGroup: 10 | 20;
@@ -33,6 +33,7 @@ export interface Profile {
     /** Sorted ascending by effectiveFrom. */
     rollover: RolloverChange[];
     referenceBest: ReferenceBestSetting | null;
+    theme: Theme;
     /** Key is the chunk number as a string. */
     layouts: Record<string, BreaksSetting>;
 }
@@ -57,6 +58,7 @@ export function defaultProfile(): Profile {
         frontier: 1,
         rollover: [],
         referenceBest: null,
+        theme: "system",
         layouts: {},
     };
 }
@@ -195,6 +197,7 @@ export function sanitizeProfile(raw: unknown): Profile {
         frontier: normalizeFrontier(raw.frontier),
         rollover: sanitizeRollover(raw.rollover),
         referenceBest: sanitizeReferenceBest(raw.referenceBest),
+        theme: oneOf(raw.theme, ["system", "dark", "light"], d.theme),
         layouts: sanitizeLayouts(raw.layouts),
     };
 }

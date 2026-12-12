@@ -20,6 +20,7 @@ import {
     requestRolloverChange,
     rolloverHourOn,
     sequenceConfig,
+    totalDigits,
 } from "../src/settings/settings";
 
 function ranked(localDay: string, digits: number): RunRecord {
@@ -235,5 +236,21 @@ describe("practiceSetupError", () => {
         expect(check({ hintDelaySec: 0 })).toBe("badHintDelay");
         expect(check({ hintDelaySec: 31 })).toBe("badHintDelay");
         expect(check({ hintDelaySec: 1.5 })).toBe("badHintDelay");
+    });
+});
+
+describe("totalDigits", () => {
+    test("is 0 without runs", () => {
+        expect(totalDigits([])).toBe(0);
+    });
+
+    test("sums the correct digits of every run in every mode", () => {
+        const runs: RunRecord[] = [
+            ranked("2026-12-01", 120),
+            { ...ranked("2026-12-02", 0), mode: "practice" },
+            { ...ranked("2026-12-03", 35), mode: "sequence" },
+        ];
+
+        expect(totalDigits(runs)).toBe(155);
     });
 });
