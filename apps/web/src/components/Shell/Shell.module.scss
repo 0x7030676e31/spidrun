@@ -1,0 +1,111 @@
+@use "../../styles/mixins" as *;
+
+$tabbar-height: 64px;
+
+.shell {
+    min-height: 100dvh;
+    padding-bottom: calc($tabbar-height + env(safe-area-inset-bottom));
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: calc(var(--s3) + env(safe-area-inset-top)) var(--s4) var(--s3);
+    background: var(--bg);
+}
+
+.stats {
+    display: flex;
+    flex: 1;
+    gap: var(--s5);
+    min-width: 0;
+}
+
+.stat {
+    @include digits;
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    color: var(--text-2);
+    font-size: 1.0625rem;
+    font-weight: 700;
+
+    &[data-stat="streak"][data-lit] {
+        color: var(--heat-2);
+    }
+
+    &[data-stat="freezes"] svg {
+        color: var(--tier-20);
+    }
+
+    &[data-stat="threshold"] svg {
+        color: var(--go);
+    }
+}
+
+.account {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text-2);
+}
+
+.dot {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    background: var(--behind);
+}
+
+.content {
+    display: block;
+}
+
+.tabbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    height: calc($tabbar-height + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 2px solid var(--line);
+    background: var(--bg);
+}
+
+.tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    max-width: 120px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+
+    &[aria-current="page"] {
+        color: var(--link);
+    }
+}

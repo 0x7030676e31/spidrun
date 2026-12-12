@@ -62,7 +62,7 @@ export default function Reference(): JSX.Element {
     };
 
     return (
-        <Page title="Reference">
+        <Page title="Reference" tab>
             <form
                 class={styles.jump}
                 onSubmit={(event) => {

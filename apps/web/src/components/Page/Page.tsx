@@ -1,4 +1,4 @@
-import type { JSX, ParentProps } from "solid-js";
+import { type JSX, type ParentProps, Show } from "solid-js";
 
 import Icon from "../Icon/Icon";
 import styles from "./Page.module.scss";
@@ -6,6 +6,8 @@ import styles from "./Page.module.scss";
 interface PageProps {
     title: string;
     back?: { href: string; label: string };
+    /** A tab screen inside the shell: the tab bar replaces the back link. */
+    tab?: boolean;
 }
 
 /** Frame for the screens outside a run: a back link, the title, then the content. */
@@ -13,10 +15,12 @@ export default function Page(p: ParentProps<PageProps>): JSX.Element {
     // A plain link: the router intercepts same-origin clicks, and tests render screens without one.
     return (
         <div class={styles.page}>
-            <a class={styles.back} href={p.back?.href ?? "/"}>
-                <Icon name="back" size={18} stroke={2.5} />
-                {p.back?.label ?? "Home"}
-            </a>
+            <Show when={p.tab !== true}>
+                <a class={styles.back} href={p.back?.href ?? "/"}>
+                    <Icon name="back" size={18} stroke={2.5} />
+                    {p.back?.label ?? "Today"}
+                </a>
+            </Show>
             <h1>{p.title}</h1>
             {p.children}
         </div>

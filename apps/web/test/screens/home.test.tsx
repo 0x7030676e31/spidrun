@@ -45,23 +45,16 @@ describe("Home", () => {
         const runs = ["2026-12-09", "2026-12-10", "2026-12-11"].map((localDay) => run({ localDay }));
         renderHome({ runs });
 
-        expect(screen.getByLabelText("Streak").textContent).toContain("3");
+        expect(screen.getByLabelText("Streak 3 days")).toBeTruthy();
         expect(screen.getByText("Done today")).toBeTruthy();
         expect(screen.getByText("30 digits, 2 lives left")).toBeTruthy();
-    });
-
-    it("shows the guest banner for an anonymous user only", () => {
-        renderHome({ user: { uid: "u", isAnonymous: true } });
-        expect(screen.getByText("Signed in as guest, sign in to sync")).toBeTruthy();
-
-        cleanup();
-        renderHome({ user: { uid: "u", isAnonymous: false } });
-        expect(screen.queryByText("Signed in as guest, sign in to sync")).toBeNull();
     });
 
     it("opens the frontier chunk from Learn", () => {
         renderHome({ profile: { frontier: 4 } });
 
-        expect(screen.getByRole("link", { name: "Learn" }).getAttribute("href")).toBe("/chunks/4");
+        const main = screen.getByRole("main");
+
+        expect(main.querySelector('a[href="/chunks/4"]')).not.toBeNull();
     });
 });

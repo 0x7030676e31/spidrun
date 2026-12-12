@@ -1,6 +1,7 @@
 import { Route, Router } from "@solidjs/router";
 import type { ParentComponent } from "solid-js";
 
+import Shell from "./components/Shell/Shell";
 import type { Feedback } from "./lib/feedback";
 import Challenge from "./screens/Challenge";
 import ChunkDetail from "./screens/ChunkDetail";
@@ -13,6 +14,7 @@ import Review from "./screens/Review";
 import Sequence from "./screens/Sequence";
 import Settings from "./screens/Settings";
 import SignIn from "./screens/SignIn";
+import Train from "./screens/Train";
 import type { Clock } from "./state/runController";
 
 interface AppProps {
@@ -28,13 +30,18 @@ export function App(props: AppProps) {
 
     return (
         <Root>
-            <Route path="/" component={Home} />
+            <Route component={Shell}>
+                <Route path="/" component={Home} />
+                <Route path="/train" component={Train} />
+                <Route path="/chunks" component={ChunkMap} />
+                <Route path="/reference" component={Reference} />
+                <Route path="*" component={Home} />
+            </Route>
             <Route path="/signin" component={SignIn} />
             <Route path="/ranked" component={Ranked} />
             <Route path="/sequence" component={Sequence} />
             <Route path="/challenge" component={Challenge} />
             <Route path="/practice" component={Practice} />
-            <Route path="/chunks" component={ChunkMap} />
             <Route
                 path="/chunks/:n"
                 component={() => <ChunkDetail clock={props.clock} feedback={props.feedback} />}
@@ -43,9 +50,7 @@ export function App(props: AppProps) {
                 path="/review"
                 component={() => <Review clock={props.clock} feedback={props.feedback} />}
             />
-            <Route path="/reference" component={Reference} />
             <Route path="/settings" component={Settings} />
-            <Route path="*" component={Home} />
         </Root>
     );
 }

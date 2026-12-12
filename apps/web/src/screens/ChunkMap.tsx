@@ -24,7 +24,7 @@ export default function ChunkMap(): JSX.Element {
     });
 
     return (
-        <Page title="Chunks">
+        <Page title="Learn" tab>
             <ul class={styles.tiles}>
                 <For each={tiles()}>
                     {(tile) => (
