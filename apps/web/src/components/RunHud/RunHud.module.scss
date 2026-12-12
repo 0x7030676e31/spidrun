@@ -6,7 +6,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--s2) var(--s4);
+    gap: var(--s2) var(--s3);
     min-height: 48px;
 
     &[data-heat="1"] {
@@ -47,6 +47,18 @@
     }
 }
 
+// Time and pace: stacked beside the count on phones so the bar stays one row, side by side when there's room.
+.stats {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+
+    @media (min-width: 560px) {
+        flex-direction: row;
+        gap: var(--s4);
+    }
+}
+
 .stat {
     @include digits;
 
@@ -54,8 +66,13 @@
     align-items: center;
     gap: var(--s1);
     color: var(--text-2);
-    font-size: 1.0625rem;
+    font-size: 0.875rem;
     font-weight: 700;
+    line-height: 1.2;
+
+    @media (min-width: 560px) {
+        font-size: 1.0625rem;
+    }
 
     svg {
         color: var(--muted);

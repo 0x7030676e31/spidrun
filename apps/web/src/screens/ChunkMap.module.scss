@@ -43,6 +43,11 @@ $node: 80px;
     [data-mastered] & {
         stroke: var(--gold);
     }
+
+    // A zero-length arc would still draw its round cap as a dot.
+    &[data-percent="0"] {
+        visibility: hidden;
+    }
 }
 
 .number {

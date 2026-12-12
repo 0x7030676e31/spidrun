@@ -65,13 +65,15 @@ export default function RunHud(p: RunHudProps): JSX.Element {
     return (
         <div class={styles.hud} data-heat={heatLevel(stats().dps)}>
             <Show when={showTime()}>
-                <span class={styles.stat}>
-                    <Icon name="timer" size={18} stroke={2.25} />
-                    <span data-time>{formatClock(stats().durationMs)}</span>
-                </span>
-                <span class={styles.stat}>
-                    <Icon name="zap" size={18} stroke={2.25} />
-                    <span data-dps>{stats().dps.toFixed(1)}/s</span>
+                <span class={styles.stats}>
+                    <span class={styles.stat}>
+                        <Icon name="timer" size={15} stroke={2.25} />
+                        <span data-time>{formatClock(stats().durationMs)}</span>
+                    </span>
+                    <span class={styles.stat}>
+                        <Icon name="zap" size={15} stroke={2.25} />
+                        <span data-dps>{stats().dps.toFixed(1)}/s</span>
+                    </span>
                 </span>
             </Show>
             <span class={styles.count} data-count data-milestone={flashTier()}>
@@ -87,7 +89,7 @@ export default function RunHud(p: RunHudProps): JSX.Element {
                             >
                                 <Icon
                                     name="heart"
-                                    size={24}
+                                    size={22}
                                     stroke={2.25}
                                     fill={slot < (p.state.livesLeft ?? 0)}
                                 />
