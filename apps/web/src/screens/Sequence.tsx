@@ -2,8 +2,8 @@ import {
     makePrompts,
     mulberry32,
     type PiDigits,
-    type Prompt,
     type RunRecord,
+    type SequenceConfig,
     type SequenceResult,
     type SequenceSetupError,
     sequenceConfig,
@@ -51,7 +51,7 @@ export default function Sequence(p: SequenceProps): JSX.Element {
     const [answerLen, setAnswerLen] = createSignal("5");
     const [count, setCount] = createSignal("10");
     const [error, setError] = createSignal<SequenceSetupError | null>(null);
-    const [run, setRun] = createSignal<{ pi: PiDigits; prompts: Prompt[] } | null>(null);
+    const [run, setRun] = createSignal<{ pi: PiDigits; config: SequenceConfig } | null>(null);
     const [result, setResult] = createSignal<SequenceResult | null>(null);
 
     const fields: Field[] = [
@@ -87,16 +87,15 @@ export default function Sequence(p: SequenceProps): JSX.Element {
         const rng = mulberry32(clock.now());
 
         setResult(null);
-        setRun({
-            pi,
-            prompts: makePrompts(
-                { from: setup.from, to: setup.to },
-                setup.shownLen,
-                setup.answerLen,
-                setup.count,
-                rng,
-            ),
-        });
+        const prompts = makePrompts(
+            { from: setup.from, to: setup.to },
+            setup.shownLen,
+            setup.answerLen,
+            setup.count,
+            rng,
+        );
+
+        setRun({ pi, config: sequenceConfig(prompts, app.profile().inputStyle) });
     };
 
     const onFinished = (record: RunRecord, outcome: SequenceResult): void => {
@@ -116,7 +115,7 @@ export default function Sequence(p: SequenceProps): JSX.Element {
                 {(current) => (
                     <SequenceRun
                         pi={current().pi}
-                        config={sequenceConfig(current().prompts, app.profile().inputStyle)}
+                        config={current().config}
                         mode="sequence"
                         clock={clock}
                         feedback={feedback}

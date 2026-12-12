@@ -115,6 +115,19 @@ describe("Sequence setup", () => {
         expect(container.querySelector('[data-result="score"]')?.textContent).toBe("1 / 1");
     });
 
+    it("keeps the input style it started with when the profile changes mid-run", () => {
+        const { container, updateProfile } = renderSequence();
+        fill("from", "1");
+        fill("to", "10");
+        fill("count", "1");
+        start();
+        updateProfile({ inputStyle: "runway" });
+        press(2);
+
+        expect(container.querySelectorAll("[data-pending]")).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
+    });
+
     it("saves a started session when the screen is left", () => {
         const { saveRun, unmount } = renderSequence();
         fill("from", "1");
@@ -168,8 +181,28 @@ describe("Challenge", () => {
 
         const { container } = renderChallenge({ runs: [passed, failed] });
 
-        expect(container.querySelector("[data-status]")?.textContent).toMatch(/passed/i);
+        expect(container.querySelector("[data-status]")?.textContent).toBe("Passed today");
         expect(container.querySelector("[data-attempts]")?.textContent).toContain("2");
+    });
+
+    it("shows Not passed yet when today's attempts all failed", () => {
+        const day = dayKeyAt(NOW, defaultProfile().rollover);
+        const failed = { mode: "challenge", localDay: day, challengePassed: false } as RunRecord;
+
+        const { container } = renderChallenge({ runs: [failed] });
+
+        expect(container.querySelector("[data-status]")?.textContent).toBe("Not passed yet");
+        expect(container.querySelector("[data-attempts]")?.textContent).toContain("1");
+    });
+
+    it("keeps the input style it started with when the profile changes mid-run", () => {
+        const { container, updateProfile } = renderChallenge();
+        start();
+        updateProfile({ inputStyle: "runway" });
+        press(pi.at(todayPrompts()[0]?.answerFrom ?? 1));
+
+        expect(container.querySelectorAll("[data-pending]")).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
     });
 
     it("shows Passed and saves challengePassed when 16 of 20 prompts pass", () => {

@@ -2,8 +2,8 @@ import {
     challengeConfig,
     dailyChallengePrompts,
     type PiDigits,
-    type Prompt,
     type RunRecord,
+    type SequenceConfig,
     type SequenceResult,
 } from "@spidrun/core";
 import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
@@ -26,7 +26,7 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
         p.feedback ??
         createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
 
-    const [run, setRun] = createSignal<{ pi: PiDigits; prompts: Prompt[] } | null>(null);
+    const [run, setRun] = createSignal<{ pi: PiDigits; config: SequenceConfig } | null>(null);
     const [result, setResult] = createSignal<SequenceResult | null>(null);
 
     const attempts = (): number =>
@@ -41,7 +41,9 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
         }
 
         setResult(null);
-        setRun({ pi, prompts: dailyChallengePrompts(app.today(), user.uid, app.referenceBest()) });
+        const prompts = dailyChallengePrompts(app.today(), user.uid, app.referenceBest());
+
+        setRun({ pi, config: challengeConfig(prompts, app.profile().inputStyle) });
     };
 
     const onFinished = (record: RunRecord, outcome: SequenceResult): void => {
@@ -61,7 +63,7 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
                 {(current) => (
                     <SequenceRun
                         pi={current().pi}
-                        config={challengeConfig(current().prompts, app.profile().inputStyle)}
+                        config={current().config}
                         mode="challenge"
                         clock={clock}
                         feedback={feedback}
