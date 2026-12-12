@@ -1,6 +1,7 @@
 export * from "./chunks/chunks";
 export * from "./chunks/goal";
 export * from "./chunks/layout";
+export * from "./chunks/pages";
 export * from "./chunks/review";
 export * from "./days/days";
 export * from "./keypad/keypad";
