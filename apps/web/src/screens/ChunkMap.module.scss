@@ -15,6 +15,41 @@ $node: 80px;
     }
 }
 
+.pager {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    gap: var(--s3);
+    text-align: center;
+
+    h2 {
+        margin: 0;
+        font-size: 1.125rem;
+    }
+
+    p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.875rem;
+        font-weight: 700;
+    }
+}
+
+.arrow {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+}
+
+.locked {
+    margin: var(--s3) 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-align: center;
+}
+
 .node {
     position: relative;
     display: grid;
@@ -22,6 +57,11 @@ $node: 80px;
     width: $node;
     height: $node;
     text-decoration: none;
+
+    // Not started yet: still open, since learning ahead of your best is fine.
+    &[data-state="new"]:not([data-frontier]) {
+        opacity: 0.5;
+    }
 }
 
 .ring {
@@ -47,8 +87,12 @@ $node: 80px;
     stroke: var(--go);
     stroke-linecap: round;
 
-    [data-mastered] & {
+    [data-state="mastered"] & {
         stroke: var(--gold);
+    }
+
+    [data-state="legendary"] & {
+        stroke: var(--legend);
     }
 
     // A zero-length arc would still draw its round cap as a dot.
@@ -90,10 +134,16 @@ $node: 80px;
         color: var(--go-ink);
     }
 
-    [data-mastered] & {
+    [data-state="mastered"] & {
         background: var(--gold);
         box-shadow: inset 0 calc(-1 * var(--edge-depth)) 0 color-mix(in srgb, var(--gold) 60%, black);
         color: var(--marker-ink);
+    }
+
+    [data-state="legendary"] & {
+        background: var(--legend);
+        box-shadow: inset 0 calc(-1 * var(--edge-depth)) 0 color-mix(in srgb, var(--legend) 60%, black);
+        color: var(--legend-ink);
     }
 }
 

@@ -70,22 +70,92 @@ function renderRoute(path: string, overrides: Parameters<typeof renderWithAppSta
 }
 
 describe("ChunkMap", () => {
+    const tilesOf = (container: HTMLElement) => [...container.querySelectorAll("[data-chunk]")];
+    const mastering = () => [0, 1, 2].map((i) => run({ createdAt: NOW.getTime() + i }));
+
     it("shows chunk 1 mastered and highlights the frontier tile", () => {
-        const mastering = [0, 1, 2].map((i) => run({ createdAt: NOW.getTime() + i }));
         const { container } = renderRoute("/chunks", {
             now: NOW,
-            runs: mastering,
+            runs: mastering(),
             profile: { frontier: 2 },
         });
-        const tiles = [...container.querySelectorAll("[data-chunk]")];
+        const tiles = tilesOf(container);
 
-        expect(tiles.map((t) => t.getAttribute("data-chunk"))).toEqual(["1", "2", "3"]);
-        expect(tiles[0]?.hasAttribute("data-mastered")).toBe(true);
+        expect(tiles.map((t) => t.getAttribute("data-chunk"))).toEqual([
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+        ]);
+        expect(tiles[0]?.getAttribute("data-state")).toBe("mastered");
         expect(tiles[0]?.getAttribute("aria-label")).toBe("Chunk 1, 100%");
         expect(tiles[0]?.getAttribute("href")).toBe("/chunks/1");
         expect(tiles[1]?.querySelector("[data-percent]")?.getAttribute("data-percent")).toBe("0");
         expect(tiles[1]?.hasAttribute("data-frontier")).toBe(true);
         expect(tiles[0]?.hasAttribute("data-frontier")).toBe(false);
+        expect(screen.getByText("1 of 10 mastered")).toBeTruthy();
+    });
+
+    it("fades chunks that have not been started", () => {
+        const { container } = renderRoute("/chunks", { now: NOW, runs: [run({ mistakes: [5] })] });
+        const tiles = tilesOf(container);
+
+        expect(tiles[0]?.getAttribute("data-state")).toBe("progress");
+        expect(tiles[1]?.getAttribute("data-state")).toBe("new");
+    });
+
+    it("shows a passed legendary chunk as legendary", () => {
+        const legendary = run({
+            mode: "legendary",
+            livesLeft: 1,
+            durationMs: 40_000,
+            createdAt: NOW.getTime() + 9,
+        });
+        const { container } = renderRoute("/chunks", { now: NOW, runs: [...mastering(), legendary] });
+
+        expect(tilesOf(container)[0]?.getAttribute("data-state")).toBe("legendary");
+        expect(screen.getByText("1 of 10 mastered")).toBeTruthy();
+    });
+
+    it("opens on the frontier's page and locks the page after it", () => {
+        const { container } = renderRoute("/chunks", { now: NOW, profile: { frontier: 12 } });
+
+        expect(screen.getByRole("heading", { name: "Digits 1,001–2,000" })).toBeTruthy();
+        expect(tilesOf(container)[0]?.getAttribute("data-chunk")).toBe("11");
+        expect((screen.getByRole("button", { name: "Next page" }) as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.getByText("Reach 2,001 digits in a ranked run to unlock")).toBeTruthy();
+    });
+
+    it("moves back a page and can't go before page 1", () => {
+        const { container } = renderRoute("/chunks", { now: NOW, profile: { frontier: 12 } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+
+        expect(screen.getByRole("heading", { name: "Digits 1–1,000" })).toBeTruthy();
+        expect(tilesOf(container)[0]?.getAttribute("data-chunk")).toBe("1");
+        expect((screen.getByRole("button", { name: "Previous page" }) as HTMLButtonElement).disabled).toBe(
+            true,
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+
+        expect(tilesOf(container)[0]?.getAttribute("data-chunk")).toBe("11");
+    });
+
+    it("a ranked best past 1,000 digits opens page 2", () => {
+        const ranked = run({ mode: "ranked", chunkTarget: null, endPos: 1500, digits: 1500, livesLeft: 0 });
+        const { container } = renderRoute("/chunks", { now: NOW, runs: [ranked] });
+
+        fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+
+        expect(tilesOf(container)[0]?.getAttribute("data-chunk")).toBe("11");
+        expect(screen.getByText("Reach 2,001 digits in a ranked run to unlock")).toBeTruthy();
     });
 
     it("sets a chunk as the frontier from its page", () => {

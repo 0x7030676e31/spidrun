@@ -10,6 +10,7 @@ import {
     defaultProfile,
     doneThreshold,
     foldChunkProgress,
+    legendaryChunks,
     type PiDigits,
     type Profile,
     personalBest,
@@ -54,6 +55,8 @@ export interface DerivedState {
     pb: Accessor<RunRecord | null>;
     bestSegments: Accessor<number[]>;
     chunks: Accessor<Map<number, ChunkDoc>>;
+    /** Chunks with a passed legendary run. */
+    legendary: Accessor<Set<number>>;
 }
 
 export interface AppUser {
@@ -135,6 +138,7 @@ export function createDerivedState(
         pb: createMemo(() => personalBest(runs())),
         bestSegments: createMemo(() => bestSegments(runs())),
         chunks,
+        legendary: createMemo(() => legendaryChunks(runs())),
     };
 }
 

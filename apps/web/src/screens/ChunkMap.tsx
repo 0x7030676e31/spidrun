@@ -1,7 +1,18 @@
 import { A } from "@solidjs/router";
-import { chunkPercent, newChunkDoc } from "@spidrun/core";
-import { createMemo, For, type JSX } from "solid-js";
+import {
+    CHUNKS_PER_PAGE,
+    chunkPercent,
+    LAST_PAGE,
+    lastUnlockedPage,
+    newChunkDoc,
+    pageChunks,
+    pageDigitRange,
+    pageOfChunk,
+    unlockDigitsFor,
+} from "@spidrun/core";
+import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 
+import Icon from "../components/Icon/Icon";
 import Page from "../components/Page/Page";
 import { useAppState } from "../state/AppState";
 import styles from "./ChunkMap.module.scss";
@@ -11,31 +22,82 @@ const WIND = [0, 0.6, 0.9, 0.6, 0, -0.6, -0.9, -0.6];
 const RING_RADIUS = 34;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
+type NodeState = "new" | "progress" | "mastered" | "legendary";
+
+const grouped = (n: number): string => n.toLocaleString("en-US");
+
 export default function ChunkMap(): JSX.Element {
     const app = useAppState();
 
-    const nodes = createMemo(() => {
-        const withProgress = [...app.chunks()].filter(
-            ([, doc]) => chunkPercent(doc) > 0 || doc.lastPracticedAt !== null,
-        );
-        const last = Math.max(app.profile().frontier, ...withProgress.map(([n]) => n)) + 1;
+    const lastUnlocked = createMemo(() => lastUnlockedPage(app.allTimeBest(), app.profile().frontier));
+    const [chosen, setChosen] = createSignal<number | null>(null);
+    const page = (): number => Math.min(chosen() ?? pageOfChunk(app.profile().frontier), lastUnlocked());
+    const range = () => pageDigitRange(page());
 
-        return Array.from({ length: last }, (_, i) => {
-            const n = i + 1;
-            const percent = chunkPercent(app.chunks().get(n) ?? newChunkDoc());
+    const nodes = createMemo(() =>
+        pageChunks(page()).map((n, i) => {
+            const doc = app.chunks().get(n) ?? newChunkDoc();
+            const percent = chunkPercent(doc);
+            let state: NodeState = "new";
+
+            if (app.legendary().has(n)) {
+                state = "legendary";
+            } else if (percent === 100) {
+                state = "mastered";
+            } else if (percent > 0 || doc.lastPracticedAt !== null) {
+                state = "progress";
+            }
 
             return {
                 n,
-                percent,
-                mastered: percent === 100,
+                percent: state === "legendary" ? 100 : percent,
+                state,
                 frontier: n === app.profile().frontier,
                 offset: WIND[i % WIND.length] ?? 0,
             };
-        });
-    });
+        }),
+    );
+
+    const mastered = () =>
+        nodes().filter((node) => node.state === "mastered" || node.state === "legendary").length;
 
     return (
         <Page title="Learn" tab>
+            <div class={styles.pager}>
+                <button
+                    type="button"
+                    class={styles.arrow}
+                    aria-label="Previous page"
+                    disabled={page() <= 1}
+                    onClick={() => setChosen(page() - 1)}
+                >
+                    <Icon name="back" size={22} />
+                </button>
+                <div class={styles.pageTitle}>
+                    <h2>
+                        Digits {grouped(range().from)}–{grouped(range().to)}
+                    </h2>
+                    <p>
+                        {mastered()} of {CHUNKS_PER_PAGE} mastered
+                    </p>
+                </div>
+                <Show when={page() < LAST_PAGE} fallback={<span class={styles.arrow} />}>
+                    <button
+                        type="button"
+                        class={styles.arrow}
+                        aria-label="Next page"
+                        disabled={page() >= lastUnlocked()}
+                        onClick={() => setChosen(page() + 1)}
+                    >
+                        <Icon name={page() >= lastUnlocked() ? "lock" : "forward"} size={22} />
+                    </button>
+                </Show>
+            </div>
+            <Show when={page() >= lastUnlocked() && page() < LAST_PAGE}>
+                <p class={styles.locked}>
+                    Reach {grouped(unlockDigitsFor(lastUnlocked()))} digits in a ranked run to unlock
+                </p>
+            </Show>
             <ol class={styles.path}>
                 <For each={nodes()}>
                     {(node) => (
@@ -45,7 +107,7 @@ export default function ChunkMap(): JSX.Element {
                                 href={`/chunks/${node.n}`}
                                 aria-label={`Chunk ${node.n}, ${node.percent}%`}
                                 data-chunk={node.n}
-                                data-mastered={node.mastered ? "" : undefined}
+                                data-state={node.state}
                                 data-frontier={node.frontier ? "" : undefined}
                             >
                                 <svg class={styles.ring} viewBox="0 0 80 80" aria-hidden="true">
