@@ -93,7 +93,9 @@ export default function Select<T extends string | number>(p: SelectProps<T>): JS
             event.preventDefault();
             choose(active());
         } else if (event.key === "Escape") {
+            // Only the list closes, not a dialog around it.
             event.preventDefault();
+            event.stopPropagation();
             close(true);
         } else if (event.key === "Tab") {
             close(false);

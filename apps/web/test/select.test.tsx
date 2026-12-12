@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import Modal from "../src/components/Modal/Modal";
 import Select from "../src/components/Select/Select";
 import { pick, selectButton } from "./support/pick";
 
@@ -88,6 +89,27 @@ describe("Select", () => {
         expect(screen.queryByRole("listbox")).toBeNull();
         expect(document.activeElement).toBe(selectButton("Fruit"));
         expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("Escape in an open list inside a modal closes only the list", () => {
+        const onClose = vi.fn();
+
+        render(() => (
+            <Modal title="Dialog" open onClose={onClose}>
+                <Select<Fruit>
+                    label="Fruit"
+                    value="apple"
+                    options={["apple", "pear"]}
+                    names={NAMES}
+                    onChange={() => {}}
+                />
+            </Modal>
+        ));
+        fireEvent.click(selectButton("Fruit"));
+        key("Escape");
+
+        expect(screen.queryByRole("listbox")).toBeNull();
+        expect(onClose).not.toHaveBeenCalled();
     });
 
     it("a click outside closes without picking", () => {

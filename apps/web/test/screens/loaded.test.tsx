@@ -37,7 +37,6 @@ describe("before the user's data has arrived", () => {
         ["/challenge", "Start"],
         ["/sequence", "Start"],
         ["/practice", "Start"],
-        ["/review", "Start"],
         ["/settings", "Change day end"],
         ["/settings", "Rebase reference best"],
     ])("disables %s %s", (path, name) => {
@@ -45,6 +44,13 @@ describe("before the user's data has arrived", () => {
 
         expect(disabled(name)).toBe(true);
         expect(screen.getAllByText("Loading your data...").length).toBeGreaterThan(0);
+    });
+
+    it("waits for the data before picking chunks to review", () => {
+        renderRoute("/review", { loaded: false });
+
+        expect(screen.queryByRole("button", { name: "Go" })).toBeNull();
+        expect(screen.getByText("Loading your data...")).toBeTruthy();
     });
 
     it("disables the chunk drills", () => {

@@ -1,25 +1,15 @@
-import {
-    chunkRange,
-    errorWeights,
-    pickReviewChunks,
-    practiceRunConfig,
-    type ReviewStrategy,
-    type RunRecord,
-} from "@spidrun/core";
-import { createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
+import { chunkRange, errorWeights, pickReviewChunks, practiceRunConfig, type RunRecord } from "@spidrun/core";
+import { createEffect, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
-import Select from "../components/Select/Select";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import PracticeRun, { profileSession, type Session } from "./PracticeRun";
 import styles from "./Review.module.scss";
 
-const MIN_COUNT = 1;
-const MAX_COUNT = 10;
-const DEFAULT_COUNT = 3;
+const REVIEW_COUNT = 3;
 
 interface ReviewProps {
     clock?: Clock;
@@ -33,17 +23,13 @@ export default function Review(p: ReviewProps): JSX.Element {
         p.feedback ??
         createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
 
-    const [strategy, setStrategy] = createSignal<ReviewStrategy>("mixed");
-    const [count, setCount] = createSignal(String(DEFAULT_COUNT));
     const [queue, setQueue] = createSignal<number[] | null>(null);
     const [index, setIndex] = createSignal(0);
     const [session, setSession] = createSignal<Session | null>(null);
 
-    const countValue = (): number =>
-        Math.min(MAX_COUNT, Math.max(MIN_COUNT, Math.floor(Number(count())) || MIN_COUNT));
-
-    const start = (): void => {
-        if (!app.loaded()) {
+    // Picked once, as soon as the runs have loaded, so finishing a chunk doesn't reshuffle the list.
+    createEffect(() => {
+        if (queue() !== null || !app.loaded()) {
             return;
         }
 
@@ -56,11 +42,11 @@ export default function Review(p: ReviewProps): JSX.Element {
                 candidates,
                 chunks: app.chunks(),
                 errors: errorWeights(app.runs(), Date.now()),
-                strategy: strategy(),
-                count: countValue(),
+                strategy: "mixed",
+                count: REVIEW_COUNT,
             }),
         );
-    };
+    });
 
     const next = (): number | undefined => queue()?.[index()];
 
@@ -119,53 +105,28 @@ export default function Review(p: ReviewProps): JSX.Element {
                             </Show>
                             <Show when={next()} fallback={<p>Review finished</p>}>
                                 {(chunk) => (
-                                    <button type="button" data-variant="primary" onClick={() => go(chunk())}>
+                                    <button
+                                        type="button"
+                                        data-variant="primary"
+                                        disabled={app.pi() === undefined}
+                                        onClick={() => go(chunk())}
+                                    >
                                         Go
                                     </button>
                                 )}
                             </Show>
-                            <button type="button" onClick={() => setQueue(null)}>
-                                Back
-                            </button>
                         </div>
                     </Page>
                 )}
             </Match>
             <Match when={true}>
                 <Page title="Review" back={TRAIN}>
-                    <form
-                        class={styles.setup}
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            start();
-                        }}
-                    >
-                        <Select<ReviewStrategy>
-                            label="Strategy"
-                            value={strategy()}
-                            names={{ stale: "Longest ago", errors: "Most mistakes", mixed: "Mixed" }}
-                            options={["stale", "errors", "mixed"]}
-                            onChange={setStrategy}
-                        />
-                        <label>
-                            Chunks ({MIN_COUNT} to {MAX_COUNT})
-                            <input
-                                type="number"
-                                name="count"
-                                min={MIN_COUNT}
-                                max={MAX_COUNT}
-                                value={count()}
-                                onInput={(event) => setCount(event.currentTarget.value)}
-                            />
-                        </label>
+                    <div class={styles.setup}>
                         <Show when={app.pi() === undefined}>
                             <p>Loading pi...</p>
                         </Show>
                         <LoadStatus />
-                        <button type="submit" disabled={app.pi() === undefined || !app.loaded()}>
-                            Start
-                        </button>
-                    </form>
+                    </div>
                 </Page>
             </Match>
         </Switch>

@@ -360,31 +360,32 @@ describe("Review", () => {
         });
     };
 
-    it("lists the picked chunks by error weight and drills them in order", () => {
+    it("starts a mixed review on opening and drills the chunks in order", () => {
         const mistakes = run({ mode: "practice", chunkTarget: null, mistakes: [150, 250, 260] });
         const { saveRun, container } = renderReview({ runs: [mistakes], profile: { frontier: 4 } });
 
-        pick("Strategy", "Most mistakes");
-        fireEvent.click(screen.getByRole("button", { name: "Start" }));
-
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Chunk 3", "Chunk 2"]);
+        expect(screen.queryByRole("button", { name: /^Strategy/ })).toBeNull();
+        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+            "Chunk 1",
+            "Chunk 3",
+            "Chunk 2",
+        ]);
 
         fireEvent.click(screen.getByRole("button", { name: "Go" }));
-        press(pi.at(201));
+        press(pi.at(1));
 
-        expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("201");
+        expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("1");
 
-        for (let pos = 202; pos <= 300; pos++) {
+        for (let pos = 2; pos <= 100; pos++) {
             press(pi.at(pos));
         }
 
-        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "review", chunkTarget: 3, startDigit: 201 });
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "review", chunkTarget: 1, startDigit: 1 });
         expect(screen.getByRole("button", { name: "Go" })).toBeTruthy();
     });
 
     it("reviews chunk 1 when the frontier is 1", () => {
         renderReview();
-        fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
         expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Chunk 1"]);
     });
