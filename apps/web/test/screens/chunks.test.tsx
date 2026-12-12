@@ -57,7 +57,7 @@ function renderRoute(path: string, overrides: Parameters<typeof renderWithAppSta
     history.set({ value: path, replace: true });
     const clock = createFakeClock(NOW.getTime());
 
-    return renderWithAppState(
+    const rendered = renderWithAppState(
         () => (
             <App
                 clock={clock}
@@ -67,6 +67,8 @@ function renderRoute(path: string, overrides: Parameters<typeof renderWithAppSta
         ),
         { now: NOW, ...overrides },
     );
+
+    return { ...rendered, clock };
 }
 
 describe("ChunkMap", () => {
@@ -256,6 +258,95 @@ describe("ChunkDetail drills", () => {
         fireEvent.click(screen.getByRole("button", { name: "Quit" }));
 
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ startDigit: 251, chunkTarget: 3 });
+    });
+});
+
+describe("ChunkDetail legendary", () => {
+    const masteredChunk1 = () => [0, 1, 2].map((i) => run({ createdAt: NOW.getTime() + i }));
+    const legendaryButton = () => screen.queryByRole("button", { name: "Legendary" });
+    const typeChunk1 = (to: number) => {
+        for (let pos = 1; pos <= to; pos++) {
+            press(pi.at(pos));
+        }
+    };
+
+    it("is offered only once the chunk is mastered", async () => {
+        renderRoute("/chunks/1");
+        await screen.findByRole("button", { name: "Whole chunk" });
+
+        expect(legendaryButton()).toBeNull();
+
+        cleanup();
+        renderRoute("/chunks/1", { runs: masteredChunk1() });
+
+        expect(await screen.findByRole("button", { name: "Legendary" })).toBeTruthy();
+    });
+
+    it("stays open for a legendary chunk whose groups changed", async () => {
+        const pass = run({ mode: "legendary", livesLeft: 1, durationMs: 40_000 });
+        renderRoute("/chunks/1", {
+            runs: [pass],
+            profile: { layouts: { "1": { breaks: [50], sections: [], changedAt: NOW.getTime() + 1 } } },
+        });
+
+        expect(await screen.findByRole("button", { name: "Legendary" })).toBeTruthy();
+        expect(screen.getByText("Legendary", { selector: "[data-legendary]" })).toBeTruthy();
+    });
+
+    it("runs the chunk with one life and no hints, and passes on all 100 digits", async () => {
+        const { saveRun, container, clock } = renderRoute("/chunks/1", {
+            runs: masteredChunk1(),
+            profile: { hintDelaySec: 1 },
+        });
+        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        press(pi.at(1));
+        clock.advance(3000);
+
+        expect(container.querySelector("[data-hint]")).toBeNull();
+
+        for (let pos = 2; pos <= 100; pos++) {
+            press(pi.at(pos));
+        }
+
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({
+            mode: "legendary",
+            startDigit: 1,
+            digits: 100,
+            chunkTarget: 1,
+            mistakes: [],
+        });
+        expect(screen.getByRole("heading", { name: "Legendary!" })).toBeTruthy();
+        expect(screen.getByText("All 100 digits in 3.0 s")).toBeTruthy();
+    });
+
+    it("ends at the first wrong digit", async () => {
+        renderRoute("/chunks/1", { runs: masteredChunk1() });
+        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        typeChunk1(4);
+        press((pi.at(5) + 1) % 10);
+
+        expect(screen.getByRole("heading", { name: "Not this time" })).toBeTruthy();
+        expect(screen.getByText("Wrong digit at 5 of 100")).toBeTruthy();
+    });
+
+    it("ends out of time 50 seconds after the first digit", async () => {
+        const { clock } = renderRoute("/chunks/1", { runs: masteredChunk1() });
+        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        typeChunk1(10);
+        clock.advance(50_000);
+
+        expect(screen.getByRole("heading", { name: "Out of time" })).toBeTruthy();
+        expect(screen.getByText("10 of 100 in 50 s")).toBeTruthy();
+    });
+
+    it("tries again from the outcome", async () => {
+        const { container } = renderRoute("/chunks/1", { runs: masteredChunk1() });
+        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        press((pi.at(1) + 1) % 10);
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+        expect(container.querySelector("[data-pos]")).toBeNull();
+        expect(screen.getByRole("button", { name: "Quit" })).toBeTruthy();
     });
 });
 

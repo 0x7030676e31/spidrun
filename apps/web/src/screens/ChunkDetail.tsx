@@ -3,6 +3,7 @@ import {
     type BreaksSetting,
     CHUNK_SIZE,
     type ChunkLayout,
+    chunkPercent,
     chunkRange,
     DEFAULT_BREAKS,
     type DigitRange,
@@ -10,6 +11,10 @@ import {
     groupsOf,
     keypadGrid,
     LayoutError,
+    type LegendaryOutcome,
+    legendaryOutcome,
+    legendaryRunConfig,
+    newChunkDoc,
     parseChunkLayout,
     practiceRunConfig,
     type RunRecord,
@@ -36,6 +41,24 @@ interface ChunkDetailProps {
 
 const rangeLabel = (range: DigitRange): string => `${range.from}-${range.to}`;
 
+function outcomeCopy(record: RunRecord): { title: string; detail: string } {
+    const outcome: LegendaryOutcome = legendaryOutcome(record);
+
+    switch (outcome.kind) {
+        case "passed":
+            return {
+                title: "Legendary!",
+                detail: `All 100 digits in ${(record.durationMs / 1000).toFixed(1)} s`,
+            };
+        case "wrong":
+            return { title: "Not this time", detail: `Wrong digit at ${outcome.at} of 100` };
+        case "timeLimit":
+            return { title: "Out of time", detail: `${outcome.digits} of 100 in 50 s` };
+        case "quit":
+            return { title: "Stopped", detail: `${outcome.digits} of 100` };
+    }
+}
+
 export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const app = useAppState();
     const params = useParams();
@@ -61,6 +84,12 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const [draft, setDraft] = createSignal<string | null>(null);
     const [error, setError] = createSignal<string | null>(null);
     const [session, setSession] = createSignal<Session | null>(null);
+    const [legendaryResult, setLegendaryResult] = createSignal<RunRecord | null>(null);
+
+    const isLegendary = (): boolean => app.legendary().has(n());
+    // Mastery opens Legendary until the first pass; after that it stays open even if the groups change.
+    const legendaryOpen = (): boolean =>
+        isLegendary() || chunkPercent(app.chunks().get(n()) ?? newChunkDoc()) === 100;
 
     const text = (): string => {
         const chunkDigits = digits();
@@ -116,9 +145,27 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
         );
     };
 
+    const legendary = (): void => {
+        const pi = app.pi();
+
+        if (pi === undefined || !app.loaded()) {
+            return;
+        }
+
+        const profile = app.profile();
+        const config = legendaryRunConfig({ chunk: n(), inputStyle: profile.inputStyle });
+
+        setLegendaryResult(null);
+        setSession({ ...profileSession(pi, profile, config), hintDelaySec: null });
+    };
+
     const onFinished = (record: RunRecord): void => {
         app.saveRun(record);
         setSession(null);
+
+        if (record.mode === "legendary") {
+            setLegendaryResult(record);
+        }
     };
 
     const sections = () => sectionsOf(n(), layout());
@@ -142,10 +189,34 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                     />
                 )}
             </Match>
+            <Match when={legendaryResult()}>
+                {(record) => (
+                    <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
+                        <div
+                            class={styles.outcome}
+                            data-passed={legendaryOutcome(record()).kind === "passed" ? "" : undefined}
+                        >
+                            <h2>{outcomeCopy(record()).title}</h2>
+                            <p>{outcomeCopy(record()).detail}</p>
+                            <button type="button" data-variant="primary" onClick={legendary}>
+                                Try again
+                            </button>
+                            <button type="button" onClick={() => setLegendaryResult(null)}>
+                                Back to chunk
+                            </button>
+                        </div>
+                    </Page>
+                )}
+            </Match>
             <Match when={true}>
                 <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
                     <div class={styles.header}>
                         <p class={styles.range}>Digits {rangeLabel(range())}</p>
+                        <Show when={isLegendary()}>
+                            <span class={styles.legendary} data-legendary>
+                                Legendary
+                            </span>
+                        </Show>
                         <Show
                             when={app.profile().frontier !== n()}
                             fallback={<span class={styles.isFrontier}>Your frontier</span>}
@@ -179,6 +250,16 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         >
                             Run-up
                         </button>
+                        <Show when={legendaryOpen()}>
+                            <button
+                                type="button"
+                                data-variant="legend"
+                                disabled={!app.loaded()}
+                                onClick={legendary}
+                            >
+                                Legendary
+                            </button>
+                        </Show>
                     </div>
                     <For each={sections()}>
                         {(section) => (

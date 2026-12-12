@@ -89,6 +89,12 @@ button {
     &[type="submit"] {
         @include primary;
     }
+
+    &[data-variant="legend"] {
+        --face: var(--legend);
+        --face-edge: color-mix(in srgb, var(--legend) 65%, black);
+        --face-ink: var(--legend-ink);
+    }
 }
 
 label {

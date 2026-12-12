@@ -84,3 +84,31 @@
     font-size: 0.9375rem;
     font-weight: 800;
 }
+
+.legendary {
+    color: var(--legend);
+    font-size: 0.9375rem;
+    font-weight: 800;
+}
+
+.outcome {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    text-align: center;
+
+    h2 {
+        margin: var(--s5) 0 0;
+        font-size: 2rem;
+    }
+
+    p {
+        margin: 0 0 var(--s4);
+        color: var(--text-2);
+        font-weight: 700;
+    }
+
+    &[data-passed] h2 {
+        color: var(--legend);
+    }
+}
