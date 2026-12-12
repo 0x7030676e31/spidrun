@@ -10,6 +10,9 @@ interface PageProps {
     tab?: boolean;
 }
 
+/** Back link for the modes opened from the Train tab. */
+export const TRAIN = { href: "/train", label: "Train" };
+
 /** Frame for the screens outside a run: a back link, the title, then the content. */
 export default function Page(p: ParentProps<PageProps>): JSX.Element {
     // A plain link: the router intercepts same-origin clicks, and tests render screens without one.

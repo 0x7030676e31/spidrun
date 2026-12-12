@@ -20,4 +20,16 @@ describe("Train", () => {
 
         expect(hrefs).toEqual(["/practice", "/sequence", "/review"]);
     });
+
+    it.each(["/practice", "/sequence", "/review"])("leads back to Train from %s", async (path) => {
+        const history = createMemoryHistory();
+        history.set({ value: path, replace: true });
+        renderWithAppState(() => (
+            <App router={(props) => <MemoryRouter history={history}>{props.children}</MemoryRouter>} />
+        ));
+
+        const back = await screen.findByRole("link", { name: "Train" });
+
+        expect(back.getAttribute("href")).toBe("/train");
+    });
 });

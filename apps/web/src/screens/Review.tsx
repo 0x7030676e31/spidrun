@@ -9,7 +9,7 @@ import {
 import { createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
-import Page from "../components/Page/Page";
+import Page, { TRAIN } from "../components/Page/Page";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -109,7 +109,7 @@ export default function Review(p: ReviewProps): JSX.Element {
             </Match>
             <Match when={queue()}>
                 {(picked) => (
-                    <Page title="Review">
+                    <Page title="Review" back={TRAIN}>
                         <div class={styles.setup}>
                             <Show when={picked().length > 0} fallback={<p>Nothing to review yet</p>}>
                                 <ol>
@@ -131,7 +131,7 @@ export default function Review(p: ReviewProps): JSX.Element {
                 )}
             </Match>
             <Match when={true}>
-                <Page title="Review">
+                <Page title="Review" back={TRAIN}>
                     <form
                         class={styles.setup}
                         onSubmit={(event) => {
