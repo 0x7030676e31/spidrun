@@ -133,78 +133,31 @@ describe("Settings", () => {
         expect(input.value).toBe("5");
     });
 
-    it("clears the hint delay and the goal when the entry is blank", () => {
-        const { updateProfile } = renderSettings({ profile: { hintDelaySec: 5, goal: 300 } });
+    it("clears the hint delay when the entry is blank", () => {
+        const { updateProfile } = renderSettings({ profile: { hintDelaySec: 5 } });
 
         fireEvent.change(screen.getByLabelText(/Hint delay/), { target: { value: "" } });
-        fireEvent.change(screen.getByLabelText(/Goal/), { target: { value: "" } });
 
         expect(updateProfile).toHaveBeenCalledWith({ hintDelaySec: null });
-        expect(updateProfile).toHaveBeenCalledWith({ goal: null });
     });
 
-    it("keeps the stored goal and explains a non-positive entry", () => {
-        const { updateProfile } = renderSettings({ profile: { goal: 300 } });
-        const input = screen.getByLabelText(/Goal/) as HTMLInputElement;
-
-        fireEvent.change(input, { target: { value: "-5" } });
-
-        expect(updateProfile).not.toHaveBeenCalled();
-        expect(screen.getByText("Goal must be a positive number")).toBeTruthy();
-        expect(input.value).toBe("300");
-    });
-
-    it("keeps the stored hint delay and goal on a malformed number entry", () => {
-        const { updateProfile } = renderSettings({ profile: { hintDelaySec: 5, goal: 300 } });
+    it("keeps the stored hint delay on a malformed number entry", () => {
+        const { updateProfile } = renderSettings({ profile: { hintDelaySec: 5 } });
         const hint = screen.getByLabelText(/Hint delay/) as HTMLInputElement;
-        const goal = screen.getByLabelText(/Goal/) as HTMLInputElement;
 
-        for (const input of [hint, goal]) {
-            Object.defineProperty(input, "validity", { value: { badInput: true } });
-            fireEvent.change(input, { target: { value: "" } });
-        }
+        Object.defineProperty(hint, "validity", { value: { badInput: true } });
+        fireEvent.change(hint, { target: { value: "" } });
 
         expect(updateProfile).not.toHaveBeenCalled();
         expect(screen.getByText("Hint delay must be 1 to 30 seconds")).toBeTruthy();
-        expect(screen.getByText("Goal must be a positive number")).toBeTruthy();
         expect(hint.value).toBe("5");
-        expect(goal.value).toBe("300");
     });
-
     it("saves a setting from its control", () => {
         const { updateProfile } = renderSettings();
 
         fireEvent.change(screen.getByLabelText("Digit group"), { target: { value: "20" } });
 
         expect(updateProfile).toHaveBeenCalledWith({ digitGroup: 20 });
-    });
-
-    it("disables sign out without Firebase", () => {
-        renderSettings({
-            user: { uid: "u", isAnonymous: false, displayName: null, email: null, provider: "google" },
-        });
-
-        expect((screen.getByRole("button", { name: "Sign out" }) as HTMLButtonElement).disabled).toBe(true);
-    });
-
-    it("offers sign-out to a signed-in user", () => {
-        renderSettings({
-            user: { uid: "u", isAnonymous: false, displayName: null, email: null, provider: "google" },
-        });
-
-        expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
-        expect(screen.queryByRole("link", { name: "Sign in to keep your runs" })).toBeNull();
-    });
-
-    it("sends a guest to sign in instead of offering sign-out, which would lose their runs", () => {
-        renderSettings({
-            user: { uid: "g", isAnonymous: true, displayName: null, email: null, provider: null },
-        });
-
-        expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
-        expect(screen.getByRole("link", { name: "Sign in to keep your runs" }).getAttribute("href")).toBe(
-            "/signin",
-        );
     });
 
     it("switches the theme", () => {
@@ -216,5 +169,17 @@ describe("Settings", () => {
         fireEvent.change(theme, { target: { value: "dark" } });
 
         expect(updateProfile).toHaveBeenCalledWith({ theme: "dark" });
+    });
+
+    it("is a profile subpage inside the shell, without the goal or the account", () => {
+        const { container } = renderSettings({
+            user: { uid: "u", isAnonymous: false, displayName: null, email: null, provider: "google" },
+        });
+        const back = screen.getByText("Profile").closest("a");
+
+        expect(back?.getAttribute("href")).toBe("/profile");
+        expect(container.querySelector("[data-tabbar]")).not.toBeNull();
+        expect(screen.queryByLabelText(/Goal/)).toBeNull();
+        expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
     });
 });

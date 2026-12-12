@@ -1,4 +1,3 @@
-import { useNavigate } from "@solidjs/router";
 import {
     HINT_DELAY_MAX_SEC,
     IDLE_TIMEOUT_MAX_MS,
@@ -8,7 +7,6 @@ import {
     type KeypadKind,
     type KeypadSize,
     normalizeFrontier,
-    normalizeGoal,
     normalizeHintDelaySec,
     normalizeIdleTimeoutMs,
     type Profile,
@@ -25,7 +23,7 @@ import { createSignal, For, type JSX, Show } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
-import { signOutUser } from "../lib/auth";
+import { saveOptional } from "../lib/optionalNumber";
 import { useAppState } from "../state/AppState";
 import styles from "./Settings.module.scss";
 
@@ -121,47 +119,14 @@ function rebaseMessage(result: Exclude<RebaseResult, { ok: true }>): string {
 
 export default function Settings(): JSX.Element {
     const app = useAppState();
-    const navigate = useNavigate();
     const profile = (): Profile => app.profile();
     const save = (patch: Partial<Profile>): void => app.updateProfile(patch);
 
     const [dayEnd, setDayEnd] = createSignal(String(profile().rollover.at(-1)?.hour ?? 0));
     const [dayEndMessage, setDayEndMessage] = createSignal<string | null>(null);
     const [rebaseText, setRebaseText] = createSignal<string | null>(null);
-    const [signOutError, setSignOutError] = createSignal<string | null>(null);
 
     const [hintMessage, setHintMessage] = createSignal<string | null>(null);
-    const [goalMessage, setGoalMessage] = createSignal<string | null>(null);
-
-    /** A blank entry clears the setting; an entry core rejects keeps the stored value and says why. */
-    const saveOptional = (
-        input: HTMLInputElement,
-        normalize: (value: number) => number | null,
-        commit: (value: number | null) => void,
-        invalid: string,
-        setMessage: (text: string | null) => void,
-        stored: number | null,
-    ): void => {
-        // A number input reports "" for text like "1e" or "-", which isn't the same as blank.
-        if (input.value.trim() === "" && !input.validity.badInput) {
-            setMessage(null);
-            commit(null);
-
-            return;
-        }
-
-        const value = input.validity.badInput ? null : normalize(Number(input.value));
-
-        if (value === null) {
-            input.value = stored === null ? "" : String(stored);
-            setMessage(invalid);
-
-            return;
-        }
-
-        setMessage(null);
-        commit(value);
-    };
 
     const changeDayEnd = (): void => {
         if (!app.loaded()) {
@@ -193,23 +158,8 @@ export default function Settings(): JSX.Element {
         }
     };
 
-    const signOut = async (): Promise<void> => {
-        const h = app.handles;
-
-        if (h === null) {
-            return;
-        }
-
-        try {
-            await signOutUser(h);
-            navigate("/signin");
-        } catch (cause) {
-            setSignOutError(cause instanceof Error ? cause.message : "Sign-out failed");
-        }
-    };
-
     return (
-        <Page title="Settings">
+        <Page title="Settings" back={{ href: "/profile", label: "Profile" }}>
             <div class={styles.settings}>
                 <section class={styles.section}>
                     <Select<Theme>
@@ -311,24 +261,6 @@ export default function Settings(): JSX.Element {
                     </label>
                     <Show when={hintMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
                     <label>
-                        Goal (digits, blank for none)
-                        <input
-                            type="number"
-                            value={profile().goal ?? ""}
-                            onChange={(event) =>
-                                saveOptional(
-                                    event.currentTarget,
-                                    normalizeGoal,
-                                    (goal) => save({ goal }),
-                                    "Goal must be a positive number",
-                                    setGoalMessage,
-                                    profile().goal,
-                                )
-                            }
-                        />
-                    </label>
-                    <Show when={goalMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
-                    <label>
                         Frontier chunk
                         <input
                             type="number"
@@ -362,18 +294,6 @@ export default function Settings(): JSX.Element {
                         Rebase reference best
                     </button>
                     <Show when={rebaseText()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
-                </section>
-
-                <section class={styles.section}>
-                    <Show
-                        when={app.user()?.isAnonymous !== true}
-                        fallback={<a href="/signin">Sign in to keep your runs</a>}
-                    >
-                        <button type="button" disabled={app.handles === null} onClick={signOut}>
-                            Sign out
-                        </button>
-                    </Show>
-                    <Show when={signOutError()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
                 </section>
             </div>
         </Page>

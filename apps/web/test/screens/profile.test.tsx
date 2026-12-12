@@ -1,5 +1,5 @@
 import { createMemoryHistory, MemoryRouter } from "@solidjs/router";
-import { cleanup, screen } from "@solidjs/testing-library";
+import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
 import type { RunRecord } from "@spidrun/core";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -78,11 +78,11 @@ describe("Profile", () => {
 
     it("asks for a goal when there is none, and a new one once reached", () => {
         renderProfile({ user: github });
-        expect(screen.getByText("Set a goal")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Set a goal" })).toBeTruthy();
 
         cleanup();
         renderProfile({ user: github, runs: [ranked("2026-12-11", 400)], profile: { goal: 300 } });
-        expect(screen.getByText("Goal reached, set a new one")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Goal reached, set a new one" })).toBeTruthy();
     });
 
     it("offers a guest a way to sign in", () => {
@@ -98,5 +98,66 @@ describe("Profile", () => {
         renderProfile({ user: github });
 
         expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
+    });
+
+    it("sets a goal from the prompt", () => {
+        const { updateProfile } = renderProfile({ user: github });
+
+        fireEvent.click(screen.getByRole("button", { name: "Set a goal" }));
+        fireEvent.input(screen.getByLabelText(/Goal/), { target: { value: "3500" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(updateProfile).toHaveBeenCalledWith({ goal: 3500 });
+    });
+
+    it("keeps the stored goal and explains a non-positive entry", () => {
+        const { updateProfile } = renderProfile({ user: github, profile: { goal: 300 } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Change goal" }));
+        const input = screen.getByLabelText(/Goal/) as HTMLInputElement;
+        fireEvent.input(input, { target: { value: "-5" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(updateProfile).not.toHaveBeenCalled();
+        expect(screen.getByText("Goal must be a positive number")).toBeTruthy();
+        expect(input.value).toBe("300");
+    });
+
+    it("clears the goal when the entry is blank", () => {
+        const { updateProfile } = renderProfile({ user: github, profile: { goal: 300 } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Change goal" }));
+        fireEvent.input(screen.getByLabelText(/Goal/), { target: { value: "" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(updateProfile).toHaveBeenCalledWith({ goal: null });
+    });
+
+    it("keeps the stored goal on a malformed number entry", () => {
+        const { updateProfile } = renderProfile({ user: github, profile: { goal: 300 } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Change goal" }));
+        const input = screen.getByLabelText(/Goal/) as HTMLInputElement;
+        Object.defineProperty(input, "validity", { value: { badInput: true } });
+        fireEvent.input(input, { target: { value: "" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(updateProfile).not.toHaveBeenCalled();
+        expect(input.value).toBe("300");
+    });
+
+    it("offers sign-out to a signed-in user, disabled without Firebase", () => {
+        renderProfile({ user: github });
+
+        const signOut = screen.getByRole("button", { name: "Sign out" }) as HTMLButtonElement;
+
+        expect(signOut.disabled).toBe(true);
+        expect(screen.queryByRole("link", { name: "Sign in to keep your runs" })).toBeNull();
+    });
+
+    it("sends a guest to sign in instead of offering sign-out, which would lose their runs", () => {
+        renderProfile();
+
+        expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
     });
 });

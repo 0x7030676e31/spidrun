@@ -37,6 +37,7 @@ export function App(props: AppProps) {
                 <Route path="/chunks" component={ChunkMap} />
                 <Route path="/reference" component={Reference} />
                 <Route path="/profile" component={Profile} />
+                <Route path="/settings" component={Settings} />
                 <Route path="*" component={Home} />
             </Route>
             <Route path="/signin" component={SignIn} />
@@ -52,7 +53,6 @@ export function App(props: AppProps) {
                 path="/review"
                 component={() => <Review clock={props.clock} feedback={props.feedback} />}
             />
-            <Route path="/settings" component={Settings} />
         </Root>
     );
 }

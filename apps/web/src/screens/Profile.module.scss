@@ -70,8 +70,36 @@
 }
 
 .prompt {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
     color: var(--link);
     font-weight: 700;
+}
+
+.editor {
+    @include form-card;
+}
+
+.editorActions {
+    display: flex;
+    gap: var(--s3);
+}
+
+.save {
+    @include primary;
+}
+
+.message {
+    color: var(--behind-ink);
+}
+
+.account {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
 }
 
 .remaining {
