@@ -190,8 +190,24 @@ describe("Settings", () => {
     });
 
     it("disables sign out without Firebase", () => {
-        renderSettings();
+        renderSettings({ user: { uid: "u", isAnonymous: false } });
 
         expect((screen.getByRole("button", { name: "Sign out" }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("offers sign-out to a signed-in user", () => {
+        renderSettings({ user: { uid: "u", isAnonymous: false } });
+
+        expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+        expect(screen.queryByRole("link", { name: "Sign in to keep your runs" })).toBeNull();
+    });
+
+    it("sends a guest to sign in instead of offering sign-out, which would lose their runs", () => {
+        renderSettings({ user: { uid: "g", isAnonymous: true } });
+
+        expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+        expect(screen.getByRole("link", { name: "Sign in to keep your runs" }).getAttribute("href")).toBe(
+            "/signin",
+        );
     });
 });

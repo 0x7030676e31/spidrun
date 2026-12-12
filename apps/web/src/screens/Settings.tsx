@@ -366,9 +366,14 @@ export default function Settings(): JSX.Element {
                 </section>
 
                 <section class={styles.section}>
-                    <button type="button" disabled={app.handles === null} onClick={signOut}>
-                        Sign out
-                    </button>
+                    <Show
+                        when={app.user()?.isAnonymous !== true}
+                        fallback={<a href="/signin">Sign in to keep your runs</a>}
+                    >
+                        <button type="button" disabled={app.handles === null} onClick={signOut}>
+                            Sign out
+                        </button>
+                    </Show>
                     <Show when={signOutError()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
                 </section>
             </div>
