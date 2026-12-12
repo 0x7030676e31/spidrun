@@ -8,6 +8,7 @@ $tabbar-height: 64px;
 }
 
 .topbar {
+    view-transition-name: topbar;
     position: sticky;
     top: 0;
     z-index: 1;
@@ -79,6 +80,7 @@ $tabbar-height: 64px;
 }
 
 .tabbar {
+    view-transition-name: tabbar;
     position: fixed;
     right: 0;
     bottom: 0;

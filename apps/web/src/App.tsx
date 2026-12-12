@@ -1,8 +1,9 @@
 import { Route, Router } from "@solidjs/router";
-import type { ParentComponent } from "solid-js";
+import type { JSX, ParentComponent, ParentProps } from "solid-js";
 
 import Shell from "./components/Shell/Shell";
 import type { Feedback } from "./lib/feedback";
+import { installViewTransitions } from "./lib/transitions";
 import Challenge from "./screens/Challenge";
 import ChunkDetail from "./screens/ChunkDetail";
 import ChunkMap from "./screens/ChunkMap";
@@ -26,33 +27,42 @@ interface AppProps {
     feedback?: Feedback;
 }
 
+/** Layout route around every page, so view transitions see every navigation. */
+function Transitions(p: ParentProps): JSX.Element {
+    installViewTransitions();
+
+    return <>{p.children}</>;
+}
+
 export function App(props: AppProps) {
     const Root = props.router ?? Router;
 
     return (
         <Root>
-            <Route component={Shell}>
-                <Route path="/" component={Home} />
-                <Route path="/train" component={Train} />
-                <Route path="/chunks" component={ChunkMap} />
-                <Route path="/reference" component={Reference} />
-                <Route path="/profile" component={Profile} />
-                <Route path="/settings" component={Settings} />
-                <Route path="*" component={Home} />
+            <Route component={Transitions}>
+                <Route component={Shell}>
+                    <Route path="/" component={Home} />
+                    <Route path="/train" component={Train} />
+                    <Route path="/chunks" component={ChunkMap} />
+                    <Route path="/reference" component={Reference} />
+                    <Route path="/profile" component={Profile} />
+                    <Route path="/settings" component={Settings} />
+                    <Route path="*" component={Home} />
+                </Route>
+                <Route path="/signin" component={SignIn} />
+                <Route path="/ranked" component={Ranked} />
+                <Route path="/sequence" component={Sequence} />
+                <Route path="/challenge" component={Challenge} />
+                <Route path="/practice" component={Practice} />
+                <Route
+                    path="/chunks/:n"
+                    component={() => <ChunkDetail clock={props.clock} feedback={props.feedback} />}
+                />
+                <Route
+                    path="/review"
+                    component={() => <Review clock={props.clock} feedback={props.feedback} />}
+                />
             </Route>
-            <Route path="/signin" component={SignIn} />
-            <Route path="/ranked" component={Ranked} />
-            <Route path="/sequence" component={Sequence} />
-            <Route path="/challenge" component={Challenge} />
-            <Route path="/practice" component={Practice} />
-            <Route
-                path="/chunks/:n"
-                component={() => <ChunkDetail clock={props.clock} feedback={props.feedback} />}
-            />
-            <Route
-                path="/review"
-                component={() => <Review clock={props.clock} feedback={props.feedback} />}
-            />
         </Root>
     );
 }

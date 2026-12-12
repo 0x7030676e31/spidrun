@@ -1,0 +1,78 @@
+// Navigation animations. lib/transitions sets data-nav on <html> before each view transition.
+@media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 180ms;
+        animation-timing-function: var(--ease);
+    }
+
+    html[data-nav="fade"]::view-transition-old(root) {
+        animation-name: fade-out;
+    }
+
+    html[data-nav="fade"]::view-transition-new(root) {
+        animation-name: fade-in;
+    }
+
+    html[data-nav="forward"]::view-transition-old(root) {
+        animation-name: fade-out, slide-to-left;
+    }
+
+    html[data-nav="forward"]::view-transition-new(root) {
+        animation-name: fade-in, slide-from-right;
+        animation-duration: 240ms;
+    }
+
+    html[data-nav="back"]::view-transition-old(root) {
+        animation-name: fade-out, slide-to-right;
+    }
+
+    html[data-nav="back"]::view-transition-new(root) {
+        animation-name: fade-in, slide-from-left;
+        animation-duration: 240ms;
+    }
+
+    // The bars hold still while the page under them moves.
+    ::view-transition-old(topbar),
+    ::view-transition-new(topbar),
+    ::view-transition-old(tabbar),
+    ::view-transition-new(tabbar) {
+        animation: none;
+    }
+}
+
+@keyframes fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes slide-to-left {
+    to {
+        transform: translateX(-32px);
+    }
+}
+
+@keyframes slide-from-right {
+    from {
+        transform: translateX(48px);
+    }
+}
+
+@keyframes slide-to-right {
+    to {
+        transform: translateX(48px);
+    }
+}
+
+@keyframes slide-from-left {
+    from {
+        transform: translateX(-32px);
+    }
+}

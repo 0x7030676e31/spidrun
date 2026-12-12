@@ -1,0 +1,59 @@
+import { type BeforeLeaveEventArgs, useBeforeLeave } from "@solidjs/router";
+
+export type TransitionKind = "fade" | "forward" | "back";
+
+// Pages a level below the tabs. Every other path counts as a tab-level page.
+const DEEPER = ["/settings", "/practice", "/sequence", "/review", "/challenge", "/ranked", "/signin"];
+
+export function routeDepth(path: string): number {
+    const pathname = path.split(/[?#]/)[0] ?? "";
+
+    return DEEPER.includes(pathname) || /^\/chunks\/[^/]+$/.test(pathname) ? 1 : 0;
+}
+
+export function transitionKind(from: string, to: string): TransitionKind {
+    const delta = routeDepth(to) - routeDepth(from);
+
+    return delta > 0 ? "forward" : delta < 0 ? "back" : "fade";
+}
+
+function nextFrame(): Promise<void> {
+    return new Promise((resolve) => {
+        if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(() => resolve());
+        } else {
+            setTimeout(resolve, 0);
+        }
+    });
+}
+
+function animationsAllowed(): boolean {
+    return (
+        typeof document.startViewTransition === "function" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches !== true
+    );
+}
+
+/** Wraps every router navigation in a view transition; `data-nav` on <html> picks the animation. */
+export function installViewTransitions(): void {
+    useBeforeLeave((e: BeforeLeaveEventArgs) => {
+        if (e.defaultPrevented || !animationsAllowed()) {
+            return;
+        }
+
+        // Browser back and forward arrive as a history delta rather than a path.
+        const kind =
+            typeof e.to === "number"
+                ? e.to < 0
+                    ? "back"
+                    : "forward"
+                : transitionKind(e.from.pathname, e.to);
+
+        e.preventDefault();
+        document.documentElement.dataset.nav = kind;
+        document.startViewTransition(async () => {
+            e.retry(true);
+            await nextFrame();
+        });
+    });
+}
