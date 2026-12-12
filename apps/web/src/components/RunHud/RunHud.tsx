@@ -1,4 +1,4 @@
-import { RANKED_LIVES, type RunState, runStats, type TimerMode } from "@spidrun/core";
+import { type MilestoneTier, RANKED_LIVES, type RunState, runStats, type TimerMode } from "@spidrun/core";
 import { type Accessor, createMemo, For, type JSX, Show } from "solid-js";
 
 import { formatClock, formatDelta } from "../../lib/format";
@@ -11,6 +11,8 @@ interface RunHudProps {
     pbSplits: number[] | null;
     goal: number | null;
 }
+
+const MILESTONE_FLASH_MS = 1000;
 
 /** Heat steps at 1, 2 and 3 digits per second. */
 export function heatLevel(dps: number): 0 | 1 | 2 | 3 {
@@ -25,8 +27,25 @@ export function heatLevel(dps: number): 0 | 1 | 2 | 3 {
     return dps >= 1 ? 1 : 0;
 }
 
+function lastBigMilestone(state: RunState): { tier: MilestoneTier; t: number } | null {
+    for (let i = state.events.length - 1; i >= 0; i--) {
+        const event = state.events[i];
+
+        if (event?.type === "milestone" && (event.tier === 500 || event.tier === 1000)) {
+            return event;
+        }
+    }
+
+    return null;
+}
+
 export default function RunHud(p: RunHudProps): JSX.Element {
     const stats = createMemo(() => runStats(p.state, p.now()));
+    const flashTier = (): MilestoneTier | undefined => {
+        const milestone = lastBigMilestone(p.state);
+
+        return milestone !== null && p.now() - milestone.t < MILESTONE_FLASH_MS ? milestone.tier : undefined;
+    };
     const showTime = (): boolean => p.timer === "live" || p.state.endedAt !== null;
     const lifeSlots = (): number[] => {
         const total = p.state.config.lives ?? RANKED_LIVES;
@@ -49,7 +68,7 @@ export default function RunHud(p: RunHudProps): JSX.Element {
                     {formatClock(stats().durationMs)}
                 </span>
             </Show>
-            <span class={styles.count} data-count>
+            <span class={styles.count} data-count data-milestone={flashTier()}>
                 {stats().digits}
             </span>
             <Show when={p.state.livesLeft !== null}>

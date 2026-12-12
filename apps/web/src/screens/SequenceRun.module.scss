@@ -14,9 +14,17 @@
 .top {
     display: flex;
     align-self: stretch;
-    justify-content: space-between;
-    min-height: 32px;
+    align-items: center;
+    gap: var(--s4);
     font-weight: 800;
+
+    > :first-child {
+        flex: 1;
+    }
+}
+
+.quit {
+    @include quit;
 }
 
 .progress {

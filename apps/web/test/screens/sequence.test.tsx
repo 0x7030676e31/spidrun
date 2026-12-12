@@ -141,6 +141,20 @@ describe("Sequence setup", () => {
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "sequence", digits: 1 });
     });
 
+    it("ends and saves the session once from the Quit button", () => {
+        const { saveRun, container } = renderSequence();
+        fill("from", "1");
+        fill("to", "10");
+        fill("count", "3");
+        start();
+        press(2);
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "sequence" });
+        expect(container.querySelector('[data-result="score"]')).not.toBeNull();
+    });
+
     it("saves nothing when the screen is left before the first input", () => {
         const { saveRun, unmount } = renderSequence();
         fill("from", "1");

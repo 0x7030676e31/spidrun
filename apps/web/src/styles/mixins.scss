@@ -79,6 +79,25 @@
     }
 }
 
+// The run's first row: HUD on the left, Quit on the right.
+@mixin run-top {
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+
+    > :first-child {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+@mixin quit {
+    flex: none;
+    min-height: 40px;
+    padding: 0 var(--s4);
+    font-size: 0.9375rem;
+}
+
 // A row of dt/dd pairs, each wrapped in a div: label above, figure below.
 @mixin stat-grid {
     display: grid;

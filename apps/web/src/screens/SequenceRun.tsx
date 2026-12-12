@@ -130,6 +130,9 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
                         {controller.state().livesLeft}
                     </p>
                 </Show>
+                <button type="button" class={styles.quit} onClick={quit}>
+                    Quit
+                </button>
             </div>
             <div class={styles.prompt}>
                 <p class={styles.shown} data-shown>

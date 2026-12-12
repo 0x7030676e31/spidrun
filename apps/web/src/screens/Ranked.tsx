@@ -104,13 +104,18 @@ function Run(p: RunProps): JSX.Element {
 
     return (
         <div class={styles.run}>
-            <RunHud
-                state={controller.state()}
-                now={now}
-                timer={profile().timer}
-                pbSplits={p.pbSplits}
-                goal={profile().goal}
-            />
+            <div class={styles.top}>
+                <RunHud
+                    state={controller.state()}
+                    now={now}
+                    timer={profile().timer}
+                    pbSplits={p.pbSplits}
+                    goal={profile().goal}
+                />
+                <button type="button" class={styles.quit} onClick={quit}>
+                    Quit
+                </button>
+            </div>
             <DigitList
                 entries={controller.state().entries}
                 buffer={controller.state().buffer}

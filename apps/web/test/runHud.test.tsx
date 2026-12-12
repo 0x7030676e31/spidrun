@@ -1,5 +1,6 @@
 import { cleanup, render } from "@solidjs/testing-library";
 import { createRun, type RunConfig, type RunState, type SplitRow } from "@spidrun/core";
+import { createSignal } from "solid-js";
 import { afterEach, describe, expect, it } from "vitest";
 
 import RunHud, { heatLevel } from "../src/components/RunHud/RunHud";
@@ -24,6 +25,38 @@ function stateWith(patch: Partial<RunState>): RunState {
 }
 
 describe("RunHud", () => {
+    it("shows the count in the tier color for about a second after a 500 milestone", () => {
+        const [now, setNow] = createSignal(5000);
+        const state = stateWith({
+            correctCount: 500,
+            events: [{ type: "milestone", count: 500, tier: 500, t: 5000 }],
+        });
+        const { container } = render(() => (
+            <RunHud state={state} now={now} timer="live" pbSplits={null} goal={null} />
+        ));
+        const count = (): Element | null => container.querySelector("[data-count]");
+
+        expect(count()?.getAttribute("data-milestone")).toBe("500");
+
+        setNow(5900);
+        expect(count()?.getAttribute("data-milestone")).toBe("500");
+
+        setNow(6100);
+        expect(count()?.hasAttribute("data-milestone")).toBe(false);
+    });
+
+    it("does not flash for the smaller tiers", () => {
+        const state = stateWith({
+            correctCount: 100,
+            events: [{ type: "milestone", count: 100, tier: 100, t: 5000 }],
+        });
+        const { container } = render(() => (
+            <RunHud state={state} now={() => 5100} timer="live" pbSplits={null} goal={null} />
+        ));
+
+        expect(container.querySelector("[data-count]")?.hasAttribute("data-milestone")).toBe(false);
+    });
+
     it("shows time live and hides it in end mode until the run ends", () => {
         const running = stateWith({});
         const live = render(() => (

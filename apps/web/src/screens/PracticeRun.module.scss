@@ -2,15 +2,12 @@
 
 .run {
     @include run;
+}
 
-    position: relative;
+.top {
+    @include run-top;
 }
 
 .quit {
-    position: absolute;
-    top: var(--s3);
-    right: var(--s4);
-    min-height: 40px;
-    padding: 0 var(--s4);
-    font-size: 0.9375rem;
+    @include quit;
 }

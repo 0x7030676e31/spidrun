@@ -32,6 +32,15 @@
     font-weight: 800;
     line-height: 1;
     transition: color var(--t-ui) var(--ease);
+
+    // For about a second after reaching 500 or 1000 the count takes that tier's color.
+    &[data-milestone="500"] {
+        color: var(--tier-500);
+    }
+
+    &[data-milestone="1000"] {
+        color: var(--tier-1000);
+    }
 }
 
 .time {

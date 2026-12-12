@@ -122,7 +122,12 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
 
     return (
         <div class={styles.run}>
-            <RunHud state={controller.state()} now={now} timer={timer} pbSplits={null} goal={null} />
+            <div class={styles.top}>
+                <RunHud state={controller.state()} now={now} timer={timer} pbSplits={null} goal={null} />
+                <button type="button" class={styles.quit} onClick={quit}>
+                    Quit
+                </button>
+            </div>
             <DigitList
                 entries={controller.state().entries}
                 buffer={controller.state().buffer}
@@ -131,9 +136,6 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
                 hint={hint()}
                 showLeadingThree
             />
-            <button type="button" class={styles.quit} onClick={quit}>
-                Quit
-            </button>
             <Keypad
                 grid={grid()}
                 size={profile.keypadSize}

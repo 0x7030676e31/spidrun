@@ -115,6 +115,18 @@ describe("Ranked", () => {
         expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
     });
 
+    it("ends and saves the run once from the Quit button", () => {
+        const { clock, saveRun, container } = startRun();
+
+        press(1);
+        clock.advance(10);
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "ranked", digits: 1 });
+        expect(container.querySelector('[data-result="digits"]')?.textContent).toBe("1");
+    });
+
     it("saves a started run once when the screen unmounts mid-run", () => {
         const { unmount, saveRun } = startRun();
 

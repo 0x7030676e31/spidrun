@@ -33,6 +33,8 @@ interface SelectProps<T extends string | number> {
     label: string;
     value: T;
     options: readonly T[];
+    /** Readable text for each stored value; the value itself when absent. */
+    names?: Partial<Record<T, string>>;
     onChange(value: T): void;
 }
 
@@ -53,7 +55,7 @@ function Select<T extends string | number>(p: SelectProps<T>): JSX.Element {
                 <For each={p.options}>
                     {(option) => (
                         <option value={String(option)} selected={option === p.value}>
-                            {String(option)}
+                            {p.names?.[option] ?? String(option)}
                         </option>
                     )}
                 </For>
@@ -65,21 +67,36 @@ function Select<T extends string | number>(p: SelectProps<T>): JSX.Element {
 interface CheckProps {
     label: string;
     checked: boolean;
+    hint?: string;
     onChange(value: boolean): void;
 }
 
 function Check(p: CheckProps): JSX.Element {
     return (
-        <label class={styles.check}>
-            <input
-                type="checkbox"
-                checked={p.checked}
-                onChange={(event) => p.onChange(event.currentTarget.checked)}
-            />
-            {p.label}
-        </label>
+        <div class={styles.checkField}>
+            <label class={styles.check}>
+                <input
+                    type="checkbox"
+                    checked={p.checked}
+                    onChange={(event) => p.onChange(event.currentTarget.checked)}
+                />
+                {p.label}
+            </label>
+            <Show when={p.hint}>{(hint) => <p class={styles.hint}>{hint()}</p>}</Show>
+        </div>
     );
 }
+
+const KEYPAD_NAMES: Record<KeypadKind, string> = { phone: "Phone", calculator: "Calculator" };
+const SIZE_NAMES: Record<KeypadSize, string> = { s: "Small", m: "Medium", l: "Large" };
+const HAND_NAMES: Record<KeypadHand, string> = { left: "Left", center: "Center", right: "Right" };
+const INPUT_NAMES: Record<InputStyle, string> = { classic: "Classic", runway: "Runway" };
+const TIMER_NAMES: Record<TimerMode, string> = { live: "Live", end: "At the end" };
+const SCRAMBLE_NAMES: Record<ScrambleMode, string> = {
+    off: "Off",
+    perRun: "Once per run",
+    perDigit: "After every digit",
+};
 
 function rolloverMessage(result: Exclude<RolloverResult, { ok: true }>): string {
     switch (result.reason) {
@@ -191,35 +208,41 @@ export default function Settings(): JSX.Element {
                     <Select<KeypadKind>
                         label="Keypad layout"
                         value={profile().keypad}
+                        names={KEYPAD_NAMES}
                         options={["phone", "calculator"]}
                         onChange={(keypad) => save({ keypad })}
                     />
                     <Select<KeypadSize>
                         label="Keypad size"
                         value={profile().keypadSize}
+                        names={SIZE_NAMES}
                         options={["s", "m", "l"]}
                         onChange={(keypadSize) => save({ keypadSize })}
                     />
                     <Select<KeypadHand>
                         label="Hand offset"
                         value={profile().keypadHand}
+                        names={HAND_NAMES}
                         options={["left", "center", "right"]}
                         onChange={(keypadHand) => save({ keypadHand })}
                     />
                     <Check
                         label="Wide Backspace and Enter keys"
+                        hint="Applies where Backspace and Enter keys are shown: runway input and practice"
                         checked={profile().keypadWideKeys}
                         onChange={(keypadWideKeys) => save({ keypadWideKeys })}
                     />
                     <Select<InputStyle>
                         label="Input style"
                         value={profile().inputStyle}
+                        names={INPUT_NAMES}
                         options={["classic", "runway"]}
                         onChange={(inputStyle) => save({ inputStyle })}
                     />
                     <Select<TimerMode>
                         label="Timer"
                         value={profile().timer}
+                        names={TIMER_NAMES}
                         options={["live", "end"]}
                         onChange={(timer) => save({ timer })}
                     />
@@ -232,6 +255,7 @@ export default function Settings(): JSX.Element {
                     <Select<ScrambleMode>
                         label="Scramble"
                         value={profile().scramble}
+                        names={SCRAMBLE_NAMES}
                         options={["off", "perRun", "perDigit"]}
                         onChange={(scramble) => save({ scramble })}
                     />

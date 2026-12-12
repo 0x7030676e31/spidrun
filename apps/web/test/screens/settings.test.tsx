@@ -88,6 +88,34 @@ describe("Settings", () => {
         expect(updateProfile).toHaveBeenCalledWith({ referenceBest: { value: 40, rebasedOn: "2026-12-11" } });
     });
 
+    it("shows readable option labels and saves the stored values", () => {
+        const { updateProfile } = renderSettings();
+        const size = screen.getByLabelText("Keypad size") as HTMLSelectElement;
+        const scramble = screen.getByLabelText("Scramble") as HTMLSelectElement;
+
+        expect(size.selectedOptions[0]?.textContent).toBe("Medium");
+        expect([...scramble.options].map((o) => o.textContent)).toEqual([
+            "Off",
+            "Once per run",
+            "After every digit",
+        ]);
+        expect(
+            (screen.getByLabelText("Keypad layout") as HTMLSelectElement).selectedOptions[0]?.textContent,
+        ).toBe("Phone");
+
+        fireEvent.change(size, { target: { value: "l" } });
+
+        expect(updateProfile).toHaveBeenCalledWith({ keypadSize: "l" });
+    });
+
+    it("explains where the wide keys apply", () => {
+        renderSettings();
+
+        expect(
+            screen.getByText("Applies where Backspace and Enter keys are shown: runway input and practice"),
+        ).toBeTruthy();
+    });
+
     it("saves the wide keys option", () => {
         const { updateProfile } = renderSettings();
 
