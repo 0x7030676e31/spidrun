@@ -9,6 +9,7 @@ import {
     type SequenceConfig,
     type SequenceState,
     sequenceResult,
+    sequenceSetupError,
     sequenceToRunRecord,
     stepSequence,
 } from "../src/sequence/session";
@@ -232,5 +233,39 @@ describe("daily challenge", () => {
             expect(new Set(prompts.map((p) => p.shownFrom)).size).toBeGreaterThan(1);
             expect(windowEnd(best)).toBeLessThanOrEqual(best);
         }
+    });
+});
+
+describe("sequenceSetupError", () => {
+    const valid = { from: 1, to: 100, shownLen: 5, answerLen: 5, count: 10 };
+    const check = (o: Partial<typeof valid>) => sequenceSetupError({ ...valid, ...o }, 1000);
+
+    test("accepts a valid setup", () => {
+        expect(check({})).toBeNull();
+        expect(check({ from: 1, to: 1000, shownLen: 50, answerLen: 50, count: 50 })).toBeNull();
+        expect(check({ to: 10 })).toBeNull();
+    });
+
+    test("rejects a range outside the digits or reversed", () => {
+        expect(check({ from: 0 })).toBe("outOfBounds");
+        expect(check({ to: 1001 })).toBe("outOfBounds");
+        expect(check({ from: 50, to: 49 })).toBe("outOfBounds");
+        expect(check({ from: 1.5 })).toBe("outOfBounds");
+    });
+
+    test("rejects lengths outside 1..50 or non-integer", () => {
+        expect(check({ shownLen: 0 })).toBe("badLength");
+        expect(check({ answerLen: 51 })).toBe("badLength");
+        expect(check({ shownLen: 2.5 })).toBe("badLength");
+    });
+
+    test("rejects a prompt count outside 1..50", () => {
+        expect(check({ count: 0 })).toBe("badCount");
+        expect(check({ count: 51 })).toBe("badCount");
+        expect(check({ count: 1.5 })).toBe("badCount");
+    });
+
+    test("rejects a range smaller than shown plus answer", () => {
+        expect(check({ to: 9 })).toBe("rangeTooSmall");
     });
 });

@@ -44,7 +44,42 @@ export interface SequenceResult {
     challengePassed: boolean;
 }
 
+export type SequenceSetupError = "outOfBounds" | "badLength" | "badCount" | "rangeTooSmall";
+
+export interface SequenceSetup {
+    from: number;
+    to: number;
+    shownLen: number;
+    answerLen: number;
+    count: number;
+}
+
 const CHALLENGE_PASS_RATE = 0.8;
+const MIN_SETUP_VALUE = 1;
+const MAX_SETUP_VALUE = 50;
+
+function inSetupBounds(n: number): boolean {
+    return Number.isInteger(n) && n >= MIN_SETUP_VALUE && n <= MAX_SETUP_VALUE;
+}
+
+/** Null when `makePrompts` can build the setup; the checks run in the order of the union. */
+export function sequenceSetupError(setup: SequenceSetup, piLength: number): SequenceSetupError | null {
+    const { from, to, shownLen, answerLen, count } = setup;
+
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > piLength || from > to) {
+        return "outOfBounds";
+    }
+
+    if (!inSetupBounds(shownLen) || !inSetupBounds(answerLen)) {
+        return "badLength";
+    }
+
+    if (!inSetupBounds(count)) {
+        return "badCount";
+    }
+
+    return to - from + 1 < shownLen + answerLen ? "rangeTooSmall" : null;
+}
 
 export function makePrompts(
     range: { from: number; to: number },
