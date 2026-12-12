@@ -32,14 +32,14 @@ export default function Reference(p: ReferenceProps): JSX.Element {
 
     const rowLength = (): number => p.rowLength ?? measured();
 
-    onMount(() => {
-        setViewportHeight(viewport?.clientHeight || FALLBACK_VIEWPORT_PX);
+    // The list renders only once the digits have loaded, so measuring starts from its ref, not from mount.
+    const measure = (target: HTMLDivElement): void => {
+        viewport = target;
 
-        if (typeof ResizeObserver === "undefined" || viewport === undefined) {
+        if (typeof ResizeObserver === "undefined") {
             return;
         }
 
-        const target = viewport;
         const observer = new ResizeObserver(() => {
             const charPx = (probe?.getBoundingClientRect().width ?? 0) / 10;
 
@@ -47,13 +47,16 @@ export default function Reference(p: ReferenceProps): JSX.Element {
                 setMeasured(
                     digitsPerRow(target.clientWidth - LEAD_CH * charPx, charPx, app.profile().digitGroup),
                 );
-                setViewportHeight(target.clientHeight || FALLBACK_VIEWPORT_PX);
             }
+
+            setViewportHeight(target.clientHeight || FALLBACK_VIEWPORT_PX);
         });
 
         observer.observe(target);
         onCleanup(() => observer.disconnect());
-    });
+    };
+
+    onMount(() => setViewportHeight(viewport?.clientHeight || FALLBACK_VIEWPORT_PX));
 
     const total = (): number => app.pi()?.length ?? 0;
     const lineCount = (): number => Math.ceil(total() / rowLength());
@@ -125,14 +128,14 @@ export default function Reference(p: ReferenceProps): JSX.Element {
                 )}
             </Show>
             <Show when={app.pi()} fallback={<p>Loading digits</p>}>
+                <span class={styles.probe} ref={probe} aria-hidden="true">
+                    0000000000
+                </span>
                 <div
                     class={styles.viewport}
-                    ref={viewport}
+                    ref={measure}
                     onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
                 >
-                    <span class={styles.probe} ref={probe} aria-hidden="true">
-                        0000000000
-                    </span>
                     <div style={{ height: `${lineCount() * LINE_HEIGHT_PX}px` }}>
                         <For each={visible()}>
                             {(line) => (
@@ -155,18 +158,20 @@ export default function Reference(p: ReferenceProps): JSX.Element {
                                     <span>
                                         <For each={[...digitsOf(line)]}>
                                             {(digit, i) => {
-                                                const pos = line * rowLength() + i() + 1;
+                                                const pos = (): number => line * rowLength() + i() + 1;
 
                                                 return (
                                                     <span
                                                         class={styles.digit}
-                                                        data-pos={pos}
+                                                        data-pos={pos()}
                                                         data-gap={
-                                                            pos % app.profile().digitGroup === 0
+                                                            pos() % app.profile().digitGroup === 0
                                                                 ? ""
                                                                 : undefined
                                                         }
-                                                        data-highlight={highlight() === pos ? "" : undefined}
+                                                        data-highlight={
+                                                            highlight() === pos() ? "" : undefined
+                                                        }
                                                     >
                                                         {digit}
                                                     </span>

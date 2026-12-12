@@ -50,13 +50,15 @@
 .lead {
     width: 2ch;
     flex: none;
-    margin-left: calc(-1 * var(--s2));
     color: var(--muted);
 }
 
-// Measures one character of the digit font: ten zeros, read by width.
+// Measures one character of the list's digit font: ten zeros, read by width.
 .probe {
+    @include digits;
+
     position: absolute;
+    font-size: 0.9375rem;
     visibility: hidden;
     white-space: nowrap;
 }

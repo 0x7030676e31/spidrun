@@ -2,13 +2,17 @@ import { createMemoryHistory, MemoryRouter } from "@solidjs/router";
 import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
 import { createPiDigits } from "@spidrun/core";
 import piText from "@spidrun/core/data/pi-100k.txt?raw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../src/App";
 import Reference from "../../src/screens/Reference";
 import { renderWithAppState } from "../support/testAppState";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
 
 const pi = createPiDigits(piText.trim());
 
@@ -86,5 +90,62 @@ describe("Reference", () => {
 
         expect(row?.querySelector("[data-label]")?.textContent).toBe("99991");
         expect(container.querySelector("[data-highlight]")?.getAttribute("data-pos")).toBe("100000");
+    });
+
+    it("measures the row length once the digits arrive", () => {
+        // 400 px wide with 10 px characters: after the 4ch lead and the 6ch labels, two groups of ten fit.
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                constructor(private readonly callback: () => void) {}
+
+                observe(): void {
+                    this.callback();
+                }
+
+                disconnect(): void {}
+            },
+        );
+        vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 100 } as DOMRect);
+
+        const { container, setPi } = renderWithAppState(() => <Reference />, { pi: undefined });
+
+        setPi(pi);
+
+        expect(container.querySelector('[data-line="1"] [data-label]')?.textContent).toBe("21");
+    });
+
+    it("renumbers the digits when the row length changes", () => {
+        let resize = (): void => {};
+        let width = 2000;
+
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                constructor(callback: () => void) {
+                    resize = callback;
+                }
+
+                observe(): void {
+                    resize();
+                }
+
+                disconnect(): void {}
+            },
+        );
+        vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 100 } as DOMRect);
+
+        const { container } = renderWithAppState(() => <Reference />);
+
+        width = 400;
+        resize();
+
+        const second = container.querySelector('[data-line="1"]');
+
+        expect(second?.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("21");
+        expect(second?.querySelector('[data-pos="30"]')?.hasAttribute("data-gap")).toBe(true);
+        expect(second?.querySelector('[data-pos="29"]')?.hasAttribute("data-gap")).toBe(false);
     });
 });

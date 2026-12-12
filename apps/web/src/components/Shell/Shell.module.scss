@@ -242,6 +242,8 @@ $tabbar-height: 64px;
         grid-row: 1;
         grid-column: 3;
         align-self: start;
+        width: auto;
+        max-width: none;
         margin: var(--s5) var(--s5) 0 0;
         padding: var(--s4) var(--s5);
     }

@@ -102,4 +102,17 @@ describe("navigation transitions", () => {
 
         expect(history.get()).toBe("/chunks");
     });
+
+    it("finishes the update while the browser holds animation frames back", async () => {
+        vi.stubGlobal(
+            "requestAnimationFrame",
+            vi.fn(() => 0),
+        );
+        const history = renderAt("/");
+
+        fireEvent.click(screen.getByRole("link", { name: "Train" }));
+        await flush();
+
+        expect(history.get()).toBe("/train");
+    }, 2000);
 });

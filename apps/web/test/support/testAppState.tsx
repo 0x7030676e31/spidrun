@@ -27,7 +27,7 @@ export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOve
         overrides.user === undefined
             ? { uid: "test-user", isAnonymous: true, displayName: null, email: null, provider: null }
             : overrides.user;
-    const pi = "pi" in overrides ? overrides.pi : fullPi;
+    const [pi, setPi] = createSignal<PiDigits | undefined>("pi" in overrides ? overrides.pi : fullPi);
 
     const saveRun = vi.fn<(record: RunRecord) => void>();
     // Mirrors saveProfile's setDoc merge: layouts merge per chunk, other fields are replaced.
@@ -46,7 +46,7 @@ export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOve
             handles: null,
             loaded: () => overrides.loaded ?? true,
             loadFailed: () => overrides.loadFailed ?? false,
-            pi: () => pi,
+            pi,
             saveRun,
             updateProfile,
         };
@@ -54,5 +54,5 @@ export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOve
         return <AppStateContext.Provider value={state}>{ui()}</AppStateContext.Provider>;
     });
 
-    return { ...result, saveRun, updateProfile, setRuns, setProfile };
+    return { ...result, saveRun, updateProfile, setRuns, setProfile, setPi };
 }

@@ -17,14 +17,20 @@ export function transitionKind(from: string, to: string): TransitionKind {
     return delta > 0 ? "forward" : delta < 0 ? "back" : "fade";
 }
 
-function nextFrame(): Promise<void> {
-    return new Promise((resolve) => {
-        if (typeof requestAnimationFrame === "function") {
-            requestAnimationFrame(() => resolve());
-        } else {
-            setTimeout(resolve, 0);
+// Rendering is paused while a view transition starts, so animation frames never fire there: poll with timers.
+const COMMIT_POLL_MS = 10;
+const COMMIT_MAX_POLLS = 30;
+
+async function waitForCommit(to: string | number): Promise<void> {
+    const target = typeof to === "string" ? (to.split(/[?#]/)[0] ?? to) : null;
+
+    for (let i = 0; i < COMMIT_MAX_POLLS; i++) {
+        await new Promise((resolve) => setTimeout(resolve, i === 0 ? 0 : COMMIT_POLL_MS));
+
+        if (target === null || window.location.pathname === target) {
+            return;
         }
-    });
+    }
 }
 
 function animationsAllowed(): boolean {
@@ -53,7 +59,7 @@ export function installViewTransitions(): void {
         document.documentElement.dataset.nav = kind;
         document.startViewTransition(async () => {
             e.retry(true);
-            await nextFrame();
+            await waitForCommit(e.to);
         });
     });
 }
