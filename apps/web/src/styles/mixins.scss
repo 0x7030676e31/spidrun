@@ -91,11 +91,15 @@
     }
 }
 
+// An icon-only close button at the end of the run bar.
 @mixin quit {
     flex: none;
-    min-height: 40px;
-    padding: 0 var(--s4);
-    font-size: 0.9375rem;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    color: var(--muted);
 }
 
 // A row of dt/dd pairs, each wrapped in a div: label above, figure below.

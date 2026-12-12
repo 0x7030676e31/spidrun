@@ -2,6 +2,7 @@ import { keypadGrid, type RunEvent, type RunRecord, rankedRunConfig } from "@spi
 import { createSignal, type JSX, Match, onCleanup, Show, Switch } from "solid-js";
 
 import DigitList from "../components/DigitList/DigitList";
+import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
@@ -114,8 +115,8 @@ function Run(p: RunProps): JSX.Element {
                     pbSplits={p.pbSplits}
                     goal={profile().goal}
                 />
-                <button type="button" class={styles.quit} onClick={quit}>
-                    Quit
+                <button type="button" class={styles.quit} onClick={quit} aria-label="Quit">
+                    <Icon name="x" size={22} />
                 </button>
             </div>
             <DigitList

@@ -81,4 +81,48 @@ describe("DigitList", () => {
         const mid = render(() => <DigitList entries={entries(3, 5)} group={10} showLeadingThree />);
         expect(mid.container.querySelector("[data-leading]")).toBeNull();
     });
+
+    it("labels each hundred with a divider before every line after the first", () => {
+        const { container } = render(() => <DigitList entries={entries(250)} group={10} />);
+        const dividers = [...container.querySelectorAll("[data-divider]")];
+
+        expect(dividers.map((d) => d.getAttribute("data-divider"))).toEqual(["100", "200"]);
+        expect(dividers.map((d) => d.textContent)).toEqual(["100", "200"]);
+        expect(container.firstElementChild?.firstElementChild?.hasAttribute("data-divider")).toBe(false);
+    });
+
+    it("labels the hundreds up to 3,400 in a 3,500 digit run", () => {
+        const { container } = render(() => <DigitList entries={entries(3500)} group={10} />);
+        const dividers = container.querySelectorAll("[data-divider]");
+
+        expect(dividers).toHaveLength(34);
+        expect(dividers[33]?.textContent).toBe("3400");
+    });
+
+    it("marks a divider reached only when that position was typed correctly", () => {
+        const list = entries(150);
+        const missed = list[99];
+
+        if (missed) {
+            missed.correct = false;
+        }
+
+        const { container } = render(() => <DigitList entries={entries(250)} group={10} />);
+        expect(container.querySelector('[data-divider="100"]')?.hasAttribute("data-reached")).toBe(true);
+        cleanup();
+
+        const other = render(() => <DigitList entries={list} group={10} />);
+        expect(other.container.querySelector('[data-divider="100"]')?.hasAttribute("data-reached")).toBe(
+            false,
+        );
+    });
+
+    it("gives every line a gutter so all lines start in the same column", () => {
+        const { container } = render(() => <DigitList entries={entries(250)} group={10} showLeadingThree />);
+        const lines = container.querySelectorAll("[data-line]");
+
+        expect(container.querySelectorAll("[data-gutter]")).toHaveLength(lines.length);
+        expect(lines[0]?.querySelector("[data-gutter]")?.textContent).toBe("3.");
+        expect(lines[1]?.querySelector("[data-gutter]")?.textContent).toBe("");
+    });
 });

@@ -11,21 +11,43 @@
     overscroll-behavior: contain;
 }
 
-// One line per 100 digits; the gap between lines is the bigger break.
+// One line per 100 digits. The gutter holds "3." on the first line and keeps every line in the same column.
 .line {
+    display: grid;
+    grid-template-columns: 2ch 1fr;
+    column-gap: 0.25ch;
+}
+
+.gutter {
+    color: var(--muted);
+}
+
+.groups {
     display: flex;
     flex-wrap: wrap;
     gap: 0 0.75ch;
-
-    & + & {
-        margin-top: var(--s4);
-        padding-top: var(--s4);
-        border-top: 2px dashed var(--line);
-    }
 }
 
-.leading {
+// The break between lines: a dashed rule labelled with the hundred just passed.
+.divider {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: var(--s2) 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
     color: var(--muted);
+
+    &::after {
+        content: "";
+        flex: 1;
+        border-top: 2px dashed var(--line);
+    }
+
+    &[data-reached] {
+        color: var(--tier-100);
+    }
 }
 
 .group {
@@ -55,38 +77,45 @@
         opacity: 0.5;
     }
 
+    // Milestones are an underline in the tier color, so the digit keeps its place and the flow isn't broken.
     &[data-tier] {
         --marker: var(--tier-20);
 
-        z-index: 0;
-        color: var(--marker-ink);
-        font-weight: 800;
-
-        // The marker itself: a chip behind the digit, so the digit keeps its place in the list.
         &::before {
             content: "";
             position: absolute;
-            z-index: -1;
-            inset: 3px -3px;
-            border-radius: 6px;
-            background: var(--marker);
-        }
-    }
-
-    // Every 20th digit is the quietest tier: a bar under the digit, not a chip.
-    &[data-tier="20"] {
-        color: var(--text);
-        font-weight: 500;
-
-        &::before {
             inset: auto 0 2px;
             height: 3px;
             border-radius: 2px;
+            background: var(--marker);
         }
     }
 
     &[data-tier="100"] {
         --marker: var(--tier-100);
+
+        font-weight: 700;
+    }
+
+    &[data-tier="500"],
+    &[data-tier="1000"] {
+        font-weight: 800;
+
+        // The rule draws in under the digit once, on top of the resting bar.
+        &::after {
+            content: "";
+            position: absolute;
+            inset: auto -0.25ch 2px;
+            height: 3px;
+            border-radius: 2px;
+            background: var(--marker);
+            transform-origin: left;
+            animation: draw 600ms var(--ease) 1 both;
+        }
+
+        &::before {
+            opacity: 0;
+        }
     }
 
     &[data-tier="500"] {
@@ -96,53 +125,15 @@
     &[data-tier="1000"] {
         --marker: var(--tier-1000);
     }
-
-    // 500 and 1000 pulse once, settle into a glow, and send a light back along the line.
-    &[data-tier="500"]::before,
-    &[data-tier="1000"]::before {
-        box-shadow: 0 0 12px 1px var(--marker);
-        animation: pulse 700ms var(--ease) 1 both;
-    }
-
-    &[data-tier="500"]::after,
-    &[data-tier="1000"]::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        width: 3ch;
-        border-radius: 6px;
-        background: linear-gradient(90deg, transparent, var(--marker), transparent);
-        opacity: 0;
-        pointer-events: none;
-        animation: sweep 900ms var(--ease) 150ms 1 both;
-    }
 }
 
-@keyframes pulse {
-    0% {
-        transform: scale(1);
+@keyframes draw {
+    from {
+        transform: scaleX(0);
     }
 
-    35% {
-        transform: scale(1.45);
-    }
-
-    100% {
-        transform: scale(1);
-    }
-}
-
-@keyframes sweep {
-    0% {
-        transform: translateX(0);
-        opacity: 0.8;
-    }
-
-    100% {
-        transform: translateX(-24ch);
-        opacity: 0;
+    to {
+        transform: scaleX(1);
     }
 }
 

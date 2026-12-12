@@ -2,6 +2,7 @@ import { type MilestoneTier, RANKED_LIVES, type RunState, runStats, type TimerMo
 import { type Accessor, createMemo, For, type JSX, Show } from "solid-js";
 
 import { formatClock, formatDelta } from "../../lib/format";
+import Icon from "../Icon/Icon";
 import styles from "./RunHud.module.scss";
 
 interface RunHudProps {
@@ -64,8 +65,13 @@ export default function RunHud(p: RunHudProps): JSX.Element {
     return (
         <div class={styles.hud} data-heat={heatLevel(stats().dps)}>
             <Show when={showTime()}>
-                <span class={styles.time} data-time>
-                    {formatClock(stats().durationMs)}
+                <span class={styles.stat}>
+                    <Icon name="timer" size={18} stroke={2.25} />
+                    <span data-time>{formatClock(stats().durationMs)}</span>
+                </span>
+                <span class={styles.stat}>
+                    <Icon name="zap" size={18} stroke={2.25} />
+                    <span data-dps>{stats().dps.toFixed(1)}/s</span>
                 </span>
             </Show>
             <span class={styles.count} data-count data-milestone={flashTier()}>
@@ -76,9 +82,16 @@ export default function RunHud(p: RunHudProps): JSX.Element {
                     <For each={lifeSlots()}>
                         {(slot) => (
                             <span
-                                class={styles.pip}
-                                data-pip={slot < (p.state.livesLeft ?? 0) ? "full" : "spent"}
-                            />
+                                class={styles.life}
+                                data-life={slot < (p.state.livesLeft ?? 0) ? "full" : "spent"}
+                            >
+                                <Icon
+                                    name="heart"
+                                    size={24}
+                                    stroke={2.25}
+                                    fill={slot < (p.state.livesLeft ?? 0)}
+                                />
+                            </span>
                         )}
                     </For>
                 </span>

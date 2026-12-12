@@ -34,6 +34,10 @@
     transition: color var(--t-ui) var(--ease);
 
     // For about a second after reaching 500 or 1000 the count takes that tier's color.
+    &[data-milestone] {
+        animation: pop 360ms var(--ease) both;
+    }
+
     &[data-milestone="500"] {
         color: var(--tier-500);
     }
@@ -43,30 +47,33 @@
     }
 }
 
-.time {
+.stat {
     @include digits;
 
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
     color: var(--text-2);
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
     font-weight: 700;
+
+    svg {
+        color: var(--muted);
+    }
 }
 
 .lives {
     display: inline-flex;
-    gap: 6px;
+    gap: 2px;
     margin-left: auto;
 }
 
-.pip {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--behind);
-    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 22%);
+.life {
+    display: flex;
+    color: var(--behind);
 
-    &[data-pip="spent"] {
-        background: var(--surface-2);
-        box-shadow: inset 0 0 0 2px var(--line);
+    &[data-life="spent"] {
+        color: var(--surface-2);
     }
 }
 
@@ -93,4 +100,16 @@
 .goal {
     color: var(--gold-ink);
     font-weight: 800;
+}
+
+@keyframes pop {
+    40% {
+        transform: scale(1.18);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .count[data-milestone] {
+        animation: none;
+    }
 }

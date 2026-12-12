@@ -13,6 +13,7 @@ import {
 import { createMemo, createSignal, type JSX, onCleanup } from "solid-js";
 
 import DigitList from "../components/DigitList/DigitList";
+import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import RunHud from "../components/RunHud/RunHud";
 import type { Feedback } from "../lib/feedback";
@@ -124,8 +125,8 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
         <div class={styles.run}>
             <div class={styles.top}>
                 <RunHud state={controller.state()} now={now} timer={timer} pbSplits={null} goal={null} />
-                <button type="button" class={styles.quit} onClick={quit}>
-                    Quit
+                <button type="button" class={styles.quit} onClick={quit} aria-label="Quit">
+                    <Icon name="x" size={22} />
                 </button>
             </div>
             <DigitList

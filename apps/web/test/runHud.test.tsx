@@ -78,7 +78,21 @@ describe("RunHud", () => {
         expect(shown.container.querySelector("[data-time]")?.textContent).toBe("1:05");
     });
 
-    it("renders lives as pips with spent ones marked", () => {
+    it("shows digits per second, hidden in end mode until the run ends", () => {
+        const running = stateWith({ correctCount: 10 });
+        const live = render(() => (
+            <RunHud state={running} now={() => 6000} timer="live" pbSplits={null} goal={null} />
+        ));
+        expect(live.container.querySelector("[data-dps]")?.textContent).toBe("2.0/s");
+        cleanup();
+
+        const hidden = render(() => (
+            <RunHud state={running} now={() => 6000} timer="end" pbSplits={null} goal={null} />
+        ));
+        expect(hidden.container.querySelector("[data-dps]")).toBeNull();
+    });
+
+    it("renders lives as hearts with spent ones marked", () => {
         const { container } = render(() => (
             <RunHud
                 state={stateWith({ livesLeft: 2 })}
@@ -88,13 +102,14 @@ describe("RunHud", () => {
                 goal={null}
             />
         ));
-        const pips = container.querySelectorAll("[data-pip]");
+        const lives = container.querySelectorAll("[data-life]");
 
-        expect(pips).toHaveLength(3);
-        expect([...pips].map((p) => p.getAttribute("data-pip"))).toEqual(["full", "full", "spent"]);
+        expect(lives).toHaveLength(3);
+        expect([...lives].map((l) => l.getAttribute("data-life"))).toEqual(["full", "full", "spent"]);
+        expect(lives[0]?.querySelector("svg")).not.toBeNull();
     });
 
-    it("renders no pips without lives", () => {
+    it("renders no lives without lives", () => {
         const { container } = render(() => (
             <RunHud
                 state={stateWith({ livesLeft: null })}
@@ -105,7 +120,7 @@ describe("RunHud", () => {
             />
         ));
 
-        expect(container.querySelector("[data-pip]")).toBeNull();
+        expect(container.querySelector("[data-life]")).toBeNull();
     });
 
     it("marks the goal once reached", () => {

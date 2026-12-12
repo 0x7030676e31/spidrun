@@ -45,6 +45,13 @@ function chunkBy<T>(items: T[], keyOf: (item: T) => number): T[][] {
     return chunks;
 }
 
+/** The position the line before this one ended at: 100, 200, … */
+function dividerAt(groups: Cell[][]): number {
+    const first = groups[0]?.[0]?.pos ?? 1;
+
+    return (Math.ceil(first / LINE_LENGTH) - 1) * LINE_LENGTH;
+}
+
 export default function DigitList(p: DigitListProps): JSX.Element {
     let scroller: HTMLDivElement | undefined;
 
@@ -90,6 +97,19 @@ export default function DigitList(p: DigitListProps): JSX.Element {
         ),
     );
 
+    // Hundreds whose digit was typed correctly; their divider labels light up.
+    const reached = createMemo(() => {
+        const result = new Set<number>();
+
+        for (const entry of p.entries) {
+            if (entry.correct && entry.pos % LINE_LENGTH === 0) {
+                result.add(entry.pos);
+            }
+        }
+
+        return result;
+    });
+
     createEffect(() => {
         cells();
 
@@ -102,37 +122,58 @@ export default function DigitList(p: DigitListProps): JSX.Element {
         <div class={styles.list} ref={scroller}>
             <Index each={lines()}>
                 {(groups, lineIndex) => (
-                    <div class={styles.line} data-line>
-                        <Show when={lineIndex === 0 && p.showLeadingThree && p.entries[0]?.pos === 1}>
-                            <span class={styles.leading} data-leading>
-                                3.
-                            </span>
+                    <>
+                        <Show when={lineIndex > 0}>
+                            <div
+                                class={styles.divider}
+                                data-divider={dividerAt(groups())}
+                                data-reached={reached().has(dividerAt(groups())) ? "" : undefined}
+                            >
+                                {dividerAt(groups())}
+                            </div>
                         </Show>
-                        <Index each={groups()}>
-                            {(group) => (
-                                <span class={styles.group} data-group>
-                                    <For each={group()}>
-                                        {(cell) => (
-                                            <span
-                                                class={styles.digit}
-                                                data-pos={cell.pos}
-                                                data-tier={isExtra(cell) ? undefined : tiers().get(cell)}
-                                                data-wrong={!isExtra(cell) && !cell.correct ? "" : undefined}
-                                                data-pending={
-                                                    isExtra(cell) && cell.kind === "pending" ? "" : undefined
-                                                }
-                                                data-hint={
-                                                    isExtra(cell) && cell.kind === "hint" ? "" : undefined
-                                                }
-                                            >
-                                                {cell.digit}
-                                            </span>
-                                        )}
-                                    </For>
-                                </span>
-                            )}
-                        </Index>
-                    </div>
+                        <div class={styles.line} data-line>
+                            <span class={styles.gutter} data-gutter>
+                                <Show when={lineIndex === 0 && p.showLeadingThree && p.entries[0]?.pos === 1}>
+                                    <span data-leading>3.</span>
+                                </Show>
+                            </span>
+                            <span class={styles.groups}>
+                                <Index each={groups()}>
+                                    {(group) => (
+                                        <span class={styles.group} data-group>
+                                            <For each={group()}>
+                                                {(cell) => (
+                                                    <span
+                                                        class={styles.digit}
+                                                        data-pos={cell.pos}
+                                                        data-tier={
+                                                            isExtra(cell) ? undefined : tiers().get(cell)
+                                                        }
+                                                        data-wrong={
+                                                            !isExtra(cell) && !cell.correct ? "" : undefined
+                                                        }
+                                                        data-pending={
+                                                            isExtra(cell) && cell.kind === "pending"
+                                                                ? ""
+                                                                : undefined
+                                                        }
+                                                        data-hint={
+                                                            isExtra(cell) && cell.kind === "hint"
+                                                                ? ""
+                                                                : undefined
+                                                        }
+                                                    >
+                                                        {cell.digit}
+                                                    </span>
+                                                )}
+                                            </For>
+                                        </span>
+                                    )}
+                                </Index>
+                            </span>
+                        </div>
+                    </>
                 )}
             </Index>
         </div>

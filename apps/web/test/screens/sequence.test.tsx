@@ -148,6 +148,9 @@ describe("Sequence setup", () => {
         fill("count", "3");
         start();
         press(2);
+        const quitButton = screen.getByRole("button", { name: "Quit" });
+        expect(quitButton.textContent).toBe("");
+        expect(quitButton.querySelector("svg")).not.toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "Quit" }));
 
         expect(saveRun).toHaveBeenCalledTimes(1);

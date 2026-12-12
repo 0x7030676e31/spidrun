@@ -131,6 +131,9 @@ describe("Ranked", () => {
 
         press(1);
         clock.advance(10);
+        const quitButton = screen.getByRole("button", { name: "Quit" });
+        expect(quitButton.textContent).toBe("");
+        expect(quitButton.querySelector("svg")).not.toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "Quit" }));
 
         expect(saveRun).toHaveBeenCalledTimes(1);

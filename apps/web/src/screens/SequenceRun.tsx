@@ -8,6 +8,7 @@ import {
 } from "@spidrun/core";
 import { For, type JSX, onCleanup, Show } from "solid-js";
 
+import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import type { Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -130,8 +131,8 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
                         {controller.state().livesLeft}
                     </p>
                 </Show>
-                <button type="button" class={styles.quit} onClick={quit}>
-                    Quit
+                <button type="button" class={styles.quit} onClick={quit} aria-label="Quit">
+                    <Icon name="x" size={22} />
                 </button>
             </div>
             <div class={styles.prompt}>
