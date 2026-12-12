@@ -50,28 +50,31 @@ describe("Keypad", () => {
         expect(onDigit).not.toHaveBeenCalled();
     });
 
-    it("marks the keypad wide and its action keys when wideKeys is on", () => {
-        const { container } = render(() => (
+    it("places backspace and submit on the zero row", () => {
+        render(() => (
             <Keypad
                 grid={keypadGrid("phone")}
                 onDigit={() => {}}
                 onBackspace={() => {}}
                 onSubmit={() => {}}
-                wideKeys
             />
         ));
 
-        expect(container.querySelector("[data-wide]")).not.toBeNull();
-        expect(screen.getByRole("button", { name: "Backspace" }).getAttribute("data-action")).toBe(
-            "backspace",
-        );
-        expect(screen.getByRole("button", { name: "Submit" }).getAttribute("data-action")).toBe("submit");
+        const place = (name: string): [string, string] => {
+            const style = screen.getByRole("button", { name }).style;
+
+            return [style.gridRow, style.gridColumn];
+        };
+
+        expect(place("0")).toEqual(["4", "2"]);
+        expect(place("Backspace")).toEqual(["4", "1"]);
+        expect(place("Submit")).toEqual(["4", "3"]);
     });
 
-    it("is not wide by default", () => {
-        const { container } = render(() => <Keypad grid={keypadGrid("phone")} onDigit={() => {}} />);
+    it("leaves both bottom slots empty without backspace or submit", () => {
+        render(() => <Keypad grid={keypadGrid("phone")} onDigit={() => {}} />);
 
-        expect(container.querySelector("[data-wide]")).toBeNull();
+        expect(screen.getAllByRole("button")).toHaveLength(10);
     });
 
     it("renders the calculator layout with 7 first", () => {

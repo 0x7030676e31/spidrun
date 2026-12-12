@@ -129,7 +129,6 @@ function Run(p: RunProps): JSX.Element {
                 grid={keypadGrid(profile().keypad)}
                 size={profile().keypadSize}
                 hand={profile().keypadHand}
-                wideKeys={profile().keypadWideKeys}
                 onDigit={controller.digit}
                 onBackspace={runway ? controller.backspace : undefined}
                 onSubmit={runway ? controller.submit : undefined}

@@ -4,6 +4,9 @@ import { type Accessor, createSignal, For, type JSX, onCleanup, onMount, Show } 
 import Icon from "../Icon/Icon";
 import styles from "./Keypad.module.scss";
 
+// Every grid from core leaves the bottom row's outer slots empty for these keys.
+const BOTTOM_ROW = 4;
+
 interface KeypadProps {
     grid: Grid;
     onDigit(digit: number): void;
@@ -12,8 +15,6 @@ interface KeypadProps {
     disabled?: boolean;
     size?: KeypadSize;
     hand?: KeypadHand;
-    /** Backspace and Submit move to a fourth column, two rows tall each. */
-    wideKeys?: boolean;
 }
 
 interface KeyProps {
@@ -21,9 +22,9 @@ interface KeyProps {
     children: JSX.Element;
     disabled: boolean;
     action?: "backspace" | "submit";
-    /** CSS grid placement; action keys are placed by the stylesheet instead. */
-    row?: number;
-    col?: number;
+    /** CSS grid placement, 1-based. */
+    row: number;
+    col: number;
     onPress(): void;
 }
 
@@ -63,7 +64,7 @@ function Key(p: KeyProps): JSX.Element {
             disabled={p.disabled}
             data-action={p.action}
             data-pressed={pressed() ? "" : undefined}
-            style={p.row === undefined ? undefined : { "grid-row": p.row, "grid-column": p.col }}
+            style={{ "grid-row": p.row, "grid-column": p.col }}
             onPointerDown={onPointerDown}
             onPointerUp={release}
             onPointerCancel={release}
@@ -77,16 +78,9 @@ function Key(p: KeyProps): JSX.Element {
 
 export default function Keypad(p: KeypadProps): JSX.Element {
     const disabled = (): boolean => p.disabled === true;
-    const wide = (): boolean =>
-        p.wideKeys === true && (p.onBackspace !== undefined || p.onSubmit !== undefined);
 
     return (
-        <div
-            class={styles.keypad}
-            data-size={p.size ?? "m"}
-            data-hand={p.hand ?? "center"}
-            data-wide={wide() ? "" : undefined}
-        >
+        <div class={styles.keypad} data-size={p.size ?? "m"} data-hand={p.hand ?? "center"}>
             <For each={p.grid}>
                 {(row, r) => (
                     <For each={row}>
@@ -111,13 +105,22 @@ export default function Keypad(p: KeypadProps): JSX.Element {
                     label="Backspace"
                     action="backspace"
                     disabled={disabled()}
+                    row={BOTTOM_ROW}
+                    col={1}
                     onPress={() => p.onBackspace?.()}
                 >
                     <Icon name="backspace" size={28} stroke={2.25} />
                 </Key>
             </Show>
             <Show when={p.onSubmit}>
-                <Key label="Submit" action="submit" disabled={disabled()} onPress={() => p.onSubmit?.()}>
+                <Key
+                    label="Submit"
+                    action="submit"
+                    disabled={disabled()}
+                    row={BOTTOM_ROW}
+                    col={3}
+                    onPress={() => p.onSubmit?.()}
+                >
                     <Icon name="check" size={30} stroke={3} />
                 </Key>
             </Show>

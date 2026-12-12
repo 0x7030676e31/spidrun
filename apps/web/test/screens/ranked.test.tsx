@@ -50,12 +50,6 @@ describe("Ranked", () => {
         expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it("passes the wide keys setting to the keypad", () => {
-        const { container } = startRun({ profile: { keypadWideKeys: true, inputStyle: "runway" } });
-
-        expect(container.querySelector("[data-wide]")).not.toBeNull();
-    });
-
     it("counts the first five correct digits in the HUD", () => {
         const { container, feedback } = startRun();
 

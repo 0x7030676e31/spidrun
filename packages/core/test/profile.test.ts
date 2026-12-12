@@ -13,7 +13,6 @@ const full: Profile = {
     keypad: "calculator",
     keypadSize: "l",
     keypadHand: "left",
-    keypadWideKeys: true,
     inputStyle: "runway",
     timer: "end",
     digitGroup: 20,
@@ -38,7 +37,6 @@ describe("defaultProfile", () => {
             keypad: "phone",
             keypadSize: "m",
             keypadHand: "center",
-            keypadWideKeys: false,
             inputStyle: "classic",
             timer: "live",
             digitGroup: 10,
@@ -122,9 +120,8 @@ describe("sanitizeProfile", () => {
         expect(sanitizeProfile({ digitGroup: 20 }).digitGroup).toBe(20);
     });
 
-    it("keeps keypadWideKeys only when it is a boolean", () => {
-        expect(sanitizeProfile({ keypadWideKeys: true }).keypadWideKeys).toBe(true);
-        expect(sanitizeProfile({ keypadWideKeys: "yes" }).keypadWideKeys).toBe(false);
+    it("ignores a stored keypadWideKeys", () => {
+        expect(sanitizeProfile({ ...full, keypadWideKeys: true })).not.toHaveProperty("keypadWideKeys");
     });
 
     it("accepts hint delay as null or 1 to 30", () => {

@@ -68,23 +68,19 @@ function Select<T extends string | number>(p: SelectProps<T>): JSX.Element {
 interface CheckProps {
     label: string;
     checked: boolean;
-    hint?: string;
     onChange(value: boolean): void;
 }
 
 function Check(p: CheckProps): JSX.Element {
     return (
-        <div class={styles.checkField}>
-            <label class={styles.check}>
-                <input
-                    type="checkbox"
-                    checked={p.checked}
-                    onChange={(event) => p.onChange(event.currentTarget.checked)}
-                />
-                {p.label}
-            </label>
-            <Show when={p.hint}>{(hint) => <p class={styles.hint}>{hint()}</p>}</Show>
-        </div>
+        <label class={styles.check}>
+            <input
+                type="checkbox"
+                checked={p.checked}
+                onChange={(event) => p.onChange(event.currentTarget.checked)}
+            />
+            {p.label}
+        </label>
     );
 }
 
@@ -234,12 +230,6 @@ export default function Settings(): JSX.Element {
                         names={HAND_NAMES}
                         options={["left", "center", "right"]}
                         onChange={(keypadHand) => save({ keypadHand })}
-                    />
-                    <Check
-                        label="Wide Backspace and Enter keys"
-                        hint="Applies where Backspace and Enter keys are shown: runway input and practice"
-                        checked={profile().keypadWideKeys}
-                        onChange={(keypadWideKeys) => save({ keypadWideKeys })}
                     />
                     <Select<InputStyle>
                         label="Input style"

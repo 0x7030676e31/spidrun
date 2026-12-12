@@ -108,20 +108,10 @@ describe("Settings", () => {
         expect(updateProfile).toHaveBeenCalledWith({ keypadSize: "l" });
     });
 
-    it("explains where the wide keys apply", () => {
+    it("has no wide keys option", () => {
         renderSettings();
 
-        expect(
-            screen.getByText("Applies where Backspace and Enter keys are shown: runway input and practice"),
-        ).toBeTruthy();
-    });
-
-    it("saves the wide keys option", () => {
-        const { updateProfile } = renderSettings();
-
-        fireEvent.click(screen.getByLabelText("Wide Backspace and Enter keys"));
-
-        expect(updateProfile).toHaveBeenCalledWith({ keypadWideKeys: true });
+        expect(screen.queryByLabelText("Wide Backspace and Enter keys")).toBeNull();
     });
 
     it("saves the idle timeout in whole minutes, clamped by core", () => {

@@ -25,10 +25,6 @@
         --key-base: 88px;
     }
 
-    &[data-wide] {
-        --cols: 4;
-    }
-
     @media (min-width: 640px) {
         &[data-hand="left"] {
             justify-content: start;
@@ -58,24 +54,6 @@
     --face-ink: var(--text-2);
 }
 
-.key[data-action="backspace"] {
-    grid-row: 4;
-    grid-column: 1;
-}
-
 .key[data-action="submit"] {
     @include primary;
-
-    grid-row: 4;
-    grid-column: 3;
-}
-
-[data-wide] > .key[data-action="backspace"] {
-    grid-row: 1 / span 2;
-    grid-column: 4;
-}
-
-[data-wide] > .key[data-action="submit"] {
-    grid-row: 3 / span 2;
-    grid-column: 4;
 }
