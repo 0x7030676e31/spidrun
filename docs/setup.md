@@ -24,19 +24,21 @@ Repository variables and secrets live in GitHub: repo, Settings, Secrets and var
     - **GitHub**: toggle on. Firebase shows a callback URL; copy it. Then on GitHub go to Settings, Developer settings, OAuth Apps, "New OAuth App". Use any name, any homepage URL, and paste the callback URL as the authorization callback URL. Create it, generate a client secret, and paste the Client ID and secret back into Firebase.
 5. Authentication, Settings tab, Authorized domains, "Add domain". Add:
     - `spidrun.<account>.workers.dev`, where `<account>` is your Cloudflare workers subdomain (shown after the first deploy, and under Workers & Pages in Cloudflare).
-    - Your custom domain, when you add one (see below).
+    - `spidrun.com`.
 6. Service account for deploying rules: in the Google Cloud console (<https://console.cloud.google.com>, same project), go to IAM & Admin, Service Accounts, "Create service account". Then IAM & Admin, IAM, grant that account the **Firebase Rules Admin** role. Back in Service Accounts, open it, Keys tab, Add key, Create new key, JSON. Paste the whole contents of the downloaded file into a **Secret** named `FIREBASE_SERVICE_ACCOUNT`, then delete the file from your machine.
 
 ## Cloudflare
 
-7. Create a free account at <https://dash.cloudflare.com>. Then My Profile, API Tokens, "Create Token", and use the **Edit Cloudflare Workers** template. Save the token as a **Secret** named `CLOUDFLARE_API_TOKEN`. Find your account ID on the Workers & Pages overview page (right side) and save it as a **Secret** named `CLOUDFLARE_ACCOUNT_ID`.
+7. Create a free account at <https://dash.cloudflare.com> and add the domain (Websites, "Add a domain"). Then My Profile, API Tokens, "Create Token", and use the **Edit Cloudflare Workers** template:
+    - Account Resources: Include, your account.
+    - Zone Resources: Include, Specific zone, `spidrun.com`. The deploy attaches the domain to the worker, which needs this zone. No other zone and no full access is needed.
+
+    Save the token as a **Secret** named `CLOUDFLARE_API_TOKEN`. Find your account ID on the Workers & Pages overview page (right side) and save it as a **Secret** named `CLOUDFLARE_ACCOUNT_ID`.
 
 ## First deploy
 
 Merge to `main` and wait for CI, or run "Deploy web" by hand. The site appears at `https://spidrun.<account>.workers.dev`. Use that for the authorized domain in step 5 if you haven't yet.
 
-## Custom domain (your custom domain, when you add one)
+## Custom domain
 
-1. Add the domain to Cloudflare (Websites, "Add a domain") and point its nameservers at Cloudflare as instructed.
-2. Workers & Pages, the `spidrun` worker, Settings, Domains & Routes, "Add", Custom domain, and enter the domain.
-3. Add the same domain to Firebase authorized domains (step 5), or sign-in will fail on it.
+`apps/web/wrangler.jsonc` routes `spidrun.com` to the worker as a custom domain, so every deploy creates its DNS record and certificate. Add `spidrun.com` to Firebase authorized domains (step 5), or sign-in will fail on it.
