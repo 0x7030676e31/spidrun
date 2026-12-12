@@ -2,7 +2,7 @@
 
 A daily trainer for memorizing the digits of pi. Learn them in chunks, drill the ones that slip, and put in one ranked run a day to keep your streak.
 
-**[spidrun.com](https://spidrun.com)**
+Play it at **[spidrun.com](https://spidrun.com)**. This repository holds the source of that site. It isn't packaged for self-hosting.
 
 ## What's in it
 
@@ -17,41 +17,14 @@ A daily trainer for memorizing the digits of pi. Learn them in chunks, drill the
 
 Each user's runs are private to them, and there are no leaderboards. You can play as a guest and sign in with Google or GitHub later to sync across devices. Runs work offline and sync when you're back online.
 
-## How it's built
+## Source layout
 
 There's no backend code. The app is a static site, and the data lives in Firebase.
 
-| Part | Stack |
-|------|-------|
+| Directory | Contents |
+|-----------|----------|
 | `packages/core` | Every game rule, in pure TypeScript with no DOM: scoring, streaks, chunks and run records. |
 | `apps/web` | SolidJS, Vite and SCSS modules. Served by Cloudflare Workers as static assets. |
 | `firebase` | Firestore security rules and their emulator tests. |
 
-The UI calls into `core` and never re-implements a rule, so every client scores runs the same way.
-
-## Development
-
-You need [Bun](https://bun.sh). The rules tests also need Java, for the Firebase emulator.
-
-```sh
-bun install
-bun run dev            # web app on localhost
-bun run test           # core tests
-bun run test:web       # web tests
-bun run test:rules     # Firestore rules, in the emulator
-bun run lint           # Biome
-bun run typecheck
-bun run build
-```
-
-To run against local emulators instead of a real project, copy `apps/web/.env.example` to `apps/web/.env` and start them:
-
-```sh
-bunx firebase emulators:start --only firestore,auth --project demo-spidrun
-```
-
-The digits come from `packages/core/data/pi-100k.txt`. Run `bun run gen:pi` to regenerate it.
-
-## Deployment
-
-On every push to `main`, CI runs lint, the type check, the tests and the build. When CI passes, the deploy workflow publishes the site to Cloudflare and deploys the Firestore rules. It reads the Firebase web config from repository variables, and the Cloudflare and Firebase deploy credentials from repository secrets. When any of these are missing, the matching step is skipped.
+The UI calls into `core` and never re-implements a rule, so every client scores runs the same way. Pushes to `main` are tested and deployed by GitHub Actions.
