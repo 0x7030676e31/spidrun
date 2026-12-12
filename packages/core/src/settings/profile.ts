@@ -37,7 +37,7 @@ export interface Profile {
 }
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const HINT_DELAY_MAX_SEC = 30;
+export const HINT_DELAY_MAX_SEC = 30;
 
 export function defaultProfile(): Profile {
     return {

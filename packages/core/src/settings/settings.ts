@@ -1,6 +1,7 @@
 import type { InputStyle, RunConfig, RunMode, RunRecord } from "../run/types";
 import type { Prompt, SequenceConfig } from "../sequence/session";
 import { addDays, type DayKey, localDayKey } from "../util/day";
+import { HINT_DELAY_MAX_SEC } from "./profile";
 
 // Fixed rules: deliberately not settings.
 export const RANKED_LIVES = 3;
@@ -117,6 +118,36 @@ export function practiceRunConfig(o: {
     chunkTarget: number | null;
 }): RunConfig {
     return { ...o, lives: null, lockoutMs: 0, idleTimeoutMs: null, maxDurationMs: null };
+}
+
+export type PracticeSetupError = "badStart" | "badEnd" | "badHintDelay";
+
+export interface PracticeSetup {
+    startDigit: number;
+    endDigit: number | null;
+    hintDelaySec: number | null;
+}
+
+/** Null when the setup can start a practice run; the checks run in the order of the union. */
+export function practiceSetupError(setup: PracticeSetup, piLength: number): PracticeSetupError | null {
+    const { startDigit, endDigit, hintDelaySec } = setup;
+
+    if (!Number.isInteger(startDigit) || startDigit < 1 || startDigit > piLength) {
+        return "badStart";
+    }
+
+    if (endDigit !== null && (!Number.isInteger(endDigit) || endDigit < startDigit || endDigit > piLength)) {
+        return "badEnd";
+    }
+
+    if (
+        hintDelaySec !== null &&
+        (!Number.isInteger(hintDelaySec) || hintDelaySec < 1 || hintDelaySec > HINT_DELAY_MAX_SEC)
+    ) {
+        return "badHintDelay";
+    }
+
+    return null;
 }
 
 export function sequenceConfig(prompts: Prompt[], inputStyle: InputStyle): SequenceConfig {

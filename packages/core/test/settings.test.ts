@@ -8,7 +8,9 @@ import {
     IDLE_TIMEOUT_MAX_MS,
     IDLE_TIMEOUT_MIN_MS,
     normalizeIdleTimeoutMs,
+    type PracticeSetup,
     practiceRunConfig,
+    practiceSetupError,
     RANKED_LIVES,
     RANKED_LOCKOUT_MS,
     RANKED_MAX_DURATION_MS,
@@ -203,5 +205,35 @@ describe("reference best", () => {
             ok: true,
             setting: { value: 800, rebasedOn: "2026-12-11" },
         });
+    });
+});
+
+describe("practiceSetupError", () => {
+    const valid: PracticeSetup = { startDigit: 1, endDigit: null, hintDelaySec: null };
+    const check = (o: Partial<PracticeSetup>) => practiceSetupError({ ...valid, ...o }, 1000);
+
+    test("accepts a valid setup", () => {
+        expect(check({})).toBeNull();
+        expect(check({ startDigit: 1000, endDigit: 1000, hintDelaySec: 30 })).toBeNull();
+        expect(check({ startDigit: 5, endDigit: 10, hintDelaySec: 1 })).toBeNull();
+    });
+
+    test("rejects a start outside the digits or not an integer", () => {
+        expect(check({ startDigit: 0 })).toBe("badStart");
+        expect(check({ startDigit: 1001 })).toBe("badStart");
+        expect(check({ startDigit: 1.5 })).toBe("badStart");
+        expect(check({ startDigit: Number.NaN })).toBe("badStart");
+    });
+
+    test("rejects an end before the start, beyond the digits or not an integer", () => {
+        expect(check({ startDigit: 10, endDigit: 9 })).toBe("badEnd");
+        expect(check({ endDigit: 1001 })).toBe("badEnd");
+        expect(check({ endDigit: 2.5 })).toBe("badEnd");
+    });
+
+    test("rejects a hint delay outside 1..30 or not an integer", () => {
+        expect(check({ hintDelaySec: 0 })).toBe("badHintDelay");
+        expect(check({ hintDelaySec: 31 })).toBe("badHintDelay");
+        expect(check({ hintDelaySec: 1.5 })).toBe("badHintDelay");
     });
 });
