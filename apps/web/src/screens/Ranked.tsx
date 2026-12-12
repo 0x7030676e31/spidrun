@@ -57,6 +57,13 @@ function Run(p: RunProps): JSX.Element {
 
     onCleanup(() => {
         stopRefresh();
+
+        const { startedAt, endedAt } = controller.state();
+
+        if (startedAt !== null && endedAt === null) {
+            controller.quit();
+        }
+
         controller.dispose();
     });
 

@@ -96,13 +96,34 @@ describe("Ranked", () => {
     });
 
     it("returns to the start screen from the results", () => {
-        const { clock } = startRun();
+        const { clock, saveRun } = startRun();
 
         press(1);
         clock.advance(10);
         fireEvent.keyDown(window, { key: "Escape" });
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+
         fireEvent.click(screen.getByRole("button", { name: "Again" }));
 
         expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    });
+
+    it("saves a started run once when the screen unmounts mid-run", () => {
+        const { unmount, saveRun } = startRun();
+
+        press(1);
+        unmount();
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "ranked", digits: 1 });
+    });
+
+    it("does not save a run that never started when the screen unmounts", () => {
+        const { unmount, saveRun } = startRun();
+
+        unmount();
+
+        expect(saveRun).not.toHaveBeenCalled();
     });
 });
