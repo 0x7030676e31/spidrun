@@ -113,8 +113,12 @@ describe("Shell", () => {
         const { container } = renderAt("/");
         const nav = container.querySelector("[data-tabbar]");
 
-        expect(nav?.querySelector("[data-wordmark]")?.textContent).toBe("spidrun");
-        expect(nav?.querySelector("[data-wordmark] svg")).not.toBeNull();
+        // The π tile stands in for the "pi" in spidrun; the name is still read out whole.
+        const wordmark = nav?.querySelector("[data-wordmark]");
+
+        expect(wordmark?.getAttribute("aria-label")).toBe("spidrun");
+        expect(wordmark?.textContent).toBe("sdrun");
+        expect(wordmark?.querySelector("svg")).not.toBeNull();
         expect(nav?.querySelector('a[href="/profile"]')).not.toBeNull();
     });
 
@@ -125,9 +129,11 @@ describe("Shell", () => {
         expect(
             nav?.querySelector('a[href="https://github.com/0x7030676e31/spidrun"]')?.textContent,
         ).toContain("Source");
-        expect(nav?.querySelector('a[href="https://github.com/0x7030676e31"]')?.textContent).toBe(
-            "@0x7030676e31",
-        );
+        const author = nav?.querySelector('a[href="https://github.com/0x7030676e31"]');
+
+        expect(author?.textContent).toBe("0x7030676e31");
+        expect(author?.querySelector("svg")).not.toBeNull();
+        expect(author?.getAttribute("aria-label")).toBe("@0x7030676e31");
     });
 
     it("shows a profile card in the rail, except on the profile itself", () => {

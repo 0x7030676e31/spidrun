@@ -64,6 +64,32 @@
     }
 }
 
+// A button that reads as a link: no face, no edge, no lift; hover fades in an underline instead.
+@mixin text-button {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--link);
+    font-weight: 700;
+    text-decoration: underline 2px transparent;
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--t-hover) var(--ease-hover);
+
+    @include hover {
+        &:not(:disabled) {
+            box-shadow: none;
+            filter: none;
+            text-decoration-color: currentcolor;
+            transform: none;
+        }
+    }
+
+    &:active:not(:disabled) {
+        box-shadow: none;
+        transform: none;
+    }
+}
+
 @mixin primary {
     --face: var(--go);
     --face-edge: var(--go-edge);

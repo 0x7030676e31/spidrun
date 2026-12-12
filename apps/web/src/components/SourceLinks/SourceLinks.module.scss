@@ -20,8 +20,13 @@
     }
 }
 
-.source {
+// Icons share one width, so the two labels start at the same x.
+.link {
     display: inline-flex;
     align-items: center;
     gap: var(--s2);
+
+    svg {
+        flex: none;
+    }
 }

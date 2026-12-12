@@ -70,13 +70,10 @@
 }
 
 .prompt {
+    @include text-button;
+
     align-self: flex-start;
-    padding: 0;
     border: 0;
-    background: none;
-    box-shadow: none;
-    color: var(--link);
-    font-weight: 700;
 }
 
 .editor {

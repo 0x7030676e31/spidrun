@@ -8,6 +8,7 @@ type Shape =
 
 // Shapes from Lucide 1.91 (ISC license), drawn on a 24-unit grid. A string is a path's d attribute.
 const SHAPES = {
+    "at-sign": [{ circle: { cx: 12, cy: 12, r: 4 } }, "M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"],
     back: ["m15 18-6-6 6-6"],
     backspace: [
         "M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z",

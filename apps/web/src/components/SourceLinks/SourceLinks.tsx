@@ -9,12 +9,13 @@ const AUTHOR = "https://github.com/0x7030676e31";
 export default function SourceLinks(p: { class?: string }): JSX.Element {
     return (
         <div class={`${styles.links} ${p.class ?? ""}`}>
-            <a class={styles.source} href={REPO} target="_blank" rel="noreferrer">
+            <a class={styles.link} href={REPO} target="_blank" rel="noreferrer">
                 <Icon name="github" size={18} />
                 <span>Source</span>
             </a>
-            <a href={AUTHOR} target="_blank" rel="noreferrer">
-                @0x7030676e31
+            <a class={styles.link} href={AUTHOR} target="_blank" rel="noreferrer" aria-label="@0x7030676e31">
+                <Icon name="at-sign" size={18} />
+                <span>0x7030676e31</span>
             </a>
         </div>
     );

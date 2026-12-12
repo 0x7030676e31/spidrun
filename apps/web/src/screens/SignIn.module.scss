@@ -4,8 +4,11 @@
     @include form-card;
 
     > button:last-of-type {
-        --face: transparent;
-        --face-edge: transparent;
+        @include text-button;
+
+        align-self: center;
+        // Keeps a full-size tap target around the text.
+        padding: var(--s3);
     }
 }
 
