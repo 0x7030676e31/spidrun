@@ -1,5 +1,5 @@
 import { createMemoryHistory, MemoryRouter } from "@solidjs/router";
-import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
+import { cleanup, fireEvent, screen, within } from "@solidjs/testing-library";
 import type { RunRecord } from "@spidrun/core";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -104,17 +104,43 @@ describe("Profile", () => {
         const { updateProfile } = renderProfile({ user: github });
 
         fireEvent.click(screen.getByRole("button", { name: "Set a goal" }));
-        fireEvent.input(screen.getByLabelText(/Goal/), { target: { value: "3500" } });
+        fireEvent.input(screen.getByLabelText("Goal (digits, blank for none)"), {
+            target: { value: "3500" },
+        });
         fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
         expect(updateProfile).toHaveBeenCalledWith({ goal: 3500 });
+    });
+
+    it("edits the goal in a dialog and cancels without saving", () => {
+        const { updateProfile } = renderProfile({ user: github, profile: { goal: 300 } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Change goal" }));
+        const dialog = screen.getByRole("dialog", { name: "Goal" });
+
+        expect(within(dialog).getByLabelText("Goal (digits, blank for none)")).toBeTruthy();
+
+        fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(updateProfile).not.toHaveBeenCalled();
+    });
+
+    it("closes the dialog once the goal is saved", () => {
+        renderProfile({ user: github, profile: { goal: 300 } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Change goal" }));
+        fireEvent.input(screen.getByLabelText("Goal (digits, blank for none)"), { target: { value: "500" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     it("keeps the stored goal and explains a non-positive entry", () => {
         const { updateProfile } = renderProfile({ user: github, profile: { goal: 300 } });
 
         fireEvent.click(screen.getByRole("button", { name: "Change goal" }));
-        const input = screen.getByLabelText(/Goal/) as HTMLInputElement;
+        const input = screen.getByLabelText("Goal (digits, blank for none)") as HTMLInputElement;
         fireEvent.input(input, { target: { value: "-5" } });
         fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -127,7 +153,7 @@ describe("Profile", () => {
         const { updateProfile } = renderProfile({ user: github, profile: { goal: 300 } });
 
         fireEvent.click(screen.getByRole("button", { name: "Change goal" }));
-        fireEvent.input(screen.getByLabelText(/Goal/), { target: { value: "" } });
+        fireEvent.input(screen.getByLabelText("Goal (digits, blank for none)"), { target: { value: "" } });
         fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
         expect(updateProfile).toHaveBeenCalledWith({ goal: null });
@@ -137,7 +163,7 @@ describe("Profile", () => {
         const { updateProfile } = renderProfile({ user: github, profile: { goal: 300 } });
 
         fireEvent.click(screen.getByRole("button", { name: "Change goal" }));
-        const input = screen.getByLabelText(/Goal/) as HTMLInputElement;
+        const input = screen.getByLabelText("Goal (digits, blank for none)") as HTMLInputElement;
         Object.defineProperty(input, "validity", { value: { badInput: true } });
         fireEvent.input(input, { target: { value: "" } });
         fireEvent.click(screen.getByRole("button", { name: "Save" }));

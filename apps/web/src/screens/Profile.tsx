@@ -5,6 +5,7 @@ import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 import Character from "../components/Character/Character";
 import GoalBar from "../components/GoalBar/GoalBar";
 import Icon from "../components/Icon/Icon";
+import Modal from "../components/Modal/Modal";
 import { signOutUser } from "../lib/auth";
 import { displayNameOf } from "../lib/displayName";
 import { saveOptional } from "../lib/optionalNumber";
@@ -118,57 +119,49 @@ export default function Profile(): JSX.Element {
 
             <section class={styles.goal}>
                 <h2>Goal</h2>
-                <Show
-                    when={!editing()}
-                    fallback={
-                        <form
-                            class={styles.editor}
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                saveGoal();
-                            }}
-                        >
-                            <label>
-                                Goal (digits, blank for none)
-                                <input
-                                    ref={goalInput}
-                                    type="number"
-                                    inputmode="numeric"
-                                    value={app.profile().goal ?? ""}
-                                />
-                            </label>
-                            <div class={styles.editorActions}>
-                                <button type="submit" class={styles.save}>
-                                    Save
-                                </button>
-                                <button type="button" onClick={() => setEditing(false)}>
-                                    Cancel
-                                </button>
-                            </div>
-                            <Show when={goalMessage()}>
-                                {(text) => <p class={styles.message}>{text()}</p>}
+                <Show when={goal()} fallback={prompt("Set a goal")}>
+                    {(g) => (
+                        <>
+                            <p class={styles.target}>{g().target} digits</p>
+                            <GoalBar label="Best" percent={g().bestPct} />
+                            <GoalBar label="Chunks mastered" percent={g().chunksPct} />
+                            <Show when={g().remaining > 0} fallback={prompt("Goal reached, set a new one")}>
+                                <p class={styles.remaining}>{g().remaining} digits to go</p>
+                                {prompt("Change goal")}
                             </Show>
-                        </form>
-                    }
-                >
-                    <Show when={goal()} fallback={prompt("Set a goal")}>
-                        {(g) => (
-                            <>
-                                <p class={styles.target}>{g().target} digits</p>
-                                <GoalBar label="Best" percent={g().bestPct} />
-                                <GoalBar label="Chunks mastered" percent={g().chunksPct} />
-                                <Show
-                                    when={g().remaining > 0}
-                                    fallback={prompt("Goal reached, set a new one")}
-                                >
-                                    <p class={styles.remaining}>{g().remaining} digits to go</p>
-                                    {prompt("Change goal")}
-                                </Show>
-                            </>
-                        )}
-                    </Show>
+                        </>
+                    )}
                 </Show>
             </section>
+
+            <Modal title="Goal" open={editing()} onClose={() => setEditing(false)}>
+                <form
+                    class={styles.editor}
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        saveGoal();
+                    }}
+                >
+                    <label>
+                        Goal (digits, blank for none)
+                        <input
+                            ref={goalInput}
+                            type="number"
+                            inputmode="numeric"
+                            value={app.profile().goal ?? ""}
+                        />
+                    </label>
+                    <div class={styles.editorActions}>
+                        <button type="submit" class={styles.save}>
+                            Save
+                        </button>
+                        <button type="button" onClick={() => setEditing(false)}>
+                            Cancel
+                        </button>
+                    </div>
+                    <Show when={goalMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
+                </form>
+            </Modal>
 
             <Show when={!guest()}>
                 <section class={styles.account}>
