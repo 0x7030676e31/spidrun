@@ -144,6 +144,34 @@ describe("sequence session", () => {
         expect(s.typed).toEqual([6]);
     });
 
+    test("a failed challenge prompt locks classic input for 800 ms", () => {
+        let s = createSequence(config({ lives: null, lockoutMs: 800 }));
+        s = apply(s, [
+            { type: "digit", digit: 0, t: 1000 },
+            { type: "digit", digit: 6, t: 1799 },
+        ]);
+
+        expect(s.results).toEqual(["fail"]);
+        expect(s.typed).toEqual([]);
+
+        s = apply(s, [{ type: "digit", digit: 6, t: 1800 }]);
+
+        expect(s.typed).toEqual([6]);
+    });
+
+    test("runway input never locks in the challenge", () => {
+        let s = createSequence(config({ lives: null, inputStyle: "runway", lockoutMs: 800 }));
+        s = apply(s, [
+            { type: "digit", digit: 0, t: 1000 },
+            { type: "digit", digit: 0, t: 1000 },
+            { type: "submit", t: 1001 },
+        ]);
+        s = apply(s, [{ type: "digit", digit: 6, t: 1002 }]);
+
+        expect(s.results).toEqual(["fail"]);
+        expect(s.buffer).toEqual([6]);
+    });
+
     test("the run ends when all prompts are done", () => {
         const s = typeAnswer(createSequence(config()), "1565");
 

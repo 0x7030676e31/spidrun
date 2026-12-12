@@ -136,7 +136,7 @@ describe("run configs", () => {
         });
     });
 
-    test("complete-the-sequence has 3 lives and the lockout; the challenge has neither", () => {
+    test("complete-the-sequence has 3 lives and the lockout; the challenge has the lockout but no lives", () => {
         expect(sequenceConfig([], "classic")).toEqual({
             prompts: [],
             lives: 3,
@@ -147,7 +147,7 @@ describe("run configs", () => {
             prompts: [],
             lives: null,
             inputStyle: "runway",
-            lockoutMs: 0,
+            lockoutMs: 800,
         });
     });
 });

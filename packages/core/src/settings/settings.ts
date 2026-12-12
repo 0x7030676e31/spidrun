@@ -155,7 +155,7 @@ export function sequenceConfig(prompts: Prompt[], inputStyle: InputStyle): Seque
 }
 
 export function challengeConfig(prompts: Prompt[], inputStyle: InputStyle): SequenceConfig {
-    return { prompts, lives: null, inputStyle, lockoutMs: 0 };
+    return { prompts, lives: null, inputStyle, lockoutMs: RANKED_LOCKOUT_MS };
 }
 
 function bestRanked(runs: RunRecord[], from: DayKey | null = null): number {
