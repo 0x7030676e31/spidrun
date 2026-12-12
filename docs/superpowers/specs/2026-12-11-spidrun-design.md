@@ -358,3 +358,16 @@ You also set the number of chunks, and whether to drill whole chunks or only the
 - CI/CD setup (e.g. GitHub Actions building the web app and APK).
 - Exact layout and sizes of the widgets.
 - Firestore index needs, and batching or throttling of writes.
+
+## 11. Future ideas (not yet designed)
+
+Collected on 2026-12-12. None changes Plan 2. Each gets its own brainstorm when its plan comes up.
+
+- **Share links with embeds (Plan 4).** A link for a run, profile or progression that unfurls on Discord and similar apps.
+  - An encoded run is about 127 characters, so the link can carry the run itself, and the page needs no database read.
+  - Embeds need Open Graph tags rendered on the server. A small Cloudflare Worker script can fill them in from the link, with no backend and still within the free tier.
+  - Profiles stay private: a link is a snapshot, not access to the account.
+- **Share, download, send (Plan 4).** The Web Share API in the browser and the Capacitor share plugin on Android, using the same share images.
+- **Quests (after Plan 4).** Duolingo-like quests. The reward is open; streak freezes are the obvious candidate, which would touch the streak rules. Quest progress can be derived from runs like everything else.
+- **Voice mode (own plan).** Recite digits into the mic, with offline speech recognition in several languages. The engine already takes timed digit actions, so speech is another input source and the rules don't change. Open questions: offline recognition on web and Android, and whether its latency is fair for timed ranked runs. Practice first.
+- **Keypad layout options (Plan 2, Task 13).** Size of the Backspace and Enter keys, next to the existing keypad size and hand settings.
