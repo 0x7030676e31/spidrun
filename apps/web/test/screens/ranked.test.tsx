@@ -101,6 +101,23 @@ describe("Ranked", () => {
         expect(container.querySelector("[data-count]")?.textContent).toBe("3");
     });
 
+    it("keeps a runway run's Submit key and Enter when the profile changes mid-run", () => {
+        const { container, updateProfile } = startRun({ profile: { inputStyle: "runway" } });
+
+        for (const char of PI.slice(0, 3)) {
+            fireEvent.keyDown(window, { key: char });
+        }
+
+        updateProfile({ inputStyle: "classic" });
+
+        expect(screen.getByRole("button", { name: "Submit" })).toBeTruthy();
+
+        fireEvent.keyDown(window, { key: "Enter" });
+
+        expect(container.querySelectorAll("[data-pending]")).toHaveLength(0);
+        expect(container.querySelector("[data-count]")?.textContent).toBe("3");
+    });
+
     it("returns to the start screen from the results", () => {
         const { clock, saveRun } = startRun();
 

@@ -43,7 +43,6 @@ function Run(p: RunProps): JSX.Element {
     }
 
     const profile = app.profile;
-    const runway = (): boolean => profile().inputStyle === "runway";
     const [now, setNow] = createSignal(p.clock.now());
 
     const controller = createRunController({
@@ -54,6 +53,8 @@ function Run(p: RunProps): JSX.Element {
         threshold: p.threshold,
         onFinished: p.onFinished,
     });
+
+    const runway = controller.state().config.inputStyle === "runway";
 
     const stopRefresh = p.clock.setInterval(() => setNow(p.clock.now()), NOW_REFRESH_MS);
 
@@ -96,8 +97,8 @@ function Run(p: RunProps): JSX.Element {
     useKeyboardInput(
         {
             digit: controller.digit,
-            backspace: runway() ? controller.backspace : undefined,
-            submit: runway() ? controller.submit : undefined,
+            backspace: runway ? controller.backspace : undefined,
+            submit: runway ? controller.submit : undefined,
             quit,
         },
         () => true,
@@ -130,8 +131,8 @@ function Run(p: RunProps): JSX.Element {
                 hand={profile().keypadHand}
                 wideKeys={profile().keypadWideKeys}
                 onDigit={controller.digit}
-                onBackspace={runway() ? controller.backspace : undefined}
-                onSubmit={runway() ? controller.submit : undefined}
+                onBackspace={runway ? controller.backspace : undefined}
+                onSubmit={runway ? controller.submit : undefined}
             />
         </div>
     );
