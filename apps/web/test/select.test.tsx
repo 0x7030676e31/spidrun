@@ -125,7 +125,10 @@ describe("Select", () => {
 
     it("keeps the active option scrolled into view", () => {
         const scrollIntoView = vi.fn();
-        Object.defineProperty(Element.prototype, "scrollIntoView", { value: scrollIntoView, configurable: true });
+        Object.defineProperty(Element.prototype, "scrollIntoView", {
+            value: scrollIntoView,
+            configurable: true,
+        });
         renderSelect();
 
         fireEvent.click(selectButton("Fruit"));

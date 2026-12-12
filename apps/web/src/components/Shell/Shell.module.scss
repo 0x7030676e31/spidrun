@@ -185,7 +185,9 @@ $tabbar-height: 64px;
     }
 
     .wordmark {
-        display: block;
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
         margin: 0 var(--s4) var(--s5);
         color: var(--go);
         font-size: 1.75rem;

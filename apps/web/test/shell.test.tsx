@@ -114,6 +114,7 @@ describe("Shell", () => {
         const nav = container.querySelector("[data-tabbar]");
 
         expect(nav?.querySelector("[data-wordmark]")?.textContent).toBe("spidrun");
+        expect(nav?.querySelector("[data-wordmark] svg")).not.toBeNull();
         expect(nav?.querySelector('a[href="/profile"]')).not.toBeNull();
     });
 

@@ -7,6 +7,7 @@ import { useAppState } from "../../state/AppState";
 import Character from "../Character/Character";
 import GoalBar from "../GoalBar/GoalBar";
 import Icon, { type IconName } from "../Icon/Icon";
+import LogoMark from "../Logo/LogoMark";
 import SourceLinks from "../SourceLinks/SourceLinks";
 import styles from "./Shell.module.scss";
 
@@ -106,6 +107,7 @@ export default function Shell(p: ParentProps): JSX.Element {
 
             <nav class={styles.tabbar} data-tabbar aria-label="Main">
                 <span class={styles.wordmark} data-wordmark>
+                    <LogoMark size={36} />
                     spidrun
                 </span>
                 <For each={TABS}>

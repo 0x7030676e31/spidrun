@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>spidrun</title>
+  <rect x="40" y="56" width="432" height="424" rx="112" fill="#3f9a00"/>
+  <rect x="40" y="32" width="432" height="424" rx="112" fill="#58cc02"/>
+  <g fill="none" stroke="#0f2400" stroke-linecap="round" stroke-linejoin="round" stroke-width="58">
+    <path d="M140 170 Q160 150 200 150 H372"/>
+    <path d="M214 156 Q214 280 176 352"/>
+    <path d="M310 156 V322 Q310 352 344 352"/>
+  </g>
+</svg>
