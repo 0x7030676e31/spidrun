@@ -128,6 +128,23 @@ describe("Settings", () => {
         expect(input.value).toBe("300");
     });
 
+    it("keeps the stored hint delay and goal on a malformed number entry", () => {
+        const { updateProfile } = renderSettings({ profile: { hintDelaySec: 5, goal: 300 } });
+        const hint = screen.getByLabelText(/Hint delay/) as HTMLInputElement;
+        const goal = screen.getByLabelText(/Goal/) as HTMLInputElement;
+
+        for (const input of [hint, goal]) {
+            Object.defineProperty(input, "validity", { value: { badInput: true } });
+            fireEvent.change(input, { target: { value: "" } });
+        }
+
+        expect(updateProfile).not.toHaveBeenCalled();
+        expect(screen.getByText("Hint delay must be 1 to 30 seconds")).toBeTruthy();
+        expect(screen.getByText("Goal must be a positive number")).toBeTruthy();
+        expect(hint.value).toBe("5");
+        expect(goal.value).toBe("300");
+    });
+
     it("saves a setting from its control", () => {
         const { updateProfile } = renderSettings();
 

@@ -125,14 +125,15 @@ export default function Settings(): JSX.Element {
         setMessage: (text: string | null) => void,
         stored: number | null,
     ): void => {
-        if (input.value.trim() === "") {
+        // A number input reports "" for text like "1e" or "-", which isn't the same as blank.
+        if (input.value.trim() === "" && !input.validity.badInput) {
             setMessage(null);
             commit(null);
 
             return;
         }
 
-        const value = normalize(Number(input.value));
+        const value = input.validity.badInput ? null : normalize(Number(input.value));
 
         if (value === null) {
             input.value = stored === null ? "" : String(stored);
