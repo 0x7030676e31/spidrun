@@ -69,14 +69,13 @@ describe("Reference", () => {
         expect(screen.getByRole("alert").textContent).toContain("1");
     });
 
-    it("sizes rows to the width, with the 3. in the first row's gutter", () => {
+    it("sizes rows to the width", () => {
         const { container } = renderWithAppState(() => <Reference rowLength={30} />);
         const labels = [...container.querySelectorAll("[data-line]")]
             .slice(0, 3)
             .map((line) => line.querySelector("[data-label]")?.textContent);
 
         expect(labels).toEqual(["1", "31", "61"]);
-        expect(container.querySelector('[data-line="0"] [data-leading]')?.textContent).toBe("3.");
         expect(container.querySelector('[data-line="1"] [data-pos]')?.getAttribute("data-pos")).toBe("31");
     });
 
@@ -90,6 +89,13 @@ describe("Reference", () => {
 
         expect(row?.querySelector("[data-label]")?.textContent).toBe("99991");
         expect(container.querySelector("[data-highlight]")?.getAttribute("data-pos")).toBe("100000");
+    });
+
+    it("shows no leading 3", () => {
+        const { container } = renderReference();
+
+        expect(container.querySelector("[data-leading]")).toBeNull();
+        expect([...container.querySelectorAll("span")].some((el) => el.textContent === "3.")).toBe(false);
     });
 
     it("measures the row length once the digits arrive", () => {

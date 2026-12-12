@@ -47,12 +47,6 @@
     text-align: right;
 }
 
-.lead {
-    width: 2ch;
-    flex: none;
-    color: var(--muted);
-}
-
 // Measures one character of the list's digit font: ten zeros, read by width.
 .probe {
     @include digits;

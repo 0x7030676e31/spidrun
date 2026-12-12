@@ -7,8 +7,8 @@ import styles from "./Reference.module.scss";
 
 // Rows hold 100 digits until the width is measured, and wherever ResizeObserver is missing.
 const DEFAULT_ROW = 100;
-// Room for the label, the "3." column, the gaps and the padding, in characters, until a row can be measured.
-const ROW_CHROME_CH = 13;
+// Room for the label, the gap and the padding, in characters, until a row can be measured.
+const ROW_CHROME_CH = 10;
 const LINE_HEIGHT_PX = 28;
 const OVERSCAN_LINES = 5;
 // jsdom has no layout, so the viewport reads as zero tall.
@@ -165,11 +165,6 @@ export default function Reference(p: ReferenceProps): JSX.Element {
                                 >
                                     <span class={styles.index} data-label>
                                         {line * rowLength() + 1}
-                                    </span>
-                                    <span class={styles.lead}>
-                                        <Show when={line === 0}>
-                                            <span data-leading>3.</span>
-                                        </Show>
                                     </span>
                                     <span>
                                         <For each={[...digitsOf(line)]}>
