@@ -25,7 +25,7 @@ Repository variables and secrets live in GitHub: repo, Settings, Secrets and var
 5. Authentication, Settings tab, Authorized domains, "Add domain". Add:
     - `spidrun.<account>.workers.dev`, where `<account>` is your Cloudflare workers subdomain (shown after the first deploy, and under Workers & Pages in Cloudflare).
     - `spidrun.com`.
-6. Service account for deploying rules: in the Google Cloud console (<https://console.cloud.google.com>, same project), go to IAM & Admin, Service Accounts, "Create service account". Then IAM & Admin, IAM, grant that account the **Firebase Rules Admin** role. Back in Service Accounts, open it, Keys tab, Add key, Create new key, JSON. Paste the whole contents of the downloaded file into a **Secret** named `FIREBASE_SERVICE_ACCOUNT`, then delete the file from your machine.
+6. Service account for deploying rules: in the Google Cloud console (<https://console.cloud.google.com>, same project), go to IAM & Admin, Service Accounts, "Create service account". Then IAM & Admin, IAM, grant that account two roles: **Firebase Rules Admin**, and **Service Usage Consumer** (the deploy checks that the Firestore API is enabled, and fails with a 403 without it). Back in Service Accounts, open it, Keys tab, Add key, Create new key, JSON. Paste the whole contents of the downloaded file into a **Secret** named `FIREBASE_SERVICE_ACCOUNT`, then delete the file from your machine.
 
 ## Cloudflare
 
