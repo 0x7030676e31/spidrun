@@ -96,6 +96,38 @@ describe("Settings", () => {
         expect(updateProfile).toHaveBeenCalledWith({ idleTimeoutMs: 15 * 60_000 });
     });
 
+    it("keeps the stored hint delay and explains an out-of-range entry", () => {
+        const { updateProfile } = renderSettings({ profile: { hintDelaySec: 5 } });
+        const input = screen.getByLabelText(/Hint delay/) as HTMLInputElement;
+
+        fireEvent.change(input, { target: { value: "31" } });
+
+        expect(updateProfile).not.toHaveBeenCalled();
+        expect(screen.getByText("Hint delay must be 1 to 30 seconds")).toBeTruthy();
+        expect(input.value).toBe("5");
+    });
+
+    it("clears the hint delay and the goal when the entry is blank", () => {
+        const { updateProfile } = renderSettings({ profile: { hintDelaySec: 5, goal: 300 } });
+
+        fireEvent.change(screen.getByLabelText(/Hint delay/), { target: { value: "" } });
+        fireEvent.change(screen.getByLabelText(/Goal/), { target: { value: "" } });
+
+        expect(updateProfile).toHaveBeenCalledWith({ hintDelaySec: null });
+        expect(updateProfile).toHaveBeenCalledWith({ goal: null });
+    });
+
+    it("keeps the stored goal and explains a non-positive entry", () => {
+        const { updateProfile } = renderSettings({ profile: { goal: 300 } });
+        const input = screen.getByLabelText(/Goal/) as HTMLInputElement;
+
+        fireEvent.change(input, { target: { value: "-5" } });
+
+        expect(updateProfile).not.toHaveBeenCalled();
+        expect(screen.getByText("Goal must be a positive number")).toBeTruthy();
+        expect(input.value).toBe("300");
+    });
+
     it("saves a setting from its control", () => {
         const { updateProfile } = renderSettings();
 

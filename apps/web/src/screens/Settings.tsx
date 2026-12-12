@@ -113,6 +113,38 @@ export default function Settings(): JSX.Element {
     const [rebaseText, setRebaseText] = createSignal<string | null>(null);
     const [signOutError, setSignOutError] = createSignal<string | null>(null);
 
+    const [hintMessage, setHintMessage] = createSignal<string | null>(null);
+    const [goalMessage, setGoalMessage] = createSignal<string | null>(null);
+
+    /** A blank entry clears the setting; an entry core rejects keeps the stored value and says why. */
+    const saveOptional = (
+        input: HTMLInputElement,
+        normalize: (value: number) => number | null,
+        commit: (value: number | null) => void,
+        invalid: string,
+        setMessage: (text: string | null) => void,
+        stored: number | null,
+    ): void => {
+        if (input.value.trim() === "") {
+            setMessage(null);
+            commit(null);
+
+            return;
+        }
+
+        const value = normalize(Number(input.value));
+
+        if (value === null) {
+            input.value = stored === null ? "" : String(stored);
+            setMessage(invalid);
+
+            return;
+        }
+
+        setMessage(null);
+        commit(value);
+    };
+
     const changeDayEnd = (): void => {
         const result = requestRolloverChange(profile().rollover, Number(dayEnd()), app.today());
 
@@ -228,32 +260,36 @@ export default function Settings(): JSX.Element {
                         type="number"
                         value={profile().hintDelaySec ?? ""}
                         onChange={(event) =>
-                            save({
-                                hintDelaySec: normalizeHintDelaySec(
-                                    event.currentTarget.value.trim() === ""
-                                        ? null
-                                        : Number(event.currentTarget.value),
-                                ),
-                            })
+                            saveOptional(
+                                event.currentTarget,
+                                normalizeHintDelaySec,
+                                (hintDelaySec) => save({ hintDelaySec }),
+                                `Hint delay must be 1 to ${HINT_DELAY_MAX_SEC} seconds`,
+                                setHintMessage,
+                                profile().hintDelaySec,
+                            )
                         }
                     />
                 </label>
+                <Show when={hintMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
                 <label>
                     Goal (digits, blank for none)
                     <input
                         type="number"
                         value={profile().goal ?? ""}
                         onChange={(event) =>
-                            save({
-                                goal: normalizeGoal(
-                                    event.currentTarget.value.trim() === ""
-                                        ? null
-                                        : Number(event.currentTarget.value),
-                                ),
-                            })
+                            saveOptional(
+                                event.currentTarget,
+                                normalizeGoal,
+                                (goal) => save({ goal }),
+                                "Goal must be a positive number",
+                                setGoalMessage,
+                                profile().goal,
+                            )
                         }
                     />
                 </label>
+                <Show when={goalMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
                 <label>
                     Frontier chunk
                     <input
