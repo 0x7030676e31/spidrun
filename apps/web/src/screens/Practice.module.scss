@@ -12,23 +12,6 @@
     }
 }
 
-.run {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s3);
-    height: 100dvh;
-    padding: var(--s3);
-
-    > :nth-child(2) {
-        flex: 1;
-        min-height: 0;
-    }
-}
-
-.quit {
-    align-self: flex-end;
-}
-
 .summary {
     display: flex;
     flex-direction: column;

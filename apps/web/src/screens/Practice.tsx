@@ -1,32 +1,20 @@
 import {
-    type Grid,
     HINT_DELAY_MAX_SEC,
-    keypadGrid,
-    mulberry32,
-    type PiDigits,
     type PracticeSetupError,
-    type Profile,
     practiceRunConfig,
     practiceSetupError,
-    type RunConfig,
     type RunRecord,
     recordStats,
     type ScrambleMode,
-    scrambledGrid,
     type TimerMode,
 } from "@spidrun/core";
-import { createMemo, createSignal, type JSX, Match, onCleanup, Show, Switch } from "solid-js";
+import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 
-import DigitList from "../components/DigitList/DigitList";
-import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
-import RunHud from "../components/RunHud/RunHud";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
-import { type Clock, createRunController, systemClock } from "../state/runController";
+import { type Clock, systemClock } from "../state/runController";
 import styles from "./Practice.module.scss";
-
-const NOW_REFRESH_MS = 250;
-const MS_PER_SEC = 1000;
+import PracticeRun, { type Session } from "./PracticeRun";
 
 const ERROR_MESSAGES: Record<PracticeSetupError, string> = {
     badStart: "Start digit must be a whole number within the available digits",
@@ -37,130 +25,6 @@ const ERROR_MESSAGES: Record<PracticeSetupError, string> = {
 interface PracticeProps {
     clock?: Clock;
     feedback?: Feedback;
-}
-
-interface Session {
-    pi: PiDigits;
-    config: RunConfig;
-    profile: Profile;
-    scramble: ScrambleMode;
-    hintDelaySec: number | null;
-    timer: TimerMode;
-}
-
-interface RunProps {
-    session: Session;
-    clock: Clock;
-    feedback: Feedback;
-    onFinished(record: RunRecord): void;
-    onAbandoned(): void;
-}
-
-function Run(p: RunProps): JSX.Element {
-    const { pi, config, profile, scramble, hintDelaySec, timer } = p.session;
-    const runStartedAt = p.clock.now();
-    const rng = mulberry32(runStartedAt);
-    const fixedGrid = (): Grid => (scramble === "off" ? keypadGrid(profile.keypad) : scrambledGrid(rng));
-    const [grid, setGrid] = createSignal<Grid>(fixedGrid());
-    const [now, setNow] = createSignal(runStartedAt);
-    const lastDigit = config.endDigit ?? pi.length;
-
-    const controller = createRunController({
-        pi,
-        config,
-        clock: p.clock,
-        rollover: profile.rollover,
-        threshold: null,
-        onFinished: p.onFinished,
-    });
-
-    const stopRefresh = p.clock.setInterval(() => setNow(p.clock.now()), NOW_REFRESH_MS);
-
-    onCleanup(() => {
-        stopRefresh();
-
-        const { startedAt, endedAt } = controller.state();
-
-        if (startedAt !== null && endedAt === null) {
-            controller.quit();
-        }
-
-        controller.dispose();
-    });
-
-    controller.onEvents((events) => {
-        for (const event of events) {
-            if (event.type === "correct") {
-                p.feedback.key(true);
-            } else if (event.type === "wrong") {
-                p.feedback.key(false);
-            } else if (event.type === "milestone") {
-                p.feedback.milestone(event.tier);
-            }
-        }
-    });
-
-    const digit = (d: number): void => {
-        const before = controller.state();
-
-        controller.digit(d);
-
-        if (scramble === "perDigit" && controller.state() !== before) {
-            setGrid(scrambledGrid(rng));
-        }
-    };
-
-    const quit = (): void => {
-        const neverStarted = controller.state().startedAt === null;
-
-        controller.quit();
-
-        if (neverStarted) {
-            p.onAbandoned();
-        }
-    };
-
-    useKeyboardInput({ digit, backspace: controller.backspace, submit: controller.submit, quit }, () => true);
-
-    const hint = createMemo((): number | null => {
-        const state = controller.state();
-        const next = state.cursor + state.buffer.length;
-
-        if (hintDelaySec === null || state.endedAt !== null || next > lastDigit) {
-            return null;
-        }
-
-        const idleMs = now() - (state.lastInputAt ?? runStartedAt);
-
-        return idleMs >= hintDelaySec * MS_PER_SEC ? pi.at(next) : null;
-    });
-
-    const runway = config.inputStyle === "runway";
-
-    return (
-        <div class={styles.run}>
-            <RunHud state={controller.state()} now={now} timer={timer} pbSplits={null} goal={null} />
-            <DigitList
-                entries={controller.state().entries}
-                buffer={controller.state().buffer}
-                cursor={controller.state().cursor}
-                group={profile.digitGroup}
-                hint={hint()}
-                showLeadingThree
-            />
-            <button type="button" class={styles.quit} onClick={quit}>
-                Quit
-            </button>
-            <Keypad
-                grid={grid()}
-                size={profile.keypadSize}
-                hand={profile.keypadHand}
-                onDigit={digit}
-                onBackspace={controller.backspace}
-                onSubmit={runway ? controller.submit : undefined}
-            />
-        </div>
-    );
 }
 
 export default function Practice(p: PracticeProps): JSX.Element {
@@ -240,7 +104,7 @@ export default function Practice(p: PracticeProps): JSX.Element {
             </Match>
             <Match when={session()}>
                 {(current) => (
-                    <Run
+                    <PracticeRun
                         session={current()}
                         clock={clock}
                         feedback={feedback}
