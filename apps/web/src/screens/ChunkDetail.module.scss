@@ -1,0 +1,44 @@
+.detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    padding: var(--s4);
+}
+
+.drills {
+    display: flex;
+    gap: var(--s2);
+}
+
+.section h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    font-size: 1rem;
+}
+
+.groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    list-style: none;
+    padding: 0;
+
+    li {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--s1);
+    }
+}
+
+.layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+
+    textarea {
+        font-family: ui-monospace, monospace;
+        letter-spacing: 0.05em;
+    }
+}

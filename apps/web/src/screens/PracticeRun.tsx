@@ -145,3 +145,15 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
         </div>
     );
 }
+
+/** A session whose hint, scramble and timer come from the profile as it is right now. */
+export function profileSession(pi: PiDigits, profile: Profile, config: RunConfig): Session {
+    return {
+        pi,
+        profile,
+        config,
+        scramble: profile.scramble,
+        hintDelaySec: profile.hintDelaySec,
+        timer: profile.timer,
+    };
+}

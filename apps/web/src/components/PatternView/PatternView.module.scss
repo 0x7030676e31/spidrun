@@ -1,0 +1,36 @@
+.pattern {
+    width: 72px;
+    height: 96px;
+    flex: none;
+}
+
+.key {
+    fill: none;
+    stroke: currentColor;
+    stroke-opacity: 0.25;
+}
+
+.path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.point {
+    fill: Canvas;
+    stroke: currentColor;
+    stroke-width: 1.5;
+
+    &[data-repeat] {
+        stroke-dasharray: 3 2;
+        stroke-width: 3;
+    }
+}
+
+.order {
+    fill: currentColor;
+    font-size: 11px;
+    text-anchor: middle;
+    dominant-baseline: central;
+}

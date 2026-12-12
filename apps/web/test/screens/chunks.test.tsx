@@ -1,0 +1,229 @@
+import { createMemoryHistory, MemoryRouter } from "@solidjs/router";
+import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
+import {
+    createPiDigits,
+    DEFAULT_BREAKS,
+    formatChunkLayout,
+    type Profile,
+    type RunRecord,
+} from "@spidrun/core";
+import piText from "@spidrun/core/data/pi-100k.txt?raw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { App } from "../../src/App";
+import type { Feedback } from "../../src/lib/feedback";
+import Review from "../../src/screens/Review";
+import { createFakeClock } from "../support/fakeClock";
+import { renderWithAppState } from "../support/testAppState";
+
+afterEach(cleanup);
+
+const pi = createPiDigits(piText.trim());
+const NOW = new Date(2026, 11, 11, 12);
+
+function run(overrides: Partial<RunRecord> = {}): RunRecord {
+    return {
+        mode: "learn",
+        inputStyle: "classic",
+        startDigit: 1,
+        endPos: 100,
+        digits: 100,
+        livesLeft: null,
+        durationMs: 60_000,
+        splits: [],
+        mistakes: [],
+        chunkTarget: 1,
+        threshold: null,
+        challengePassed: null,
+        localDay: "2026-12-11",
+        createdAt: NOW.getTime(),
+        ...overrides,
+    };
+}
+
+const press = (digit: number | string): boolean =>
+    fireEvent.pointerDown(screen.getByRole("button", { name: String(digit) }), {
+        button: 0,
+        pointerType: "touch",
+    });
+
+function stubFeedback(): Feedback {
+    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn() };
+}
+
+function renderRoute(path: string, overrides: Parameters<typeof renderWithAppState>[1] = {}) {
+    const history = createMemoryHistory();
+    history.set({ value: path, replace: true });
+    const clock = createFakeClock(NOW.getTime());
+
+    return renderWithAppState(
+        () => (
+            <App
+                clock={clock}
+                feedback={stubFeedback()}
+                router={(props) => <MemoryRouter history={history}>{props.children}</MemoryRouter>}
+            />
+        ),
+        { now: NOW, ...overrides },
+    );
+}
+
+describe("ChunkMap", () => {
+    it("shows chunk 1 mastered and highlights the frontier tile", () => {
+        const mastering = [0, 1, 2].map((i) => run({ createdAt: NOW.getTime() + i }));
+        const { container } = renderRoute("/chunks", {
+            now: NOW,
+            runs: mastering,
+            profile: { frontier: 2 },
+        });
+        const tiles = [...container.querySelectorAll("[data-chunk]")];
+
+        expect(tiles.map((t) => t.getAttribute("data-chunk"))).toEqual(["1", "2", "3"]);
+        expect(tiles[0]?.hasAttribute("data-mastered")).toBe(true);
+        expect(tiles[0]?.textContent).toContain("100%");
+        expect(tiles[1]?.hasAttribute("data-frontier")).toBe(true);
+        expect(tiles[0]?.hasAttribute("data-frontier")).toBe(false);
+    });
+
+    it("sets a tile as the frontier", () => {
+        const { updateProfile, container } = renderRoute("/chunks");
+
+        fireEvent.click(container.querySelector('[data-chunk="2"] button') as HTMLButtonElement);
+
+        expect(updateProfile).toHaveBeenCalledWith({ frontier: 2 });
+    });
+});
+
+describe("ChunkDetail layout", () => {
+    const text = formatChunkLayout(pi.slice(101, 200), { breaks: DEFAULT_BREAKS, sections: [] });
+    const previous = { breaks: DEFAULT_BREAKS, sections: [], changedAt: 5 };
+    const layoutBox = (): HTMLTextAreaElement => document.querySelector("textarea") as HTMLTextAreaElement;
+    const save = (): boolean => fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
+    const edit = (value: string): boolean => fireEvent.input(layoutBox(), { target: { value } });
+
+    it("prefills the layout text", async () => {
+        renderRoute("/chunks/2");
+        await screen.findByRole("button", { name: "Save layout" });
+
+        expect(layoutBox().value).toBe(text);
+    });
+
+    it("shows the error and saves nothing when a digit is added", async () => {
+        const { updateProfile } = renderRoute("/chunks/2");
+        await screen.findByRole("button", { name: "Save layout" });
+        edit(`${text}7`);
+        save();
+
+        expect(screen.getByRole("alert").textContent).toContain("exactly this chunk's digits");
+        expect(updateProfile).not.toHaveBeenCalled();
+    });
+
+    it("keeps changedAt when only the sections changed", async () => {
+        const { updateProfile } = renderRoute("/chunks/2", { profile: { layouts: { "2": previous } } });
+        await screen.findByRole("button", { name: "Save layout" });
+        edit(text.replace(" ", "\n"));
+        save();
+
+        expect(updateProfile).toHaveBeenCalledWith({
+            layouts: { "2": { breaks: DEFAULT_BREAKS, sections: [10], changedAt: 5 } },
+        });
+    });
+
+    it("moves changedAt when the groups changed", async () => {
+        const { updateProfile } = renderRoute("/chunks/2", { profile: { layouts: { "2": previous } } });
+        await screen.findByRole("button", { name: "Save layout" });
+        edit(text.replace(" ", ""));
+        save();
+
+        const patch: Partial<Profile> = updateProfile.mock.calls[0]?.[0] ?? {};
+        const saved = patch.layouts?.["2"];
+
+        expect(saved?.breaks).toEqual(DEFAULT_BREAKS.slice(1));
+        expect(saved?.changedAt).toBeGreaterThan(5);
+    });
+});
+
+describe("ChunkDetail drills", () => {
+    it("starts a group drill at the group's first digit for this chunk", async () => {
+        const { saveRun, container } = renderRoute("/chunks/2");
+        fireEvent.click(await screen.findByRole("button", { name: "Drill group 111-120" }));
+        press(pi.at(111));
+
+        expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("111");
+
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "learn", startDigit: 111, chunkTarget: 2 });
+    });
+
+    it("starts the run-up 20 digits before the chunk", async () => {
+        const { saveRun } = renderRoute("/chunks/2");
+        fireEvent.click(await screen.findByRole("button", { name: "Run-up" }));
+        press(pi.at(81));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ startDigit: 81, chunkTarget: 2 });
+    });
+
+    it("starts the run-up at digit 1 for the first chunk", async () => {
+        const { saveRun } = renderRoute("/chunks/1");
+        fireEvent.click(await screen.findByRole("button", { name: "Run-up" }));
+        press(pi.at(1));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ startDigit: 1, chunkTarget: 1 });
+    });
+
+    it("drills the whole chunk and a section", async () => {
+        const { saveRun } = renderRoute("/chunks/3", {
+            profile: { layouts: { "3": { breaks: [10, 50], sections: [50], changedAt: 0 } } },
+        });
+        fireEvent.click(await screen.findByRole("button", { name: "Drill section 251-300" }));
+        press(pi.at(251));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ startDigit: 251, chunkTarget: 3 });
+    });
+});
+
+describe("Review", () => {
+    const renderReview = (overrides: Parameters<typeof renderWithAppState>[1] = {}) => {
+        const clock = createFakeClock(NOW.getTime());
+
+        return renderWithAppState(() => <Review clock={clock} feedback={stubFeedback()} />, {
+            now: NOW,
+            ...overrides,
+        });
+    };
+
+    it("lists the picked chunks by error weight and drills them in order", () => {
+        const mistakes = run({ mode: "practice", chunkTarget: null, mistakes: [150, 250, 260] });
+        const { saveRun, container } = renderReview({ runs: [mistakes], profile: { frontier: 4 } });
+
+        fireEvent.change(document.querySelector('select[name="strategy"]') as HTMLSelectElement, {
+            target: { value: "errors" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Chunk 3", "Chunk 2"]);
+
+        fireEvent.click(screen.getByRole("button", { name: "Go" }));
+        press(pi.at(201));
+
+        expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("201");
+
+        for (let pos = 202; pos <= 300; pos++) {
+            press(pi.at(pos));
+        }
+
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "review", chunkTarget: 3, startDigit: 201 });
+        expect(screen.getByRole("button", { name: "Go" })).toBeTruthy();
+    });
+
+    it("reviews chunk 1 when the frontier is 1", () => {
+        renderReview();
+        fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Chunk 1"]);
+    });
+});

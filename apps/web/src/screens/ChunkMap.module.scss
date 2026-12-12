@@ -1,0 +1,36 @@
+.map {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+    padding: var(--s4);
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: var(--s3);
+    list-style: none;
+    padding: 0;
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: var(--s3);
+    border: 1px solid currentColor;
+    border-radius: var(--s2);
+
+    &[data-mastered] {
+        border-width: 3px;
+    }
+
+    &[data-frontier] {
+        outline: 3px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    progress {
+        width: 100%;
+    }
+}
