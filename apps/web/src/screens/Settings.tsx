@@ -18,6 +18,7 @@ import {
     rebaseReferenceBest,
     requestRolloverChange,
     type ScrambleMode,
+    type Theme,
     type TimerMode,
 } from "@spidrun/core";
 import { createSignal, For, type JSX, Show } from "solid-js";
@@ -84,6 +85,7 @@ function Check(p: CheckProps): JSX.Element {
     );
 }
 
+const THEME_NAMES: Record<Theme, string> = { system: "System", dark: "Dark", light: "Light" };
 const KEYPAD_NAMES: Record<KeypadKind, string> = { phone: "Phone", calculator: "Calculator" };
 const SIZE_NAMES: Record<KeypadSize, string> = { s: "Small", m: "Medium", l: "Large" };
 const HAND_NAMES: Record<KeypadHand, string> = { left: "Left", center: "Center", right: "Right" };
@@ -210,6 +212,13 @@ export default function Settings(): JSX.Element {
         <Page title="Settings">
             <div class={styles.settings}>
                 <section class={styles.section}>
+                    <Select<Theme>
+                        label="Theme"
+                        value={profile().theme}
+                        names={THEME_NAMES}
+                        options={["system", "dark", "light"]}
+                        onChange={(theme) => save({ theme })}
+                    />
                     <Select<KeypadKind>
                         label="Keypad layout"
                         value={profile().keypad}

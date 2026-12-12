@@ -1,4 +1,4 @@
-// Dark is the default; the light block overrides the same names.
+// Dark is the default; the light mixin overrides the same names.
 :root {
     color-scheme: dark;
 
@@ -59,28 +59,38 @@
     --page-width: 640px;
 }
 
+// The light values, applied when chosen or, under "system", when the OS prefers light.
+@mixin light {
+    color-scheme: light;
+
+    --bg: #f4f6f7;
+    --surface: #ffffff;
+    --surface-2: #eaeef0;
+    --edge: #cdd5da;
+    --line: rgb(26 35 40 / 10%);
+    --text: #1a2328;
+    --text-2: #4b5960;
+    --muted: #7b888f;
+
+    --go-edge: #46a302;
+    --link: #2f7d00;
+
+    --ahead-ink: #1d8a35;
+    --behind-ink: #cf2e2e;
+    --gold-ink: #946700;
+
+    --tier-20: #7fa9bb;
+    --tier-1000: #f3d77a;
+    --marker-ink: #1a2328;
+}
+
+:root[data-theme="light"] {
+    @include light;
+}
+
 @media (prefers-color-scheme: light) {
-    :root {
-        color-scheme: light;
-
-        --bg: #f4f6f7;
-        --surface: #ffffff;
-        --surface-2: #eaeef0;
-        --edge: #cdd5da;
-        --line: rgb(26 35 40 / 10%);
-        --text: #1a2328;
-        --text-2: #4b5960;
-        --muted: #7b888f;
-
-        --go-edge: #46a302;
-        --link: #2f7d00;
-
-        --ahead-ink: #1d8a35;
-        --behind-ink: #cf2e2e;
-        --gold-ink: #946700;
-
-        --tier-20: #7fa9bb;
-        --tier-1000: #f3d77a;
-        --marker-ink: #1a2328;
+    :root[data-theme="system"],
+    :root:not([data-theme]) {
+        @include light;
     }
 }

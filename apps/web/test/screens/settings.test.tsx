@@ -200,4 +200,15 @@ describe("Settings", () => {
             "/signin",
         );
     });
+
+    it("switches the theme", () => {
+        const { updateProfile } = renderSettings();
+        const theme = screen.getByLabelText("Theme") as HTMLSelectElement;
+
+        expect([...theme.options].map((o) => o.textContent)).toEqual(["System", "Dark", "Light"]);
+
+        fireEvent.change(theme, { target: { value: "dark" } });
+
+        expect(updateProfile).toHaveBeenCalledWith({ theme: "dark" });
+    });
 });

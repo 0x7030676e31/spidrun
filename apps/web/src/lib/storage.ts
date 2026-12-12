@@ -38,6 +38,23 @@ export function writeStringList(key: string, list: string[]): void {
     }
 }
 
+/** Null when the key is missing or storage is unavailable. */
+export function readString(key: string): string | null {
+    try {
+        return storage()?.getItem(key) ?? null;
+    } catch {
+        return null;
+    }
+}
+
+export function writeString(key: string, value: string): void {
+    try {
+        storage()?.setItem(key, value);
+    } catch (error) {
+        console.warn(`could not write ${key}`, error);
+    }
+}
+
 export function removeKey(key: string): void {
     try {
         storage()?.removeItem(key);

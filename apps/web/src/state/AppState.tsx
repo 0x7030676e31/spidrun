@@ -24,6 +24,7 @@ import {
     type Accessor,
     batch,
     createContext,
+    createEffect,
     createMemo,
     createResource,
     createSignal,
@@ -37,6 +38,7 @@ import { type FirebaseHandles, initFirebase } from "../lib/firebase";
 import { loadPi } from "../lib/pi";
 import { saveProfile, subscribeProfile } from "../lib/profileDoc";
 import { appendEncoded, appendRun, subscribeRuns } from "../lib/runsLog";
+import { applyTheme } from "../lib/theme";
 import { flushUnsavedRuns, stashUnsavedRun } from "../lib/unsavedRuns";
 
 export interface DerivedState {
@@ -302,6 +304,13 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
     onCleanup(() => {
         stopAuth();
         stopListening();
+    });
+
+    // Waits for the real profile, so the default doesn't overwrite the theme index.html applied.
+    createEffect(() => {
+        if (load.loaded()) {
+            applyTheme(profile().theme);
+        }
     });
 
     const state: AppState = {
