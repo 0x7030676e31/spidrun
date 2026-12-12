@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 .select {
     position: relative;
     display: flex;
@@ -27,10 +29,26 @@
     font: inherit;
     font-weight: 700;
     text-align: left;
-    transition: border-color var(--t-ui) var(--ease);
+    transition: border-color var(--t-hover) var(--ease-hover);
 
-    &:focus-visible,
-    &[aria-expanded="true"] {
+    // The global button hover lifts the face; a field only tints its border.
+    @include hover {
+        &:not(:disabled) {
+            border-color: color-mix(in srgb, var(--link) 45%, var(--line));
+            box-shadow: none;
+            filter: none;
+            transform: none;
+        }
+    }
+
+    &:active:not(:disabled) {
+        box-shadow: none;
+        transform: none;
+    }
+
+    // After the hover rule, at its specificity, so an open or focused field keeps the focus colour.
+    &:focus-visible:not(:disabled),
+    &[aria-expanded="true"]:not(:disabled) {
         border-color: var(--link);
         outline: none;
     }
@@ -84,6 +102,8 @@
     font-weight: 700;
     cursor: pointer;
     outline: none;
+
+    transition: background-color var(--t-hover) var(--ease-hover);
 
     &[data-active] {
         background: var(--surface-2);

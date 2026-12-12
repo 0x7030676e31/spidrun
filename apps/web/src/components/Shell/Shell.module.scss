@@ -62,6 +62,14 @@ $tabbar-height: 64px;
     border-radius: 50%;
     background: var(--surface);
     color: var(--text-2);
+    transition:
+        border-color var(--t-hover) var(--ease-hover),
+        transform var(--t-hover) var(--ease-hover);
+
+    @include hover {
+        border-color: color-mix(in srgb, var(--link) 45%, var(--line));
+        transform: scale(1.06);
+    }
 }
 
 .dot {
@@ -106,6 +114,14 @@ $tabbar-height: 64px;
     font-size: 0.75rem;
     font-weight: 700;
     text-decoration: none;
+    transition:
+        color var(--t-hover) var(--ease-hover),
+        background-color var(--t-hover) var(--ease-hover),
+        border-color var(--t-hover) var(--ease-hover);
+
+    @include hover {
+        color: var(--text-2);
+    }
 
     &[aria-current="page"] {
         color: var(--link);
@@ -202,8 +218,9 @@ $tabbar-height: 64px;
         font-size: 1rem;
         font-weight: 800;
 
-        &:hover {
+        @include hover {
             background: var(--surface);
+            color: var(--text);
         }
 
         &[aria-current="page"] {
@@ -281,9 +298,13 @@ $tabbar-height: 64px;
         margin: var(--s4) var(--s5) 0 0;
         color: var(--text);
         text-decoration: none;
+        transition:
+            border-color var(--t-hover) var(--ease-hover),
+            transform var(--t-hover) var(--ease-hover);
 
-        &:hover {
+        @include hover {
             border-color: color-mix(in srgb, var(--link) 45%, transparent);
+            transform: translateY(-2px);
         }
     }
 }

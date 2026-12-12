@@ -34,6 +34,13 @@ $node: 80px;
 
 .track {
     stroke: var(--surface-2);
+    transition: stroke var(--t-hover) var(--ease-hover);
+
+    @media (hover: hover) {
+        .node:hover & {
+            stroke: var(--line);
+        }
+    }
 }
 
 .arc {
@@ -68,7 +75,14 @@ $node: 80px;
     font-weight: 800;
     transition:
         box-shadow var(--t-press) var(--ease),
-        padding var(--t-press) var(--ease);
+        padding var(--t-press) var(--ease),
+        filter var(--t-hover) var(--ease-hover);
+
+    @media (hover: hover) {
+        .node:hover & {
+            filter: brightness(1.1);
+        }
+    }
 
     [data-frontier] & {
         background: var(--go);

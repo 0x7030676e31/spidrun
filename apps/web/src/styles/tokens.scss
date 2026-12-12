@@ -47,6 +47,9 @@
     --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
     --t-press: 60ms;
     --t-ui: 160ms;
+    // Hover reacts at once and then settles slowly into its full highlight.
+    --ease-hover: cubic-bezier(0, 1, 1, 0.95);
+    --t-hover: 350ms;
 
     --s1: 4px;
     --s2: 8px;

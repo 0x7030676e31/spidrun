@@ -63,10 +63,12 @@ h2 {
 a {
     color: var(--link);
     font-weight: 700;
-    text-decoration: none;
+    text-decoration: underline 2px transparent;
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--t-hover) var(--ease-hover);
 
-    &:hover {
-        text-decoration: underline;
+    @include hover {
+        text-decoration-color: currentcolor;
     }
 
     &:focus-visible {
@@ -110,7 +112,11 @@ textarea {
     color: var(--text);
     font: inherit;
     font-weight: 700;
-    transition: border-color var(--t-ui) var(--ease);
+    transition: border-color var(--t-hover) var(--ease-hover);
+
+    @include hover {
+        border-color: color-mix(in srgb, var(--link) 45%, var(--line));
+    }
 
     &:focus-visible {
         border-color: var(--link);
