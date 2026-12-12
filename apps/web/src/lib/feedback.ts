@@ -50,10 +50,11 @@ const MILESTONE_BLIPS: Record<MilestoneTier, Blip[]> = {
 };
 const BLIP_VOLUME = 0.08;
 
-export function createWebFeedback(o: { sound: () => boolean; haptics: () => boolean }): Feedback {
-    let audio: AudioContext | null = null;
-    let audioFailed = false;
+// Shared by every feedback instance: browsers cap live AudioContexts, and each screen makes its own instance.
+let audio: AudioContext | null = null;
+let audioFailed = false;
 
+export function createWebFeedback(o: { sound: () => boolean; haptics: () => boolean }): Feedback {
     function vibrate(pattern: VibrationPattern): void {
         if (o.haptics() && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
             navigator.vibrate(pattern);
