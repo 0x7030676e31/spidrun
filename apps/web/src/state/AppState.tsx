@@ -33,7 +33,7 @@ import {
     useContext,
 } from "solid-js";
 
-import { replayPendingMerge, signInAsGuest } from "../lib/auth";
+import { type Provider, replayPendingMerge, signInAsGuest } from "../lib/auth";
 import { type FirebaseHandles, initFirebase } from "../lib/firebase";
 import { loadPi } from "../lib/pi";
 import { saveProfile, subscribeProfile } from "../lib/profileDoc";
@@ -59,6 +59,22 @@ export interface DerivedState {
 export interface AppUser {
     uid: string;
     isAnonymous: boolean;
+    displayName: string | null;
+    email: string | null;
+    /** The first linked sign-in provider; null for guests. */
+    provider: Provider | null;
+}
+
+const PROVIDERS: Record<string, Provider> = { "google.com": "google", "github.com": "github" };
+
+function toAppUser(user: User): AppUser {
+    return {
+        uid: user.uid,
+        isAnonymous: user.isAnonymous,
+        displayName: user.displayName,
+        email: user.email,
+        provider: PROVIDERS[user.providerData[0]?.providerId ?? ""] ?? null,
+    };
 }
 
 export interface AppState extends DerivedState {
@@ -280,8 +296,12 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
     const stopAuth = onIdTokenChanged(h.auth, (next) => {
         const current = user();
 
-        if (next?.uid !== current?.uid || next?.isAnonymous !== current?.isAnonymous) {
-            setUser(next === null ? null : { uid: next.uid, isAnonymous: next.isAnonymous });
+        if (
+            next?.uid !== current?.uid ||
+            next?.isAnonymous !== current?.isAnonymous ||
+            next?.displayName !== current?.displayName
+        ) {
+            setUser(next === null ? null : toAppUser(next));
         }
 
         if (next !== null) {

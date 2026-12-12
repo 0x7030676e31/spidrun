@@ -23,7 +23,10 @@ export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOve
     const [runs, setRuns] = createSignal<RunRecord[]>(overrides.runs ?? []);
     const [profile, setProfile] = createSignal<Profile>({ ...defaultProfile(), ...overrides.profile });
     const now = overrides.now ?? new Date();
-    const user = overrides.user === undefined ? { uid: "test-user", isAnonymous: true } : overrides.user;
+    const user =
+        overrides.user === undefined
+            ? { uid: "test-user", isAnonymous: true, displayName: null, email: null, provider: null }
+            : overrides.user;
     const pi = "pi" in overrides ? overrides.pi : fullPi;
 
     const saveRun = vi.fn<(record: RunRecord) => void>();

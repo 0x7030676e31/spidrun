@@ -2,6 +2,7 @@ import { A } from "@solidjs/router";
 import { For, type JSX, type ParentProps, Show } from "solid-js";
 
 import { useAppState } from "../../state/AppState";
+import Character from "../Character/Character";
 import Icon, { type IconName } from "../Icon/Icon";
 import styles from "./Shell.module.scss";
 
@@ -59,10 +60,10 @@ export default function Shell(p: ParentProps): JSX.Element {
                 </div>
                 <A
                     class={styles.account}
-                    href="/settings"
-                    aria-label={guest() ? "Account, sign in to sync" : "Account"}
+                    href="/profile"
+                    aria-label={guest() ? "Profile, sign in to sync" : "Profile"}
                 >
-                    <Icon name="user" size={22} />
+                    <Character size={32} />
                     <Show when={guest()}>
                         <span class={styles.dot} />
                     </Show>

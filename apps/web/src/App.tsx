@@ -8,6 +8,7 @@ import ChunkDetail from "./screens/ChunkDetail";
 import ChunkMap from "./screens/ChunkMap";
 import Home from "./screens/Home";
 import Practice from "./screens/Practice";
+import Profile from "./screens/Profile";
 import Ranked from "./screens/Ranked";
 import Reference from "./screens/Reference";
 import Review from "./screens/Review";
@@ -35,6 +36,7 @@ export function App(props: AppProps) {
                 <Route path="/train" component={Train} />
                 <Route path="/chunks" component={ChunkMap} />
                 <Route path="/reference" component={Reference} />
+                <Route path="/profile" component={Profile} />
                 <Route path="*" component={Home} />
             </Route>
             <Route path="/signin" component={SignIn} />

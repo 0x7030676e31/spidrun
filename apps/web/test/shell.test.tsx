@@ -4,6 +4,7 @@ import type { RunRecord } from "@spidrun/core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../src/App";
+import type { AppUser } from "../src/state/AppState";
 import { renderWithAppState } from "./support/testAppState";
 
 afterEach(cleanup);
@@ -39,6 +40,14 @@ function renderAt(path: string, overrides: Parameters<typeof renderWithAppState>
     );
 }
 
+const signedIn: AppUser = {
+    uid: "u",
+    isAnonymous: false,
+    displayName: "Ada",
+    email: null,
+    provider: "google",
+};
+
 const stat = (container: HTMLElement, name: string): string =>
     container.querySelector(`[data-stat="${name}"]`)?.textContent ?? "";
 
@@ -50,16 +59,16 @@ describe("Shell", () => {
         expect(stat(container, "streak")).toContain("3");
         expect(stat(container, "freezes")).toContain("0");
         expect(stat(container, "threshold")).toContain("15");
-        expect(screen.getByRole("link", { name: /^Account/ }).getAttribute("href")).toBe("/settings");
+        expect(screen.getByRole("link", { name: /^Profile/ }).getAttribute("href")).toBe("/profile");
     });
 
     it("hints at signing in on the account link for a guest only", () => {
-        renderAt("/", { user: { uid: "u", isAnonymous: true } });
-        expect(screen.getByRole("link", { name: "Account, sign in to sync" })).toBeTruthy();
+        renderAt("/", { user: { ...signedIn, isAnonymous: true } });
+        expect(screen.getByRole("link", { name: "Profile, sign in to sync" })).toBeTruthy();
 
         cleanup();
-        renderAt("/", { user: { uid: "u", isAnonymous: false } });
-        expect(screen.getByRole("link", { name: "Account" })).toBeTruthy();
+        renderAt("/", { user: signedIn });
+        expect(screen.getByRole("link", { name: "Profile" })).toBeTruthy();
     });
 
     it("marks the active tab", () => {
@@ -70,6 +79,14 @@ describe("Shell", () => {
         renderAt("/chunks");
         expect(screen.getByRole("link", { name: "Learn" }).getAttribute("aria-current")).toBe("page");
         expect(screen.getByRole("link", { name: "Today" }).getAttribute("aria-current")).toBeNull();
+    });
+
+    it("highlights no tab on the profile", () => {
+        renderAt("/profile");
+
+        for (const name of ["Today", "Train", "Learn", "Reference"]) {
+            expect(screen.getByRole("link", { name }).getAttribute("aria-current"), name).toBeNull();
+        }
     });
 
     it("leaves the shell off run screens", () => {

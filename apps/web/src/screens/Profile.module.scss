@@ -1,0 +1,111 @@
+@use "../styles/mixins" as *;
+
+.profile {
+    @include page;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+}
+
+.who {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--s1);
+    min-width: 0;
+
+    h1 {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.provider {
+    color: var(--text-2);
+}
+
+.signIn {
+    color: var(--link);
+    font-weight: 700;
+}
+
+.settings {
+    @include pressable;
+
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    align-self: flex-start;
+    color: var(--text-2);
+}
+
+.stats {
+    @include stat-grid;
+
+    @media (min-width: 560px) {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.goal {
+    @include card;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    padding: var(--s4);
+}
+
+.target {
+    @include digits;
+
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.prompt {
+    color: var(--link);
+    font-weight: 700;
+}
+
+.remaining {
+    color: var(--text-2);
+}
+
+.bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+}
+
+.barLabel {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-2);
+    font-size: 0.875rem;
+    font-weight: 700;
+
+    span {
+        @include digits;
+    }
+}
+
+.track {
+    height: 12px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--surface-2);
+}
+
+.fill {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--go);
+}

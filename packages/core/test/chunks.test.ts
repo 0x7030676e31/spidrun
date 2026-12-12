@@ -13,7 +13,7 @@ import {
     newChunkDoc,
     validBreaks,
 } from "../src/chunks/chunks";
-import { goalProgress } from "../src/chunks/goal";
+import { goalProgress, masteredChunks } from "../src/chunks/goal";
 import { errorWeights, pickReviewChunks } from "../src/chunks/review";
 import type { RunRecord } from "../src/run/types";
 
@@ -253,5 +253,18 @@ describe("goalProgress", () => {
 
     test("a goal of 0 yields zeros instead of dividing by zero", () => {
         expect(goalProgress(100, 0, new Map())).toEqual({ bestPct: 0, chunksPct: 0, remaining: 0 });
+    });
+});
+
+describe("masteredChunks", () => {
+    test("counts fully mastered chunks anywhere in pi", () => {
+        const chunks = new Map<number, ChunkDoc>([
+            [1, masteredDoc()],
+            [2, newChunkDoc()],
+            [40, masteredDoc()],
+        ]);
+
+        expect(masteredChunks(chunks)).toBe(2);
+        expect(masteredChunks(new Map())).toBe(0);
     });
 });

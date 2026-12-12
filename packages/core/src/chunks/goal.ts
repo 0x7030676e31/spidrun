@@ -28,3 +28,15 @@ export function goalProgress(best: number, goal: number, chunks: Map<number, Chu
         remaining: Math.max(0, goal - best),
     };
 }
+
+export function masteredChunks(chunks: Map<number, ChunkDoc>): number {
+    let count = 0;
+
+    for (const doc of chunks.values()) {
+        if (chunkPercent(doc) === 100) {
+            count += 1;
+        }
+    }
+
+    return count;
+}
