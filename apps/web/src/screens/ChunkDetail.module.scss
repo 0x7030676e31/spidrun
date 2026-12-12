@@ -64,3 +64,23 @@
 .save {
     @include primary;
 }
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+}
+
+.setFrontier {
+    min-height: 40px;
+    padding: 0 var(--s4);
+    font-size: 0.9375rem;
+}
+
+.isFrontier {
+    color: var(--link);
+    font-size: 0.9375rem;
+    font-weight: 800;
+}

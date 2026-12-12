@@ -144,7 +144,21 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             </Match>
             <Match when={true}>
                 <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
-                    <p class={styles.range}>Digits {rangeLabel(range())}</p>
+                    <div class={styles.header}>
+                        <p class={styles.range}>Digits {rangeLabel(range())}</p>
+                        <Show
+                            when={app.profile().frontier !== n()}
+                            fallback={<span class={styles.isFrontier}>Your frontier</span>}
+                        >
+                            <button
+                                type="button"
+                                class={styles.setFrontier}
+                                onClick={() => app.updateProfile({ frontier: n() })}
+                            >
+                                Set as frontier
+                            </button>
+                        </Show>
+                    </div>
                     <Show when={app.pi() === undefined}>
                         <p>Loading pi...</p>
                     </Show>

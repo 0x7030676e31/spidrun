@@ -80,15 +80,17 @@ describe("ChunkMap", () => {
 
         expect(tiles.map((t) => t.getAttribute("data-chunk"))).toEqual(["1", "2", "3"]);
         expect(tiles[0]?.hasAttribute("data-mastered")).toBe(true);
-        expect(tiles[0]?.textContent).toContain("100%");
+        expect(tiles[0]?.getAttribute("aria-label")).toBe("Chunk 1, 100%");
+        expect(tiles[0]?.getAttribute("href")).toBe("/chunks/1");
+        expect(tiles[1]?.querySelector("[data-percent]")?.getAttribute("data-percent")).toBe("0");
         expect(tiles[1]?.hasAttribute("data-frontier")).toBe(true);
         expect(tiles[0]?.hasAttribute("data-frontier")).toBe(false);
     });
 
-    it("sets a tile as the frontier", () => {
-        const { updateProfile, container } = renderRoute("/chunks");
+    it("sets a chunk as the frontier from its page", () => {
+        const { updateProfile } = renderRoute("/chunks/2");
 
-        fireEvent.click(container.querySelector('[data-chunk="2"] button') as HTMLButtonElement);
+        fireEvent.click(screen.getByRole("button", { name: "Set as frontier" }));
 
         expect(updateProfile).toHaveBeenCalledWith({ frontier: 2 });
     });
