@@ -1,3 +1,300 @@
-export default function Settings() {
-    return <h1>Settings</h1>;
+import { useNavigate } from "@solidjs/router";
+import {
+    HINT_DELAY_MAX_SEC,
+    IDLE_TIMEOUT_MAX_MS,
+    IDLE_TIMEOUT_MIN_MS,
+    type InputStyle,
+    type KeypadHand,
+    type KeypadKind,
+    type KeypadSize,
+    normalizeFrontier,
+    normalizeGoal,
+    normalizeHintDelaySec,
+    normalizeIdleTimeoutMs,
+    type Profile,
+    type RebaseResult,
+    ROLLOVER_MAX_HOUR,
+    type RolloverResult,
+    rebaseReferenceBest,
+    requestRolloverChange,
+    type ScrambleMode,
+    type TimerMode,
+} from "@spidrun/core";
+import { createSignal, For, type JSX, Show } from "solid-js";
+
+import { signOutUser } from "../lib/auth";
+import { useAppState } from "../state/AppState";
+import styles from "./Settings.module.scss";
+
+const MS_PER_MINUTE = 60_000;
+
+interface SelectProps<T extends string | number> {
+    label: string;
+    value: T;
+    options: readonly T[];
+    onChange(value: T): void;
+}
+
+function Select<T extends string | number>(p: SelectProps<T>): JSX.Element {
+    return (
+        <label>
+            {p.label}
+            <select
+                value={String(p.value)}
+                onChange={(event) => {
+                    const picked = p.options.find((o) => String(o) === event.currentTarget.value);
+
+                    if (picked !== undefined) {
+                        p.onChange(picked);
+                    }
+                }}
+            >
+                <For each={p.options}>
+                    {(option) => (
+                        <option value={String(option)} selected={option === p.value}>
+                            {String(option)}
+                        </option>
+                    )}
+                </For>
+            </select>
+        </label>
+    );
+}
+
+interface CheckProps {
+    label: string;
+    checked: boolean;
+    onChange(value: boolean): void;
+}
+
+function Check(p: CheckProps): JSX.Element {
+    return (
+        <label class={styles.check}>
+            <input
+                type="checkbox"
+                checked={p.checked}
+                onChange={(event) => p.onChange(event.currentTarget.checked)}
+            />
+            {p.label}
+        </label>
+    );
+}
+
+function rolloverMessage(result: Exclude<RolloverResult, { ok: true }>): string {
+    switch (result.reason) {
+        case "cooldown":
+            return `You can change this again on ${result.availableOn}`;
+        case "unchanged":
+            return "Already set";
+        case "outOfRange":
+            return `Choose an hour from 0 to ${ROLLOVER_MAX_HOUR}`;
+    }
+}
+
+function rebaseMessage(result: Exclude<RebaseResult, { ok: true }>): string {
+    switch (result.reason) {
+        case "noRecentRuns":
+            return "No ranked runs in the last 30 days";
+        case "notLower":
+            return "Your recent best isn't lower than your reference best";
+        case "cooldown":
+            return `You can rebase again on ${result.availableOn}`;
+    }
+}
+
+export default function Settings(): JSX.Element {
+    const app = useAppState();
+    const navigate = useNavigate();
+    const profile = (): Profile => app.profile();
+    const save = (patch: Partial<Profile>): void => app.updateProfile(patch);
+
+    const [dayEnd, setDayEnd] = createSignal(String(profile().rollover.at(-1)?.hour ?? 0));
+    const [dayEndMessage, setDayEndMessage] = createSignal<string | null>(null);
+    const [rebaseText, setRebaseText] = createSignal<string | null>(null);
+    const [signOutError, setSignOutError] = createSignal<string | null>(null);
+
+    const changeDayEnd = (): void => {
+        const result = requestRolloverChange(profile().rollover, Number(dayEnd()), app.today());
+
+        if (result.ok) {
+            save({ rollover: result.history });
+            setDayEndMessage("Saved");
+        } else {
+            setDayEndMessage(rolloverMessage(result));
+        }
+    };
+
+    const rebase = (): void => {
+        const result = rebaseReferenceBest(app.runs(), profile().referenceBest, app.today());
+
+        if (result.ok) {
+            save({ referenceBest: result.setting });
+            setRebaseText(`Reference best is now ${result.setting.value}`);
+        } else {
+            setRebaseText(rebaseMessage(result));
+        }
+    };
+
+    const signOut = async (): Promise<void> => {
+        const h = app.handles;
+
+        if (h === null) {
+            return;
+        }
+
+        try {
+            await signOutUser(h);
+            navigate("/signin");
+        } catch (cause) {
+            setSignOutError(cause instanceof Error ? cause.message : "Sign-out failed");
+        }
+    };
+
+    return (
+        <div class={styles.settings}>
+            <h1>Settings</h1>
+
+            <section class={styles.section}>
+                <Select<KeypadKind>
+                    label="Keypad layout"
+                    value={profile().keypad}
+                    options={["phone", "calculator"]}
+                    onChange={(keypad) => save({ keypad })}
+                />
+                <Select<KeypadSize>
+                    label="Keypad size"
+                    value={profile().keypadSize}
+                    options={["s", "m", "l"]}
+                    onChange={(keypadSize) => save({ keypadSize })}
+                />
+                <Select<KeypadHand>
+                    label="Hand offset"
+                    value={profile().keypadHand}
+                    options={["left", "center", "right"]}
+                    onChange={(keypadHand) => save({ keypadHand })}
+                />
+                <Select<InputStyle>
+                    label="Input style"
+                    value={profile().inputStyle}
+                    options={["classic", "runway"]}
+                    onChange={(inputStyle) => save({ inputStyle })}
+                />
+                <Select<TimerMode>
+                    label="Timer"
+                    value={profile().timer}
+                    options={["live", "end"]}
+                    onChange={(timer) => save({ timer })}
+                />
+                <Select<10 | 20>
+                    label="Digit group"
+                    value={profile().digitGroup}
+                    options={[10, 20]}
+                    onChange={(digitGroup) => save({ digitGroup })}
+                />
+                <Select<ScrambleMode>
+                    label="Scramble"
+                    value={profile().scramble}
+                    options={["off", "perRun", "perDigit"]}
+                    onChange={(scramble) => save({ scramble })}
+                />
+                <Check label="Sound" checked={profile().sound} onChange={(sound) => save({ sound })} />
+                <Check
+                    label="Haptics"
+                    checked={profile().haptics}
+                    onChange={(haptics) => save({ haptics })}
+                />
+            </section>
+
+            <section class={styles.section}>
+                <label>
+                    Idle timeout (minutes)
+                    <input
+                        type="number"
+                        min={IDLE_TIMEOUT_MIN_MS / MS_PER_MINUTE}
+                        max={IDLE_TIMEOUT_MAX_MS / MS_PER_MINUTE}
+                        value={profile().idleTimeoutMs / MS_PER_MINUTE}
+                        onChange={(event) =>
+                            save({
+                                idleTimeoutMs: normalizeIdleTimeoutMs(
+                                    Number(event.currentTarget.value) * MS_PER_MINUTE,
+                                ),
+                            })
+                        }
+                    />
+                </label>
+                <label>
+                    {`Hint delay (seconds, 1 to ${HINT_DELAY_MAX_SEC}, blank for none)`}
+                    <input
+                        type="number"
+                        value={profile().hintDelaySec ?? ""}
+                        onChange={(event) =>
+                            save({
+                                hintDelaySec: normalizeHintDelaySec(
+                                    event.currentTarget.value.trim() === ""
+                                        ? null
+                                        : Number(event.currentTarget.value),
+                                ),
+                            })
+                        }
+                    />
+                </label>
+                <label>
+                    Goal (digits, blank for none)
+                    <input
+                        type="number"
+                        value={profile().goal ?? ""}
+                        onChange={(event) =>
+                            save({
+                                goal: normalizeGoal(
+                                    event.currentTarget.value.trim() === ""
+                                        ? null
+                                        : Number(event.currentTarget.value),
+                                ),
+                            })
+                        }
+                    />
+                </label>
+                <label>
+                    Frontier chunk
+                    <input
+                        type="number"
+                        min={1}
+                        value={profile().frontier}
+                        onChange={(event) =>
+                            save({ frontier: normalizeFrontier(Number(event.currentTarget.value)) })
+                        }
+                    />
+                </label>
+            </section>
+
+            <section class={styles.section}>
+                <div class={styles.row}>
+                    <Select<string>
+                        label="Day ends at"
+                        value={dayEnd()}
+                        options={Array.from({ length: ROLLOVER_MAX_HOUR + 1 }, (_, h) => String(h))}
+                        onChange={setDayEnd}
+                    />
+                    <button type="button" onClick={changeDayEnd}>
+                        Change day end
+                    </button>
+                </div>
+                <Show when={dayEndMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
+            </section>
+
+            <section class={styles.section}>
+                <button type="button" onClick={rebase}>
+                    Rebase reference best
+                </button>
+                <Show when={rebaseText()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
+            </section>
+
+            <section class={styles.section}>
+                <button type="button" disabled={app.handles === null} onClick={signOut}>
+                    Sign out
+                </button>
+                <Show when={signOutError()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
+            </section>
+        </div>
+    );
 }

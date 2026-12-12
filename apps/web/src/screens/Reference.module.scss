@@ -1,0 +1,60 @@
+.reference {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    padding: var(--s4);
+}
+
+.jump {
+    display: flex;
+    gap: var(--s2);
+    align-items: end;
+
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s1);
+    }
+}
+
+.error {
+    color: var(--bad);
+}
+
+.viewport {
+    position: relative;
+    height: 70vh;
+    overflow-y: auto;
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-family: ui-monospace, monospace;
+}
+
+.line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    padding: 0 var(--s3);
+    white-space: nowrap;
+}
+
+.index {
+    width: 5ch;
+    color: var(--muted);
+    text-align: right;
+}
+
+.digit {
+    &[data-gap] {
+        margin-right: 1ch;
+    }
+
+    &[data-highlight] {
+        background: var(--gold);
+        color: var(--bg);
+        border-radius: 2px;
+    }
+}
