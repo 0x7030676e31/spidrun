@@ -1,8 +1,11 @@
-import { A } from "@solidjs/router";
-import { For, type JSX, type ParentProps, Show } from "solid-js";
+import { A, useLocation } from "@solidjs/router";
+import { goalProgress } from "@spidrun/core";
+import { createMemo, For, type JSX, type ParentProps, Show } from "solid-js";
 
+import { displayNameOf } from "../../lib/displayName";
 import { useAppState } from "../../state/AppState";
 import Character from "../Character/Character";
+import GoalBar from "../GoalBar/GoalBar";
 import Icon, { type IconName } from "../Icon/Icon";
 import styles from "./Shell.module.scss";
 
@@ -20,10 +23,20 @@ const TABS: Tab[] = [
     { label: "Reference", href: "/reference", icon: "book-open", end: false },
 ];
 
-/** Frame for the tab screens: daily stats and the account on top, the tabs at the bottom. */
+/**
+ * Frame for the tab screens. One DOM for every width, restyled by CSS:
+ * phones get the top bar and bottom tabs, desktops a sidebar and a right rail.
+ */
 export default function Shell(p: ParentProps): JSX.Element {
     const app = useAppState();
+    const location = useLocation();
     const guest = (): boolean => app.user()?.isAnonymous === true;
+
+    const goal = createMemo(() => {
+        const target = app.profile().goal;
+
+        return target === null ? null : { target, ...goalProgress(app.allTimeBest(), target, app.chunks()) };
+    });
 
     return (
         <div class={styles.shell}>
@@ -60,6 +73,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                 </div>
                 <A
                     class={styles.account}
+                    data-account
                     href="/profile"
                     aria-label={guest() ? "Profile, sign in to sync" : "Profile"}
                 >
@@ -72,7 +86,27 @@ export default function Shell(p: ParentProps): JSX.Element {
 
             <main class={styles.content}>{p.children}</main>
 
+            <Show when={location.pathname !== "/profile"}>
+                <A class={styles.railProfile} data-rail-profile href="/profile">
+                    <span class={styles.railWho}>
+                        <Character size={48} />
+                        <span>
+                            <strong>{displayNameOf(app.user())}</strong>
+                            <Show when={guest()}>
+                                <span class={styles.railNudge}>Sign in to sync</span>
+                            </Show>
+                        </span>
+                    </span>
+                    <Show when={goal()} fallback={<span class={styles.railNudge}>Set a goal</span>}>
+                        {(g) => <GoalBar label={`Goal ${g().target}`} percent={g().bestPct} />}
+                    </Show>
+                </A>
+            </Show>
+
             <nav class={styles.tabbar} data-tabbar aria-label="Main">
+                <span class={styles.wordmark} data-wordmark>
+                    spidrun
+                </span>
                 <For each={TABS}>
                     {(tab) => (
                         <A class={styles.tab} href={tab.href} end={tab.end}>
@@ -81,6 +115,10 @@ export default function Shell(p: ParentProps): JSX.Element {
                         </A>
                     )}
                 </For>
+                <A class={styles.sideProfile} href="/profile">
+                    <Character size={28} />
+                    <span>Profile</span>
+                </A>
             </nav>
         </div>
     );

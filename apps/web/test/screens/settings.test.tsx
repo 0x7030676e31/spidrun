@@ -175,9 +175,9 @@ describe("Settings", () => {
         const { container } = renderSettings({
             user: { uid: "u", isAnonymous: false, displayName: null, email: null, provider: "google" },
         });
-        const back = screen.getByText("Profile").closest("a");
+        const back = screen.getByText("Profile", { selector: "a" });
 
-        expect(back?.getAttribute("href")).toBe("/profile");
+        expect(back.getAttribute("href")).toBe("/profile");
         expect(container.querySelector("[data-tabbar]")).not.toBeNull();
         expect(screen.queryByLabelText(/Goal/)).toBeNull();
         expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();

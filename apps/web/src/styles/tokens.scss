@@ -57,6 +57,10 @@
     --s7: 48px;
 
     --page-width: 640px;
+
+    @media (min-width: 1024px) {
+        --page-width: 720px;
+    }
 }
 
 // The light values, applied when chosen or, under "system", when the OS prefers light.

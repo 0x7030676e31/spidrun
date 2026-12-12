@@ -3,6 +3,7 @@ import { goalProgress, masteredChunks, normalizeGoal, totalDigits } from "@spidr
 import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 
 import Character from "../components/Character/Character";
+import GoalBar from "../components/GoalBar/GoalBar";
 import Icon from "../components/Icon/Icon";
 import { signOutUser } from "../lib/auth";
 import { displayNameOf } from "../lib/displayName";
@@ -177,20 +178,6 @@ export default function Profile(): JSX.Element {
                     <Show when={signOutError()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
                 </section>
             </Show>
-        </div>
-    );
-}
-
-function GoalBar(p: { label: string; percent: number }): JSX.Element {
-    return (
-        <div class={styles.bar} data-goal-bar data-percent={p.percent}>
-            <span class={styles.barLabel}>
-                {p.label}
-                <span>{p.percent}%</span>
-            </span>
-            <span class={styles.track}>
-                <span class={styles.fill} style={{ width: `${p.percent}%` }} />
-            </span>
         </div>
     );
 }

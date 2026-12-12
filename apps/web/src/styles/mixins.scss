@@ -60,7 +60,7 @@
     background: var(--surface);
 }
 
-// A run fills the screen: HUD on top, the digit list takes what is left, keypad at the bottom.
+// A run fills the screen: HUD on top, the digit list takes what is left, keypad at the bottom (beside it on desktop).
 @mixin run {
     display: flex;
     flex-direction: column;
@@ -76,6 +76,31 @@
         border: 2px solid var(--line);
         border-radius: var(--r-card);
         background: var(--surface);
+    }
+
+    // Desktop: bar across the top, the digits wide on the left, the keypad in its own column.
+    @media (min-width: 1024px) {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--s4) var(--s6);
+        max-width: 1280px;
+        padding: var(--s5) var(--s6);
+
+        > :first-child {
+            grid-column: 1 / -1;
+        }
+
+        > :nth-child(2) {
+            grid-row: 2;
+            grid-column: 1;
+        }
+
+        > :nth-child(3) {
+            grid-row: 2;
+            grid-column: 2;
+            align-self: center;
+        }
     }
 }
 

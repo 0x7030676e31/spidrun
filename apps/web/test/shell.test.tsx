@@ -59,16 +59,18 @@ describe("Shell", () => {
         expect(stat(container, "streak")).toContain("3");
         expect(stat(container, "freezes")).toContain("0");
         expect(stat(container, "threshold")).toContain("15");
-        expect(screen.getByRole("link", { name: /^Profile/ }).getAttribute("href")).toBe("/profile");
+        expect(container.querySelector("[data-account]")?.getAttribute("href")).toBe("/profile");
     });
 
     it("hints at signing in on the account link for a guest only", () => {
-        renderAt("/", { user: { ...signedIn, isAnonymous: true } });
-        expect(screen.getByRole("link", { name: "Profile, sign in to sync" })).toBeTruthy();
+        const guest = renderAt("/", { user: { ...signedIn, isAnonymous: true } });
+        expect(guest.container.querySelector("[data-account]")?.getAttribute("aria-label")).toBe(
+            "Profile, sign in to sync",
+        );
 
         cleanup();
-        renderAt("/", { user: signedIn });
-        expect(screen.getByRole("link", { name: "Profile" })).toBeTruthy();
+        const member = renderAt("/", { user: signedIn });
+        expect(member.container.querySelector("[data-account]")?.getAttribute("aria-label")).toBe("Profile");
     });
 
     it("marks the active tab", () => {
@@ -105,5 +107,32 @@ describe("Shell", () => {
 
         expect(container.querySelector("[data-tabbar]")).not.toBeNull();
         expect(container.querySelector("[data-topbar]")).not.toBeNull();
+    });
+
+    it("doubles the tab bar as the desktop sidebar", () => {
+        const { container } = renderAt("/");
+        const nav = container.querySelector("[data-tabbar]");
+
+        expect(nav?.querySelector("[data-wordmark]")?.textContent).toBe("spidrun");
+        expect(nav?.querySelector('a[href="/profile"]')).not.toBeNull();
+    });
+
+    it("shows a profile card in the rail, except on the profile itself", () => {
+        const home = renderAt("/", { user: signedIn, profile: { goal: 3500 } });
+        const card = home.container.querySelector("[data-rail-profile]");
+
+        expect(card?.getAttribute("href")).toBe("/profile");
+        expect(card?.textContent).toContain("Ada");
+        expect(card?.querySelector("[data-goal-bar]")).not.toBeNull();
+
+        cleanup();
+        const profile = renderAt("/profile", { user: signedIn });
+        expect(profile.container.querySelector("[data-rail-profile]")).toBeNull();
+    });
+
+    it("renders the daily stats once", () => {
+        const { container } = renderAt("/");
+
+        expect(container.querySelectorAll('[data-stat="streak"]')).toHaveLength(1);
     });
 });
