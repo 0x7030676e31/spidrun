@@ -14,7 +14,6 @@ import { App } from "../../src/App";
 import type { Feedback } from "../../src/lib/feedback";
 import Review from "../../src/screens/Review";
 import { createFakeClock } from "../support/fakeClock";
-import { pick } from "../support/pick";
 import { renderWithAppState } from "../support/testAppState";
 
 afterEach(cleanup);
