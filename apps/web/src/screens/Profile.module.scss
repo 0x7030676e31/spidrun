@@ -80,7 +80,9 @@
 }
 
 .editor {
-    @include form-card;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
 }
 
 .editorActions {
