@@ -10,7 +10,7 @@ interface AppStateOverrides {
     runs?: RunRecord[];
     profile?: Partial<Profile>;
     now?: Date;
-    user?: AppUser;
+    user?: AppUser | null;
     pi?: PiDigits;
 }
 
@@ -21,7 +21,7 @@ export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOve
     const [runs, setRuns] = createSignal<RunRecord[]>(overrides.runs ?? []);
     const [profile, setProfile] = createSignal<Profile>({ ...defaultProfile(), ...overrides.profile });
     const now = overrides.now ?? new Date();
-    const user = overrides.user ?? { uid: "test-user", isAnonymous: true };
+    const user = overrides.user === undefined ? { uid: "test-user", isAnonymous: true } : overrides.user;
     const pi = "pi" in overrides ? overrides.pi : fullPi;
 
     const saveRun = vi.fn<(record: RunRecord) => void>();

@@ -1,3 +1,96 @@
-export default function Challenge() {
-    return <h1>Challenge</h1>;
+import {
+    challengeConfig,
+    dailyChallengePrompts,
+    type PiDigits,
+    type Prompt,
+    type RunRecord,
+    type SequenceResult,
+} from "@spidrun/core";
+import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
+
+import { createWebFeedback, type Feedback } from "../lib/feedback";
+import { useAppState } from "../state/AppState";
+import { type Clock, systemClock } from "../state/runController";
+import styles from "./Challenge.module.scss";
+import SequenceRun, { SequenceSummary } from "./SequenceRun";
+
+interface ChallengeProps {
+    clock?: Clock;
+    feedback?: Feedback;
+}
+
+export default function Challenge(p: ChallengeProps): JSX.Element {
+    const app = useAppState();
+    const clock = p.clock ?? systemClock;
+    const feedback =
+        p.feedback ??
+        createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
+
+    const [run, setRun] = createSignal<{ pi: PiDigits; prompts: Prompt[] } | null>(null);
+    const [result, setResult] = createSignal<SequenceResult | null>(null);
+
+    const attempts = (): number =>
+        app.runs().filter((r) => r.mode === "challenge" && r.localDay === app.today()).length;
+
+    const start = (): void => {
+        const pi = app.pi();
+        const user = app.user();
+
+        if (pi === undefined || user === null) {
+            return;
+        }
+
+        setResult(null);
+        setRun({ pi, prompts: dailyChallengePrompts(app.today(), user.uid, app.referenceBest()) });
+    };
+
+    const onFinished = (record: RunRecord, outcome: SequenceResult): void => {
+        app.saveRun(record);
+        setResult(outcome);
+        setRun(null);
+    };
+
+    return (
+        <Switch>
+            <Match when={result()}>
+                {(outcome) => (
+                    <SequenceSummary result={outcome()} challenge onAgain={() => setResult(null)} />
+                )}
+            </Match>
+            <Match when={run()}>
+                {(current) => (
+                    <SequenceRun
+                        pi={current().pi}
+                        config={challengeConfig(current().prompts, app.profile().inputStyle)}
+                        mode="challenge"
+                        clock={clock}
+                        feedback={feedback}
+                        onFinished={onFinished}
+                        onAbandoned={() => setRun(null)}
+                    />
+                )}
+            </Match>
+            <Match when={app.user() === null}>
+                <div class={styles.pre}>
+                    <h1>Daily challenge</h1>
+                    <p>Sign in to take today's challenge.</p>
+                </div>
+            </Match>
+            <Match when={true}>
+                <div class={styles.pre}>
+                    <h1>Daily challenge</h1>
+                    <p data-status>
+                        {app.todaySummary().challengePassed ? "Passed today" : "Not passed yet"}
+                    </p>
+                    <p data-attempts>Attempts today: {attempts()}</p>
+                    <Show when={app.pi() === undefined}>
+                        <p>Loading pi...</p>
+                    </Show>
+                    <button type="button" disabled={app.pi() === undefined} onClick={start}>
+                        Start
+                    </button>
+                </div>
+            </Match>
+        </Switch>
+    );
 }

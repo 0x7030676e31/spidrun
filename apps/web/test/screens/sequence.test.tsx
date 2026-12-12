@@ -1,0 +1,215 @@
+import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
+import {
+    createPiDigits,
+    dailyChallengePrompts,
+    dayKeyAt,
+    defaultProfile,
+    type RunRecord,
+    referenceBest,
+} from "@spidrun/core";
+import piText from "@spidrun/core/data/pi-100k.txt?raw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Feedback } from "../../src/lib/feedback";
+import Challenge from "../../src/screens/Challenge";
+import Sequence from "../../src/screens/Sequence";
+import { createFakeClock } from "../support/fakeClock";
+import { renderWithAppState } from "../support/testAppState";
+
+afterEach(cleanup);
+
+const pi = createPiDigits(piText.trim());
+const NOW = new Date(2026, 11, 11, 12);
+const WRONG_DIGIT_OFFSET = 1;
+
+function stubFeedback(): Feedback {
+    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn() };
+}
+
+const press = (digit: number): boolean =>
+    fireEvent.pointerDown(screen.getByRole("button", { name: String(digit) }), {
+        button: 0,
+        pointerType: "touch",
+    });
+
+function fill(name: string, value: string): void {
+    fireEvent.input(document.querySelector(`input[name="${name}"]`) as HTMLInputElement, {
+        target: { value },
+    });
+}
+
+function renderSequence(overrides: Parameters<typeof renderWithAppState>[1] = {}) {
+    const clock = createFakeClock(NOW.getTime());
+
+    return {
+        clock,
+        ...renderWithAppState(() => <Sequence clock={clock} feedback={stubFeedback()} />, {
+            now: NOW,
+            ...overrides,
+        }),
+    };
+}
+
+function renderChallenge(overrides: Parameters<typeof renderWithAppState>[1] = {}) {
+    const clock = createFakeClock(NOW.getTime());
+
+    return {
+        clock,
+        ...renderWithAppState(() => <Challenge clock={clock} feedback={stubFeedback()} />, {
+            now: NOW,
+            ...overrides,
+        }),
+    };
+}
+
+const start = (): boolean => fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+function todayPrompts(uid = "test-user") {
+    const day = dayKeyAt(NOW, defaultProfile().rollover);
+
+    return dailyChallengePrompts(day, uid, referenceBest([], defaultProfile().referenceBest));
+}
+
+describe("Sequence setup", () => {
+    it("rejects a range too small for the lengths", () => {
+        renderSequence();
+        fill("from", "1");
+        fill("to", "8");
+        start();
+
+        expect(screen.getByText("Range too small for these lengths")).toBeTruthy();
+        expect(screen.queryByText(/ \/ /)).toBeNull();
+    });
+
+    it("rejects a range beyond the loaded digits", () => {
+        renderSequence();
+        fill("to", String(pi.length + 1));
+        start();
+
+        expect(screen.getByRole("alert")).toBeTruthy();
+    });
+
+    it("starts a run that shows the prompt's shown digits", () => {
+        const { container } = renderSequence();
+        fill("from", "1");
+        fill("to", "10");
+        fill("count", "1");
+        start();
+
+        expect(container.querySelector("[data-shown]")?.textContent).toBe("14159");
+    });
+
+    it("saves a sequence record and shows the score when the prompts are answered", () => {
+        const { container, saveRun } = renderSequence();
+        fill("from", "1");
+        fill("to", "10");
+        fill("count", "1");
+        start();
+
+        for (const char of "26535") {
+            press(Number(char));
+        }
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "sequence", challengePassed: null });
+        expect(container.querySelector('[data-result="score"]')?.textContent).toBe("1 / 1");
+    });
+
+    it("saves a started session when the screen is left", () => {
+        const { saveRun, unmount } = renderSequence();
+        fill("from", "1");
+        fill("to", "10");
+        fill("count", "3");
+        start();
+        press(2);
+        unmount();
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "sequence", digits: 1 });
+    });
+
+    it("saves nothing when the screen is left before the first input", () => {
+        const { saveRun, unmount } = renderSequence();
+        fill("from", "1");
+        fill("to", "10");
+        start();
+        unmount();
+
+        expect(saveRun).not.toHaveBeenCalled();
+    });
+});
+
+describe("Challenge", () => {
+    it("shows the same first prompt on two mounts for a day and uid", () => {
+        const first = renderChallenge();
+        start();
+        const a = first.container.querySelector("[data-shown]")?.textContent;
+        cleanup();
+
+        const second = renderChallenge();
+        start();
+        const b = second.container.querySelector("[data-shown]")?.textContent;
+
+        expect(a).toBeTruthy();
+        expect(a).toBe(b);
+    });
+
+    it("asks to sign in when there is no user", () => {
+        renderChallenge({ user: null });
+
+        expect(screen.getByText(/sign in/i)).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+    });
+
+    it("shows today's status and attempts", () => {
+        const day = dayKeyAt(NOW, defaultProfile().rollover);
+        const passed = { mode: "challenge", localDay: day, challengePassed: true } as RunRecord;
+        const failed = { mode: "challenge", localDay: day, challengePassed: false } as RunRecord;
+
+        const { container } = renderChallenge({ runs: [passed, failed] });
+
+        expect(container.querySelector("[data-status]")?.textContent).toMatch(/passed/i);
+        expect(container.querySelector("[data-attempts]")?.textContent).toContain("2");
+    });
+
+    it("shows Passed and saves challengePassed when 16 of 20 prompts pass", () => {
+        const { container, saveRun } = renderChallenge();
+        start();
+
+        todayPrompts().forEach((prompt, i) => {
+            for (let pos = prompt.answerFrom; pos <= prompt.answerTo; pos++) {
+                const right = pi.at(pos);
+
+                press(i < 16 ? right : (right + WRONG_DIGIT_OFFSET) % 10);
+
+                if (i >= 16) {
+                    break;
+                }
+            }
+        });
+
+        expect(container.querySelector('[data-result="verdict"]')?.textContent).toBe("Passed");
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "challenge", challengePassed: true });
+    });
+
+    it("shows Not passed when fewer than 16 pass", () => {
+        const { container, saveRun } = renderChallenge();
+        start();
+
+        todayPrompts().forEach((prompt, i) => {
+            for (let pos = prompt.answerFrom; pos <= prompt.answerTo; pos++) {
+                const right = pi.at(pos);
+
+                press(i < 15 ? right : (right + WRONG_DIGIT_OFFSET) % 10);
+
+                if (i >= 15) {
+                    break;
+                }
+            }
+        });
+
+        expect(container.querySelector('[data-result="verdict"]')?.textContent).toBe("Not passed");
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ challengePassed: false });
+    });
+});

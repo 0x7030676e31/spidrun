@@ -1,0 +1,169 @@
+import {
+    keypadGrid,
+    type PiDigits,
+    type RunRecord,
+    type SequenceConfig,
+    type SequenceResult,
+    sequenceResult,
+} from "@spidrun/core";
+import { For, type JSX, onCleanup, Show } from "solid-js";
+
+import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import type { Feedback } from "../lib/feedback";
+import { useAppState } from "../state/AppState";
+import type { Clock } from "../state/runController";
+import { createSequenceController } from "../state/sequenceController";
+import styles from "./SequenceRun.module.scss";
+
+interface SequenceRunProps {
+    pi: PiDigits;
+    config: SequenceConfig;
+    mode: "sequence" | "challenge";
+    clock: Clock;
+    feedback: Feedback;
+    onFinished(record: RunRecord, result: SequenceResult): void;
+    onAbandoned(): void;
+}
+
+function digitsBetween(pi: PiDigits, from: number, to: number): number[] {
+    return Array.from({ length: to - from + 1 }, (_, i) => pi.at(from + i));
+}
+
+export default function SequenceRun(p: SequenceRunProps): JSX.Element {
+    const app = useAppState();
+    const profile = app.profile;
+    const runway = (): boolean => p.config.inputStyle === "runway";
+
+    const controller = createSequenceController({
+        pi: p.pi,
+        config: p.config,
+        mode: p.mode,
+        clock: p.clock,
+        rollover: profile().rollover,
+        onFinished: (record) => p.onFinished(record, sequenceResult(controller.state())),
+    });
+
+    onCleanup(() => {
+        const { startedAt, endedAt } = controller.state();
+
+        if (startedAt !== null && endedAt === null) {
+            controller.quit();
+        }
+
+        controller.dispose();
+    });
+
+    const digit = (d: number): void => {
+        const before = controller.state();
+
+        controller.digit(d);
+
+        const after = controller.state();
+
+        if (after.mistakes.length > before.mistakes.length) {
+            p.feedback.key(false);
+        } else if (after.correctDigits > before.correctDigits) {
+            p.feedback.key(true);
+        }
+
+        if (after.livesLeft !== before.livesLeft) {
+            p.feedback.lifeLost();
+        }
+    };
+
+    const quit = (): void => {
+        const neverStarted = controller.state().startedAt === null;
+
+        controller.quit();
+
+        if (neverStarted) {
+            p.onAbandoned();
+        }
+    };
+
+    useKeyboardInput(
+        {
+            digit,
+            backspace: runway() ? controller.backspace : undefined,
+            submit: runway() ? controller.submit : undefined,
+            quit,
+        },
+        () => true,
+    );
+
+    const prompt = () => p.config.prompts[Math.min(controller.state().index, p.config.prompts.length - 1)];
+    const shown = (): number[] => {
+        const current = prompt();
+
+        return current === undefined ? [] : digitsBetween(p.pi, current.shownFrom, current.shownTo);
+    };
+    const slots = (): { value: number | null; pending: boolean }[] => {
+        const current = prompt();
+        const state = controller.state();
+
+        if (current === undefined) {
+            return [];
+        }
+
+        const length = current.answerTo - current.answerFrom + 1;
+
+        return Array.from({ length }, (_, i) => {
+            const typed = state.typed[i];
+            const buffered = state.buffer[i];
+
+            return {
+                value: typed ?? buffered ?? null,
+                pending: typed === undefined && buffered !== undefined,
+            };
+        });
+    };
+
+    return (
+        <div class={styles.run}>
+            <p class={styles.progress} data-progress>
+                {Math.min(controller.state().index + 1, p.config.prompts.length)} / {p.config.prompts.length}
+            </p>
+            <Show when={controller.state().livesLeft !== null}>
+                <p data-lives>{controller.state().livesLeft}</p>
+            </Show>
+            <p class={styles.shown} data-shown>
+                {shown().join("")}
+            </p>
+            <p class={styles.answer} data-answer>
+                <For each={slots()}>
+                    {(slot) => <span data-pending={slot.pending ? "" : undefined}>{slot.value ?? "_"}</span>}
+                </For>
+            </p>
+            <Keypad
+                grid={keypadGrid(profile().keypad)}
+                size={profile().keypadSize}
+                hand={profile().keypadHand}
+                onDigit={digit}
+                onBackspace={runway() ? controller.backspace : undefined}
+                onSubmit={runway() ? controller.submit : undefined}
+            />
+        </div>
+    );
+}
+
+interface SequenceSummaryProps {
+    result: SequenceResult;
+    challenge: boolean;
+    onAgain(): void;
+}
+
+export function SequenceSummary(p: SequenceSummaryProps): JSX.Element {
+    return (
+        <div class={styles.summary}>
+            <Show when={p.challenge}>
+                <h1 data-result="verdict">{p.result.challengePassed ? "Passed" : "Not passed"}</h1>
+            </Show>
+            <p data-result="score">
+                {p.result.passed} / {p.result.total}
+            </p>
+            <button type="button" onClick={p.onAgain}>
+                {p.challenge ? "Back" : "Again"}
+            </button>
+        </div>
+    );
+}
