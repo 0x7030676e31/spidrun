@@ -4,6 +4,7 @@ import {
     dailyChallengePrompts,
     dayKeyAt,
     defaultProfile,
+    RANKED_LOCKOUT_MS,
     type RunRecord,
     referenceBest,
 } from "@spidrun/core";
@@ -223,7 +224,7 @@ describe("Challenge", () => {
     });
 
     it("shows Passed and saves challengePassed when 16 of 20 prompts pass", () => {
-        const { container, saveRun } = renderChallenge();
+        const { clock, container, saveRun } = renderChallenge();
         start();
 
         todayPrompts().forEach((prompt, i) => {
@@ -233,6 +234,8 @@ describe("Challenge", () => {
                 press(i < 16 ? right : (right + WRONG_DIGIT_OFFSET) % 10);
 
                 if (i >= 16) {
+                    // A failed prompt locks input for the challenge's lockout.
+                    clock.advance(RANKED_LOCKOUT_MS);
                     break;
                 }
             }
@@ -244,7 +247,7 @@ describe("Challenge", () => {
     });
 
     it("shows Not passed when fewer than 16 pass", () => {
-        const { container, saveRun } = renderChallenge();
+        const { clock, container, saveRun } = renderChallenge();
         start();
 
         todayPrompts().forEach((prompt, i) => {
@@ -254,6 +257,8 @@ describe("Challenge", () => {
                 press(i < 15 ? right : (right + WRONG_DIGIT_OFFSET) % 10);
 
                 if (i >= 15) {
+                    // A failed prompt locks input for the challenge's lockout.
+                    clock.advance(RANKED_LOCKOUT_MS);
                     break;
                 }
             }
