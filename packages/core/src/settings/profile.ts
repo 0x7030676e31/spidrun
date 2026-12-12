@@ -18,6 +18,8 @@ export interface Profile {
     keypad: KeypadKind;
     keypadSize: KeypadSize;
     keypadHand: KeypadHand;
+    /** Backspace and Submit span wider than a digit key. */
+    keypadWideKeys: boolean;
     inputStyle: InputStyle;
     timer: TimerMode;
     digitGroup: 10 | 20;
@@ -44,6 +46,7 @@ export function defaultProfile(): Profile {
         keypad: "phone",
         keypadSize: "m",
         keypadHand: "center",
+        keypadWideKeys: false,
         inputStyle: "classic",
         timer: "live",
         digitGroup: 10,
@@ -179,6 +182,7 @@ export function sanitizeProfile(raw: unknown): Profile {
         keypad: oneOf(raw.keypad, ["phone", "calculator"], d.keypad),
         keypadSize: oneOf(raw.keypadSize, ["s", "m", "l"], d.keypadSize),
         keypadHand: oneOf(raw.keypadHand, ["left", "right", "center"], d.keypadHand),
+        keypadWideKeys: typeof raw.keypadWideKeys === "boolean" ? raw.keypadWideKeys : d.keypadWideKeys,
         inputStyle: oneOf(raw.inputStyle, ["classic", "runway"], d.inputStyle),
         timer: oneOf(raw.timer, ["live", "end"], d.timer),
         digitGroup: raw.digitGroup === 10 || raw.digitGroup === 20 ? raw.digitGroup : d.digitGroup,
