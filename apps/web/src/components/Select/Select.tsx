@@ -1,0 +1,153 @@
+import { createSignal, createUniqueId, For, type JSX, onCleanup, Show } from "solid-js";
+
+import styles from "./Select.module.scss";
+
+interface SelectProps<T extends string | number> {
+    label: string;
+    value: T;
+    options: readonly T[];
+    /** Readable text for each stored value; the value itself when absent. */
+    names?: Partial<Record<T, string>>;
+    onChange(value: T): void;
+}
+
+// Matches the option height in the stylesheet; used to decide whether the list fits below the button.
+const OPTION_PX = 44;
+const LIST_MAX_PX = 280;
+
+/** A listbox-pattern dropdown: the button opens a list that takes focus and is driven by the keyboard. */
+export default function Select<T extends string | number>(p: SelectProps<T>): JSX.Element {
+    const id = createUniqueId();
+    const [open, setOpen] = createSignal(false);
+    const [active, setActive] = createSignal(0);
+    const [above, setAbove] = createSignal(false);
+    let root: HTMLDivElement | undefined;
+    let button: HTMLButtonElement | undefined;
+    let list: HTMLDivElement | undefined;
+
+    const nameOf = (option: T): string => p.names?.[option] ?? String(option);
+    const optionId = (i: number): string => `${id}-option-${i}`;
+
+    const onOutside = (event: PointerEvent): void => {
+        if (!(event.target instanceof Node) || root?.contains(event.target) !== true) {
+            close(false);
+        }
+    };
+
+    function show(): void {
+        const rect = button?.getBoundingClientRect();
+        const height = Math.min(LIST_MAX_PX, p.options.length * OPTION_PX);
+
+        setAbove(rect !== undefined && rect.bottom + height > window.innerHeight && rect.top > height);
+        setActive(Math.max(0, p.options.indexOf(p.value)));
+        setOpen(true);
+        list?.focus();
+        document.addEventListener("pointerdown", onOutside);
+    }
+
+    function close(refocus: boolean): void {
+        setOpen(false);
+        document.removeEventListener("pointerdown", onOutside);
+
+        if (refocus) {
+            button?.focus();
+        }
+    }
+
+    function choose(i: number): void {
+        const option = p.options[i];
+
+        close(true);
+
+        if (option !== undefined && option !== p.value) {
+            p.onChange(option);
+        }
+    }
+
+    const onListKey = (event: KeyboardEvent): void => {
+        const last = p.options.length - 1;
+        const moves: Record<string, () => number> = {
+            ArrowDown: () => Math.min(last, active() + 1),
+            ArrowUp: () => Math.max(0, active() - 1),
+            Home: () => 0,
+            End: () => last,
+        };
+        const move = moves[event.key];
+
+        if (move !== undefined) {
+            event.preventDefault();
+            setActive(move());
+        } else if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            choose(active());
+        } else if (event.key === "Escape") {
+            event.preventDefault();
+            close(true);
+        } else if (event.key === "Tab") {
+            close(false);
+        }
+    };
+
+    const onButtonKey = (event: KeyboardEvent): void => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            show();
+        }
+    };
+
+    onCleanup(() => document.removeEventListener("pointerdown", onOutside));
+
+    return (
+        <div class={styles.select} ref={root}>
+            <span class={styles.label} id={`${id}-label`}>
+                {p.label}
+            </span>
+            <button
+                ref={button}
+                type="button"
+                id={`${id}-button`}
+                class={styles.button}
+                aria-haspopup="listbox"
+                aria-expanded={open()}
+                aria-labelledby={`${id}-label ${id}-button`}
+                onClick={() => (open() ? close(true) : show())}
+                onKeyDown={onButtonKey}
+            >
+                <span>{nameOf(p.value)}</span>
+                <svg class={styles.chevron} viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                </svg>
+            </button>
+            <Show when={open()}>
+                <div
+                    ref={list}
+                    class={styles.list}
+                    data-above={above() ? "" : undefined}
+                    role="listbox"
+                    tabIndex={-1}
+                    aria-labelledby={`${id}-label`}
+                    aria-activedescendant={optionId(active())}
+                    onKeyDown={onListKey}
+                >
+                    <For each={p.options}>
+                        {(option, i) => (
+                            // biome-ignore lint/a11y/useKeyWithClickEvents: the listbox handles the keyboard for its options.
+                            <div
+                                id={optionId(i())}
+                                tabIndex={-1}
+                                class={styles.option}
+                                role="option"
+                                aria-selected={option === p.value}
+                                data-active={active() === i() ? "" : undefined}
+                                onPointerMove={() => setActive(i())}
+                                onClick={() => choose(i())}
+                            >
+                                {nameOf(option)}
+                            </div>
+                        )}
+                    </For>
+                </div>
+            </Show>
+        </div>
+    );
+}

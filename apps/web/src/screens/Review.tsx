@@ -10,6 +10,7 @@ import { createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
+import Select from "../components/Select/Select";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -139,18 +140,13 @@ export default function Review(p: ReviewProps): JSX.Element {
                             start();
                         }}
                     >
-                        <label>
-                            Strategy
-                            <select
-                                name="strategy"
-                                value={strategy()}
-                                onChange={(event) => setStrategy(event.currentTarget.value as ReviewStrategy)}
-                            >
-                                <option value="stale">Longest ago</option>
-                                <option value="errors">Most mistakes</option>
-                                <option value="mixed">Mixed</option>
-                            </select>
-                        </label>
+                        <Select<ReviewStrategy>
+                            label="Strategy"
+                            value={strategy()}
+                            names={{ stale: "Longest ago", errors: "Most mistakes", mixed: "Mixed" }}
+                            options={["stale", "errors", "mixed"]}
+                            onChange={setStrategy}
+                        />
                         <label>
                             Chunks ({MIN_COUNT} to {MAX_COUNT})
                             <input

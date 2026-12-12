@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Feedback } from "../../src/lib/feedback";
 import Practice from "../../src/screens/Practice";
 import { createFakeClock } from "../support/fakeClock";
+import { pick, selectButton } from "../support/pick";
 import { renderWithAppState } from "../support/testAppState";
 
 afterEach(cleanup);
@@ -29,12 +30,6 @@ const wrongFor = (pos: number): number => (pi.at(pos) + 1) % 10;
 
 function fill(name: string, value: string): void {
     fireEvent.input(document.querySelector(`input[name="${name}"]`) as HTMLInputElement, {
-        target: { value },
-    });
-}
-
-function choose(name: string, value: string): void {
-    fireEvent.change(document.querySelector(`select[name="${name}"]`) as HTMLSelectElement, {
         target: { value },
     });
 }
@@ -92,9 +87,9 @@ describe("Practice setup", () => {
         const { updateProfile } = renderPractice({ profile: { hintDelaySec: 4, scramble: "perRun" } });
 
         expect((document.querySelector('input[name="hint"]') as HTMLInputElement).value).toBe("4");
-        expect((document.querySelector('select[name="scramble"]') as HTMLSelectElement).value).toBe("perRun");
+        expect(selectButton("Scramble").textContent).toBe("Once per run");
 
-        choose("scramble", "off");
+        pick("Scramble", "Off");
         fill("hint", "");
         start();
 

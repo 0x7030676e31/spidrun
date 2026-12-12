@@ -19,51 +19,17 @@ import {
     type Theme,
     type TimerMode,
 } from "@spidrun/core";
-import { createSignal, For, type JSX, Show } from "solid-js";
+import { createSignal, type JSX, Show } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
+import Select from "../components/Select/Select";
 import SourceLinks from "../components/SourceLinks/SourceLinks";
 import { saveOptional } from "../lib/optionalNumber";
 import { useAppState } from "../state/AppState";
 import styles from "./Settings.module.scss";
 
 const MS_PER_MINUTE = 60_000;
-
-interface SelectProps<T extends string | number> {
-    label: string;
-    value: T;
-    options: readonly T[];
-    /** Readable text for each stored value; the value itself when absent. */
-    names?: Partial<Record<T, string>>;
-    onChange(value: T): void;
-}
-
-function Select<T extends string | number>(p: SelectProps<T>): JSX.Element {
-    return (
-        <label>
-            {p.label}
-            <select
-                value={String(p.value)}
-                onChange={(event) => {
-                    const picked = p.options.find((o) => String(o) === event.currentTarget.value);
-
-                    if (picked !== undefined) {
-                        p.onChange(picked);
-                    }
-                }}
-            >
-                <For each={p.options}>
-                    {(option) => (
-                        <option value={String(option)} selected={option === p.value}>
-                            {p.names?.[option] ?? String(option)}
-                        </option>
-                    )}
-                </For>
-            </select>
-        </label>
-    );
-}
 
 interface CheckProps {
     label: string;

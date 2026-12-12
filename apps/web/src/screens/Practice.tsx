@@ -12,6 +12,7 @@ import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
+import Select from "../components/Select/Select";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -150,18 +151,13 @@ export default function Practice(p: PracticeProps): JSX.Element {
                                 onInput={(event) => setEndDigit(event.currentTarget.value)}
                             />
                         </label>
-                        <label>
-                            Scramble
-                            <select
-                                name="scramble"
-                                value={scramble()}
-                                onChange={(event) => setScramble(event.currentTarget.value as ScrambleMode)}
-                            >
-                                <option value="off">Off</option>
-                                <option value="perRun">Once per run</option>
-                                <option value="perDigit">After every digit</option>
-                            </select>
-                        </label>
+                        <Select<ScrambleMode>
+                            label="Scramble"
+                            value={scramble()}
+                            names={{ off: "Off", perRun: "Once per run", perDigit: "After every digit" }}
+                            options={["off", "perRun", "perDigit"]}
+                            onChange={setScramble}
+                        />
                         <label>
                             Hint delay in seconds (empty for off)
                             <input
@@ -171,17 +167,13 @@ export default function Practice(p: PracticeProps): JSX.Element {
                                 onInput={(event) => setHintDelay(event.currentTarget.value)}
                             />
                         </label>
-                        <label>
-                            Timer
-                            <select
-                                name="timer"
-                                value={timer()}
-                                onChange={(event) => setTimer(event.currentTarget.value as TimerMode)}
-                            >
-                                <option value="live">Live</option>
-                                <option value="end">At the end</option>
-                            </select>
-                        </label>
+                        <Select<TimerMode>
+                            label="Timer"
+                            value={timer()}
+                            names={{ live: "Live", end: "At the end" }}
+                            options={["live", "end"]}
+                            onChange={setTimer}
+                        />
                         <Show when={problem()}>{(code) => <p role="alert">{ERROR_MESSAGES[code()]}</p>}</Show>
                         <Show when={app.pi() === undefined}>
                             <p>Loading pi...</p>

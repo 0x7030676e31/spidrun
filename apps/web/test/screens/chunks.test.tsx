@@ -14,6 +14,7 @@ import { App } from "../../src/App";
 import type { Feedback } from "../../src/lib/feedback";
 import Review from "../../src/screens/Review";
 import { createFakeClock } from "../support/fakeClock";
+import { pick } from "../support/pick";
 import { renderWithAppState } from "../support/testAppState";
 
 afterEach(cleanup);
@@ -202,9 +203,7 @@ describe("Review", () => {
         const mistakes = run({ mode: "practice", chunkTarget: null, mistakes: [150, 250, 260] });
         const { saveRun, container } = renderReview({ runs: [mistakes], profile: { frontier: 4 } });
 
-        fireEvent.change(document.querySelector('select[name="strategy"]') as HTMLSelectElement, {
-            target: { value: "errors" },
-        });
+        pick("Strategy", "Most mistakes");
         fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
         expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Chunk 3", "Chunk 2"]);

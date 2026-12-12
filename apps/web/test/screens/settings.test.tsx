@@ -4,6 +4,7 @@ import type { RunRecord } from "@spidrun/core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../../src/App";
+import { pick, selectButton } from "../support/pick";
 import { renderWithAppState } from "../support/testAppState";
 
 afterEach(cleanup);
@@ -21,7 +22,7 @@ function renderSettings(overrides: Parameters<typeof renderWithAppState>[1] = {}
 }
 
 const changeDayEnd = (hour: string): void => {
-    fireEvent.change(screen.getByLabelText("Day ends at"), { target: { value: hour } });
+    pick("Day ends at", hour);
     fireEvent.click(screen.getByRole("button", { name: "Change day end" }));
 };
 
@@ -102,20 +103,18 @@ describe("Settings", () => {
 
     it("shows readable option labels and saves the stored values", () => {
         const { updateProfile } = renderSettings();
-        const size = screen.getByLabelText("Keypad size") as HTMLSelectElement;
-        const scramble = screen.getByLabelText("Scramble") as HTMLSelectElement;
+        expect(selectButton("Keypad size").textContent).toBe("Medium");
+        expect(selectButton("Keypad layout").textContent).toBe("Phone");
 
-        expect(size.selectedOptions[0]?.textContent).toBe("Medium");
-        expect([...scramble.options].map((o) => o.textContent)).toEqual([
+        fireEvent.click(selectButton("Scramble"));
+        expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
             "Off",
             "Once per run",
             "After every digit",
         ]);
-        expect(
-            (screen.getByLabelText("Keypad layout") as HTMLSelectElement).selectedOptions[0]?.textContent,
-        ).toBe("Phone");
+        fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
 
-        fireEvent.change(size, { target: { value: "l" } });
+        pick("Keypad size", "Large");
 
         expect(updateProfile).toHaveBeenCalledWith({ keypadSize: "l" });
     });
@@ -167,18 +166,18 @@ describe("Settings", () => {
     it("saves a setting from its control", () => {
         const { updateProfile } = renderSettings();
 
-        fireEvent.change(screen.getByLabelText("Digit group"), { target: { value: "20" } });
+        pick("Digit group", "20");
 
         expect(updateProfile).toHaveBeenCalledWith({ digitGroup: 20 });
     });
 
     it("switches the theme", () => {
         const { updateProfile } = renderSettings();
-        const theme = screen.getByLabelText("Theme") as HTMLSelectElement;
+        fireEvent.click(selectButton("Theme"));
 
-        expect([...theme.options].map((o) => o.textContent)).toEqual(["System", "Dark", "Light"]);
+        expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["System", "Dark", "Light"]);
 
-        fireEvent.change(theme, { target: { value: "dark" } });
+        fireEvent.click(screen.getByRole("option", { name: "Dark" }));
 
         expect(updateProfile).toHaveBeenCalledWith({ theme: "dark" });
     });

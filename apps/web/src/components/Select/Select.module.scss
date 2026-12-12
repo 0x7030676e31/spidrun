@@ -1,0 +1,108 @@
+.select {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+}
+
+.label {
+    color: var(--text-2);
+    font-size: 0.9375rem;
+    font-weight: 700;
+}
+
+.button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    width: 100%;
+    min-height: 48px;
+    padding: var(--s2) var(--s3);
+    border: 2px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--surface-2);
+    box-shadow: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    transition: border-color var(--t-ui) var(--ease);
+
+    &:focus-visible,
+    &[aria-expanded="true"] {
+        border-color: var(--link);
+        outline: none;
+    }
+}
+
+.chevron {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: none;
+    stroke: var(--muted);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.5;
+    transition: transform var(--t-ui) var(--ease);
+
+    [aria-expanded="true"] & {
+        transform: rotate(180deg);
+    }
+}
+
+.list {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + var(--s1));
+    right: 0;
+    left: 0;
+    max-height: 280px;
+    padding: var(--s1);
+    overflow-y: auto;
+    border: 2px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 30%);
+    outline: none;
+    animation: drop var(--t-ui) var(--ease);
+
+    &[data-above] {
+        top: auto;
+        bottom: calc(100% + var(--s1));
+    }
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--s3);
+    border-radius: calc(var(--r-control) - 4px);
+    color: var(--text);
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+
+    &[data-active] {
+        background: var(--surface-2);
+    }
+
+    &[aria-selected="true"] {
+        color: var(--link);
+    }
+}
+
+@keyframes drop {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .list {
+        animation: none;
+    }
+}
