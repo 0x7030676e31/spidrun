@@ -25,6 +25,7 @@ export * from "./sequence/daily";
 export * from "./sequence/session";
 export * from "./settings/profile";
 export * from "./settings/settings";
+export * from "./stats/history";
 export * from "./storage/codec";
 export * from "./util/day";
 export * from "./util/rng";
