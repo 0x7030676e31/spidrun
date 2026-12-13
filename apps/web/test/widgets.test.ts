@@ -143,6 +143,25 @@ describe("followWidgetRoutes", () => {
         expect(navigate).toHaveBeenCalledWith("/profile");
     });
 
+    it("shrugs off a missing plugin", async () => {
+        const missing = new Error("not implemented");
+        const plugin = {
+            ...fakePlugin().plugin,
+            consumeLaunchRoute: vi.fn(() => Promise.reject(missing)),
+            addListener: vi.fn(() => Promise.reject(missing)),
+        };
+        const unhandled = vi.fn();
+        process.on("unhandledRejection", unhandled);
+        vi.spyOn(console, "error").mockImplementation(() => {});
+
+        const stop = followWidgetRoutes(vi.fn(), plugin);
+        stop();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        process.off("unhandledRejection", unhandled);
+        expect(unhandled).not.toHaveBeenCalled();
+    });
+
     it("ignores routes that aren't the app's", async () => {
         const { plugin, open } = fakePlugin("https://evil.example");
         const navigate = vi.fn();

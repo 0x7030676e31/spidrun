@@ -103,6 +103,7 @@ export function followWidgetRoutes(
         }
     };
     const listener = plugin.addListener("openRoute", ({ route }) => go(route));
+    listener.catch(report);
 
     plugin
         .consumeLaunchRoute()
@@ -110,6 +111,6 @@ export function followWidgetRoutes(
         .catch(report);
 
     return () => {
-        void listener.then((l) => l.remove());
+        listener.then((l) => l.remove()).catch(() => {});
     };
 }
