@@ -8,3 +8,8 @@ firestore-debug.log
 
 # Owner checklists and design notes, kept local
 docs/
+
+# Android signing key and Firebase config: kept by the owner, given to CI as secrets
+*.jks
+*.keystore
+google-services.json
