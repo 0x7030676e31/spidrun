@@ -10,13 +10,21 @@
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <script>
-            // Applies the last chosen theme before first paint; the synced profile takes over once loaded.
+            // Applies the last chosen theme and palette before first paint; the synced profile takes over once loaded.
             try {
                 const theme = localStorage.getItem("spidrun:theme");
                 document.documentElement.dataset.theme =
                     theme === "dark" || theme === "light" ? theme : "system";
             } catch {
                 document.documentElement.dataset.theme = "system";
+            }
+
+            try {
+                const palette = localStorage.getItem("spidrun:palette");
+                document.documentElement.dataset.palette =
+                    ["ocean", "ember", "grape", "rose"].includes(palette) ? palette : "lime";
+            } catch {
+                document.documentElement.dataset.palette = "lime";
             }
         </script>
     </head>

@@ -70,6 +70,39 @@
     }
 }
 
+// Accent palettes. Lime is the default above; each palette swaps the accent and keeps the rest.
+:root[data-palette="ocean"] {
+    --go: #1cb0f6;
+    --go-edge: #1482c4;
+    --go-ink: #04263a;
+    --link: #5cc8ff;
+    --wordmark-pi: color-mix(in srgb, var(--go) 35%, white);
+}
+
+:root[data-palette="ember"] {
+    --go: #ff8a1f;
+    --go-edge: #d26400;
+    --go-ink: #3a1700;
+    --link: #ffab5c;
+    --wordmark-pi: color-mix(in srgb, var(--go) 35%, white);
+}
+
+:root[data-palette="grape"] {
+    --go: #a974ff;
+    --go-edge: #7f48d8;
+    --go-ink: #1f0b40;
+    --link: #c4a1ff;
+    --wordmark-pi: color-mix(in srgb, var(--go) 35%, white);
+}
+
+:root[data-palette="rose"] {
+    --go: #ff5c8a;
+    --go-edge: #d83a68;
+    --go-ink: #3d0717;
+    --link: #ff8fb0;
+    --wordmark-pi: color-mix(in srgb, var(--go) 35%, white);
+}
+
 // The light values, applied when chosen or, under "system", when the OS prefers light.
 @mixin light {
     color-scheme: light;
@@ -97,6 +130,28 @@
     --tier-20: #7fa9bb;
     --tier-1000: #f3d77a;
     --marker-ink: #1a2328;
+
+    // Accent palettes in light: a deeper edge and link for contrast on the light surfaces.
+    &[data-palette="ocean"] {
+        --go-edge: #1386c9;
+        --wordmark: #1386c9;
+        --link: #0a6aa1;
+    }
+    &[data-palette="ember"] {
+        --go-edge: #d26400;
+        --wordmark: #d26400;
+        --link: #b04f00;
+    }
+    &[data-palette="grape"] {
+        --go-edge: #7f48d8;
+        --wordmark: #7f48d8;
+        --link: #6a32c9;
+    }
+    &[data-palette="rose"] {
+        --go-edge: #d83a68;
+        --wordmark: #d83a68;
+        --link: #b8264f;
+    }
 }
 
 :root[data-theme="light"] {

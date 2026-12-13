@@ -1,9 +1,10 @@
-import type { Theme } from "@spidrun/core";
+import { PALETTES, type Palette, type Theme } from "@spidrun/core";
 
 import { readString, writeString } from "./storage";
 
 /** Mirrors the synced profile setting so index.html can apply it before first paint. */
 export const THEME_KEY = "spidrun:theme";
+export const PALETTE_KEY = "spidrun:palette";
 
 const THEMES: readonly Theme[] = ["system", "dark", "light"];
 const BACKGROUND: Record<"dark" | "light", string> = { dark: "#11171b", light: "#f4f6f7" };
@@ -28,4 +29,15 @@ export function applyTheme(theme: Theme): void {
 
         meta.content = BACKGROUND[theme === "system" ? scheme : theme];
     }
+}
+
+export function storedPalette(): Palette {
+    const value = readString(PALETTE_KEY);
+
+    return PALETTES.find((palette) => palette === value) ?? "lime";
+}
+
+export function applyPalette(palette: Palette): void {
+    document.documentElement.dataset.palette = palette;
+    writeString(PALETTE_KEY, palette);
 }

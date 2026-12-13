@@ -196,6 +196,25 @@ describe("Settings", () => {
         expect(updateProfile).toHaveBeenCalledWith({ theme: "dark" });
     });
 
+    it("picks a palette from its swatches", () => {
+        const { updateProfile } = renderSettings();
+        const group = screen.getByRole("group", { name: "Palette" });
+        const swatches = [...group.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+
+        expect(swatches.map((s) => s.getAttribute("aria-label"))).toEqual([
+            "Lime",
+            "Ocean",
+            "Ember",
+            "Grape",
+            "Rose",
+        ]);
+        expect(swatches[0]?.checked).toBe(true);
+
+        fireEvent.click(screen.getByRole("radio", { name: "Ocean" }));
+
+        expect(updateProfile).toHaveBeenCalledWith({ palette: "ocean" });
+    });
+
     it("is a profile subpage inside the shell, without the goal or the account", () => {
         const { container } = renderSettings({
             user: { uid: "u", isAnonymous: false, displayName: null, email: null, provider: "google" },
