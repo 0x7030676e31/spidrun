@@ -11,12 +11,14 @@ import { For, type JSX, onCleanup, Show } from "solid-js";
 import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import CountUp from "../components/Reveal/CountUp";
-import Reveal from "../components/Reveal/Reveal";
+import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import type { Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import type { Clock } from "../state/runController";
 import { createSequenceController } from "../state/sequenceController";
 import styles from "./SequenceRun.module.scss";
+
+const SUMMARY_STAGES: RevealStage[] = [{ ms: 1000, ticks: 8 }, { ms: 300 }];
 
 interface SequenceRunProps {
     pi: PiDigits;
@@ -175,23 +177,26 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
 interface SequenceSummaryProps {
     result: SequenceResult;
     challenge: boolean;
+    feedback: Feedback;
     onAgain(): void;
 }
 
 export function SequenceSummary(p: SequenceSummaryProps): JSX.Element {
     return (
-        <Reveal class={styles.summary}>
-            <Show when={p.challenge}>
-                <h1 data-result="verdict" data-reveal>
-                    {p.result.challengePassed ? "Passed" : "Not passed"}
-                </h1>
-            </Show>
-            <p class={styles.score} data-result="score">
-                <CountUp value={p.result.passed} /> / {p.result.total}
-            </p>
-            <button type="button" data-variant="primary" onClick={p.onAgain}>
-                {p.challenge ? "Back" : "Again"}
-            </button>
+        <Reveal class={styles.summary} stages={SUMMARY_STAGES} feedback={p.feedback}>
+            <Stage at={0}>
+                <p class={styles.score} data-result="score">
+                    <CountUp value={p.result.passed} /> / {p.result.total}
+                </p>
+            </Stage>
+            <Stage at={1} class={styles.after}>
+                <Show when={p.challenge}>
+                    <h1 data-result="verdict">{p.result.challengePassed ? "Passed" : "Not passed"}</h1>
+                </Show>
+                <button type="button" data-variant="primary" onClick={p.onAgain}>
+                    {p.challenge ? "Back" : "Again"}
+                </button>
+            </Stage>
         </Reveal>
     );
 }

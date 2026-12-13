@@ -78,6 +78,14 @@
     h1 {
         font-size: 2.5rem;
     }
+}
+
+.after {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s4);
+    align-self: stretch;
 
     > button {
         align-self: stretch;

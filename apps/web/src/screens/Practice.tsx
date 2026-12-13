@@ -13,13 +13,15 @@ import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
 import CountUp from "../components/Reveal/CountUp";
-import Reveal from "../components/Reveal/Reveal";
+import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import Select from "../components/Select/Select";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./Practice.module.scss";
 import PracticeRun, { type Session } from "./PracticeRun";
+
+const SUMMARY_STAGES: RevealStage[] = [{ ms: 1000, ticks: 8 }, { ms: 300 }];
 
 const ERROR_MESSAGES: Record<PracticeSetupError, string> = {
     badStart: "Start digit must be a whole number within the available digits",
@@ -98,22 +100,28 @@ export default function Practice(p: PracticeProps): JSX.Element {
         <Switch>
             <Match when={finished()}>
                 {(record) => (
-                    <Reveal class={styles.summary}>
-                        <div class={styles.hero}>
+                    <Reveal class={styles.summary} stages={SUMMARY_STAGES} feedback={feedback}>
+                        <Stage at={0} class={styles.hero}>
                             <h1 data-result="digits">
-                                <CountUp value={record().digits} />
+                                <CountUp
+                                    value={record().digits}
+                                    tiers
+                                    onTier={(tier) => feedback.milestone(tier)}
+                                />
                             </h1>
                             <span class={styles.caption}>digits</span>
-                        </div>
-                        <p class={styles.accuracy} data-reveal>
-                            <span data-result="accuracy">
-                                {Math.round(recordStats(record()).accuracy * 100)}%
-                            </span>{" "}
-                            accuracy
-                        </p>
-                        <button type="button" data-variant="primary" onClick={() => setFinished(null)}>
-                            Again
-                        </button>
+                        </Stage>
+                        <Stage at={1} class={styles.after}>
+                            <p class={styles.accuracy}>
+                                <span data-result="accuracy">
+                                    {Math.round(recordStats(record()).accuracy * 100)}%
+                                </span>{" "}
+                                accuracy
+                            </p>
+                            <button type="button" data-variant="primary" onClick={() => setFinished(null)}>
+                                Again
+                            </button>
+                        </Stage>
                     </Reveal>
                 )}
             </Match>

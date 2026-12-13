@@ -11,14 +11,6 @@ import {
 import type { Feedback } from "../../lib/feedback";
 import styles from "./Reveal.module.scss";
 
-/** The whole reveal, from the first count to the last part appearing. */
-export const REVEAL_MS = 2000;
-/** When the first part starts, after the count has had a head start. */
-export const REVEAL_START_MS = 700;
-/** How long each part takes to appear. */
-export const REVEAL_PART_MS = 320;
-const MAX_STEP_MS = 180;
-
 /** One step of a staged reveal. */
 export interface RevealStage {
     /** How long the stage plays before the next one starts. */
@@ -49,8 +41,8 @@ interface RevealProps {
     class?: string;
     /** Marks a passed attempt, for styling. */
     passed?: boolean;
-    /** Plays these in order, showing each `Stage` as its turn comes; without them the `[data-reveal]` parts fade in. */
-    stages?: RevealStage[];
+    /** Plays these in order, showing each `Stage` as its turn comes. */
+    stages: RevealStage[];
     feedback?: Feedback;
     children: JSX.Element;
 }
@@ -68,7 +60,7 @@ export function Stage(p: { at: number; class?: string; children: JSX.Element }):
         <div
             class={`${styles.stage} ${p.class ?? ""}`}
             data-stage={p.at}
-            data-shown={current() >= p.at ? "" : undefined}
+            data-played={current() >= p.at ? "" : undefined}
         >
             {p.children}
         </div>
@@ -76,14 +68,13 @@ export function Stage(p: { at: number; class?: string; children: JSX.Element }):
 }
 
 /**
- * Plays a results screen in, either as timed stages with sounds or as marked parts fading in.
+ * Plays a results screen in as timed stages with sounds.
  * While it plays, a tap anywhere only skips to the end.
  */
 export default function Reveal(p: RevealProps): JSX.Element {
     const [revealing, setRevealing] = createSignal(motionAllowed());
     const [stage, setStage] = createSignal(0);
     const timers: number[] = [];
-    let root: HTMLDivElement | undefined;
 
     const at = (ms: number, fn: () => void): void => {
         if (ms === 0) {
@@ -147,18 +138,6 @@ export default function Reveal(p: RevealProps): JSX.Element {
         at(start, () => setRevealing(false));
     };
 
-    const playParts = (): void => {
-        const parts = root?.querySelectorAll<HTMLElement>("[data-reveal]") ?? [];
-        const gaps = Math.max(1, parts.length - 1);
-        const step = Math.min(MAX_STEP_MS, (REVEAL_MS - REVEAL_START_MS - REVEAL_PART_MS) / gaps);
-
-        parts.forEach((part, i) => {
-            part.style.setProperty("--i", String(i));
-        });
-        root?.style.setProperty("--step", `${step}ms`);
-        at(REVEAL_MS, () => setRevealing(false));
-    };
-
     onMount(() => {
         if (!revealing()) {
             return;
@@ -167,11 +146,7 @@ export default function Reveal(p: RevealProps): JSX.Element {
         document.addEventListener("pointerdown", press, { capture: true });
         document.addEventListener("click", skip, { capture: true });
 
-        if (p.stages === undefined) {
-            playParts();
-        } else {
-            playStages(p.stages);
-        }
+        playStages(p.stages);
 
         onCleanup(() => {
             finish();
@@ -186,8 +161,7 @@ export default function Reveal(p: RevealProps): JSX.Element {
         <RevealContext.Provider value={revealing}>
             <StageContext.Provider value={shownUpTo}>
                 <div
-                    ref={root}
-                    class={`${styles.reveal} ${p.class ?? ""}`}
+                    class={p.class}
                     data-revealing={revealing() ? "" : undefined}
                     data-passed={p.passed === true ? "" : undefined}
                 >

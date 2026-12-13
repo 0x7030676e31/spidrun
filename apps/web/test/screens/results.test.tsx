@@ -68,7 +68,7 @@ function renderResults(run: RunRecord, pbBefore: RunRecord | null = null, goal: 
         view.container
             .querySelector(`[data-result="${result}"]`)
             ?.closest("[data-stage]")
-            ?.hasAttribute("data-shown") ?? false;
+            ?.hasAttribute("data-played") ?? false;
 
     return { ...view, feedback, onContinue, shown };
 }

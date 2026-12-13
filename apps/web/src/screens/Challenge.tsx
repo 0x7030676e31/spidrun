@@ -58,7 +58,12 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
         <Switch>
             <Match when={result()}>
                 {(outcome) => (
-                    <SequenceSummary result={outcome()} challenge onAgain={() => setResult(null)} />
+                    <SequenceSummary
+                        result={outcome()}
+                        challenge
+                        feedback={feedback}
+                        onAgain={() => setResult(null)}
+                    />
                 )}
             </Match>
             <Match when={run()}>

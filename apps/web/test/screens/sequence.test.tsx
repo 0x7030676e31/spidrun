@@ -17,7 +17,11 @@ import Sequence from "../../src/screens/Sequence";
 import { createFakeClock } from "../support/fakeClock";
 import { renderWithAppState } from "../support/testAppState";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+});
 
 const pi = createPiDigits(piText.trim());
 const NOW = new Date(2026, 11, 11, 12);
@@ -50,10 +54,12 @@ function fill(name: string, value: string): void {
 
 function renderSequence(overrides: Parameters<typeof renderWithAppState>[1] = {}) {
     const clock = createFakeClock(NOW.getTime());
+    const feedback = stubFeedback();
 
     return {
         clock,
-        ...renderWithAppState(() => <Sequence clock={clock} feedback={stubFeedback()} />, {
+        feedback,
+        ...renderWithAppState(() => <Sequence clock={clock} feedback={feedback} />, {
             now: NOW,
             ...overrides,
         }),
@@ -123,6 +129,21 @@ describe("Sequence setup", () => {
         expect(saveRun).toHaveBeenCalledTimes(1);
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "sequence", challengePassed: null });
         expect(container.querySelector('[data-result="score"]')?.textContent).toBe("1 / 1");
+    });
+
+    it("counts the score up with rising ticks", () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+        const { feedback } = renderSequence();
+        fill("from", "1");
+        fill("to", "10");
+        fill("count", "1");
+        start();
+
+        for (const char of "26535") {
+            press(Number(char));
+        }
+
+        expect(feedback.tick).toHaveBeenCalledWith(0);
     });
 
     it("keeps the input style it started with when the profile changes mid-run", () => {

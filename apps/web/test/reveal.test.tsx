@@ -2,13 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CountUp from "../src/components/Reveal/CountUp";
-import Reveal, {
-    REVEAL_MS,
-    REVEAL_PART_MS,
-    REVEAL_START_MS,
-    type RevealStage,
-    Stage,
-} from "../src/components/Reveal/Reveal";
+import Reveal, { type RevealStage, Stage } from "../src/components/Reveal/Reveal";
 import type { Feedback } from "../src/lib/feedback";
 
 function stubMotion(reduce: boolean): void {
@@ -20,15 +14,17 @@ function stubMotion(reduce: boolean): void {
 
 function renderResults(onAgain = vi.fn()) {
     const view = render(() => (
-        <Reveal>
-            <h1 data-result="digits">
-                <CountUp value={250} />
-            </h1>
-            <p data-reveal>Stat</p>
-            <p data-reveal>Splits</p>
-            <button type="button" onClick={onAgain}>
-                Again
-            </button>
+        <Reveal stages={[{ ms: 1000 }, { ms: 300 }]}>
+            <Stage at={0}>
+                <h1 data-result="digits">
+                    <CountUp value={250} />
+                </h1>
+            </Stage>
+            <Stage at={1}>
+                <button type="button" onClick={onAgain}>
+                    Again
+                </button>
+            </Stage>
         </Reveal>
     ));
     const root = view.container.firstElementChild as HTMLElement;
@@ -47,16 +43,14 @@ afterEach(() => {
 });
 
 describe("Reveal", () => {
-    it("staggers the marked parts and counts the number up while it plays", () => {
+    it("counts the number up while it plays", () => {
         stubMotion(false);
         const { root } = renderResults();
-        const parts = [...root.querySelectorAll<HTMLElement>("[data-reveal]")];
 
         expect(root.hasAttribute("data-revealing")).toBe(true);
-        expect(parts.map((part) => part.style.getPropertyValue("--i"))).toEqual(["0", "1"]);
         expect(screen.getByRole("heading").textContent).not.toBe("250");
 
-        vi.advanceTimersByTime(REVEAL_MS);
+        vi.advanceTimersByTime(1300);
 
         expect(root.hasAttribute("data-revealing")).toBe(false);
         expect(screen.getByRole("heading").textContent).toBe("250");
@@ -75,21 +69,6 @@ describe("Reveal", () => {
         fireEvent.click(screen.getByRole("button", { name: "Again" }));
 
         expect(onAgain).toHaveBeenCalledTimes(1);
-    });
-
-    it("spaces the parts so the last one is in before the reveal ends", () => {
-        stubMotion(false);
-        const { container } = render(() => (
-            <Reveal>
-                {Array.from({ length: 7 }, (_, i) => (
-                    <p data-reveal>{i}</p>
-                ))}
-            </Reveal>
-        ));
-        const root = container.firstElementChild as HTMLElement;
-        const step = Number.parseFloat(root.style.getPropertyValue("--step"));
-
-        expect(REVEAL_START_MS + 6 * step + REVEAL_PART_MS).toBeLessThanOrEqual(REVEAL_MS);
     });
 
     it("skips on a tap anywhere on the page, without acting on it", () => {
@@ -160,7 +139,7 @@ function renderStaged() {
         </Reveal>
     ));
     const shown = () =>
-        [...view.container.querySelectorAll("[data-stage]")].map((el) => el.hasAttribute("data-shown"));
+        [...view.container.querySelectorAll("[data-stage]")].map((el) => el.hasAttribute("data-played"));
 
     return { ...view, feedback, ended, shown, root: view.container.firstElementChild as HTMLElement };
 }

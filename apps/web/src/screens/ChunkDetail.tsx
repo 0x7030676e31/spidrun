@@ -28,7 +28,8 @@ import { createMemo, createSignal, For, type JSX, Match, Show, Switch } from "so
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import PatternView from "../components/PatternView/PatternView";
-import Reveal from "../components/Reveal/Reveal";
+import CountUp from "../components/Reveal/CountUp";
+import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -37,6 +38,8 @@ import LessonRun, { type LessonSession } from "./LessonRun";
 import PracticeRun, { profileSession, type Session } from "./PracticeRun";
 
 const RUN_UP_DIGITS = 20;
+const COUNT_STAGE: RevealStage = { ms: 1000, ticks: 8 };
+const LAST_STAGE: RevealStage = { ms: 300 };
 /** Digits shown faded before a run-up starts. */
 const RUN_UP_CONTEXT = 40;
 
@@ -45,6 +48,7 @@ interface ChunkDetailProps {
     feedback?: Feedback;
 }
 
+const passed = (record: RunRecord): boolean => legendaryOutcome(record).kind === "passed";
 const rangeLabel = (range: DigitRange): string => `${range.from}-${range.to}`;
 
 function outcomeCopy(record: RunRecord): { title: string; detail: string } {
@@ -92,7 +96,8 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const [session, setSession] = createSignal<Session | null>(null);
     const [legendaryResult, setLegendaryResult] = createSignal<RunRecord | null>(null);
     const [lesson, setLesson] = createSignal<LessonSession | null>(null);
-    const [lessonDone, setLessonDone] = createSignal(false);
+    /** Pieces the finished lesson taught, while its finish screen shows. */
+    const [lessonDone, setLessonDone] = createSignal<number | null>(null);
 
     const isLegendary = (): boolean => app.legendary().has(n());
     // Mastery opens Legendary until the first pass; after that it stays open even if the groups change.
@@ -210,35 +215,72 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         clock={clock}
                         feedback={feedback}
                         onDone={() => {
+                            const pieces = current().pieces.length;
+
                             setLesson(null);
-                            setLessonDone(true);
+                            setLessonDone(pieces);
                         }}
                         onQuit={() => setLesson(null)}
                     />
                 )}
             </Match>
             <Match when={lessonDone()}>
-                <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
-                    <Reveal class={styles.outcome}>
-                        <h2>Lesson complete</h2>
-                        <button type="button" data-variant="primary" onClick={() => setLessonDone(false)}>
-                            Continue
-                        </button>
-                    </Reveal>
-                </Page>
+                {(pieces) => (
+                    <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
+                        <Reveal class={styles.outcome} stages={[COUNT_STAGE, LAST_STAGE]} feedback={feedback}>
+                            <Stage at={0} class={styles.outcomePart}>
+                                <h2>Lesson complete</h2>
+                                <p class={styles.count}>
+                                    <span data-result="pieces">
+                                        <CountUp value={pieces()} />
+                                    </span>{" "}
+                                    {pieces() === 1 ? "piece" : "pieces"} learned
+                                </p>
+                            </Stage>
+                            <Stage at={1} class={styles.outcomePart}>
+                                <button
+                                    type="button"
+                                    data-variant="primary"
+                                    onClick={() => setLessonDone(null)}
+                                >
+                                    Continue
+                                </button>
+                            </Stage>
+                        </Reveal>
+                    </Page>
+                )}
             </Match>
             <Match when={legendaryResult()}>
                 {(record) => (
                     <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
-                        <Reveal class={styles.outcome} passed={legendaryOutcome(record()).kind === "passed"}>
-                            <h2>{outcomeCopy(record()).title}</h2>
-                            <p data-reveal>{outcomeCopy(record()).detail}</p>
-                            <button type="button" data-variant="legend" onClick={legendary}>
-                                Try again
-                            </button>
-                            <button type="button" onClick={() => setLegendaryResult(null)}>
-                                Back to chunk
-                            </button>
+                        <Reveal
+                            class={styles.outcome}
+                            passed={passed(record())}
+                            stages={[
+                                {
+                                    ...COUNT_STAGE,
+                                    onEnd: () =>
+                                        passed(record()) ? feedback.fanfare() : feedback.lifeLost(),
+                                },
+                                LAST_STAGE,
+                            ]}
+                            feedback={feedback}
+                        >
+                            <Stage at={0} class={styles.outcomePart}>
+                                <p class={styles.count} data-result="digits">
+                                    <CountUp value={record().digits} /> / {CHUNK_SIZE}
+                                </p>
+                            </Stage>
+                            <Stage at={1} class={styles.outcomePart}>
+                                <h2>{outcomeCopy(record()).title}</h2>
+                                <p>{outcomeCopy(record()).detail}</p>
+                                <button type="button" data-variant="legend" onClick={legendary}>
+                                    Try again
+                                </button>
+                                <button type="button" onClick={() => setLegendaryResult(null)}>
+                                    Back to chunk
+                                </button>
+                            </Stage>
                         </Reveal>
                     </Page>
                 )}

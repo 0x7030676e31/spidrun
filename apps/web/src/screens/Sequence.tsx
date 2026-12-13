@@ -110,7 +110,12 @@ export default function Sequence(p: SequenceProps): JSX.Element {
         <Switch>
             <Match when={result()}>
                 {(outcome) => (
-                    <SequenceSummary result={outcome()} challenge={false} onAgain={() => setResult(null)} />
+                    <SequenceSummary
+                        result={outcome()}
+                        challenge={false}
+                        feedback={feedback}
+                        onAgain={() => setResult(null)}
+                    />
                 )}
             </Match>
             <Match when={run()}>

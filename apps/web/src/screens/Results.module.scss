@@ -69,7 +69,7 @@
 }
 
 // Stamps in once its bar has filled.
-[data-revealing] [data-shown] :is(.stamp, .newBest) {
+[data-revealing] [data-played] :is(.stamp, .newBest) {
     animation: stamp 420ms var(--ease) both;
     animation-delay: 700ms;
 }
@@ -97,7 +97,7 @@
         transition: transform 700ms steps(6, end);
     }
 
-    [data-shown] &::after {
+    [data-played] &::after {
         transform: scaleX(var(--fill));
     }
 

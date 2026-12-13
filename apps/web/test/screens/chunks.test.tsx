@@ -16,7 +16,11 @@ import Review from "../../src/screens/Review";
 import { createFakeClock } from "../support/fakeClock";
 import { renderWithAppState } from "../support/testAppState";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+});
 
 const pi = createPiDigits(piText.trim());
 const NOW = new Date(2026, 11, 11, 12);
@@ -360,6 +364,22 @@ describe("ChunkDetail legendary", () => {
         expect(screen.getByText("Wrong digit at 5 of 100")).toBeTruthy();
     });
 
+    it("sounds a low tone once a failed attempt's count lands", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+        const { feedback } = renderRoute("/chunks/1", { runs: masteredChunk1() });
+        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        typeChunk1(4);
+        press((pi.at(5) + 1) % 10);
+
+        expect(feedback.lifeLost).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(3000);
+
+        expect(feedback.lifeLost).toHaveBeenCalledTimes(1);
+        expect(feedback.fanfare).not.toHaveBeenCalled();
+    });
+
     it("ends out of time 50 seconds after the first digit", async () => {
         const { clock } = renderRoute("/chunks/1", { runs: masteredChunk1() });
         fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
@@ -447,10 +467,6 @@ describe("Lessons", () => {
         expect(screen.queryByRole("button", { name: "Chunk lesson" })).toBeNull();
     });
 
-    afterEach(() => {
-        vi.unstubAllGlobals();
-    });
-
     it("lights the piece's keys one by one, then takes input", async () => {
         vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
         const { container, clock } = renderRoute("/chunks/2", { profile: { layouts: layout } });
@@ -493,7 +509,7 @@ describe("Lessons", () => {
     });
 
     it("finishes, saves nothing and goes back to the chunk", async () => {
-        const { clock, saveRun } = renderRoute("/chunks/2", {
+        const { container, clock, saveRun } = renderRoute("/chunks/2", {
             profile: { layouts: { "2": { breaks: [3], sections: [3], changedAt: 0 } } },
         });
         fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-103" }));
@@ -504,6 +520,7 @@ describe("Lessons", () => {
         typeFrom(101, 103);
 
         expect(screen.getByRole("heading", { name: "Lesson complete" })).toBeTruthy();
+        expect(container.querySelector('[data-result="pieces"]')?.textContent).toBe("1");
 
         fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 

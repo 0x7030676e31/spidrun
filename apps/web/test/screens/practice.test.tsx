@@ -9,7 +9,11 @@ import { createFakeClock } from "../support/fakeClock";
 import { pick, selectButton } from "../support/pick";
 import { renderWithAppState } from "../support/testAppState";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+});
 
 const pi = createPiDigits(piText.trim());
 const NOW = new Date(2026, 11, 11, 12);
@@ -119,6 +123,22 @@ describe("Practice setup", () => {
 
         expect(saveRun).toHaveBeenCalledTimes(1);
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "practice", startDigit: 1, digits: 3 });
+    });
+});
+
+describe("Practice summary", () => {
+    it("counts the digits up with rising ticks", () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+        const { feedback } = renderPractice();
+        fill("start", "1");
+        fill("end", "3");
+        start();
+
+        for (const pos of [1, 2, 3]) {
+            press(pi.at(pos));
+        }
+
+        expect(feedback.tick).toHaveBeenCalledWith(0);
     });
 });
 
