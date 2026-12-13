@@ -69,7 +69,7 @@ describe("widgetSnapshot", () => {
     });
 
     test("spends a freeze on a missed future day as computeStreak does", () => {
-        const profile = { ...defaultProfile(), purchases: [{ day: "2026-12-12", item: "freeze", price: 0 }] };
+        const profile: Profile = { ...defaultProfile(), purchases: [{ day: "2026-12-12", item: "freeze", price: 0 }] };
         const data = input([run({ localDay: "2026-12-12", createdAt: 1 })], profile);
         const snapshot = widgetSnapshot(data, NOW);
         const later = addDays(TODAY, 2);
