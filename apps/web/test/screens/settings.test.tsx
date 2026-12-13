@@ -55,7 +55,7 @@ describe("Settings", () => {
 
     it("shows the app's version, linking to its release", () => {
         renderSettings();
-        const version = within(screen.getByRole("main")).getByRole("link", { name: /^Version / });
+        const version = within(screen.getByRole("main")).getByRole("link", { name: /^v\d/ });
 
         expect(version.textContent).toMatch(/^v\d+\.\d+\.\d+$/);
         expect(version.getAttribute("href")).toBe(

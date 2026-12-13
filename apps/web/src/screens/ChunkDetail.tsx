@@ -51,6 +51,8 @@ interface ChunkDetailProps {
 
 const passed = (record: RunRecord): boolean => legendaryOutcome(record).kind === "passed";
 const rangeLabel = (range: DigitRange): string => `${range.from}–${range.to}`;
+/** For accessible names: screen readers read an en dash inconsistently. */
+const rangeSpeech = (range: DigitRange): string => `${range.from} to ${range.to}`;
 
 function outcomeCopy(record: RunRecord): { title: string; detail: string } {
     const outcome: LegendaryOutcome = legendaryOutcome(record);
@@ -369,7 +371,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                         <button
                                             type="button"
                                             class={styles.action}
-                                            aria-label={`Lesson for digits ${rangeLabel(section)}`}
+                                            aria-label={`Lesson for digits ${rangeSpeech(section)}`}
                                             disabled={!app.loaded()}
                                             onClick={() =>
                                                 startLesson(
@@ -385,7 +387,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                             <button
                                                 type="button"
                                                 class={styles.action}
-                                                aria-label={`Drill section ${rangeLabel(section)}`}
+                                                aria-label={`Drill section ${rangeSpeech(section)}`}
                                                 disabled={!app.loaded()}
                                                 onClick={() => drill(section.from, section.to)}
                                             >
@@ -402,7 +404,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                                 <button
                                                     type="button"
                                                     class={styles.group}
-                                                    aria-label={`Drill group ${rangeLabel(group)}`}
+                                                    aria-label={`Drill group ${rangeSpeech(group)}`}
                                                     disabled={!app.loaded()}
                                                     onClick={() => drill(group.from, group.to)}
                                                 >

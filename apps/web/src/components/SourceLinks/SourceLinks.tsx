@@ -23,7 +23,6 @@ export default function SourceLinks(p: { class?: string }): JSX.Element {
                 href={RELEASE_URL}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={`Version ${APP_VERSION}`}
                 title={`Build ${APP_COMMIT}`}
             >
                 <Icon name="tag" size={18} />

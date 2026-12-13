@@ -106,6 +106,7 @@ export default function Review(p: ReviewProps): JSX.Element {
                                             <li
                                                 data-done={i() < index() ? "" : undefined}
                                                 data-next={i() === index() ? "" : undefined}
+                                                aria-current={i() === index() ? "step" : undefined}
                                             >
                                                 <span class={styles.mark}>
                                                     <Show when={i() < index()}>
@@ -116,6 +117,9 @@ export default function Review(p: ReviewProps): JSX.Element {
                                                     </Show>
                                                 </span>
                                                 Chunk {chunk}
+                                                <Show when={i() < index()}>
+                                                    <span class={styles.hidden}>, done</span>
+                                                </Show>
                                             </li>
                                         )}
                                     </For>

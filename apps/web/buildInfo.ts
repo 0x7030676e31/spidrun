@@ -15,13 +15,8 @@ export function buildDefines(): Record<string, string> {
     };
 }
 
+// Read from the checked-out tree: in the deploy workflow GITHUB_SHA can name a newer commit than the one built.
 function commit(): string {
-    const fromCi = process.env.GITHUB_SHA;
-
-    if (fromCi !== undefined && fromCi !== "") {
-        return fromCi.slice(0, 7);
-    }
-
     try {
         return execSync("git rev-parse --short=7 HEAD", { encoding: "utf8" }).trim();
     } catch {
