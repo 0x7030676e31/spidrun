@@ -1,6 +1,9 @@
 import {
+    creditedDigits,
     isNewBest,
     keypadGrid,
+    type LevelGain,
+    levelGain,
     type RunEvent,
     type RunRecord,
     rankedRunConfig,
@@ -48,6 +51,7 @@ interface Before {
 
 interface Finished extends Omit<Before, "threshold"> {
     record: RunRecord;
+    gain: LevelGain;
 }
 
 function Run(p: RunProps): JSX.Element {
@@ -221,9 +225,12 @@ export default function Ranked(p: RankedProps): JSX.Element {
             feedback.runEnded(isNewBest(record, pbBefore) ? "best" : "done");
         }
 
+        const gain = levelGain(app.xp(), creditedDigits(record));
+
         app.saveRun(record);
         setFinished({
             record,
+            gain,
             pbBefore,
             bestSegmentsBefore: before?.bestSegmentsBefore ?? [],
             doneBefore: before?.doneBefore ?? false,
@@ -240,6 +247,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
                         pbBefore={result().pbBefore}
                         bestSegmentsBefore={result().bestSegmentsBefore}
                         doneBefore={result().doneBefore}
+                        gain={result().gain}
                         feedback={feedback}
                         onContinue={() => setFinished(null)}
                     />

@@ -88,6 +88,7 @@ describe("Ranked", () => {
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "ranked", digits: 5 });
         expect(container.querySelector('[data-result="digits"]')?.textContent).toBe("5");
         expect(container.querySelector('[data-result="new-pb"]')).not.toBeNull();
+        expect(container.querySelector('[data-result="xp-gained"]')?.textContent).toBe("+5 XP");
     });
 
     it("shows how far the run got toward the goal on the results", () => {

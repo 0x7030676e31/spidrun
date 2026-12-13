@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { badgeFor, levelOf, levelUpDecimals, xpForLevel, xpOf } from "../src/progression/level";
+import { badgeFor, levelGain, levelOf, levelUpDecimals, xpForLevel, xpOf } from "../src/progression/level";
 import {
     bestChunks,
     MASTERY_TIERS,
@@ -65,6 +65,40 @@ describe("levels", () => {
         expect(levelUpDecimals(2)).toBe(10);
         expect(levelUpDecimals(10)).toBe(8 * 10 + 100);
         expect(levelUpDecimals(21)).toBe(18 * 10 + 2 * 100);
+    });
+
+    test("a run's gain within one level", () => {
+        expect(levelGain(30, 50)).toEqual({
+            xp: 50,
+            before: { level: 1, into: 30, needed: 100 },
+            after: { level: 1, into: 80, needed: 100 },
+            decimals: 0,
+            rankUp: false,
+        });
+    });
+
+    test("a run's gain across levels pays their decimals", () => {
+        const gain = levelGain(90, 130);
+
+        expect(gain.before.level).toBe(1);
+        expect(gain.after).toEqual({ level: 3, into: 8, needed: 124 });
+        expect(gain.decimals).toBe(20);
+        expect(gain.rankUp).toBe(false);
+    });
+
+    test("reaching a tenth level is a rank up", () => {
+        const gain = levelGain(1330, 5);
+
+        expect(gain.after.level).toBe(10);
+        expect(gain.decimals).toBe(100);
+        expect(gain.rankUp).toBe(true);
+    });
+
+    test("a run with no digits gains nothing", () => {
+        const gain = levelGain(30, 0);
+
+        expect(gain.after).toEqual(gain.before);
+        expect(gain.decimals).toBe(0);
     });
 });
 

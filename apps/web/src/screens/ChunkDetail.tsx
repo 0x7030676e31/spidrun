@@ -6,6 +6,7 @@ import {
     chunkLessonPieces,
     chunkPercent,
     chunkRange,
+    creditedDigits,
     DEFAULT_BREAKS,
     type DigitRange,
     formatChunkLayout,
@@ -13,9 +14,11 @@ import {
     keypadGrid,
     LayoutError,
     type LegendaryOutcome,
+    type LevelGain,
     legendaryOutcome,
     legendaryRunConfig,
     lessonRecord,
+    levelGain,
     newChunkDoc,
     parseChunkLayout,
     practiceRunConfig,
@@ -33,6 +36,7 @@ import Page from "../components/Page/Page";
 import PatternView from "../components/PatternView/PatternView";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
+import XpGain, { StagedXpGain } from "../components/XpGain/XpGain";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -106,6 +110,13 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const [lesson, setLesson] = createSignal<LessonSession | null>(null);
     /** Pieces the finished lesson taught, while its finish screen shows. */
     const [lessonDone, setLessonDone] = createSignal<number | null>(null);
+    /** What the run on the finish screen did for the level. */
+    const [gain, setGain] = createSignal<LevelGain>(levelGain(0, 0));
+
+    const saveRun = (record: RunRecord): void => {
+        setGain(levelGain(app.xp(), creditedDigits(record)));
+        app.saveRun(record);
+    };
 
     const isLegendary = (): boolean => app.legendary().has(n());
     // Mastery opens Legendary until the first pass; after that it stays open even if the groups change.
@@ -190,7 +201,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     };
 
     const onFinished = (record: RunRecord): void => {
-        app.saveRun(record);
+        saveRun(record);
         setSession(null);
 
         if (record.mode === "legendary") {
@@ -228,7 +239,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         clock={clock}
                         feedback={feedback}
                         onDone={(finished) => {
-                            app.saveRun(
+                            saveRun(
                                 lessonRecord(finished, {
                                     chunk: n(),
                                     localDay: app.today(),
@@ -259,6 +270,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                 </p>
                             </Stage>
                             <Stage at={1} class={styles.outcomePart}>
+                                <StagedXpGain gain={gain()} at={1} feedback={feedback} />
                                 <button
                                     type="button"
                                     data-variant="primary"
@@ -292,6 +304,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                     </span>{" "}
                                     accuracy
                                 </p>
+                                <XpGain gain={gain()} start feedback={feedback} />
                                 <button
                                     type="button"
                                     data-variant="primary"
@@ -337,6 +350,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                             <Stage at={1} class={styles.outcomePart}>
                                 <h2>{outcomeCopy(record()).title}</h2>
                                 <p>{outcomeCopy(record()).detail}</p>
+                                <StagedXpGain gain={gain()} at={1} feedback={feedback} />
                                 <button type="button" data-variant="legend" onClick={legendary}>
                                     Try again
                                 </button>

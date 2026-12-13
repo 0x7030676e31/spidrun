@@ -1,6 +1,9 @@
 import {
     challengeConfig,
+    creditedDigits,
     dailyChallengePrompts,
+    type LevelGain,
+    levelGain,
     type PiDigits,
     type RunRecord,
     type SequenceConfig,
@@ -29,7 +32,7 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
         createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
 
     const [run, setRun] = createSignal<{ pi: PiDigits; config: SequenceConfig } | null>(null);
-    const [result, setResult] = createSignal<SequenceResult | null>(null);
+    const [result, setResult] = createSignal<{ outcome: SequenceResult; gain: LevelGain } | null>(null);
 
     const attempts = (): number =>
         app.runs().filter((r) => r.mode === "challenge" && r.localDay === app.today()).length;
@@ -49,17 +52,20 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
     };
 
     const onFinished = (record: RunRecord, outcome: SequenceResult): void => {
+        const gain = levelGain(app.xp(), creditedDigits(record));
+
         app.saveRun(record);
-        setResult(outcome);
+        setResult({ outcome, gain });
         setRun(null);
     };
 
     return (
         <Switch>
             <Match when={result()}>
-                {(outcome) => (
+                {(finished) => (
                     <SequenceSummary
-                        result={outcome()}
+                        result={finished().outcome}
+                        gain={finished().gain}
                         challenge
                         feedback={feedback}
                         onAgain={() => setResult(null)}

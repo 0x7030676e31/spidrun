@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
-import type { RunRecord } from "@spidrun/core";
+import { levelGain, type RunRecord } from "@spidrun/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Feedback } from "../../src/lib/feedback";
@@ -63,6 +63,7 @@ function renderResults(
                 pbBefore={pbBefore}
                 bestSegmentsBefore={[]}
                 doneBefore={earlier.length > 0}
+                gain={levelGain(0, run.digits)}
                 feedback={feedback}
                 onContinue={onContinue}
             />

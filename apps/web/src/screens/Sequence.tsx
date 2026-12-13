@@ -1,4 +1,7 @@
 import {
+    creditedDigits,
+    type LevelGain,
+    levelGain,
     makePrompts,
     mulberry32,
     type PiDigits,
@@ -54,7 +57,7 @@ export default function Sequence(p: SequenceProps): JSX.Element {
     const [count, setCount] = createSignal("10");
     const [error, setError] = createSignal<SequenceSetupError | null>(null);
     const [run, setRun] = createSignal<{ pi: PiDigits; config: SequenceConfig } | null>(null);
-    const [result, setResult] = createSignal<SequenceResult | null>(null);
+    const [result, setResult] = createSignal<{ outcome: SequenceResult; gain: LevelGain } | null>(null);
 
     const fields: Field[] = [
         { name: "from", label: "From digit", value: from, set: setFrom },
@@ -101,17 +104,20 @@ export default function Sequence(p: SequenceProps): JSX.Element {
     };
 
     const onFinished = (record: RunRecord, outcome: SequenceResult): void => {
+        const gain = levelGain(app.xp(), creditedDigits(record));
+
         app.saveRun(record);
-        setResult(outcome);
+        setResult({ outcome, gain });
         setRun(null);
     };
 
     return (
         <Switch>
             <Match when={result()}>
-                {(outcome) => (
+                {(finished) => (
                     <SequenceSummary
-                        result={outcome()}
+                        result={finished().outcome}
+                        gain={finished().gain}
                         challenge={false}
                         feedback={feedback}
                         onAgain={() => setResult(null)}

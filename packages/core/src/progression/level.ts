@@ -15,6 +15,24 @@ export interface Badge {
     rings: number;
 }
 
+/** Where XP stands: the level, the XP into it and the XP the next level needs. */
+export interface LevelProgress {
+    level: number;
+    into: number;
+    needed: number;
+}
+
+/** What one run's XP did to the level. */
+export interface LevelGain {
+    xp: number;
+    before: LevelProgress;
+    after: LevelProgress;
+    /** Paid by the levels reached. */
+    decimals: number;
+    /** A new badge: a tenth level was reached. */
+    rankUp: boolean;
+}
+
 const FIRST_LEVEL_XP = 100;
 const XP_STEP = 12;
 const LEVEL_DECIMALS = 10;
@@ -41,8 +59,8 @@ export function xpForLevel(level: number): number {
     return FIRST_LEVEL_XP + XP_STEP * (level - 1);
 }
 
-/** The level reached with this much XP, the XP into it and the XP the next level needs. */
-export function levelOf(xp: number): { level: number; into: number; needed: number } {
+/** The level reached with this much XP. */
+export function levelOf(xp: number): LevelProgress {
     let level = 1;
     let into = xp;
 
@@ -63,6 +81,20 @@ export function levelUpDecimals(level: number): number {
     }
 
     return total;
+}
+
+/** The gain from `xp` more on top of `xpBefore`. */
+export function levelGain(xpBefore: number, xp: number): LevelGain {
+    const before = levelOf(xpBefore);
+    const after = levelOf(xpBefore + xp);
+
+    return {
+        xp,
+        before,
+        after,
+        decimals: levelUpDecimals(after.level) - levelUpDecimals(before.level),
+        rankUp: badgeFor(after.level).tier > badgeFor(before.level).tier,
+    };
 }
 
 export function badgeFor(level: number): Badge {

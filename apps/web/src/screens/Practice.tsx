@@ -1,5 +1,8 @@
 import {
+    creditedDigits,
     HINT_DELAY_MAX_SEC,
+    type LevelGain,
+    levelGain,
     type PracticeSetupError,
     practiceRunConfig,
     practiceSetupError,
@@ -15,6 +18,7 @@ import Page, { TRAIN } from "../components/Page/Page";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import Select from "../components/Select/Select";
+import { StagedXpGain } from "../components/XpGain/XpGain";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -50,7 +54,7 @@ export default function Practice(p: PracticeProps): JSX.Element {
     );
     const [timer, setTimer] = createSignal<TimerMode>(initial.timer);
     const [session, setSession] = createSignal<Session | null>(null);
-    const [finished, setFinished] = createSignal<RunRecord | null>(null);
+    const [finished, setFinished] = createSignal<{ record: RunRecord; gain: LevelGain } | null>(null);
 
     const setup = () => ({
         startDigit: Number(startDigit()),
@@ -91,20 +95,22 @@ export default function Practice(p: PracticeProps): JSX.Element {
     };
 
     const onFinished = (record: RunRecord): void => {
+        const gain = levelGain(app.xp(), creditedDigits(record));
+
         app.saveRun(record);
-        setFinished(record);
+        setFinished({ record, gain });
         setSession(null);
     };
 
     return (
         <Switch>
             <Match when={finished()}>
-                {(record) => (
+                {(result) => (
                     <Reveal class={styles.summary} stages={SUMMARY_STAGES} feedback={feedback}>
                         <Stage at={0} class={styles.hero}>
                             <h1 data-result="digits">
                                 <CountUp
-                                    value={record().digits}
+                                    value={result().record.digits}
                                     tiers
                                     onTier={(tier) => feedback.milestone(tier)}
                                 />
@@ -114,10 +120,11 @@ export default function Practice(p: PracticeProps): JSX.Element {
                         <Stage at={1} class={styles.after}>
                             <p class={styles.accuracy}>
                                 <span data-result="accuracy">
-                                    {Math.round(recordStats(record()).accuracy * 100)}%
+                                    {Math.round(recordStats(result().record).accuracy * 100)}%
                                 </span>{" "}
                                 accuracy
                             </p>
+                            <StagedXpGain gain={result().gain} at={1} feedback={feedback} />
                             <button type="button" data-variant="primary" onClick={() => setFinished(null)}>
                                 Again
                             </button>

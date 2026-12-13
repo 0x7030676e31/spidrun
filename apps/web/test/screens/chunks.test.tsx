@@ -302,6 +302,7 @@ describe("ChunkDetail drills", () => {
         expect(screen.getByRole("heading", { name: "Digits 101–200 done" })).toBeTruthy();
         expect(container.querySelector('[data-result="digits"]')?.textContent).toBe("100");
         expect(container.querySelector('[data-result="accuracy"]')?.textContent).toBe("100%");
+        expect(screen.getByText("+100 XP")).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
@@ -403,6 +404,7 @@ describe("ChunkDetail legendary", () => {
         });
         expect(screen.getByRole("heading", { name: "Legendary!" })).toBeTruthy();
         expect(screen.getByText("All 100 digits in 3.0 s")).toBeTruthy();
+        expect(screen.getByText("+100 XP")).toBeTruthy();
         expect(screen.getByRole("heading", { name: "Legendary!" }).closest("[data-passed]")).not.toBeNull();
     });
 
@@ -614,6 +616,8 @@ describe("Lessons", () => {
 
         expect(screen.getByRole("heading", { name: "Lesson complete" })).toBeTruthy();
         expect(container.querySelector('[data-result="pieces"]')?.textContent).toBe("1");
+        // A lesson counts as one pass over its digits.
+        expect(screen.getByText("+3 XP")).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 

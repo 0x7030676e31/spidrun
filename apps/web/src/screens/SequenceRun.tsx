@@ -1,5 +1,6 @@
 import {
     keypadGrid,
+    type LevelGain,
     type PiDigits,
     type RunRecord,
     type SequenceConfig,
@@ -13,6 +14,7 @@ import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
+import { StagedXpGain } from "../components/XpGain/XpGain";
 import type { Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import type { Clock } from "../state/runController";
@@ -202,6 +204,7 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
 
 interface SequenceSummaryProps {
     result: SequenceResult;
+    gain: LevelGain;
     challenge: boolean;
     feedback: Feedback;
     onAgain(): void;
@@ -219,6 +222,7 @@ export function SequenceSummary(p: SequenceSummaryProps): JSX.Element {
                 <Show when={p.challenge}>
                     <h1 data-result="verdict">{p.result.challengePassed ? "Passed" : "Not passed"}</h1>
                 </Show>
+                <StagedXpGain gain={p.gain} at={1} feedback={p.feedback} />
                 <button type="button" data-variant="primary" onClick={p.onAgain}>
                     {p.challenge ? "Back" : "Again"}
                 </button>

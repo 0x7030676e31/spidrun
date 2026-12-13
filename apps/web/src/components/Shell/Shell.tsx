@@ -5,6 +5,7 @@ import { createMemo, For, type JSX, type ParentProps, Show } from "solid-js";
 import { compactCount } from "../../lib/compact";
 import { displayNameOf } from "../../lib/displayName";
 import { useAppState } from "../../state/AppState";
+import Badge from "../Badge/Badge";
 import Character from "../Character/Character";
 import GoalBar from "../GoalBar/GoalBar";
 import Icon, { type IconName } from "../Icon/Icon";
@@ -34,6 +35,8 @@ export default function Shell(p: ParentProps): JSX.Element {
     const app = useAppState();
     const location = useLocation();
     const guest = (): boolean => app.user()?.isAnonymous === true;
+
+    const levelFill = (): number => app.level().into / app.level().needed;
 
     const goal = createMemo(() => {
         const target = app.profile().goal;
@@ -94,6 +97,16 @@ export default function Shell(p: ParentProps): JSX.Element {
                         <span class={styles.dot} />
                     </Show>
                 </A>
+                <div
+                    class={styles.levelLine}
+                    data-level-line
+                    role="progressbar"
+                    aria-label={`Level ${app.level().level}, ${app.level().into} of ${app.level().needed} XP`}
+                    aria-valuemin={0}
+                    aria-valuemax={app.level().needed}
+                    aria-valuenow={app.level().into}
+                    style={{ "--fill": String(levelFill()) }}
+                />
             </header>
 
             <main class={styles.content}>{p.children}</main>
@@ -107,6 +120,18 @@ export default function Shell(p: ParentProps): JSX.Element {
                             <Show when={guest()}>
                                 <span class={styles.railNudge}>Sign in to sync</span>
                             </Show>
+                        </span>
+                    </span>
+                    <span class={styles.railLevel} data-rail-level>
+                        <Badge level={app.level().level} size={32} />
+                        <span class={styles.railLevelText}>
+                            <span>
+                                <strong>Level {app.level().level}</strong>
+                                <span class={styles.railXp}>
+                                    {app.level().into} / {app.level().needed} XP
+                                </span>
+                            </span>
+                            <span class={styles.railLevelTrack} style={{ "--fill": String(levelFill()) }} />
                         </span>
                     </span>
                     <Show when={goal()} fallback={<span class={styles.railNudge}>Set a goal</span>}>

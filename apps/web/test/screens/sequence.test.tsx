@@ -130,6 +130,9 @@ describe("Sequence setup", () => {
         expect(saveRun).toHaveBeenCalledTimes(1);
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "sequence", challengePassed: null });
         expect(container.querySelector('[data-result="score"]')?.textContent).toBe("1 / 1");
+        expect(container.querySelector('[data-result="xp-gained"]')?.textContent).toBe(
+            `+${saveRun.mock.calls[0]?.[0].digits} XP`,
+        );
     });
 
     it("counts the score up with rising ticks", () => {

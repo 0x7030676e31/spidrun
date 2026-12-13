@@ -12,6 +12,7 @@ import {
     defaultProfile,
     doneThreshold,
     foldChunkProgress,
+    type LevelProgress,
     legendaryChunks,
     levelOf,
     masteryPoints,
@@ -62,7 +63,9 @@ export interface DerivedState {
     chunks: Accessor<Map<number, ChunkDoc>>;
     /** Chunks with a passed legendary run. */
     legendary: Accessor<Set<number>>;
-    level: Accessor<{ level: number; into: number; needed: number }>;
+    /** Every credited digit ever typed. */
+    xp: Accessor<number>;
+    level: Accessor<LevelProgress>;
     /** Mastery points by chunk. */
     points: Accessor<Map<number, number>>;
     decimals: Accessor<number>;
@@ -134,6 +137,8 @@ export function createDerivedState(
         return foldChunkProgress(runs(), settings);
     });
 
+    const xp = createMemo(() => xpOf(runs()));
+
     return {
         runs,
         profile,
@@ -150,7 +155,8 @@ export function createDerivedState(
         bestSegments: createMemo(() => bestSegments(runs())),
         chunks,
         legendary: createMemo(() => legendaryChunks(runs())),
-        level: createMemo(() => levelOf(xpOf(runs()))),
+        xp,
+        level: createMemo(() => levelOf(xp())),
         points: createMemo(() => masteryPoints(runs())),
         decimals: createMemo(() => decimalsBalance(runs(), profile())),
     };

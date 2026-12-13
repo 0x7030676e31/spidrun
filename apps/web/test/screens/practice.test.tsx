@@ -123,6 +123,7 @@ describe("Practice setup", () => {
 
         expect(saveRun).toHaveBeenCalledTimes(1);
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "practice", startDigit: 1, digits: 3 });
+        expect(screen.getByText("+3 XP")).toBeTruthy();
     });
 });
 

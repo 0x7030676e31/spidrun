@@ -1,10 +1,11 @@
-import { compareSplits, gradeRanked, type RunRecord, recordStats } from "@spidrun/core";
+import { compareSplits, gradeRanked, type LevelGain, type RunRecord, recordStats } from "@spidrun/core";
 import { createMemo, type JSX, Show } from "solid-js";
 
 import Icon from "../components/Icon/Icon";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage, useStage } from "../components/Reveal/Reveal";
 import SplitsTable from "../components/SplitsTable/SplitsTable";
+import { StagedXpGain } from "../components/XpGain/XpGain";
 import type { Feedback } from "../lib/feedback";
 import { formatClock } from "../lib/format";
 import { useAppState } from "../state/AppState";
@@ -25,6 +26,7 @@ interface ResultsProps {
     bestSegmentsBefore: number[];
     /** Whether today was already done before this run; the streak flame lights only when this run did it. */
     doneBefore: boolean;
+    gain: LevelGain;
     feedback: Feedback;
     onContinue(): void;
 }
@@ -196,7 +198,8 @@ export default function Results(p: ResultsProps): JSX.Element {
                     </details>
                 </Show>
             </Stage>
-            <Stage at={at("continue")}>
+            <Stage at={at("continue")} class={styles.row}>
+                <StagedXpGain gain={p.gain} at={at("continue")} feedback={p.feedback} />
                 <button type="button" data-variant="primary" class={styles.continue} onClick={p.onContinue}>
                     Continue
                 </button>

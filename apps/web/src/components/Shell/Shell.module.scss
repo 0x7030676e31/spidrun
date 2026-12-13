@@ -180,6 +180,72 @@ $tabbar-height: 64px;
     font-weight: 700;
 }
 
+// The level's progress as a hairline along the top bar's bottom edge.
+.levelLine {
+    position: absolute;
+    right: var(--s4);
+    bottom: 0;
+    left: var(--s4);
+    height: 3px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--surface-2);
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--go);
+        transform: scaleX(var(--fill));
+        transform-origin: left;
+        transition: transform 500ms var(--ease);
+    }
+}
+
+.railLevel {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+}
+
+.railLevelText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--s1);
+
+    > span:first-child {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--s2);
+    }
+}
+
+.railXp {
+    @include digits;
+
+    color: var(--text-2);
+    font-size: 0.8125rem;
+}
+
+.railLevelTrack {
+    position: relative;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--surface-2);
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--go);
+        transform: scaleX(var(--fill));
+        transform-origin: left;
+    }
+}
+
 // Desktop: the tab bar becomes a sidebar, the top bar a slim bar over the content.
 @media (min-width: 1024px) {
     .shell {
@@ -306,6 +372,11 @@ $tabbar-height: 64px;
         max-width: none;
         margin: var(--s5) var(--s5) 0 0;
         padding: var(--s4) var(--s5);
+    }
+
+    // The rail card shows the level here.
+    .levelLine {
+        display: none;
     }
 
     // Two by two, so four-digit counts fit the rail's width.

@@ -30,7 +30,7 @@ export function useRevealing(): Accessor<boolean> {
 }
 
 // Without matchMedia there's no way to ask about reduced motion, so the end state shows at once.
-function motionAllowed(): boolean {
+export function motionAllowed(): boolean {
     return (
         typeof window.matchMedia === "function" &&
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches
