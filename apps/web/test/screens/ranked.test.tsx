@@ -8,7 +8,10 @@ import { createFakeClock } from "../support/fakeClock";
 import { escapeRun, quitRun } from "../support/quitRun";
 import { renderWithAppState } from "../support/testAppState";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    localStorage.clear();
+});
 
 const PI = "14159265358979323846";
 const LOCKOUT_PAST_MS = 900;
@@ -306,5 +309,53 @@ describe("Ranked", () => {
         unmount();
 
         expect(saveRun).not.toHaveBeenCalled();
+    });
+
+    describe("in No mercy", () => {
+        const noMercy = (): void => localStorage.setItem("spidrun:rankedMode", "noMercy");
+
+        it("ends on the first wrong digit and saves the run as noMercy", () => {
+            noMercy();
+            const { saveRun } = startRun();
+
+            press(Number(PI[0]));
+            press(WRONG_DIGIT);
+
+            expect(saveRun).toHaveBeenCalledTimes(1);
+            expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "noMercy", digits: 1 });
+            expect(screen.getByText("Wrong digit")).toBeTruthy();
+        });
+
+        it("ends when the bar empties", () => {
+            noMercy();
+            const { saveRun, clock } = startRun();
+
+            press(Number(PI[0]));
+            clock.advance(11_000);
+
+            expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "noMercy", digits: 1 });
+            expect(screen.getByText("Too slow")).toBeTruthy();
+        });
+
+        it("keeps draining with the quit menu open", () => {
+            noMercy();
+            const { clock } = startRun();
+
+            press(Number(PI[0]));
+            fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+            clock.advance(11_000);
+
+            expect(screen.queryByRole("dialog")).toBeNull();
+            expect(screen.getByText("Too slow")).toBeTruthy();
+        });
+
+        it("shows the time-left bar and the multiplier instead of hearts", () => {
+            noMercy();
+            const { container } = startRun();
+
+            expect(screen.getByRole("progressbar", { name: "Time left" })).toBeTruthy();
+            expect(container.querySelector("[data-multiplier]")?.textContent).toBe("×1");
+            expect(container.querySelector("[data-life]")).toBeNull();
+        });
     });
 });

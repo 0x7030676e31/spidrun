@@ -1,4 +1,12 @@
-import { compareSplits, gradeRanked, type LevelGain, type RunRecord, recordStats } from "@spidrun/core";
+import {
+    compareSplits,
+    type EndReason,
+    gradeRanked,
+    type LevelGain,
+    noMercyMultiplier,
+    type RunRecord,
+    recordStats,
+} from "@spidrun/core";
 import { createMemo, type JSX, Show } from "solid-js";
 
 import Icon from "../components/Icon/Icon";
@@ -25,8 +33,19 @@ interface ResultsProps {
     /** Whether today was already done before this run; the streak flame lights only when this run did it. */
     doneBefore: boolean;
     gain: LevelGain;
+    /** How the run ended; No mercy names it. */
+    endReason?: EndReason | null;
     feedback: Feedback;
     onContinue(): void;
+}
+
+/** Only No mercy's endings need saying: the run stopped on the player, not by choice. */
+function endLine(record: RunRecord, reason: EndReason | null | undefined): string | null {
+    if (record.mode !== "noMercy") {
+        return null;
+    }
+
+    return reason === "outOfLives" ? "Wrong digit" : reason === "drained" ? "Too slow" : null;
 }
 
 const fill = (value: number, max: number): number =>
@@ -125,6 +144,13 @@ export default function Results(p: ResultsProps): JSX.Element {
                     bestStage={at("best")}
                     feedback={p.feedback}
                 />
+                <Show when={endLine(p.record, p.endReason)}>
+                    {(line) => (
+                        <p class={styles.ended} data-end-reason>
+                            {line()}
+                        </p>
+                    )}
+                </Show>
             </Stage>
             <Stage at={at("target")} class={styles.row}>
                 <div class={styles.label}>
@@ -194,6 +220,11 @@ export default function Results(p: ResultsProps): JSX.Element {
                 </Show>
             </Stage>
             <Stage at={at("continue")} class={styles.row}>
+                <Show when={p.record.mode === "noMercy" && noMercyMultiplier(p.record.digits) > 1}>
+                    <span class={styles.multiplier} data-xp-multiplier>
+                        ×{noMercyMultiplier(p.record.digits)} XP
+                    </span>
+                </Show>
                 <StagedXpGain gain={p.gain} at={at("continue")} feedback={p.feedback} />
                 <button type="button" data-variant="primary" class={styles.continue} onClick={p.onContinue}>
                     Continue

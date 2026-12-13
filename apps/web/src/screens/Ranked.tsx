@@ -1,14 +1,20 @@
 import {
-    creditedDigits,
+    bestSegments,
+    type EndReason,
     IDLE_TIMEOUT_DEFAULT_MS,
     isNewBest,
     keypadGrid,
     type LevelGain,
     levelGain,
+    meterAt,
+    noMercyRunConfig,
+    personalBest,
+    type RankedMode,
     type RunEvent,
     type RunRecord,
     rankedRunConfig,
     usualPace,
+    xpOfRun,
 } from "@spidrun/core";
 import { createSignal, type JSX, Match, onCleanup, Show, Switch } from "solid-js";
 
@@ -16,17 +22,26 @@ import DigitList from "../components/DigitList/DigitList";
 import Icon from "../components/Icon/Icon";
 import Keypad, { keypadLook, useKeyboardInput } from "../components/Keypad/Keypad";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
+import MeterBar from "../components/MeterBar/MeterBar";
 import Page from "../components/Page/Page";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import Restartable from "../components/Restartable/Restartable";
 import RunHud from "../components/RunHud/RunHud";
 import { createProfileFeedback, type Feedback, streakSounder } from "../lib/feedback";
+import { readString } from "../lib/storage";
 import { useAppState } from "../state/AppState";
 import { type Clock, createRunController, systemClock } from "../state/runController";
 import styles from "./Ranked.module.scss";
 import Results from "./Results";
 
 const NOW_REFRESH_MS = 200;
+/** Often enough for the time-left bar to read true between frames. */
+const METER_REFRESH_MS = 50;
+export const RANKED_MODE_KEY = "spidrun:rankedMode";
+
+export function storedRankedMode(): RankedMode {
+    return readString(RANKED_MODE_KEY) === "noMercy" ? "noMercy" : "ranked";
+}
 
 interface RankedProps {
     clock?: Clock;
@@ -34,18 +49,20 @@ interface RankedProps {
 }
 
 interface RunProps {
+    mode: RankedMode;
     clock: Clock;
     feedback: Feedback;
     threshold: number;
     pbSplits: number[] | null;
     /** `left` is true when the run ended because the screen went away. */
-    onFinished(record: RunRecord, left: boolean): void;
+    onFinished(record: RunRecord, left: boolean, reason: EndReason | null): void;
     onAbandoned(): void;
     /** Starts a fresh run in place of this one, which is thrown away. */
     onRestart(): void;
 }
 
 interface Before {
+    mode: RankedMode;
     threshold: number;
     pbBefore: RunRecord | null;
     bestSegmentsBefore: number[];
@@ -53,9 +70,10 @@ interface Before {
     doneBefore: boolean;
 }
 
-interface Finished extends Omit<Before, "threshold"> {
+interface Finished extends Omit<Before, "threshold" | "mode"> {
     record: RunRecord;
     gain: LevelGain;
+    reason: EndReason | null;
 }
 
 function Run(p: RunProps): JSX.Element {
@@ -68,18 +86,24 @@ function Run(p: RunProps): JSX.Element {
 
     const profile = app.profile;
     // Taken once at the start, so this run doesn't shift its own baseline.
-    const pace = usualPace(app.runs(), "ranked");
+    const pace = usualPace(app.runs(), p.mode);
     const [now, setNow] = createSignal(p.clock.now());
 
     const controller = createRunController({
         pi,
-        config: rankedRunConfig({ inputStyle: profile().inputStyle, idleTimeoutMs: IDLE_TIMEOUT_DEFAULT_MS }),
+        config:
+            p.mode === "noMercy"
+                ? noMercyRunConfig({ inputStyle: profile().inputStyle })
+                : rankedRunConfig({
+                      inputStyle: profile().inputStyle,
+                      idleTimeoutMs: IDLE_TIMEOUT_DEFAULT_MS,
+                  }),
         clock: p.clock,
         rollover: profile().rollover,
         threshold: p.threshold,
         onFinished: (record) => {
             if (!discarded) {
-                p.onFinished(record, leaving);
+                p.onFinished(record, leaving, endReason());
             }
         },
     });
@@ -89,8 +113,18 @@ function Run(p: RunProps): JSX.Element {
     let discarded = false;
 
     const runway = controller.state().config.inputStyle === "runway";
+    const metered = controller.state().config.meter === true;
 
-    const stopRefresh = p.clock.setInterval(() => setNow(p.clock.now()), NOW_REFRESH_MS);
+    function endReason(): EndReason | null {
+        const ended = [...controller.state().events].reverse().find((event) => event.type === "ended");
+
+        return ended?.type === "ended" ? ended.reason : null;
+    }
+
+    const stopRefresh = p.clock.setInterval(
+        () => setNow(p.clock.now()),
+        metered ? METER_REFRESH_MS : NOW_REFRESH_MS,
+    );
 
     onCleanup(() => {
         stopRefresh();
@@ -189,6 +223,9 @@ function Run(p: RunProps): JSX.Element {
                     onRestart={restart}
                     onEnd={endRun}
                 />
+                <Show when={metered}>
+                    <MeterBar class={styles.meter} value={() => meterAt(controller.state(), now())} />
+                </Show>
             </div>
             <DigitList
                 entries={controller.state().entries}
@@ -222,16 +259,19 @@ export default function Ranked(p: RankedProps): JSX.Element {
             return;
         }
 
+        const mode = storedRankedMode();
+
         setFinished(null);
         setRunning({
+            mode,
             threshold: app.threshold(),
-            pbBefore: app.pb(),
-            bestSegmentsBefore: app.bestSegments(),
+            pbBefore: personalBest(app.runs(), mode),
+            bestSegmentsBefore: bestSegments(app.runs(), mode),
             doneBefore: app.todaySummary().done,
         });
     };
 
-    const onFinished = (record: RunRecord, left: boolean): void => {
+    const onFinished = (record: RunRecord, left: boolean, reason: EndReason | null): void => {
         const before = running();
         const pbBefore = before?.pbBefore ?? null;
 
@@ -239,7 +279,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
             feedback.runEnded(isNewBest(record, pbBefore) ? "best" : "done");
         }
 
-        const gain = levelGain(app.xp(), creditedDigits(record));
+        const gain = levelGain(app.xp(), xpOfRun(record));
 
         app.saveRun(record);
         setFinished({
@@ -248,6 +288,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
             pbBefore,
             bestSegmentsBefore: before?.bestSegmentsBefore ?? [],
             doneBefore: before?.doneBefore ?? false,
+            reason,
         });
         setRunning(null);
     };
@@ -262,6 +303,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
                         bestSegmentsBefore={result().bestSegmentsBefore}
                         doneBefore={result().doneBefore}
                         gain={result().gain}
+                        endReason={result().reason}
                         feedback={feedback}
                         onContinue={() => setFinished(null)}
                     />
@@ -272,6 +314,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
                     <Restartable>
                         {(restart) => (
                             <Run
+                                mode={run().mode}
                                 clock={clock}
                                 feedback={feedback}
                                 threshold={run().threshold}

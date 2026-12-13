@@ -9,7 +9,7 @@ const SMOOTHING = 12;
 const LOW = 0.25;
 
 /** No mercy's time left. The fill glides toward the true value; the number read out is the true one. */
-export default function MeterBar(p: { value: Accessor<number> }): JSX.Element {
+export default function MeterBar(p: { value: Accessor<number>; class?: string }): JSX.Element {
     const [shown, setShown] = createSignal(p.value());
 
     onMount(() => {
@@ -33,7 +33,7 @@ export default function MeterBar(p: { value: Accessor<number> }): JSX.Element {
 
     return (
         <div
-            class={styles.bar}
+            class={`${styles.bar} ${p.class ?? ""}`}
             role="progressbar"
             aria-label="Time left"
             aria-valuemin={0}

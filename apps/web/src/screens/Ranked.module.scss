@@ -36,6 +36,14 @@
 
 .top {
     @include run-top;
+
+    flex-wrap: wrap;
+    row-gap: var(--s3);
+}
+
+// No mercy's time left, full width under the run bar.
+.meter {
+    flex-basis: 100%;
 }
 
 .quit {
