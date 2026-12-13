@@ -53,7 +53,7 @@ export default function Quests(): JSX.Element {
                                 </Show>
                             </div>
                             <Show
-                                when={row.done}
+                                when={row.done && !row.claimed}
                                 fallback={
                                     <span class={styles.track} aria-hidden="true">
                                         <span
@@ -65,24 +65,14 @@ export default function Quests(): JSX.Element {
                                     </span>
                                 }
                             >
-                                <Show
-                                    when={!row.claimed}
-                                    fallback={
-                                        <span class={styles.opened}>
-                                            <Icon name="check" size={16} />
-                                            Chest opened
-                                        </span>
-                                    }
+                                <a
+                                    class={styles.chest}
+                                    href={`/chest/${row.slot}`}
+                                    aria-label={`Open the chest for ${questLabel(row.quest)}`}
                                 >
-                                    <a
-                                        class={styles.chest}
-                                        href={`/chest/${row.slot}`}
-                                        aria-label={`Open the chest for ${questLabel(row.quest)}`}
-                                    >
-                                        <Icon name="gift" size={18} />
-                                        Open chest
-                                    </a>
-                                </Show>
+                                    <Icon name="gift" size={18} />
+                                    Open chest
+                                </a>
                             </Show>
                         </li>
                     )}

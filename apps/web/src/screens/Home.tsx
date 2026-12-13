@@ -14,9 +14,7 @@ export default function Home(): JSX.Element {
     const status = (): string => {
         const best = summary().bestRanked;
 
-        return best
-            ? `Best today: ${best.digits} digits, ${best.livesLeft} lives left`
-            : "No ranked run today";
+        return best ? `Best today: ${best.digits} digits` : "No ranked run today";
     };
 
     const challengeAttempts = (): number =>

@@ -47,7 +47,7 @@ describe("Home", () => {
 
         expect(screen.getByLabelText("Streak 3 days")).toBeTruthy();
         expect(screen.getByText("Done today")).toBeTruthy();
-        expect(screen.getByText("Best today: 30 digits, 2 lives left")).toBeTruthy();
+        expect(screen.getByText("Best today: 30 digits")).toBeTruthy();
     });
 
     it("shows the threshold on the Ranked button", () => {

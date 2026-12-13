@@ -117,6 +117,7 @@ describe("Quests on Today", () => {
         renderAt("/", { runs, profile: { claims: [{ day: TODAY, quest: 0, decimals: 15 }] } });
 
         expect(screen.queryByRole("link", { name })).toBeNull();
+        expect(screen.queryByText("Chest opened")).toBeNull();
     });
 });
 
