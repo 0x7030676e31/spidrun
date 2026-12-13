@@ -1,7 +1,7 @@
 import { type BreaksSetting, validBreaks } from "../chunks/chunks";
 import type { KeypadKind } from "../keypad/keypad";
 import { type ChestClaim, LOOK_IDS, type LookId, type Purchase, SHOP_ITEMS } from "../progression/economy";
-import { QUESTS_PER_DAY } from "../progression/quests";
+import { chestDecimals, QUESTS_PER_DAY } from "../progression/quests";
 import type { InputStyle } from "../run/types";
 import {
     IDLE_TIMEOUT_DEFAULT_MS,
@@ -197,6 +197,8 @@ export function sanitizeProfile(raw: unknown): Profile {
         return d;
     }
 
+    const purchases = sanitizePurchases(raw.purchases);
+
     return {
         keypad: oneOf(raw.keypad, ["phone", "calculator"], d.keypad),
         keypadSize: oneOf(raw.keypadSize, ["s", "m", "l"], d.keypadSize),
@@ -221,10 +223,17 @@ export function sanitizeProfile(raw: unknown): Profile {
         showGoalProgress:
             typeof raw.showGoalProgress === "boolean" ? raw.showGoalProgress : d.showGoalProgress,
         layouts: sanitizeLayouts(raw.layouts),
-        purchases: sanitizePurchases(raw.purchases),
+        purchases,
         claims: sanitizeClaims(raw.claims),
-        look: LOOK_IDS.find((id) => id === raw.look) ?? null,
+        look: wornLook(raw.look, purchases),
     };
+}
+
+/** Only a look that was bought can be worn. */
+function wornLook(v: unknown, purchases: readonly Purchase[]): LookId | null {
+    const look = LOOK_IDS.find((id) => id === v);
+
+    return look !== undefined && purchases.some((p) => p.item === `look:${look}`) ? look : null;
 }
 
 function sanitizePurchases(v: unknown): Purchase[] {
@@ -250,7 +259,16 @@ function sanitizeClaims(v: unknown): ChestClaim[] {
 
     return v.flatMap((item): ChestClaim[] =>
         isRecord(item) && isDay(item.day) && isIntegerIn(item.quest, 0, QUESTS_PER_DAY - 1)
-            ? [{ day: item.day, quest: item.quest }]
+            ? [
+                  {
+                      day: item.day,
+                      quest: item.quest,
+                      // Claims from before payouts were stored get what their chest pays today.
+                      decimals: isIntegerIn(item.decimals, 0, Number.MAX_SAFE_INTEGER)
+                          ? item.decimals
+                          : chestDecimals(item.day, item.quest),
+                  },
+              ]
             : [],
     );
 }

@@ -38,11 +38,17 @@ describe("decimals", () => {
         const runs = [ranked(300)];
         const profile = {
             ...defaultProfile(),
-            claims: [{ day: "2026-12-14", quest: 0 }],
+            claims: [{ day: "2026-12-14", quest: 0, decimals: 40 }],
             purchases: [{ day: "2026-12-14", item: "freeze" as const, price: 15 }],
         };
 
-        expect(decimalsBalance(runs, profile)).toBe(20 + chestDecimals("2026-12-14", 0) - 15);
+        expect(decimalsBalance(runs, profile)).toBe(20 + 40 - 15);
+    });
+
+    test("a chest pays what it paid when opened, and only once", () => {
+        const claim = { day: "2026-12-14", quest: 0, decimals: 250 };
+
+        expect(decimalsBalance([], { ...defaultProfile(), claims: [claim, { ...claim }] })).toBe(250);
     });
 });
 
@@ -111,18 +117,30 @@ describe("profile fields", () => {
                 { day: "2026-12-14", item: "freeze", price: 100 },
                 { day: "nope", item: "freeze", price: 1 },
                 { day: "2026-12-14", item: "look:hat", price: 1 },
+                { day: "2026-12-14", item: "look:crown", price: 1000 },
             ],
             claims: [
-                { day: "2026-12-14", quest: 2 },
-                { day: "2026-12-14", quest: 7 },
+                { day: "2026-12-14", quest: 2, decimals: 100 },
+                { day: "2026-12-14", quest: 1 },
+                { day: "2026-12-14", quest: 7, decimals: 15 },
             ],
             look: "crown",
         });
 
-        expect(clean.purchases).toEqual([{ day: "2026-12-14", item: "freeze", price: 100 }]);
-        expect(clean.claims).toEqual([{ day: "2026-12-14", quest: 2 }]);
+        expect(clean.purchases).toEqual([
+            { day: "2026-12-14", item: "freeze", price: 100 },
+            { day: "2026-12-14", item: "look:crown", price: 1000 },
+        ]);
+        expect(clean.claims).toEqual([
+            { day: "2026-12-14", quest: 2, decimals: 100 },
+            { day: "2026-12-14", quest: 1, decimals: chestDecimals("2026-12-14", 1) },
+        ]);
         expect(clean.look).toBe("crown");
         expect(sanitizeProfile({ look: "cape" }).look).toBeNull();
+    });
+
+    test("a look that wasn't bought isn't worn", () => {
+        expect(sanitizeProfile({ look: "crown" }).look).toBeNull();
     });
 });
 
@@ -132,13 +150,13 @@ describe("claimChest", () => {
     it("records the claim once", () => {
         const patch = claimChest(defaultProfile(), day, 1);
 
-        expect(patch).toEqual({ claims: [{ day, quest: 1 }] });
+        expect(patch).toEqual({ claims: [{ day, quest: 1, decimals: chestDecimals(day, 1) }] });
         expect(chestClaimed({ ...defaultProfile(), ...patch }, day, 1)).toBe(true);
         expect(claimChest({ ...defaultProfile(), ...patch }, day, 1)).toBeNull();
     });
 
     it("keeps days and slots apart", () => {
-        const profile = { ...defaultProfile(), claims: [{ day, quest: 1 }] };
+        const profile = { ...defaultProfile(), claims: [{ day, quest: 1, decimals: 15 }] };
 
         expect(chestClaimed(profile, day, 0)).toBe(false);
         expect(chestClaimed(profile, "2026-12-12", 1)).toBe(false);

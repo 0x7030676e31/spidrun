@@ -68,6 +68,11 @@ describe("daily quests", () => {
         expect(progress("review", 1, [run({ mode: "review", endPos: 0, chunkTarget: 1 })]).done).toBe(false);
     });
 
+    test("a review counts only once its whole chunk is typed", () => {
+        expect(progress("review", 1, [run({ mode: "review", endPos: 1, chunkTarget: 1 })]).done).toBe(false);
+        expect(progress("review", 1, [run({ mode: "review", endPos: 99, chunkTarget: 1 })]).done).toBe(false);
+    });
+
     test("rankedRun takes the best ranked run today", () => {
         expect(progress("rankedRun", 50, [run({ digits: 40 }), run({ digits: 20 })])).toEqual({
             value: 40,
@@ -81,6 +86,19 @@ describe("daily quests", () => {
         expect(progress("cleanChunk", 1, [whole]).done).toBe(true);
         expect(progress("cleanChunk", 1, [{ ...whole, mistakes: [150] }]).done).toBe(false);
         expect(progress("cleanChunk", 1, [{ ...whole, endPos: 199 }]).done).toBe(false);
+    });
+
+    test("cleanChunk takes any run that typed a whole chunk cleanly", () => {
+        const review = run({ mode: "review", startDigit: 101, endPos: 200, digits: 100, chunkTarget: 2 });
+        const ranked = run({ startDigit: 1, endPos: 130, digits: 130, mistakes: [120] });
+
+        expect(progress("cleanChunk", 1, [review]).done).toBe(true);
+        expect(progress("cleanChunk", 1, [ranked]).done).toBe(true);
+        expect(progress("cleanChunk", 1, [{ ...ranked, mistakes: [50] }]).done).toBe(false);
+        expect(
+            progress("cleanChunk", 1, [run({ mode: "lesson", startDigit: 1, endPos: 100, digits: 400 })])
+                .done,
+        ).toBe(false);
     });
 });
 

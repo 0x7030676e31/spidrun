@@ -149,6 +149,12 @@ describe("mastery", () => {
 });
 
 describe("review", () => {
+    test("errorWeights leaves out lessons, whose slips are made with the answer just shown", () => {
+        expect(
+            errorWeights([run({ mode: "lesson", chunkTarget: 2, mistakes: [150], createdAt: 0 })], 0).size,
+        ).toBe(0);
+    });
+
     test("errorWeights: ranked mistakes count too, decaying by half-life", () => {
         const now = 100 * DAY;
         const weights = errorWeights(

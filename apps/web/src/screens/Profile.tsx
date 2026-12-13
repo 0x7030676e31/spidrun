@@ -33,7 +33,7 @@ const LOOK_NAMES: Record<LookId, string> = {
     glasses: "Glasses",
     crown: "Crown",
 };
-const BEST_CHUNKS = 3;
+const BEST_CHUNKS = 5;
 
 export default function Profile(): JSX.Element {
     const app = useAppState();
@@ -105,7 +105,7 @@ export default function Profile(): JSX.Element {
                 <button
                     type="button"
                     disabled={!app.loaded() || app.decimals() < price}
-                    aria-label={`Buy ${name} for ${price}`}
+                    aria-label={`Buy ${name} for ${price} decimals`}
                     onClick={() => {
                         const patch = buyLook(app.profile(), id, {
                             balance: app.decimals(),
@@ -267,7 +267,7 @@ export default function Profile(): JSX.Element {
                         <button
                             type="button"
                             disabled={!app.loaded() || !offer().ok}
-                            aria-label={`Buy a streak freeze for ${offer().price}`}
+                            aria-label={`Buy a streak freeze for ${offer().price} decimals`}
                             onClick={buyAFreeze}
                         >
                             <Icon name="coins" size={18} />
@@ -280,6 +280,15 @@ export default function Profile(): JSX.Element {
                                 <Character size={36} look={look.id} />
                                 <div class={styles.item}>
                                     <span>{LOOK_NAMES[look.id]}</span>
+                                    <Show
+                                        when={
+                                            !ownsLook(app.profile(), look.id) && app.decimals() < look.price
+                                        }
+                                    >
+                                        <span class={styles.note}>
+                                            {look.price - app.decimals()} more decimals to go
+                                        </span>
+                                    </Show>
                                 </div>
                                 {lookAction(look.id, look.price)}
                             </li>

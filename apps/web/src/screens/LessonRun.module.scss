@@ -25,8 +25,11 @@
 }
 
 .hint {
-    margin: 0;
     color: var(--text-2);
-    font-weight: 700;
-    text-align: center;
+
+    // A middle dot between the step count and the instruction.
+    &::before {
+        content: " · ";
+        color: var(--muted);
+    }
 }

@@ -4,7 +4,7 @@ import type { Profile } from "../settings/profile";
 import type { DayKey } from "../util/day";
 import { levelOf, levelUpDecimals, xpOf } from "./level";
 import { masteryDecimals, masteryPoints } from "./mastery";
-import { chestDecimals, QUESTS_PER_DAY } from "./quests";
+import { chestDecimals } from "./quests";
 
 export type LookId = "cap" | "headphones" | "glasses" | "crown";
 export type ShopItem = "freeze" | `look:${LookId}`;
@@ -16,10 +16,11 @@ export interface Purchase {
     price: number;
 }
 
-/** An opened quest chest: the quest's slot (0-2) on that day. */
+/** An opened quest chest: the quest's slot (0-2) on that day, and what it paid. */
 export interface ChestClaim {
     day: DayKey;
     quest: number;
+    decimals: number;
 }
 
 export const LOOKS: readonly { id: LookId; price: number }[] = [
@@ -37,10 +38,9 @@ const FREEZE_BASE_PRICE = 100;
 export function decimalsBalance(runs: readonly RunRecord[], profile: Profile): number {
     const levels = levelUpDecimals(levelOf(xpOf(runs)).level);
     const mastery = masteryDecimals(masteryPoints(runs));
-    const chests = profile.claims.reduce(
-        (sum, claim) => sum + (claim.quest < QUESTS_PER_DAY ? chestDecimals(claim.day, claim.quest) : 0),
-        0,
-    );
+    // Keyed by day and slot, so a claim that got written twice pays once.
+    const paid = new Map(profile.claims.map((claim) => [`${claim.day}:${claim.quest}`, claim.decimals]));
+    const chests = [...paid.values()].reduce((sum, decimals) => sum + decimals, 0);
     const spent = profile.purchases.reduce((sum, p) => sum + p.price, 0);
 
     return levels + mastery + chests - spent;
@@ -111,5 +111,7 @@ export function chestClaimed(profile: Profile, day: DayKey, slot: number): boole
 
 /** The profile patch that records an opened chest, or null when it was opened already. */
 export function claimChest(profile: Profile, day: DayKey, slot: number): Pick<Profile, "claims"> | null {
-    return chestClaimed(profile, day, slot) ? null : { claims: [...profile.claims, { day, quest: slot }] };
+    return chestClaimed(profile, day, slot)
+        ? null
+        : { claims: [...profile.claims, { day, quest: slot, decimals: chestDecimals(day, slot) }] };
 }

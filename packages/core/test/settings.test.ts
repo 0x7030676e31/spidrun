@@ -240,6 +240,12 @@ describe("practiceSetupError", () => {
 });
 
 describe("totalDigits", () => {
+    test("leaves out lessons", () => {
+        expect(
+            totalDigits([ranked("2026-12-10", 40), { ...ranked("2026-12-10", 300), mode: "lesson" }]),
+        ).toBe(40);
+    });
+
     test("is 0 without runs", () => {
         expect(totalDigits([])).toBe(0);
     });

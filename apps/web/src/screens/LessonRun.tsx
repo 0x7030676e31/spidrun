@@ -170,25 +170,25 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
     };
 
     return (
-        <div class={styles.lesson} onPointerDown={skipPreview}>
+        <div class={styles.lesson} onPointerDown={skipPreview} data-lesson-run>
             <div class={styles.top}>
                 <div class={styles.title}>
                     <span>{p.session.title}</span>
                     <span class={styles.step}>
                         Step {state().index + 1} of {state().steps.length}
+                        <span class={styles.hint} aria-live="polite">
+                            {state().phase === "watch"
+                                ? "Watch the pattern"
+                                : step()?.preview
+                                  ? "Your turn"
+                                  : "From memory"}
+                        </span>
                     </span>
                 </div>
                 <button type="button" class={styles.quit} onClick={p.onQuit} aria-label="Quit">
                     <Icon name="x" size={22} />
                 </button>
             </div>
-            <p class={styles.hint} aria-live="polite">
-                {state().phase === "watch"
-                    ? "Watch the pattern"
-                    : step()?.preview
-                      ? "Your turn"
-                      : "From memory"}
-            </p>
             <DigitList entries={entries()} cursor={typedFrom() + state().typed} group={profile.digitGroup} />
             <Keypad
                 grid={keypadGrid(profile.keypad)}

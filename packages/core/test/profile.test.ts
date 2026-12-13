@@ -33,7 +33,7 @@ const full: Profile = {
     showGoalProgress: false,
     layouts: { "2": { breaks: [10, 20], sections: [10], changedAt: 5 } },
     purchases: [{ day: "2026-12-14", item: "look:cap", price: 150 }],
-    claims: [{ day: "2026-12-14", quest: 1 }],
+    claims: [{ day: "2026-12-14", quest: 1, decimals: 40 }],
     look: "cap",
 };
 

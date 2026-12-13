@@ -196,8 +196,8 @@ describe("profile", () => {
         const user = await signInGoogle(h, "alice");
         const day = "2026-12-11";
 
-        await saveProfile(h.db, user.uid, { claims: [{ day, quest: 0 }] });
-        await saveProfile(h.db, user.uid, { claims: [{ day, quest: 1 }] });
+        await saveProfile(h.db, user.uid, { claims: [{ day, quest: 0, decimals: 15 }] });
+        await saveProfile(h.db, user.uid, { claims: [{ day, quest: 1, decimals: 40 }] });
         await saveProfile(h.db, user.uid, { purchases: [{ day, item: "freeze", price: 100 }] });
         await saveProfile(h.db, user.uid, { purchases: [{ day, item: "look:cap", price: 150 }] });
 
@@ -207,8 +207,8 @@ describe("profile", () => {
         );
 
         expect(profile.claims).toEqual([
-            { day, quest: 0 },
-            { day, quest: 1 },
+            { day, quest: 0, decimals: 15 },
+            { day, quest: 1, decimals: 40 },
         ]);
         expect(profile.purchases.map((p) => p.item)).toEqual(["freeze", "look:cap"]);
     });

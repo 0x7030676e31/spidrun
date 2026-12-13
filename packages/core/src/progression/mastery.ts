@@ -18,7 +18,14 @@ export const MASTERY_TIERS: readonly MasteryTier[] = [
 ];
 
 // Sequence and challenge prompts are scattered digits, not a range, so they only give XP.
-const RANGE_MODES = new Set<RunMode>(["ranked", "practice", "learn", "review", "legendary"]);
+/** Modes whose runs type one unbroken range of digits. */
+export const RANGE_MODES: ReadonlySet<RunMode> = new Set<RunMode>([
+    "ranked",
+    "practice",
+    "learn",
+    "review",
+    "legendary",
+]);
 
 /** Points per chunk: each run adds its correct digits that fell inside the chunk; a lesson gives its chunk one pass. */
 export function masteryPoints(runs: readonly RunRecord[]): Map<number, number> {

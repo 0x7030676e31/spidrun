@@ -1,8 +1,9 @@
-import { chunkRange } from "../chunks/chunks";
-import type { DaySummary } from "../days/days";
+import { chunkIndexOf, chunkRange } from "../chunks/chunks";
+import { type DaySummary, meetsTarget } from "../days/days";
 import type { RunRecord } from "../run/types";
 import type { DayKey } from "../util/day";
 import { fnv1a, mulberry32 } from "../util/rng";
+import { RANGE_MODES } from "./mastery";
 
 export type QuestKind = "digits" | "target" | "challenge" | "lesson" | "review" | "rankedRun" | "cleanChunk";
 
@@ -47,18 +48,26 @@ export function dailyQuests(day: DayKey): Quest[] {
     });
 }
 
+/** Typed some whole chunk with no mistake inside it. */
 function cleanWholeChunk(run: RunRecord): boolean {
-    if (run.mode !== "learn" || run.chunkTarget === null) {
+    if (!RANGE_MODES.has(run.mode)) {
         return false;
     }
 
-    const range = chunkRange(run.chunkTarget);
+    for (let chunk = chunkIndexOf(run.startDigit); chunk <= chunkIndexOf(run.endPos); chunk++) {
+        const range = chunkRange(chunk);
+        const covered = run.startDigit <= range.from && run.endPos >= range.to;
 
-    return (
-        run.startDigit <= range.from &&
-        run.endPos >= range.to &&
-        !run.mistakes.some((pos) => pos >= range.from && pos <= range.to)
-    );
+        if (covered && !run.mistakes.some((pos) => pos >= range.from && pos <= range.to)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function wholeReview(run: RunRecord): boolean {
+    return run.mode === "review" && run.chunkTarget !== null && run.endPos >= chunkRange(run.chunkTarget).to;
 }
 
 /** Progress from today's runs; `summary` is today's. */
@@ -73,13 +82,13 @@ export function questProgress(
             case "digits":
                 return today.reduce((sum, run) => sum + run.digits, 0);
             case "target":
-                return count((run) => run.mode === "ranked" && run.digits >= Math.max(1, run.threshold ?? 1));
+                return count(meetsTarget);
             case "challenge":
                 return summary.challengePassed ? 1 : 0;
             case "lesson":
                 return count((run) => run.mode === "lesson");
             case "review":
-                return count((run) => run.mode === "review" && run.endPos >= run.startDigit);
+                return count(wholeReview);
             case "rankedRun":
                 return Math.max(0, ...today.filter((run) => run.mode === "ranked").map((run) => run.digits));
             case "cleanChunk":

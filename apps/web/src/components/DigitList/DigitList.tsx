@@ -126,7 +126,7 @@ export default function DigitList(p: DigitListProps): JSX.Element {
     });
 
     return (
-        <div class={styles.list} ref={scroller}>
+        <div class={styles.list} ref={scroller} data-digit-list>
             <Index each={lines()}>
                 {(groups, lineIndex) => (
                     <>

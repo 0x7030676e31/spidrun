@@ -77,7 +77,7 @@ export default function Quests(): JSX.Element {
                                     <a
                                         class={styles.chest}
                                         href={`/chest/${row.slot}`}
-                                        aria-label={`Open chest ${row.slot + 1}`}
+                                        aria-label={`Open the chest for ${questLabel(row.quest)}`}
                                     >
                                         <Icon name="gift" size={18} />
                                         Open chest

@@ -505,6 +505,15 @@ describe("Lessons", () => {
         expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("101");
     });
 
+    it("puts the digits in the big box and the instruction under the title", async () => {
+        const { container } = renderRoute("/chunks/2", { profile: { layouts: layout } });
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101 to 110" }));
+        const lesson = container.querySelector("[data-lesson-run]");
+
+        expect(lesson?.children[1]?.hasAttribute("data-digit-list")).toBe(true);
+        expect(lesson?.children[0]?.textContent).toContain("Watch the pattern");
+    });
+
     it("shows the whole path at once with reduced motion", async () => {
         const { container } = renderRoute("/chunks/2", { profile: { layouts: layout } });
         fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101 to 110" }));

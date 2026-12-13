@@ -23,6 +23,11 @@ export function errorWeights(
     const weights = new Map<number, number>();
 
     for (const run of runs) {
+        // A lesson's slips are made with the answer just shown, so they say little about recall.
+        if (run.mode === "lesson") {
+            continue;
+        }
+
         const weight = 0.5 ** ((now - run.createdAt) / DAY_MS / halfLifeDays);
 
         for (const pos of run.mistakes) {

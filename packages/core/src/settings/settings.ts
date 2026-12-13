@@ -174,9 +174,9 @@ export function allTimeBest(runs: RunRecord[]): number {
     return bestRanked(runs);
 }
 
-/** Correct digits typed across every run in every mode. */
+/** Correct digits typed across every run in every mode but lessons, which repeat their pieces. */
 export function totalDigits(runs: readonly RunRecord[]): number {
-    return runs.reduce((sum, run) => sum + run.digits, 0);
+    return runs.reduce((sum, run) => sum + (run.mode === "lesson" ? 0 : run.digits), 0);
 }
 
 /** The best the 50% rule uses: the all-time best, or after a rebase the rebased value raised by any later result. */

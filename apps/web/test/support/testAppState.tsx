@@ -22,7 +22,7 @@ const fullPi = createPiDigits(piText.trim());
 export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOverrides = {}) {
     const [runs, setRuns] = createSignal<RunRecord[]>(overrides.runs ?? []);
     const [profile, setProfile] = createSignal<Profile>({ ...defaultProfile(), ...overrides.profile });
-    const now = overrides.now ?? new Date();
+    const [now, setNow] = createSignal(overrides.now ?? new Date());
     const user =
         overrides.user === undefined
             ? { uid: "test-user", isAnonymous: true, displayName: null, email: null, provider: null }
@@ -41,7 +41,7 @@ export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOve
 
     const result = render(() => {
         const state: AppState = {
-            ...createDerivedState(runs, profile, () => now),
+            ...createDerivedState(runs, profile, now),
             user: () => user,
             handles: null,
             loaded: () => overrides.loaded ?? true,
@@ -54,5 +54,5 @@ export function renderWithAppState(ui: () => JSX.Element, overrides: AppStateOve
         return <AppStateContext.Provider value={state}>{ui()}</AppStateContext.Provider>;
     });
 
-    return { ...result, saveRun, updateProfile, setRuns, setProfile, setPi };
+    return { ...result, saveRun, updateProfile, setRuns, setProfile, setPi, setNow };
 }

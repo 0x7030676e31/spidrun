@@ -12,6 +12,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../src/App";
+import { questLabel } from "../../src/components/Quests/Quests";
 import type { Feedback } from "../../src/lib/feedback";
 import { renderWithAppState } from "../support/testAppState";
 
@@ -108,12 +109,14 @@ describe("Quests on Today", () => {
         const runs = finishing(first);
         renderAt("/", { runs });
 
-        expect(screen.getByRole("link", { name: "Open chest 1" }).getAttribute("href")).toBe("/chest/0");
+        const name = `Open the chest for ${questLabel(first)}`;
+
+        expect(screen.getByRole("link", { name }).getAttribute("href")).toBe("/chest/0");
 
         cleanup();
-        renderAt("/", { runs, profile: { claims: [{ day: TODAY, quest: 0 }] } });
+        renderAt("/", { runs, profile: { claims: [{ day: TODAY, quest: 0, decimals: 15 }] } });
 
-        expect(screen.queryByRole("link", { name: "Open chest 1" })).toBeNull();
+        expect(screen.queryByRole("link", { name })).toBeNull();
     });
 });
 
@@ -129,11 +132,36 @@ describe("Chest", () => {
 
         fireEvent.click(chest);
 
-        expect(updateProfile).toHaveBeenCalledWith({ claims: [{ day: TODAY, quest: 0 }] });
+        expect(updateProfile).toHaveBeenCalledWith({
+            claims: [{ day: TODAY, quest: 0, decimals: chestDecimals(TODAY, 0) }],
+        });
         expect(container.querySelector('[data-result="decimals"]')?.textContent).toBe(
             `+${chestDecimals(TODAY, 0)}`,
         );
-        expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "Continue" }));
+        expect(container.querySelector("[data-chest-status]")?.getAttribute("aria-live")).toBe("polite");
+    });
+
+    it("pays for the day it was opened on, even across midnight", () => {
+        const { updateProfile, setNow } = renderAt("/chest/0", { runs: finishing(first) });
+        const chest = screen.getByRole("button", { name: /Tap to open/ });
+
+        fireEvent.click(chest);
+        setNow(new Date(2026, 11, 12, 0, 1));
+        fireEvent.click(chest);
+        fireEvent.click(chest);
+
+        expect(updateProfile).toHaveBeenCalledWith({
+            claims: [{ day: TODAY, quest: 0, decimals: chestDecimals(TODAY, 0) }],
+        });
+    });
+
+    it("closes at midnight if it wasn't tapped", () => {
+        const { setNow } = renderAt("/chest/0", { runs: finishing(first) });
+
+        setNow(new Date(2026, 11, 12, 0, 1));
+
+        expect(screen.queryByRole("button", { name: /Tap to open/ })).toBeNull();
     });
 
     it("has nothing to open for an unfinished quest", () => {
@@ -160,6 +188,7 @@ describe("Progress on the profile", () => {
         renderAt("/profile", { runs: rich });
         const rows = screen.getAllByRole("listitem").filter((li) => li.hasAttribute("data-best-chunk"));
 
+        expect(rows).toHaveLength(5);
         expect(rows[0]?.textContent).toContain("Chunk 1");
         expect(rows[0]?.textContent).toContain("100 points");
     });
@@ -180,7 +209,7 @@ describe("Progress on the profile", () => {
     it("buys a look and the figure wears it", () => {
         const { container } = renderAt("/profile", { runs: rich });
 
-        fireEvent.click(screen.getByRole("button", { name: "Buy Cap for 150" }));
+        fireEvent.click(screen.getByRole("button", { name: "Buy Cap for 150 decimals" }));
 
         expect(container.querySelector("[data-character]")?.getAttribute("data-look")).toBe("cap");
         expect(screen.getByRole("button", { name: "Take off Cap" })).toBeTruthy();
@@ -192,6 +221,17 @@ describe("Progress on the profile", () => {
 
         expect(container.querySelector('[data-topbar] [data-stat="decimals"]')?.textContent).toContain(
             String(decimalsBalance(rich, profile)),
+        );
+    });
+
+    it("says how many decimals a look still needs", () => {
+        renderAt("/profile");
+
+        expect(
+            screen.getByRole("button", { name: "Buy Cap for 150 decimals" }).hasAttribute("disabled"),
+        ).toBe(true);
+        expect(document.querySelector('[data-look-item="cap"]')?.textContent).toContain(
+            "150 more decimals to go",
         );
     });
 

@@ -25,6 +25,11 @@ export function doneThreshold(referenceBest: number): number {
     return Math.max(1, Math.ceil(referenceBest * DONE_FRACTION));
 }
 
+/** A ranked run that reached its day's target. */
+export function meetsTarget(run: RunRecord): boolean {
+    return run.mode === "ranked" && run.digits >= Math.max(1, run.threshold ?? 1);
+}
+
 export function summarizeDay(day: DayKey, runs: RunRecord[]): DaySummary {
     let bestRanked: DaySummary["bestRanked"] = null;
     let challengePassed = false;
@@ -47,7 +52,7 @@ export function summarizeDay(day: DayKey, runs: RunRecord[]): DaySummary {
                 bestRanked = { digits: run.digits, livesLeft };
             }
 
-            if (run.digits >= Math.max(1, run.threshold ?? 1)) {
+            if (meetsTarget(run)) {
                 rankedDone = true;
             }
         } else if (run.mode === "challenge" && run.challengePassed === true) {
