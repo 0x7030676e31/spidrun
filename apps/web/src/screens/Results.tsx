@@ -13,10 +13,7 @@ import { useAppState } from "../state/AppState";
 import styles from "./Results.module.scss";
 
 const COUNT_MS = 1000;
-const COUNT_TICKS = 10;
 const BAR_MS = 800;
-/** Matches the steps the bars fill in. */
-const BAR_TICKS = 6;
 const DETAILS_MS = 400;
 
 type Part = "count" | "target" | "best" | "goal" | "details" | "continue";
@@ -95,13 +92,10 @@ export default function Results(p: ResultsProps): JSX.Element {
         "continue",
     ];
     const at = (part: Part): number => parts.indexOf(part);
-    // A run with no digits fills nothing, so nothing ticks.
-    const ticks = (n: number): number => (p.record.digits > 0 ? n : 0);
     const stageOf: Record<Part, RevealStage> = {
-        count: { ms: COUNT_MS, ticks: ticks(COUNT_TICKS) },
+        count: { ms: COUNT_MS },
         target: {
             ms: BAR_MS,
-            ticks: ticks(BAR_TICKS),
             onEnd: () => {
                 if (grade().target.reached) {
                     p.feedback.stamp();
@@ -110,20 +104,19 @@ export default function Results(p: ResultsProps): JSX.Element {
         },
         best: {
             ms: BAR_MS,
-            ticks: ticks(BAR_TICKS),
             onEnd: () => {
                 if (grade().best.newBest) {
                     p.feedback.fanfare();
                 }
             },
         },
-        goal: { ms: BAR_MS, ticks: ticks(BAR_TICKS) },
+        goal: { ms: BAR_MS },
         details: { ms: DETAILS_MS },
         continue: { ms: 0 },
     };
 
     return (
-        <Reveal class={styles.results} stages={parts.map((part) => stageOf[part])} feedback={p.feedback}>
+        <Reveal class={styles.results} stages={parts.map((part) => stageOf[part])}>
             <Stage at={at("count")} class={styles.top}>
                 <Rho mood={finishMood(grade().best.newBest, p.gain)} size={96} />
                 <Hero

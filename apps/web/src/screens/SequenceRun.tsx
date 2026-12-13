@@ -12,6 +12,7 @@ import { createSignal, For, type JSX, onCleanup, Show } from "solid-js";
 import Icon from "../components/Icon/Icon";
 import Keypad, { keypadLook, useKeyboardInput } from "../components/Keypad/Keypad";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
+import Restartable from "../components/Restartable/Restartable";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import Rho, { finishMood, type RhoMood } from "../components/Rho/Rho";
@@ -22,7 +23,7 @@ import type { Clock } from "../state/runController";
 import { createSequenceController } from "../state/sequenceController";
 import styles from "./SequenceRun.module.scss";
 
-const SUMMARY_STAGES: RevealStage[] = [{ ms: 1000, ticks: 8 }, { ms: 300 }];
+const SUMMARY_STAGES: RevealStage[] = [{ ms: 1000 }, { ms: 300 }];
 
 interface SequenceRunProps {
     pi: PiDigits;
@@ -38,13 +39,15 @@ function digitsBetween(pi: PiDigits, from: number, to: number): number[] {
     return Array.from({ length: to - from + 1 }, (_, i) => pi.at(from + i));
 }
 
-export default function SequenceRun(p: SequenceRunProps): JSX.Element {
+function Attempt(p: SequenceRunProps & { onRestart(): void }): JSX.Element {
     const app = useAppState();
     const profile = app.profile;
     const runway = (): boolean => p.config.inputStyle === "runway";
 
     // Set when the screen goes away, so the quit that saves the run makes no sound.
     let leaving = false;
+    // Set on restart, so the attempt being thrown away is neither saved nor sounded.
+    let discarded = false;
     const controller = createSequenceController({
         pi: p.pi,
         config: p.config,
@@ -52,6 +55,10 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
         clock: p.clock,
         rollover: profile().rollover,
         onFinished: (record) => {
+            if (discarded) {
+                return;
+            }
+
             const result = sequenceResult(controller.state());
 
             if (!leaving) {
@@ -117,6 +124,12 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
         controller.quit();
     };
 
+    const restart = (): void => {
+        discarded = true;
+        setAsking(false);
+        p.onRestart();
+    };
+
     useKeyboardInput(
         {
             digit,
@@ -175,6 +188,7 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
                     detail="The clock keeps running while you decide."
                     end="End run"
                     onKeep={() => setAsking(false)}
+                    onRestart={restart}
                     onEnd={endRun}
                 />
             </div>
@@ -217,7 +231,7 @@ export function SequenceSummary(p: SequenceSummaryProps): JSX.Element {
             : finishMood(p.result.challengePassed === true, p.gain);
 
     return (
-        <Reveal class={styles.summary} stages={SUMMARY_STAGES} feedback={p.feedback}>
+        <Reveal class={styles.summary} stages={SUMMARY_STAGES}>
             <Stage at={0} class={styles.top}>
                 <Rho mood={mood()} size={96} />
                 <p class={styles.score} data-result="score">
@@ -235,4 +249,8 @@ export function SequenceSummary(p: SequenceSummaryProps): JSX.Element {
             </Stage>
         </Reveal>
     );
+}
+
+export default function SequenceRun(p: SequenceRunProps): JSX.Element {
+    return <Restartable>{(restart) => <Attempt {...p} onRestart={restart} />}</Restartable>;
 }

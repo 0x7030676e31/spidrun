@@ -18,6 +18,7 @@ import DigitList from "../components/DigitList/DigitList";
 import Icon from "../components/Icon/Icon";
 import Keypad, { keypadLook, useKeyboardInput } from "../components/Keypad/Keypad";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
+import Restartable from "../components/Restartable/Restartable";
 import RunHud from "../components/RunHud/RunHud";
 import { type Feedback, streakSounder } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -46,7 +47,7 @@ interface PracticeRunProps {
     onAbandoned(): void;
 }
 
-export default function PracticeRun(p: PracticeRunProps): JSX.Element {
+function Attempt(p: PracticeRunProps & { onRestart(): void }): JSX.Element {
     const { pi, config, profile, scramble, hintDelaySec, timer } = p.session;
     const runStartedAt = p.clock.now();
     const rng = mulberry32(runStartedAt);
@@ -66,6 +67,10 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
         rollover: profile.rollover,
         threshold: null,
         onFinished: (record) => {
+            if (discarded) {
+                return;
+            }
+
             const passed = record.mode === "legendary" && legendaryOutcome(record).kind === "passed";
 
             if (!leaving) {
@@ -79,6 +84,8 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
     const sounder = streakSounder(p.feedback);
     // Set when the screen goes away, so the quit that saves the run makes no sound.
     let leaving = false;
+    // Set on restart, so the attempt being thrown away is neither saved nor sounded.
+    let discarded = false;
 
     const stopRefresh = p.clock.setInterval(() => setNow(p.clock.now()), NOW_REFRESH_MS);
 
@@ -145,6 +152,12 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
         controller.quit();
     };
 
+    const restart = (): void => {
+        discarded = true;
+        setAsking(false);
+        p.onRestart();
+    };
+
     useKeyboardInput(
         { digit, backspace: controller.backspace, submit: controller.submit, quit },
         () => !asking(),
@@ -193,6 +206,7 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
                     detail="The clock keeps running while you decide."
                     end="End run"
                     onKeep={() => setAsking(false)}
+                    onRestart={restart}
                     onEnd={endRun}
                 />
             </div>
@@ -227,4 +241,8 @@ export function profileSession(pi: PiDigits, profile: Profile, config: RunConfig
         hintDelaySec: profile.hintDelaySec,
         timer: profile.timer,
     };
+}
+
+export default function PracticeRun(p: PracticeRunProps): JSX.Element {
+    return <Restartable>{(restart) => <Attempt {...p} onRestart={restart} />}</Restartable>;
 }

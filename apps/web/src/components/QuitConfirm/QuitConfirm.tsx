@@ -1,4 +1,4 @@
-import type { JSX } from "solid-js";
+import { type JSX, Show } from "solid-js";
 
 import Modal from "../Modal/Modal";
 import styles from "./QuitConfirm.module.scss";
@@ -10,6 +10,8 @@ interface QuitConfirmProps {
     /** The label of the button that ends it. */
     end: string;
     onKeep(): void;
+    /** Starts over at once; the attempt so far is thrown away. */
+    onRestart?(): void;
     onEnd(): void;
 }
 
@@ -23,6 +25,13 @@ export default function QuitConfirm(p: QuitConfirmProps): JSX.Element {
                     <button type="button" data-variant="primary" onClick={p.onKeep}>
                         Keep going
                     </button>
+                    <Show when={p.onRestart}>
+                        {(restart) => (
+                            <button type="button" onClick={() => restart()()}>
+                                Restart
+                            </button>
+                        )}
+                    </Show>
                     <button type="button" class={styles.end} onClick={p.onEnd}>
                         {p.end}
                     </button>

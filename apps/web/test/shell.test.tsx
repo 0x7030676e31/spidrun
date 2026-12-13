@@ -175,12 +175,13 @@ describe("Shell", () => {
         // 4 runs of 30 digits: 120 XP, level 2 with 20 of its 112.
         const runs = ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"].map(run);
         const { container } = renderAt("/", { runs, user: signedIn });
-        const line = container.querySelector("[data-level-line]");
+        const ring = container.querySelector("[data-account] [data-level-ring]");
 
-        expect(line?.getAttribute("role")).toBe("progressbar");
-        expect(line?.getAttribute("aria-label")).toBe("Level 2, 20 of 112 XP");
-        expect(line?.getAttribute("aria-valuenow")).toBe("20");
-        expect(line?.getAttribute("aria-valuemax")).toBe("112");
+        expect(ring?.getAttribute("role")).toBe("progressbar");
+        expect(ring?.getAttribute("aria-label")).toBe("Level 2, 20 of 112 XP");
+        expect(ring?.getAttribute("aria-valuenow")).toBe("20");
+        expect(ring?.getAttribute("aria-valuemax")).toBe("112");
+        expect(container.querySelector("[data-account] [data-level-number]")?.textContent).toBe("2");
         expect(container.querySelector("[data-rail-profile] [data-rail-level]")?.textContent).toContain(
             "Level 2",
         );

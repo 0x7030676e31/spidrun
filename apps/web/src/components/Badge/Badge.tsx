@@ -29,7 +29,7 @@ const FRAMES: Record<BadgeFrame, string> = {
     crest: "M32 2 44 10h14v16c0 18-12 30-26 36C18 56 6 44 6 26V10h14z",
 };
 
-/** Gem spots under the level number. */
+/** Gem spots on the rim, under the level number. */
 const GEM_X = [24, 32, 40] as const;
 
 /** The rank badge for a level: frame, colour band, gems and rings, drawn as layers. */
@@ -70,20 +70,20 @@ export default function Badge(p: BadgeProps): JSX.Element {
             />
             <text
                 x="32"
-                y="37"
+                y="40"
                 text-anchor="middle"
                 fill="var(--text)"
                 font-family="var(--font-digits)"
-                font-size={p.level >= 100 ? "13" : "16"}
+                font-size={p.level >= 100 ? "18" : "24"}
                 font-weight="800"
             >
                 {p.level}
             </text>
             <For each={GEM_X.slice(0, badge().gems)}>
-                {(x) => <path d={`M${x} 42l3 3-3 3-3-3z`} fill={colour()} />}
+                {(x) => <path d={`M${x} 47l3 3-3 3-3-3z`} fill={colour()} />}
             </For>
             <Show when={badge().gems === 0}>
-                <path d="M28 45h8" stroke={colour()} stroke-width="2" stroke-linecap="round" />
+                <path d="M28 50h8" stroke={colour()} stroke-width="2" stroke-linecap="round" />
             </Show>
         </svg>
     );

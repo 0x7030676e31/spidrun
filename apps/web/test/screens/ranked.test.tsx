@@ -203,6 +203,23 @@ describe("Ranked", () => {
         expect(saveRun.mock.calls[0]?.[0].durationMs).toBeGreaterThanOrEqual(5000);
     });
 
+    it("restarts from the question with a fresh run, saving nothing", () => {
+        const { saveRun, container } = startRun();
+
+        press(Number(PI[0]));
+        press(Number(PI[1]));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(container.querySelector("[data-count]")?.textContent).toBe("0");
+
+        press(Number(PI[0]));
+
+        expect(container.querySelector("[data-count]")?.textContent).toBe("1");
+        expect(saveRun).not.toHaveBeenCalled();
+    });
+
     it("asks on Escape too, and a second Escape keeps the run going", () => {
         const { saveRun } = startRun();
 

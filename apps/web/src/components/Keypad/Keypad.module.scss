@@ -68,6 +68,13 @@
     touch-action: manipulation;
 }
 
+// Touch browsers can hold :active well after the finger lifts, so a key looks pressed only while
+// data-pressed says a pointer is down on it.
+.key:active:not(:disabled, [data-pressed]) {
+    box-shadow: 0 var(--edge-depth) 0 var(--face-edge, var(--edge));
+    transform: none;
+}
+
 .key[data-action] {
     --face-ink: var(--text-2);
 }

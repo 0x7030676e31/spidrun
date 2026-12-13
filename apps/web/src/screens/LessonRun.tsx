@@ -17,6 +17,7 @@ import Icon from "../components/Icon/Icon";
 import Keypad, { keypadLook, useKeyboardInput } from "../components/Keypad/Keypad";
 import PatternOverlay from "../components/PatternOverlay/PatternOverlay";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
+import Restartable from "../components/Restartable/Restartable";
 import type { Feedback } from "../lib/feedback";
 import type { Clock } from "../state/runController";
 import styles from "./LessonRun.module.scss";
@@ -50,7 +51,7 @@ function reducedMotion(): boolean {
     );
 }
 
-export default function LessonRun(p: LessonRunProps): JSX.Element {
+function Attempt(p: LessonRunProps & { onRestart(): void }): JSX.Element {
     const { pi, profile } = p.session;
     const [state, setState] = createSignal<LessonState>(createLesson(lessonSteps(p.session.pieces)));
     const [now, setNow] = createSignal(p.clock.now());
@@ -197,6 +198,7 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
                     detail="You'll start this lesson from the beginning next time."
                     end="Leave lesson"
                     onKeep={() => setAsking(false)}
+                    onRestart={p.onRestart}
                     onEnd={p.onQuit}
                 />
             </div>
@@ -221,4 +223,8 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
             />
         </div>
     );
+}
+
+export default function LessonRun(p: LessonRunProps): JSX.Element {
+    return <Restartable>{(restart) => <Attempt {...p} onRestart={restart} />}</Restartable>;
 }

@@ -128,7 +128,7 @@ describe("Practice setup", () => {
 });
 
 describe("Practice summary", () => {
-    it("counts the digits up with rising ticks", () => {
+    it("counts the digits up without ticking", () => {
         vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
         const { feedback } = renderPractice();
         fill("start", "1");
@@ -139,11 +139,28 @@ describe("Practice summary", () => {
             press(pi.at(pos));
         }
 
-        expect(feedback.tick).toHaveBeenCalledWith(0);
+        expect(feedback.tick).not.toHaveBeenCalled();
     });
 });
 
 describe("Practice run", () => {
+    it("restarts from the question with a fresh run, saving nothing", () => {
+        const { container, saveRun } = renderPractice();
+        start();
+        press(pi.at(1));
+        press(pi.at(2));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(container.querySelector("[data-count]")?.textContent).toBe("0");
+
+        press(pi.at(1));
+
+        expect(container.querySelector("[data-count]")?.textContent).toBe("1");
+        expect(saveRun).not.toHaveBeenCalled();
+    });
+
     it("plays no end chime when the screen is left mid-run", () => {
         const { unmount, feedback, saveRun } = renderPractice();
         start();

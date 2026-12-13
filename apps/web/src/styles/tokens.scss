@@ -54,6 +54,8 @@
     --edge-depth: 4px;
 
     --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+    // Exponential ease-out: fast at first, then settling gently onto the value.
+    --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
     --t-press: 60ms;
     --t-ui: 160ms;
     // Hover reacts at once and then settles slowly into its full highlight.

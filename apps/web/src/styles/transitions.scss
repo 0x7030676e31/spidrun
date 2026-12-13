@@ -32,22 +32,18 @@
         animation-duration: 240ms;
     }
 
-    // The bars hold still while the page under them moves.
-    ::view-transition-old(topbar),
-    ::view-transition-new(topbar),
+    // The tab bar holds still while the page beside it moves; the stats bar moves with its page.
     ::view-transition-old(tabbar),
     ::view-transition-new(tabbar) {
         animation: none;
     }
 
-    // A bar on one side only, e.g. leaving the shell for a run, fades with the page instead of
+    // The bar on one side only, e.g. leaving the shell for a run, fades with the page instead of
     // staying drawn over the new page until the transition ends.
-    ::view-transition-old(topbar):only-child,
     ::view-transition-old(tabbar):only-child {
         animation: fade-out 180ms var(--ease) both;
     }
 
-    ::view-transition-new(topbar):only-child,
     ::view-transition-new(tabbar):only-child {
         animation: fade-in 240ms var(--ease) both;
     }

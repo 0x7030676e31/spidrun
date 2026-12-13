@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CountUp from "../src/components/Reveal/CountUp";
-import Reveal, { type RevealStage, Stage } from "../src/components/Reveal/Reveal";
+import Reveal, { type RevealStage, STAGE_REST_MS, Stage } from "../src/components/Reveal/Reveal";
 import type { Feedback } from "../src/lib/feedback";
 
 function stubMotion(reduce: boolean): void {
@@ -50,7 +50,7 @@ describe("Reveal", () => {
         expect(root.hasAttribute("data-revealing")).toBe(true);
         expect(screen.getByRole("heading").textContent).not.toBe("250");
 
-        vi.advanceTimersByTime(1300);
+        vi.advanceTimersByTime(1300 + STAGE_REST_MS);
 
         expect(root.hasAttribute("data-revealing")).toBe(false);
         expect(screen.getByRole("heading").textContent).toBe("250");
@@ -128,12 +128,9 @@ function stubFeedback(): Feedback {
 function renderStaged() {
     const feedback = stubFeedback();
     const ended = vi.fn();
-    const stages: RevealStage[] = [
-        { ms: 400, ticks: 2 },
-        { ms: 400, onEnd: ended },
-    ];
+    const stages: RevealStage[] = [{ ms: 400 }, { ms: 400, onEnd: ended }];
     const view = render(() => (
-        <Reveal stages={stages} feedback={feedback}>
+        <Reveal stages={stages}>
             <Stage at={0}>first</Stage>
             <Stage at={1}>second</Stage>
         </Reveal>
@@ -145,18 +142,17 @@ function renderStaged() {
 }
 
 describe("Reveal with stages", () => {
-    it("shows each stage in turn, ticking with a rising step and sounding its end", () => {
+    it("shows each stage in turn after a short rest and sounds its end, with no ticks", () => {
         stubMotion(false);
         const { feedback, ended, shown, root } = renderStaged();
 
         expect(shown()).toEqual([true, false]);
-        expect(feedback.tick).toHaveBeenCalledWith(0);
 
-        vi.advanceTimersByTime(200);
+        vi.advanceTimersByTime(400);
 
-        expect(feedback.tick).toHaveBeenLastCalledWith(1);
+        expect(shown()).toEqual([true, false]);
 
-        vi.advanceTimersByTime(200);
+        vi.advanceTimersByTime(STAGE_REST_MS);
 
         expect(shown()).toEqual([true, true]);
         expect(ended).not.toHaveBeenCalled();
@@ -165,6 +161,7 @@ describe("Reveal with stages", () => {
 
         expect(ended).toHaveBeenCalledTimes(1);
         expect(root.hasAttribute("data-revealing")).toBe(false);
+        expect(feedback.tick).not.toHaveBeenCalled();
     });
 
     it("skips to the end on a tap, with no more sounds", () => {
@@ -176,7 +173,7 @@ describe("Reveal with stages", () => {
 
         expect(shown()).toEqual([true, true]);
         expect(root.hasAttribute("data-revealing")).toBe(false);
-        expect(feedback.tick).toHaveBeenCalledTimes(1);
+        expect(feedback.tick).not.toHaveBeenCalled();
         expect(ended).not.toHaveBeenCalled();
     });
 

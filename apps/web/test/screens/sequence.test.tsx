@@ -135,7 +135,7 @@ describe("Sequence setup", () => {
         );
     });
 
-    it("counts the score up with rising ticks", () => {
+    it("counts the score up without ticking", () => {
         vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
         const { feedback } = renderSequence();
         fill("from", "1");
@@ -147,7 +147,7 @@ describe("Sequence setup", () => {
             press(Number(char));
         }
 
-        expect(feedback.tick).toHaveBeenCalledWith(0);
+        expect(feedback.tick).not.toHaveBeenCalled();
     });
 
     it("keeps the input style it started with when the profile changes mid-run", () => {
@@ -174,6 +174,27 @@ describe("Sequence setup", () => {
 
         expect(saveRun).toHaveBeenCalledTimes(1);
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "sequence", digits: 1 });
+    });
+
+    it("restarts from the question with a fresh session, saving nothing", () => {
+        const { container, saveRun } = renderSequence();
+        fill("from", "1");
+        fill("to", "10");
+        fill("count", "1");
+        start();
+        press(2);
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(saveRun).not.toHaveBeenCalled();
+
+        for (const char of "26535") {
+            press(Number(char));
+        }
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(container.querySelector('[data-result="score"]')?.textContent).toBe("1 / 1");
     });
 
     it("ends and saves the session once from the Quit button", () => {

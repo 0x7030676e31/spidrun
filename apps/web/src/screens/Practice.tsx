@@ -25,7 +25,7 @@ import { type Clock, systemClock } from "../state/runController";
 import styles from "./Practice.module.scss";
 import PracticeRun, { type Session } from "./PracticeRun";
 
-const SUMMARY_STAGES: RevealStage[] = [{ ms: 1000, ticks: 8 }, { ms: 300 }];
+const SUMMARY_STAGES: RevealStage[] = [{ ms: 1000 }, { ms: 300 }];
 
 const ERROR_MESSAGES: Record<PracticeSetupError, string> = {
     badStart: "Start digit must be a whole number within the available digits",
@@ -104,7 +104,7 @@ export default function Practice(p: PracticeProps): JSX.Element {
         <Switch>
             <Match when={finished()}>
                 {(result) => (
-                    <Reveal class={styles.summary} stages={SUMMARY_STAGES} feedback={feedback}>
+                    <Reveal class={styles.summary} stages={SUMMARY_STAGES}>
                         <Stage at={0} class={styles.hero}>
                             <h1 data-result="digits">
                                 <CountUp

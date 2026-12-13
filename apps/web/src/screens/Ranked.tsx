@@ -18,6 +18,7 @@ import Keypad, { keypadLook, useKeyboardInput } from "../components/Keypad/Keypa
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
+import Restartable from "../components/Restartable/Restartable";
 import RunHud from "../components/RunHud/RunHud";
 import { createProfileFeedback, type Feedback, streakSounder } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -40,6 +41,8 @@ interface RunProps {
     /** `left` is true when the run ended because the screen went away. */
     onFinished(record: RunRecord, left: boolean): void;
     onAbandoned(): void;
+    /** Starts a fresh run in place of this one, which is thrown away. */
+    onRestart(): void;
 }
 
 interface Before {
@@ -74,10 +77,16 @@ function Run(p: RunProps): JSX.Element {
         clock: p.clock,
         rollover: profile().rollover,
         threshold: p.threshold,
-        onFinished: (record) => p.onFinished(record, leaving),
+        onFinished: (record) => {
+            if (!discarded) {
+                p.onFinished(record, leaving);
+            }
+        },
     });
 
     let leaving = false;
+    // Set on restart, so the run being thrown away is neither saved nor shown.
+    let discarded = false;
 
     const runway = controller.state().config.inputStyle === "runway";
 
@@ -140,6 +149,12 @@ function Run(p: RunProps): JSX.Element {
         controller.quit();
     };
 
+    const restart = (): void => {
+        discarded = true;
+        setAsking(false);
+        p.onRestart();
+    };
+
     useKeyboardInput(
         {
             digit: controller.digit,
@@ -171,6 +186,7 @@ function Run(p: RunProps): JSX.Element {
                     detail="The clock keeps running while you decide."
                     end="End run"
                     onKeep={() => setAsking(false)}
+                    onRestart={restart}
                     onEnd={endRun}
                 />
             </div>
@@ -253,14 +269,19 @@ export default function Ranked(p: RankedProps): JSX.Element {
             </Match>
             <Match when={running()}>
                 {(run) => (
-                    <Run
-                        clock={clock}
-                        feedback={feedback}
-                        threshold={run().threshold}
-                        pbSplits={run().pbBefore?.splits ?? null}
-                        onFinished={onFinished}
-                        onAbandoned={() => setRunning(null)}
-                    />
+                    <Restartable>
+                        {(restart) => (
+                            <Run
+                                clock={clock}
+                                feedback={feedback}
+                                threshold={run().threshold}
+                                pbSplits={run().pbBefore?.splits ?? null}
+                                onFinished={onFinished}
+                                onAbandoned={() => setRunning(null)}
+                                onRestart={restart}
+                            />
+                        )}
+                    </Restartable>
                 )}
             </Match>
             <Match when={true}>

@@ -579,6 +579,16 @@ describe("Lessons", () => {
         expect(await screen.findByRole("button", { name: "Whole chunk" })).toBeTruthy();
     });
 
+    it("restarts a lesson from its first step", async () => {
+        renderRoute("/chunks/2", { profile: { layouts: layout } });
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101 to 110" }));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByText(/Step 1 of/)).toBeTruthy();
+    });
+
     it("shows the whole path at once with reduced motion", async () => {
         const { container } = renderRoute("/chunks/2", { profile: { layouts: layout } });
         fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101 to 110" }));

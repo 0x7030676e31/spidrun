@@ -45,7 +45,7 @@ import LessonRun, { type LessonSession } from "./LessonRun";
 import PracticeRun, { profileSession, type Session } from "./PracticeRun";
 
 const RUN_UP_DIGITS = 20;
-const COUNT_STAGE: RevealStage = { ms: 1000, ticks: 8 };
+const COUNT_STAGE: RevealStage = { ms: 1000 };
 const LAST_STAGE: RevealStage = { ms: 300 };
 /** Digits shown faded before a run-up starts. */
 const RUN_UP_CONTEXT = 40;
@@ -257,7 +257,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             <Match when={lessonDone()}>
                 {(pieces) => (
                     <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
-                        <Reveal class={styles.outcome} stages={[COUNT_STAGE, LAST_STAGE]} feedback={feedback}>
+                        <Reveal class={styles.outcome} stages={[COUNT_STAGE, LAST_STAGE]}>
                             <Stage at={0} class={styles.outcomePart}>
                                 <h2>Lesson complete</h2>
                                 <p class={styles.count}>
@@ -338,7 +338,6 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                 },
                                 LAST_STAGE,
                             ]}
-                            feedback={feedback}
                         >
                             <Stage at={0} class={styles.outcomePart}>
                                 <p class={styles.count} data-result="digits">

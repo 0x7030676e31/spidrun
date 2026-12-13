@@ -86,7 +86,7 @@
     color: var(--heat-2);
 }
 
-// Bars fill in the same number of steps as the ticks that play over them (BAR_TICKS).
+// Bars ease out exponentially: quick at first, settling gently onto their value.
 .track {
     position: relative;
     height: 12px;
@@ -101,7 +101,7 @@
         background: var(--ahead);
         transform: scaleX(0);
         transform-origin: left;
-        transition: transform 700ms steps(6, end);
+        transition: transform 700ms var(--ease-settle);
     }
 
     [data-played] &::after {

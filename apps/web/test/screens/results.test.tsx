@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
 import { levelGain, type RunRecord } from "@spidrun/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { STAGE_REST_MS } from "../../src/components/Reveal/Reveal";
 import type { Feedback } from "../../src/lib/feedback";
 import Results from "../../src/screens/Results";
 import { renderWithAppState } from "../support/testAppState";
@@ -97,17 +98,17 @@ describe("Ranked results", () => {
         expect(shown("digits")).toBe(true);
         expect(shown("target")).toBe(false);
 
-        vi.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(1000 + STAGE_REST_MS);
 
         expect(shown("target")).toBe(true);
         expect(shown("best")).toBe(false);
 
-        vi.advanceTimersByTime(800);
+        vi.advanceTimersByTime(800 + STAGE_REST_MS);
 
         expect(shown("best")).toBe(true);
         expect(shown("goal")).toBe(false);
 
-        vi.advanceTimersByTime(800);
+        vi.advanceTimersByTime(800 + STAGE_REST_MS);
 
         expect(shown("goal")).toBe(true);
 

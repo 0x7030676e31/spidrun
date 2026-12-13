@@ -127,21 +127,24 @@ export default function Shell(p: ParentProps): JSX.Element {
                     href="/profile"
                     aria-label={guest() ? "Profile, sign in to sync" : "Profile"}
                 >
+                    <span
+                        class={styles.levelRing}
+                        data-level-ring
+                        role="progressbar"
+                        aria-label={`Level ${app.level().level}, ${app.level().into} of ${app.level().needed} XP`}
+                        aria-valuemin={0}
+                        aria-valuemax={app.level().needed}
+                        aria-valuenow={app.level().into}
+                        style={{ "--fill": String(levelFill()) }}
+                    />
                     <Character size={32} look={app.profile().look} />
+                    <span class={styles.levelNumber} data-level-number>
+                        {app.level().level}
+                    </span>
                     <Show when={guest()}>
                         <span class={styles.dot} />
                     </Show>
                 </A>
-                <div
-                    class={styles.levelLine}
-                    data-level-line
-                    role="progressbar"
-                    aria-label={`Level ${app.level().level}, ${app.level().into} of ${app.level().needed} XP`}
-                    aria-valuemin={0}
-                    aria-valuemax={app.level().needed}
-                    aria-valuenow={app.level().into}
-                    style={{ "--fill": String(levelFill()) }}
-                />
             </header>
 
             <main class={styles.content}>
@@ -166,7 +169,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                         </span>
                     </span>
                     <span class={styles.railLevel} data-rail-level>
-                        <Badge level={app.level().level} size={32} />
+                        <Badge level={app.level().level} size={40} />
                         <span class={styles.railLevelText}>
                             <span>
                                 <strong>Level {app.level().level}</strong>

@@ -8,18 +8,18 @@ import {
     useContext,
 } from "solid-js";
 
-import type { Feedback } from "../../lib/feedback";
 import styles from "./Reveal.module.scss";
 
 /** One step of a staged reveal. */
 export interface RevealStage {
-    /** How long the stage plays before the next one starts. */
+    /** How long the stage plays; the next one starts after a short rest. */
     ms: number;
-    /** Ticks spread evenly over the stage; across the reveal each one is a step higher. */
-    ticks?: number;
     /** Sounds the stage's outcome once it has played out; a skipped reveal plays none. */
     onEnd?(): void;
 }
+
+/** The pause between one stage ending and the next starting, so each lands on its own. */
+export const STAGE_REST_MS = 250;
 
 const RevealContext = createContext<Accessor<boolean>>(() => false);
 const StageContext = createContext<Accessor<number>>(() => Number.POSITIVE_INFINITY);
@@ -43,7 +43,6 @@ interface RevealProps {
     passed?: boolean;
     /** Plays these in order, showing each `Stage` as its turn comes. */
     stages: RevealStage[];
-    feedback?: Feedback;
     children: JSX.Element;
 }
 
@@ -115,17 +114,13 @@ export default function Reveal(p: RevealProps): JSX.Element {
 
     const playStages = (stages: RevealStage[]): void => {
         let start = 0;
-        let step = 0;
 
         stages.forEach((s, i) => {
-            const ticks = s.ticks ?? 0;
-
-            at(start, () => setStage(i));
-
-            for (let k = 0; k < ticks; k++) {
-                at(start + Math.round((k * s.ms) / ticks), () => p.feedback?.tick(step++));
+            if (i > 0) {
+                start += STAGE_REST_MS;
             }
 
+            at(start, () => setStage(i));
             start += s.ms;
 
             const onEnd = s.onEnd;
