@@ -21,6 +21,7 @@
 }
 
 .choice {
+    position: relative;
     display: flex;
     min-width: 0;
     margin: 0;
@@ -40,18 +41,32 @@
         text-align: center;
         white-space: nowrap;
         cursor: pointer;
-        transition:
-            background-color 150ms ease,
-            color 150ms ease;
+        transition: color 150ms ease;
 
         &[data-selected] {
-            background: var(--line);
             color: var(--text);
         }
 
         &:has(input:focus-visible) {
             outline: 2px solid var(--link);
             outline-offset: 2px;
+        }
+    }
+
+    // Left and width come from the chosen label; it glides to the next one.
+    .pill {
+        position: absolute;
+        top: var(--s1);
+        bottom: var(--s1);
+        left: 0;
+        border-radius: calc(var(--r-card) - var(--s1));
+        background: var(--line);
+        pointer-events: none;
+
+        &[data-ready] {
+            transition:
+                transform 320ms var(--ease-settle),
+                width 320ms var(--ease-settle);
         }
     }
 
@@ -84,6 +99,8 @@
 }
 
 .detail {
+    animation: panel-in 240ms var(--ease-settle) both;
+
     @include card;
 
     display: flex;
@@ -126,5 +143,18 @@
 
     svg {
         color: var(--gold);
+    }
+}
+
+@keyframes panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .detail {
+        animation: none;
     }
 }

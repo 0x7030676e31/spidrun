@@ -35,10 +35,45 @@
 }
 
 .grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    // Clips the sliding month at the sides without cutting off focus rings.
+    overflow-x: clip;
+    overflow-clip-margin: 4px;
+    touch-action: pan-y;
+}
+
+.row {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     row-gap: var(--s1);
-    touch-action: pan-y;
+
+    // A new month slides in from the side it came from.
+    &[data-slide] {
+        animation: month-in 280ms var(--ease-settle) both;
+    }
+
+    &[data-slide="prev"] {
+        --from: -32px;
+    }
+
+    &[data-slide="next"] {
+        --from: 32px;
+    }
+}
+
+@keyframes month-in {
+    from {
+        opacity: 0;
+        transform: translateX(var(--from));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .row[data-slide] {
+        animation: none;
+    }
 }
 
 .weekday {

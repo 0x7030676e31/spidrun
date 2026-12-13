@@ -247,6 +247,27 @@ describe("Stats calendar", () => {
         );
     });
 
+    it("slides a new month in from the side it came from", () => {
+        const { container } = renderStats("/stats", [run(), run({ localDay: "2026-11-20" })]);
+        const days = () => container.querySelector("[data-calendar-days]");
+
+        expect(days()?.getAttribute("data-slide")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
+        expect(days()?.getAttribute("data-slide")).toBe("prev");
+
+        fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+        expect(days()?.getAttribute("data-slide")).toBe("next");
+    });
+
+    it("moves one pill between the choices", () => {
+        const { container } = renderStats();
+
+        for (const fieldset of container.querySelectorAll("fieldset")) {
+            expect(fieldset.querySelectorAll("[data-choice-pill]")).toHaveLength(1);
+        }
+    });
+
     it("swipes to the previous month", () => {
         const { container } = renderStats("/stats", [run(), run({ localDay: "2026-11-20" })]);
         const grid = day(container, "2026-12-10")?.parentElement as Element;

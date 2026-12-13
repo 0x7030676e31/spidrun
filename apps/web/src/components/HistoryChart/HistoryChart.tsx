@@ -1,5 +1,5 @@
 import type { StatsPoint } from "@spidrun/core";
-import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, type JSX, Show } from "solid-js";
 
 import { formatDay } from "../../lib/format";
 import styles from "./HistoryChart.module.scss";
@@ -119,7 +119,7 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
             : { value: p.format(point.value), caption: `${pointLabel(point)}${mode}` };
     };
 
-    // A short stretch of a line can't show its days, and the picked day needs a mark, so both get dots.
+    // A short stretch of a line can't show its days, so its points get dots.
     const dots = createMemo(() => {
         if (p.kind !== "line") {
             return [];
@@ -140,7 +140,7 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
         });
 
         return p.points.flatMap((point, index) =>
-            point.value !== null && ((stretch[index] ?? 0) <= SHORT_STRETCH || picked() === index)
+            point.value !== null && (stretch[index] ?? 0) <= SHORT_STRETCH
                 ? [{ index, value: point.value }]
                 : [],
         );
@@ -151,6 +151,24 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
         const value = index === null ? null : (p.points[index]?.value ?? null);
 
         return index === null || value === null ? null : { index, value };
+    };
+
+    // The marker keeps its last place while hidden, so it glides from there to the next pick.
+    const [lastPicked, setLastPicked] = createSignal<{ index: number; value: number } | null>(null);
+    createEffect(() => {
+        const at = pickedValue();
+
+        if (at) {
+            setLastPicked(at);
+        }
+    });
+
+    const markerPlace = (): JSX.CSSProperties => {
+        const at = lastPicked();
+
+        return at === null
+            ? {}
+            : { "--x": (100 * x(at.index)) / width(), "--y": (100 * y(at.value)) / HEIGHT };
     };
 
     const ticks = createMemo(() => {
@@ -183,9 +201,13 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
         <div class={styles.chart}>
             <div class={styles.header} data-history-header>
                 <div class={styles.readout} data-history-readout aria-live="polite">
-                    <span class={styles.value} data-readout-value>
-                        {readout().value}
-                    </span>
+                    <Show when={readout().value} keyed>
+                        {(value) => (
+                            <span class={styles.value} data-readout-value>
+                                {value}
+                            </span>
+                        )}
+                    </Show>
                     <span class={styles.caption} data-readout-caption>
                         {readout().caption}
                     </span>
@@ -225,22 +247,16 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                                 />
                             )}
                         </For>
-                        <Show when={p.kind === "line" ? pickedValue() : null}>
-                            {(at) => (
-                                <line
-                                    class={styles.guide}
-                                    data-history-guide
-                                    x1={x(at().index)}
-                                    x2={x(at().index)}
-                                    y1={y(at().value)}
-                                    y2={HEIGHT}
-                                />
+                        <Show when={p.kind === "line" ? segments() : null} keyed>
+                            {(lines) => (
+                                <g class={styles.lines}>
+                                    <For each={lines}>
+                                        {(line) => (
+                                            <polyline class={styles.line} data-history-line points={line} />
+                                        )}
+                                    </For>
+                                </g>
                             )}
-                        </Show>
-                        <Show when={p.kind === "line"}>
-                            <For each={segments()}>
-                                {(line) => <polyline class={styles.line} data-history-line points={line} />}
-                            </For>
                         </Show>
                         <For each={p.points}>
                             {(point, index) => (
@@ -275,6 +291,7 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                                     <Show when={p.kind === "bars" && point.value !== null}>
                                         <rect
                                             class={styles.bar}
+                                            style={{ "--i": index() }}
                                             x={index() * COLUMN + BAR_GAP / 2}
                                             y={y(point.value ?? 0)}
                                             width={COLUMN - BAR_GAP}
@@ -285,6 +302,19 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                             )}
                         </For>
                     </svg>
+                    <Show when={p.kind === "line"}>
+                        <span
+                            class={styles.guide}
+                            data-history-guide={pickedValue() ? "" : undefined}
+                            data-shown={pickedValue() ? "" : undefined}
+                            style={markerPlace()}
+                        />
+                        <span
+                            class={styles.marker}
+                            data-shown={pickedValue() ? "" : undefined}
+                            style={markerPlace()}
+                        />
+                    </Show>
                     <For each={dots()}>
                         {(dot) => (
                             <span

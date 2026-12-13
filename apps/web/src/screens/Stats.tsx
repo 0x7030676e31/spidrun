@@ -16,7 +16,17 @@ import {
     seriesSummary,
     yearWeeks,
 } from "@spidrun/core";
-import { createEffect, createMemo, createSignal, For, type JSX, on, Show } from "solid-js";
+import {
+    createEffect,
+    createMemo,
+    createSignal,
+    For,
+    type JSX,
+    on,
+    onCleanup,
+    onMount,
+    Show,
+} from "solid-js";
 
 import Calendar from "../components/Calendar/Calendar";
 import HistoryChart from "../components/HistoryChart/HistoryChart";
@@ -124,9 +134,43 @@ interface ChoiceProps<T extends string | number> {
 
 /** A row of radio buttons drawn as one segmented control. */
 function Choice<T extends string | number>(p: ChoiceProps<T>): JSX.Element {
+    let field: HTMLFieldSetElement | undefined;
+    const [pill, setPill] = createSignal<{ x: number; width: number } | null>(null);
+    // Glides only after the first placement, so it doesn't sweep in on load.
+    const [ready, setReady] = createSignal(false);
+
+    // One pill slides under the chosen option, measured from the option itself.
+    const measure = (): void => {
+        const chosen = field?.querySelector<HTMLElement>("label[data-selected]");
+
+        if (chosen) {
+            setPill({ x: chosen.offsetLeft, width: chosen.offsetWidth });
+        }
+    };
+
+    createEffect(on(() => p.value, measure));
+
+    onMount(() => {
+        requestAnimationFrame(() => setReady(true));
+
+        if (typeof ResizeObserver === "undefined" || !field) {
+            return;
+        }
+
+        const observer = new ResizeObserver(measure);
+        observer.observe(field);
+        onCleanup(() => observer.disconnect());
+    });
+
     return (
-        <fieldset class={styles.choice}>
+        <fieldset class={styles.choice} ref={field}>
             <legend class={styles.hidden}>{p.legend}</legend>
+            <span
+                class={styles.pill}
+                data-choice-pill
+                data-ready={ready() ? "" : undefined}
+                style={{ width: `${pill()?.width ?? 0}px`, transform: `translateX(${pill()?.x ?? 0}px)` }}
+            />
             <For each={p.options}>
                 {(option) => (
                     <label data-selected={p.value === option ? "" : undefined}>
@@ -223,7 +267,9 @@ export default function Stats(): JSX.Element {
                     selected={selected()}
                     onSelect={(day) => setSelected((current) => (current === day ? null : day))}
                 />
-                <Show when={selected()}>{(day) => <DayPanel runs={app.runs()} day={day()} />}</Show>
+                <Show when={selected()} keyed>
+                    {(day) => <DayPanel runs={app.runs()} day={day} />}
+                </Show>
                 <YearStrip weeks={year()} onPickWeek={(monday) => showMonth(monday.slice(0, 7))} />
             </section>
             <Show

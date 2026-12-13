@@ -1,5 +1,5 @@
 import type { CalendarDay, DayKey } from "@spidrun/core";
-import { For, type JSX, Show } from "solid-js";
+import { createMemo, For, type JSX, Show } from "solid-js";
 
 import { MONTH_NAMES } from "../../lib/format";
 import { swipeHandlers } from "../../lib/swipe";
@@ -76,6 +76,21 @@ const KEY: { state: CalendarDay["state"] | "best"; label: string }[] = [
 
 /** A month of days, Monday first, with arrows and a swipe to move between months. */
 export default function Calendar(p: CalendarProps): JSX.Element {
+    // A new object only when the month changes, so the keyed days below re-enter only then.
+    const view = createMemo<{ month: string; slide: "prev" | "next" | null }>((previous) => {
+        const month =
+            p.weeks
+                .flat()
+                .find((cell) => cell !== null)
+                ?.day.slice(0, 7) ?? "";
+
+        if (previous === undefined || previous.month === month) {
+            return previous ?? { month, slide: null };
+        }
+
+        return { month, slide: month < previous.month ? "prev" : "next" };
+    });
+
     const swipe = swipeHandlers({
         onNext: () => p.canNext && p.onMove(1),
         onPrevious: () => p.canPrev && p.onMove(-1),
@@ -105,32 +120,40 @@ export default function Calendar(p: CalendarProps): JSX.Element {
                 </button>
             </div>
             <div class={styles.grid} {...swipe}>
-                <For each={WEEKDAYS}>{(name) => <span class={styles.weekday}>{name}</span>}</For>
-                <For each={p.weeks.flat()}>
-                    {(cell) => (
-                        <Show when={cell} fallback={<span />}>
-                            {(day) => (
-                                <Show
-                                    when={day().hasRuns}
-                                    fallback={
-                                        <span {...cellAttrs(day(), p.selected)}>
-                                            <Marks cell={day()} />
-                                        </span>
-                                    }
-                                >
-                                    <button
-                                        type="button"
-                                        {...cellAttrs(day(), p.selected)}
-                                        aria-pressed={p.selected === day().day}
-                                        onClick={() => p.onSelect(day().day)}
-                                    >
-                                        <Marks cell={day()} />
-                                    </button>
-                                </Show>
-                            )}
-                        </Show>
+                <div class={styles.row}>
+                    <For each={WEEKDAYS}>{(name) => <span class={styles.weekday}>{name}</span>}</For>
+                </div>
+                <Show when={view()} keyed>
+                    {(shown) => (
+                        <div class={styles.row} data-calendar-days data-slide={shown.slide ?? undefined}>
+                            <For each={p.weeks.flat()}>
+                                {(cell) => (
+                                    <Show when={cell} fallback={<span />}>
+                                        {(day) => (
+                                            <Show
+                                                when={day().hasRuns}
+                                                fallback={
+                                                    <span {...cellAttrs(day(), p.selected)}>
+                                                        <Marks cell={day()} />
+                                                    </span>
+                                                }
+                                            >
+                                                <button
+                                                    type="button"
+                                                    {...cellAttrs(day(), p.selected)}
+                                                    aria-pressed={p.selected === day().day}
+                                                    onClick={() => p.onSelect(day().day)}
+                                                >
+                                                    <Marks cell={day()} />
+                                                </button>
+                                            </Show>
+                                        )}
+                                    </Show>
+                                )}
+                            </For>
+                        </div>
                     )}
-                </For>
+                </Show>
             </div>
             <ul class={styles.key} data-calendar-key>
                 <For each={KEY}>
