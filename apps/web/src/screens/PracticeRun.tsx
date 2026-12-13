@@ -33,6 +33,8 @@ export interface Session {
     scramble: ScrambleMode;
     hintDelaySec: number | null;
     timer: TimerMode;
+    /** First of the digits shown faded before the run, or null for none. */
+    contextFrom?: number | null;
 }
 
 interface PracticeRunProps {
@@ -141,6 +143,13 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
     });
 
     const runway = config.inputStyle === "runway";
+    const context = () => {
+        const from = p.session.contextFrom ?? null;
+
+        return from === null || from >= config.startDigit
+            ? undefined
+            : { from, digits: pi.slice(from, config.startDigit - 1) };
+    };
 
     return (
         <div class={styles.run}>
@@ -165,6 +174,7 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
                 group={profile.digitGroup}
                 hint={hint()}
                 showLeadingThree
+                context={context()}
             />
             <Keypad
                 grid={grid()}

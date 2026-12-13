@@ -66,6 +66,11 @@
         text-decoration: line-through 2px;
     }
 
+    // Digits before the run, shown only so you know where you're coming from.
+    &[data-context] {
+        opacity: 0.35;
+    }
+
     &[data-pending] {
         color: var(--text-2);
         text-decoration: underline 2px var(--muted);

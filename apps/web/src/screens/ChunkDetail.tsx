@@ -34,6 +34,8 @@ import styles from "./ChunkDetail.module.scss";
 import PracticeRun, { profileSession, type Session } from "./PracticeRun";
 
 const RUN_UP_DIGITS = 20;
+/** Digits shown faded before a run-up starts. */
+const RUN_UP_CONTEXT = 40;
 
 interface ChunkDetailProps {
     clock?: Clock;
@@ -122,7 +124,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
         }
     };
 
-    const drill = (startDigit: number, endDigit: number): void => {
+    const drill = (startDigit: number, endDigit: number, contextFrom: number | null = null): void => {
         const pi = app.pi();
 
         if (pi === undefined || !app.loaded()) {
@@ -131,19 +133,15 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
 
         const profile = app.profile();
 
-        setSession(
-            profileSession(
-                pi,
-                profile,
-                practiceRunConfig({
-                    mode: "learn",
-                    inputStyle: profile.inputStyle,
-                    startDigit,
-                    endDigit,
-                    chunkTarget: n(),
-                }),
-            ),
-        );
+        const config = practiceRunConfig({
+            mode: "learn",
+            inputStyle: profile.inputStyle,
+            startDigit,
+            endDigit,
+            chunkTarget: n(),
+        });
+
+        setSession({ ...profileSession(pi, profile, config), contextFrom });
     };
 
     const legendary = (): void => {
@@ -241,13 +239,19 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         >
                             Whole chunk
                         </button>
-                        <button
-                            type="button"
-                            disabled={!app.loaded()}
-                            onClick={() => drill(Math.max(1, range().from - RUN_UP_DIGITS), range().to)}
-                        >
-                            Run-up
-                        </button>
+                        <Show when={n() > 1}>
+                            <button
+                                type="button"
+                                disabled={!app.loaded()}
+                                onClick={() => {
+                                    const start = Math.max(1, range().from - RUN_UP_DIGITS);
+
+                                    drill(start, range().to, Math.max(1, start - RUN_UP_CONTEXT));
+                                }}
+                            >
+                                Run-up
+                            </button>
+                        </Show>
                         <Show when={legendaryOpen()}>
                             <button
                                 type="button"

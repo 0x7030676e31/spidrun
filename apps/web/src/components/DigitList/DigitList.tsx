@@ -11,12 +11,14 @@ interface DigitListProps {
     group: 10 | 20;
     hint?: number | null;
     showLeadingThree?: boolean;
+    /** Digits shown faded before the run, as if already typed; `from` is the first one's position. */
+    context?: { from: number; digits: string };
 }
 
 interface ExtraCell {
     pos: number;
     digit: number;
-    kind: "pending" | "hint";
+    kind: "pending" | "hint" | "context";
 }
 
 type Cell = Entry | ExtraCell;
@@ -76,7 +78,12 @@ export default function DigitList(p: DigitListProps): JSX.Element {
     });
 
     const cells = createMemo((): Cell[] => {
-        const result: Cell[] = [...p.entries];
+        const context: Cell[] = [...(p.context?.digits ?? "")].map((digit, i) => ({
+            pos: (p.context?.from ?? 0) + i,
+            digit: Number(digit),
+            kind: "context",
+        }));
+        const result: Cell[] = [...context, ...p.entries];
         let pos = p.cursor ?? (p.entries[p.entries.length - 1]?.pos ?? 0) + 1;
 
         for (const digit of p.buffer ?? []) {
@@ -146,7 +153,16 @@ export default function DigitList(p: DigitListProps): JSX.Element {
                                                 {(cell) => (
                                                     <span
                                                         class={styles.digit}
-                                                        data-pos={cell.pos}
+                                                        data-pos={
+                                                            isExtra(cell) && cell.kind === "context"
+                                                                ? undefined
+                                                                : cell.pos
+                                                        }
+                                                        data-context={
+                                                            isExtra(cell) && cell.kind === "context"
+                                                                ? cell.pos
+                                                                : undefined
+                                                        }
                                                         data-tier={
                                                             isExtra(cell) ? undefined : tiers().get(cell)
                                                         }

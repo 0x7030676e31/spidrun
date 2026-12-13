@@ -240,13 +240,23 @@ describe("ChunkDetail drills", () => {
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ startDigit: 81, chunkTarget: 2 });
     });
 
-    it("starts the run-up at digit 1 for the first chunk", async () => {
-        const { saveRun } = renderRoute("/chunks/1");
+    it("shows the 40 digits before the run-up faded, as context", async () => {
+        const { container } = renderRoute("/chunks/2");
         fireEvent.click(await screen.findByRole("button", { name: "Run-up" }));
-        press(pi.at(1));
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
 
-        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ startDigit: 1, chunkTarget: 1 });
+        const context = [...container.querySelectorAll("[data-context]")];
+
+        expect(context.map((cell) => Number(cell.getAttribute("data-context")))).toEqual(
+            Array.from({ length: 40 }, (_, i) => 41 + i),
+        );
+        expect(context[0]?.textContent).toBe(String(pi.at(41)));
+    });
+
+    it("has no run-up on the first chunk", async () => {
+        renderRoute("/chunks/1");
+        await screen.findByRole("button", { name: "Whole chunk" });
+
+        expect(screen.queryByRole("button", { name: "Run-up" })).toBeNull();
     });
 
     it("drills the whole chunk and a section", async () => {
