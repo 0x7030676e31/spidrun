@@ -1,0 +1,32 @@
+@use "../styles/mixins" as *;
+
+.lesson {
+    @include run;
+}
+
+.top {
+    @include run-top;
+}
+
+.quit {
+    @include quit;
+}
+
+.title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-weight: 800;
+}
+
+.step {
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.hint {
+    margin: 0;
+    color: var(--text-2);
+    font-weight: 700;
+    text-align: center;
+}

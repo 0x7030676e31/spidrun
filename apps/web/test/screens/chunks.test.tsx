@@ -412,3 +412,88 @@ describe("Review", () => {
         expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Chunk 1"]);
     });
 });
+
+describe("Lessons", () => {
+    const layout = { "2": { breaks: [3, 6, 10], sections: [10], changedAt: 0 } };
+    const lit = (container: HTMLElement) =>
+        container.querySelectorAll("[data-lesson-overlay] [data-lit]").length;
+    const typeFrom = (from: number, to: number) => {
+        for (let pos = from; pos <= to; pos++) {
+            press(pi.at(pos));
+        }
+    };
+    const watchAll = (clock: ReturnType<typeof renderRoute>["clock"]) => clock.advance(3_000);
+
+    it("offers a lesson for each section, and a chunk lesson when there are several", async () => {
+        renderRoute("/chunks/2", { profile: { layouts: layout } });
+
+        expect(await screen.findByRole("button", { name: "Lesson for digits 101-110" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Lesson for digits 111-200" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Chunk lesson" })).toBeTruthy();
+
+        cleanup();
+        renderRoute("/chunks/2");
+
+        expect(await screen.findByRole("button", { name: "Lesson for digits 101-200" })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Chunk lesson" })).toBeNull();
+    });
+
+    it("lights the piece's keys one by one, then takes input", async () => {
+        const { container, clock } = renderRoute("/chunks/2", { profile: { layouts: layout } });
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-110" }));
+
+        expect(lit(container)).toBe(1);
+
+        clock.advance(600);
+
+        expect(lit(container)).toBe(2);
+
+        watchAll(clock);
+        press(pi.at(101));
+
+        expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("101");
+    });
+
+    it("moves to the next piece after two clean attempts, and replays after a wrong digit", async () => {
+        const { container, clock } = renderRoute("/chunks/2", { profile: { layouts: layout } });
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-110" }));
+        watchAll(clock);
+        typeFrom(101, 103);
+        typeFrom(101, 103);
+
+        expect(screen.getByText("Step 2 of 6")).toBeTruthy();
+
+        watchAll(clock);
+        press((pi.at(104) + 1) % 10);
+
+        expect(lit(container)).toBe(1);
+        expect(container.querySelector("[data-lesson-overlay]")?.getAttribute("data-from")).toBe("104");
+    });
+
+    it("finishes, saves nothing and goes back to the chunk", async () => {
+        const { clock, saveRun } = renderRoute("/chunks/2", {
+            profile: { layouts: { "2": { breaks: [3], sections: [3], changedAt: 0 } } },
+        });
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-103" }));
+        watchAll(clock);
+        typeFrom(101, 103);
+        typeFrom(101, 103);
+        typeFrom(101, 103);
+        typeFrom(101, 103);
+
+        expect(screen.getByRole("heading", { name: "Lesson complete" })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+        expect(await screen.findByRole("button", { name: "Whole chunk" })).toBeTruthy();
+        expect(saveRun).not.toHaveBeenCalled();
+    });
+
+    it("quits back to the chunk page", async () => {
+        renderRoute("/chunks/2", { profile: { layouts: layout } });
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-110" }));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(await screen.findByRole("button", { name: "Whole chunk" })).toBeTruthy();
+    });
+});

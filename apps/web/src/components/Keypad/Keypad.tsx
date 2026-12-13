@@ -15,6 +15,8 @@ interface KeypadProps {
     disabled?: boolean;
     size?: KeypadSize;
     hand?: KeypadHand;
+    /** Drawn over the keys without taking input, e.g. a pattern to follow. */
+    overlay?: JSX.Element;
 }
 
 interface KeyProps {
@@ -123,6 +125,9 @@ export default function Keypad(p: KeypadProps): JSX.Element {
                 >
                     <Icon name="check" size={30} stroke={3} />
                 </Key>
+            </Show>
+            <Show when={p.overlay}>
+                <div class={styles.overlay}>{p.overlay}</div>
             </Show>
         </div>
     );

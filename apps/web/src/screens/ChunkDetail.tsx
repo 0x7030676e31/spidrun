@@ -3,6 +3,7 @@ import {
     type BreaksSetting,
     CHUNK_SIZE,
     type ChunkLayout,
+    chunkLessonPieces,
     chunkPercent,
     chunkRange,
     DEFAULT_BREAKS,
@@ -18,6 +19,7 @@ import {
     parseChunkLayout,
     practiceRunConfig,
     type RunRecord,
+    sectionLessonPieces,
     sectionsOf,
     updateBreaksSetting,
 } from "@spidrun/core";
@@ -31,6 +33,7 @@ import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./ChunkDetail.module.scss";
+import LessonRun, { type LessonSession } from "./LessonRun";
 import PracticeRun, { profileSession, type Session } from "./PracticeRun";
 
 const RUN_UP_DIGITS = 20;
@@ -88,6 +91,8 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const [error, setError] = createSignal<string | null>(null);
     const [session, setSession] = createSignal<Session | null>(null);
     const [legendaryResult, setLegendaryResult] = createSignal<RunRecord | null>(null);
+    const [lesson, setLesson] = createSignal<LessonSession | null>(null);
+    const [lessonDone, setLessonDone] = createSignal(false);
 
     const isLegendary = (): boolean => app.legendary().has(n());
     // Mastery opens Legendary until the first pass; after that it stays open even if the groups change.
@@ -158,6 +163,16 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
         setSession({ ...profileSession(pi, profile, config), hintDelaySec: null });
     };
 
+    const startLesson = (pieces: DigitRange[], title: string): void => {
+        const pi = app.pi();
+
+        if (pi === undefined || !app.loaded()) {
+            return;
+        }
+
+        setLesson({ pi, profile: app.profile(), pieces, title });
+    };
+
     const onFinished = (record: RunRecord): void => {
         app.saveRun(record);
         setSession(null);
@@ -187,6 +202,30 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         onAbandoned={() => setSession(null)}
                     />
                 )}
+            </Match>
+            <Match when={lesson()}>
+                {(current) => (
+                    <LessonRun
+                        session={current()}
+                        clock={clock}
+                        feedback={feedback}
+                        onDone={() => {
+                            setLesson(null);
+                            setLessonDone(true);
+                        }}
+                        onQuit={() => setLesson(null)}
+                    />
+                )}
+            </Match>
+            <Match when={lessonDone()}>
+                <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
+                    <Reveal class={styles.outcome}>
+                        <h2>Lesson complete</h2>
+                        <button type="button" data-variant="primary" onClick={() => setLessonDone(false)}>
+                            Continue
+                        </button>
+                    </Reveal>
+                </Page>
             </Match>
             <Match when={legendaryResult()}>
                 {(record) => (
@@ -252,6 +291,15 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                 Run-up
                             </button>
                         </Show>
+                        <Show when={sections().length > 1}>
+                            <button
+                                type="button"
+                                disabled={!app.loaded()}
+                                onClick={() => startLesson(chunkLessonPieces(n(), layout()), `Chunk ${n()}`)}
+                            >
+                                Chunk lesson
+                            </button>
+                        </Show>
                         <Show when={legendaryOpen()}>
                             <button
                                 type="button"
@@ -264,10 +312,24 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         </Show>
                     </div>
                     <For each={sections()}>
-                        {(section) => (
+                        {(section, index) => (
                             <section class={styles.section}>
                                 <h2>
                                     Digits {rangeLabel(section)}
+                                    <button
+                                        type="button"
+                                        class={styles.small}
+                                        aria-label={`Lesson for digits ${rangeLabel(section)}`}
+                                        disabled={!app.loaded()}
+                                        onClick={() =>
+                                            startLesson(
+                                                sectionLessonPieces(n(), layout(), index()),
+                                                `Digits ${rangeLabel(section)}`,
+                                            )
+                                        }
+                                    >
+                                        Lesson
+                                    </button>
                                     <Show when={sections().length > 1}>
                                         <button
                                             type="button"

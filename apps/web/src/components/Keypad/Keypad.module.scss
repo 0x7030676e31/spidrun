@@ -65,3 +65,12 @@
 .key[data-action="submit"] {
     @include primary;
 }
+
+// Spans the whole key area so a drawing can line up with the keys under it.
+.overlay {
+    position: relative;
+    z-index: 1;
+    grid-row: 1 / span 4;
+    grid-column: 1 / span 3;
+    pointer-events: none;
+}
