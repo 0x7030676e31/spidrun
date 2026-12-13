@@ -4,8 +4,8 @@ import { createSignal, For, type JSX, Show } from "solid-js";
 import Keypad, { keypadLook } from "../Keypad/Keypad";
 import styles from "./KeypadPreview.module.scss";
 
-// The line keeps only the latest digits, so it stays one line on a phone.
-const SHOWN_DIGITS = 24;
+// The line keeps only the latest digits, so it fits over the smallest keypad.
+const SHOWN_DIGITS = 12;
 
 interface KeypadPreviewProps {
     profile: Profile;
@@ -27,8 +27,8 @@ export default function KeypadPreview(p: KeypadPreviewProps): JSX.Element {
 
     return (
         <div class={styles.preview} data-keypad-preview>
-            <div class={styles.top}>
-                <p class={styles.line} data-try aria-live="polite">
+            <div class={styles.line}>
+                <p class={styles.digits} data-try aria-live="polite">
                     <span class={styles.lead}>3.</span>
                     <Show
                         when={typed().length > 0}
@@ -43,9 +43,11 @@ export default function KeypadPreview(p: KeypadPreviewProps): JSX.Element {
                         </For>
                     </Show>
                 </p>
-                <button type="button" class={styles.clear} onClick={() => setTyped([])}>
-                    Clear
-                </button>
+                <Show when={typed().length > 0}>
+                    <button type="button" class={styles.clear} onClick={() => setTyped([])}>
+                        Clear
+                    </button>
+                </Show>
             </div>
             <Keypad
                 grid={keypadGrid(p.profile.keypad, p.profile.zero)}

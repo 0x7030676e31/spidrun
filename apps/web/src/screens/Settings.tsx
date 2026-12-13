@@ -85,6 +85,7 @@ function Slider(p: SliderProps): JSX.Element {
                 step={p.step}
                 value={p.value}
                 aria-valuetext={p.text}
+                style={{ "--fill": String((p.value - p.min) / (p.max - p.min)) }}
                 onInput={(event) => p.onChange(Number(event.currentTarget.value))}
             />
         </div>
@@ -218,6 +219,15 @@ export default function Settings(): JSX.Element {
                     <div class={styles.keypad}>
                         <KeypadPreview profile={profile()} pi={app.pi()} />
                         <div class={styles.fields}>
+                            <Setting hint="Classic checks each digit as you type it. Runway lets you type a few digits, fix them, then confirm.">
+                                <Select<InputStyle>
+                                    label="Input style"
+                                    value={profile().inputStyle}
+                                    names={INPUT_NAMES}
+                                    options={["classic", "runway"]}
+                                    onChange={(inputStyle) => save({ inputStyle })}
+                                />
+                            </Setting>
                             <Setting hint="Phone has 1 2 3 on top, calculator has 7 8 9.">
                                 <Select<KeypadKind>
                                     label="Keypad layout"
@@ -265,7 +275,7 @@ export default function Settings(): JSX.Element {
                                     />
                                 </Setting>
                             </Show>
-                            <Setting hint="Delete and confirm appear in Sequence, the Daily challenge and the runway input style.">
+                            <Setting hint="Delete and confirm appear in Sequence, the Daily challenge and the runway style.">
                                 <Check
                                     label="Confirm on the left"
                                     checked={profile().swapActions}
@@ -279,15 +289,6 @@ export default function Settings(): JSX.Element {
                 <section class={styles.section} aria-labelledby="settings-runs">
                     <h2 id="settings-runs">During runs</h2>
                     <div class={styles.fields}>
-                        <Setting hint="Classic checks each digit as you type it. Runway lets you type a few digits, fix them, then confirm.">
-                            <Select<InputStyle>
-                                label="Input style"
-                                value={profile().inputStyle}
-                                names={INPUT_NAMES}
-                                options={["classic", "runway"]}
-                                onChange={(inputStyle) => save({ inputStyle })}
-                            />
-                        </Setting>
                         <Setting hint="How many digits sit together in lists and the reference.">
                             <Select<10 | 20>
                                 label="Digit group"
@@ -325,17 +326,15 @@ export default function Settings(): JSX.Element {
                             text={profile().volume === 0 ? "Off" : `${profile().volume}%`}
                             onChange={(volume) => save({ volume })}
                         />
-                        <Setting hint="Phones only.">
-                            <Slider
-                                label="Vibration"
-                                value={profile().vibration}
-                                min={0}
-                                max={3}
-                                step={1}
-                                text={VIBRATION_NAMES[profile().vibration]}
-                                onChange={(level) => save({ vibration: vibrationLevel(level) })}
-                            />
-                        </Setting>
+                        <Slider
+                            label="Vibration"
+                            value={profile().vibration}
+                            min={0}
+                            max={3}
+                            step={1}
+                            text={VIBRATION_NAMES[profile().vibration]}
+                            onChange={(level) => save({ vibration: vibrationLevel(level) })}
+                        />
                     </div>
                 </section>
 

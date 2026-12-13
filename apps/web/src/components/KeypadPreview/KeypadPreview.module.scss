@@ -1,38 +1,39 @@
 @use "../../styles/mixins" as *;
 
+// As wide as the keypad, so the line and the keys share both edges.
 .preview {
     display: flex;
     flex-direction: column;
     gap: var(--s4);
-    min-width: 0;
-}
+    width: fit-content;
+    max-width: 100%;
 
-.top {
-    display: flex;
-    align-items: center;
-    gap: var(--s3);
-}
-
-.clear {
-    @include text-button;
-
-    min-height: 48px;
-    color: var(--text-2);
+    &:has([data-shape="wide"]) {
+        width: 100%;
+    }
 }
 
 .line {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: 52px;
+    padding: 0 var(--s2) 0 var(--s4);
+    border: 2px solid var(--line);
+    border-radius: var(--r-card);
+    // Typed digits must not widen the preview past the keypad.
+    contain: inline-size;
+}
+
+.digits {
     @include digits;
 
     display: flex;
-    align-items: baseline;
-    min-height: 48px;
     flex: 1;
+    align-items: baseline;
     min-width: 0;
     margin: 0;
-    padding: var(--s3) var(--s4);
     overflow: hidden;
-    border: 2px solid var(--line);
-    border-radius: var(--r-card);
     font-size: 1.375rem;
     white-space: nowrap;
 
@@ -55,4 +56,14 @@
     font-family: var(--font-ui);
     font-size: 1rem;
     font-weight: 700;
+}
+
+.clear {
+    @include text-button;
+
+    flex: none;
+    min-height: 40px;
+    padding: 0 var(--s2);
+    color: var(--text-2);
+    font-size: 0.875rem;
 }

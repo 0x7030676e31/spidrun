@@ -59,11 +59,66 @@
     flex-direction: column;
     gap: var(--s2);
 
+    // A drawn track, so the fill always meets the thumb, at 0 and 100 too.
     input {
+        --thumb: 24px;
+
+        appearance: none;
         width: 100%;
+        height: var(--thumb);
         min-height: 0;
+        margin: 0;
         padding: 0;
-        accent-color: var(--go);
+        border: 0;
+        background: none;
+        cursor: pointer;
+
+        &::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(
+                to right,
+                var(--go) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--fill)),
+                var(--line) 0
+            );
+        }
+
+        &::-moz-range-track {
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(
+                to right,
+                var(--go) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--fill)),
+                var(--line) 0
+            );
+        }
+
+        &::-webkit-slider-thumb {
+            appearance: none;
+            width: var(--thumb);
+            height: var(--thumb);
+            margin-top: calc(4px - var(--thumb) / 2);
+            border: 4px solid var(--surface);
+            border-radius: 50%;
+            background: var(--go);
+            box-shadow: 0 0 0 2px var(--go-edge);
+        }
+
+        &::-moz-range-thumb {
+            width: var(--thumb);
+            height: var(--thumb);
+            box-sizing: border-box;
+            border: 4px solid var(--surface);
+            border-radius: 50%;
+            background: var(--go);
+            box-shadow: 0 0 0 2px var(--go-edge);
+        }
+
+        &:focus-visible {
+            outline: 3px solid var(--link);
+            outline-offset: 4px;
+            border-radius: 12px;
+        }
     }
 }
 
