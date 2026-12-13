@@ -32,6 +32,9 @@ const full: Profile = {
     palette: "grape",
     showGoalProgress: false,
     layouts: { "2": { breaks: [10, 20], sections: [10], changedAt: 5 } },
+    purchases: [{ day: "2026-12-14", item: "look:cap", price: 150 }],
+    claims: [{ day: "2026-12-14", quest: 1 }],
+    look: "cap",
 };
 
 describe("defaultProfile", () => {
@@ -56,6 +59,9 @@ describe("defaultProfile", () => {
             palette: "lime",
             showGoalProgress: true,
             layouts: {},
+            purchases: [],
+            claims: [],
+            look: null,
         });
     });
 });

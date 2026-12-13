@@ -18,7 +18,7 @@ export interface StreakInfo {
 
 const DONE_FRACTION = 0.5;
 const DAYS_PER_FREEZE = 7;
-const MAX_FREEZES = 2;
+export const MAX_FREEZES = 7;
 const PRACTICE_MODES = new Set(["practice", "learn", "review"]);
 
 export function doneThreshold(referenceBest: number): number {
@@ -60,7 +60,8 @@ export function summarizeDay(day: DayKey, runs: RunRecord[]): DaySummary {
     return { day, bestRanked, challengePassed, practiceDigits, done: rankedDone || challengePassed };
 }
 
-export function computeStreak(summaries: DaySummary[], today: DayKey): StreakInfo {
+/** `bought` lists the days a freeze was bought on, one entry per freeze; each counts from its day on. */
+export function computeStreak(summaries: DaySummary[], today: DayKey, bought: DayKey[] = []): StreakInfo {
     const doneDays = new Set(summaries.filter((s) => s.done).map((s) => s.day));
     const first = summaries.map((s) => s.day).sort()[0];
     const info: StreakInfo = { current: 0, longest: 0, freezes: 0, frozenDays: [] };
@@ -71,7 +72,15 @@ export function computeStreak(summaries: DaySummary[], today: DayKey): StreakInf
 
     let sinceEarn = 0;
 
+    const boughtOn = new Map<DayKey, number>();
+
+    for (const day of bought) {
+        boughtOn.set(day, (boughtOn.get(day) ?? 0) + 1);
+    }
+
     for (let day = first; day <= today; day = addDays(day, 1)) {
+        info.freezes = Math.min(MAX_FREEZES, info.freezes + (boughtOn.get(day) ?? 0));
+
         if (doneDays.has(day)) {
             info.current += 1;
             info.longest = Math.max(info.longest, info.current);

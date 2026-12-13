@@ -1,0 +1,119 @@
+import { describe, expect, test } from "vitest";
+
+import { buyFreeze, buyLook, decimalsBalance, freezeOffer, LOOKS } from "../src/progression/economy";
+import { chestDecimals } from "../src/progression/quests";
+import type { RunRecord } from "../src/run/types";
+import { defaultProfile, sanitizeProfile } from "../src/settings/profile";
+
+function ranked(digits: number, localDay = "2026-12-14"): RunRecord {
+    return {
+        mode: "ranked",
+        inputStyle: "classic",
+        startDigit: 1,
+        endPos: digits,
+        digits,
+        livesLeft: 0,
+        durationMs: 1000,
+        splits: [],
+        mistakes: [],
+        chunkTarget: null,
+        threshold: 1,
+        challengePassed: null,
+        localDay,
+        createdAt: 0,
+    };
+}
+
+describe("decimals", () => {
+    test("the balance is level-ups plus mastery tiers plus chests, less spending", () => {
+        // 300 XP: level 3 (10 + 10); chunks 1-3 at 100 points: no tier yet.
+        const runs = [ranked(300)];
+        const profile = {
+            ...defaultProfile(),
+            claims: [{ day: "2026-12-14", quest: 0 }],
+            purchases: [{ day: "2026-12-14", item: "freeze" as const, price: 15 }],
+        };
+
+        expect(decimalsBalance(runs, profile)).toBe(20 + chestDecimals("2026-12-14", 0) - 15);
+    });
+});
+
+describe("freezes in the shop", () => {
+    test("cost 100 times the number held plus one, one a day, never past 7", () => {
+        expect(freezeOffer({ held: 0, balance: 100, today: "2026-12-14", purchases: [] })).toEqual({
+            price: 100,
+            ok: true,
+        });
+        expect(freezeOffer({ held: 2, balance: 250, today: "2026-12-14", purchases: [] })).toEqual({
+            price: 300,
+            ok: false,
+            reason: "funds",
+        });
+        expect(
+            freezeOffer({
+                held: 1,
+                balance: 1000,
+                today: "2026-12-14",
+                purchases: [{ day: "2026-12-14", item: "freeze", price: 100 }],
+            }),
+        ).toMatchObject({ ok: false, reason: "today" });
+        expect(freezeOffer({ held: 7, balance: 10_000, today: "2026-12-14", purchases: [] })).toMatchObject({
+            ok: false,
+            reason: "cap",
+        });
+    });
+
+    test("buying records the day and the price paid", () => {
+        const profile = defaultProfile();
+
+        expect(buyFreeze(profile, { held: 1, balance: 500, today: "2026-12-14" })).toEqual({
+            purchases: [{ day: "2026-12-14", item: "freeze", price: 200 }],
+        });
+        expect(buyFreeze(profile, { held: 1, balance: 100, today: "2026-12-14" })).toBeNull();
+    });
+});
+
+describe("looks", () => {
+    test("four looks with their prices", () => {
+        expect(LOOKS.map((l) => [l.id, l.price])).toEqual([
+            ["cap", 150],
+            ["headphones", 300],
+            ["glasses", 300],
+            ["crown", 1000],
+        ]);
+    });
+
+    test("a look is bought once and worn at once", () => {
+        const profile = defaultProfile();
+        const patch = buyLook(profile, "cap", { balance: 200, today: "2026-12-14" });
+
+        expect(patch).toEqual({
+            purchases: [{ day: "2026-12-14", item: "look:cap", price: 150 }],
+            look: "cap",
+        });
+        expect(buyLook({ ...profile, ...patch }, "cap", { balance: 500, today: "2026-12-15" })).toBeNull();
+        expect(buyLook(profile, "crown", { balance: 999, today: "2026-12-14" })).toBeNull();
+    });
+});
+
+describe("profile fields", () => {
+    test("purchases, claims and the look survive sanitizing; junk is dropped", () => {
+        const clean = sanitizeProfile({
+            purchases: [
+                { day: "2026-12-14", item: "freeze", price: 100 },
+                { day: "nope", item: "freeze", price: 1 },
+                { day: "2026-12-14", item: "look:hat", price: 1 },
+            ],
+            claims: [
+                { day: "2026-12-14", quest: 2 },
+                { day: "2026-12-14", quest: 7 },
+            ],
+            look: "crown",
+        });
+
+        expect(clean.purchases).toEqual([{ day: "2026-12-14", item: "freeze", price: 100 }]);
+        expect(clean.claims).toEqual([{ day: "2026-12-14", quest: 2 }]);
+        expect(clean.look).toBe("crown");
+        expect(sanitizeProfile({ look: "cape" }).look).toBeNull();
+    });
+});

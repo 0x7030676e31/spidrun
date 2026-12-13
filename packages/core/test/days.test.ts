@@ -129,8 +129,24 @@ describe("computeStreak", () => {
         expect(streak).toEqual({ current: 8, longest: 8, freezes: 0, frozenDays: ["2026-12-08"] });
     });
 
-    test("freezes cap at 2", () => {
-        expect(computeStreak(days("2026-11-01", "x".repeat(28)), "2026-11-29").freezes).toBe(2);
+    test("freezes cap at 7", () => {
+        expect(computeStreak(days("2026-11-01", "x".repeat(28)), "2026-11-29").freezes).toBe(4);
+        expect(computeStreak(days("2026-09-01", "x".repeat(70)), "2026-11-10").freezes).toBe(7);
+    });
+
+    test("a bought freeze counts from its day and saves the next miss", () => {
+        const summaries = days("2026-12-01", "xx.x");
+        const without = computeStreak(summaries, "2026-12-04");
+        const bought = computeStreak(summaries, "2026-12-04", ["2026-12-02"]);
+
+        expect(without.current).toBe(1);
+        expect(bought).toMatchObject({ current: 3, freezes: 0, frozenDays: ["2026-12-03"] });
+    });
+
+    test("bought freezes respect the cap too", () => {
+        const bought = Array.from({ length: 9 }, (_, i) => `2026-12-0${i + 1}`);
+
+        expect(computeStreak(days("2026-12-01", "x".repeat(9)), "2026-12-09", bought).freezes).toBe(7);
     });
 
     test("two misses with one freeze breaks the streak", () => {

@@ -1,0 +1,70 @@
+import type { RunRecord } from "../run/types";
+
+export type BadgeFrame = "circle" | "shield" | "hexagon" | "star" | "crest";
+
+/** A rank badge's layers; a new badge (tier) every ten levels. */
+export interface Badge {
+    tier: number;
+    /** The silhouette, one per hundred levels. */
+    frame: BadgeFrame;
+    /** The colour band, 0-9: one per ten levels within the hundred. */
+    band: number;
+    /** 0-3 gems, building up across the hundred. */
+    gems: number;
+    /** Extra rings on the last frame, one per hundred past it. */
+    rings: number;
+}
+
+const FIRST_LEVEL_XP = 100;
+const XP_STEP = 12;
+const LEVEL_DECIMALS = 10;
+const BADGE_LEVEL_DECIMALS = 100;
+const FRAMES: readonly BadgeFrame[] = ["circle", "shield", "hexagon", "star", "crest"];
+
+/** Every correct digit ever typed, in any mode. */
+export function xpOf(runs: readonly RunRecord[]): number {
+    return runs.reduce((sum, run) => sum + run.digits, 0);
+}
+
+/** XP to go from `level` to the next one. */
+export function xpForLevel(level: number): number {
+    return FIRST_LEVEL_XP + XP_STEP * (level - 1);
+}
+
+/** The level reached with this much XP, the XP into it and the XP the next level needs. */
+export function levelOf(xp: number): { level: number; into: number; needed: number } {
+    let level = 1;
+    let into = xp;
+
+    while (into >= xpForLevel(level)) {
+        into -= xpForLevel(level);
+        level += 1;
+    }
+
+    return { level, into, needed: xpForLevel(level) };
+}
+
+/** Decimals paid by the level-ups from level 1 to `level`. */
+export function levelUpDecimals(level: number): number {
+    let total = 0;
+
+    for (let l = 2; l <= level; l++) {
+        total += l % 10 === 0 ? BADGE_LEVEL_DECIMALS : LEVEL_DECIMALS;
+    }
+
+    return total;
+}
+
+export function badgeFor(level: number): Badge {
+    const tier = Math.floor(level / 10);
+    const hundred = Math.floor(level / 100);
+    const band = tier % 10;
+
+    return {
+        tier,
+        frame: FRAMES[Math.min(hundred, FRAMES.length - 1)] ?? "circle",
+        band,
+        gems: Math.floor(band / 3),
+        rings: Math.max(0, hundred - (FRAMES.length - 1)),
+    };
+}

@@ -1,5 +1,7 @@
 import { type BreaksSetting, validBreaks } from "../chunks/chunks";
 import type { KeypadKind } from "../keypad/keypad";
+import { type ChestClaim, LOOK_IDS, type LookId, type Purchase, SHOP_ITEMS } from "../progression/economy";
+import { QUESTS_PER_DAY } from "../progression/quests";
 import type { InputStyle } from "../run/types";
 import {
     IDLE_TIMEOUT_DEFAULT_MS,
@@ -42,6 +44,12 @@ export interface Profile {
     showGoalProgress: boolean;
     /** Key is the chunk number as a string. */
     layouts: Record<string, BreaksSetting>;
+    /** Everything bought with decimals, oldest first. */
+    purchases: Purchase[];
+    /** Quest chests opened. */
+    claims: ChestClaim[];
+    /** The look the figure wears; must be one that was bought. */
+    look: LookId | null;
 }
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -68,6 +76,9 @@ export function defaultProfile(): Profile {
         palette: "lime",
         showGoalProgress: true,
         layouts: {},
+        purchases: [],
+        claims: [],
+        look: null,
     };
 }
 
@@ -210,5 +221,36 @@ export function sanitizeProfile(raw: unknown): Profile {
         showGoalProgress:
             typeof raw.showGoalProgress === "boolean" ? raw.showGoalProgress : d.showGoalProgress,
         layouts: sanitizeLayouts(raw.layouts),
+        purchases: sanitizePurchases(raw.purchases),
+        claims: sanitizeClaims(raw.claims),
+        look: LOOK_IDS.find((id) => id === raw.look) ?? null,
     };
+}
+
+function sanitizePurchases(v: unknown): Purchase[] {
+    if (!Array.isArray(v)) {
+        return [];
+    }
+
+    return v.flatMap((item): Purchase[] => {
+        if (!isRecord(item) || !isDay(item.day) || !isIntegerIn(item.price, 0, Number.MAX_SAFE_INTEGER)) {
+            return [];
+        }
+
+        const shopItem = SHOP_ITEMS.find((s) => s === item.item);
+
+        return shopItem === undefined ? [] : [{ day: item.day, item: shopItem, price: item.price }];
+    });
+}
+
+function sanitizeClaims(v: unknown): ChestClaim[] {
+    if (!Array.isArray(v)) {
+        return [];
+    }
+
+    return v.flatMap((item): ChestClaim[] =>
+        isRecord(item) && isDay(item.day) && isIntegerIn(item.quest, 0, QUESTS_PER_DAY - 1)
+            ? [{ day: item.day, quest: item.quest }]
+            : [],
+    );
 }
