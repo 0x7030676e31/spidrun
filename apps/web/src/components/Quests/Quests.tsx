@@ -46,11 +46,9 @@ export default function Quests(): JSX.Element {
                         <li data-quest={row.quest.kind} data-done={row.done ? "" : undefined}>
                             <div class={styles.text}>
                                 <span class={styles.label}>{questLabel(row.quest)}</span>
-                                <Show when={row.quest.target > 1}>
-                                    <span class={styles.count}>
-                                        {Math.min(row.value, row.quest.target)} / {row.quest.target}
-                                    </span>
-                                </Show>
+                                <span class={styles.count} data-quest-count>
+                                    {Math.min(row.value, row.quest.target)} / {row.quest.target}
+                                </span>
                             </div>
                             <Show
                                 when={row.done && !row.claimed}

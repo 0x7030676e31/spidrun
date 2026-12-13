@@ -105,6 +105,15 @@ describe("Quests on Today", () => {
         expect(screen.queryByRole("link", { name: /Open chest/ })).toBeNull();
     });
 
+    it("counts every quest's progress, a single-step quest as 0 / 1", () => {
+        const { container } = renderAt("/");
+        const counts = [...container.querySelectorAll("[data-quest]")].map(
+            (row) => row.querySelector("[data-quest-count]")?.textContent,
+        );
+
+        expect(counts).toEqual(quests.map((quest) => `0 / ${quest.target}`));
+    });
+
     it("offers the chest of a finished quest, and not once it's opened", () => {
         const runs = finishing(first);
         renderAt("/", { runs });
