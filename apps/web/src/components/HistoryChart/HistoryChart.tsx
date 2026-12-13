@@ -24,8 +24,8 @@ const BAR_GAP = 2;
 const GRID_LINES = 2;
 // A stretch of a line this short or shorter reads as a dash, so its points get dots.
 const SHORT_STRETCH = 3;
-// The picked day's label hugs the plot's edge when it is this close to it, in percent.
-const EDGE = 12;
+// Dates under the plot: this many, evenly spaced, the first and last at the plot's ends.
+const DATE_TICKS = 4;
 
 /** A round top for the axis: 1, 2 or 5 times a power of ten, at least the largest value. */
 function niceMax(max: number): number {
@@ -146,25 +146,37 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
         );
     });
 
-    const pickedPoint = (): { index: number; point: StatsPoint } | null => {
+    const pickedValue = (): { index: number; value: number } | null => {
         const index = picked();
-        const point = index === null ? undefined : p.points[index];
+        const value = index === null ? null : (p.points[index]?.value ?? null);
 
-        return index === null || point === undefined ? null : { index, point };
+        return index === null || value === null ? null : { index, value };
     };
 
-    const datePlace = (index: number): JSX.CSSProperties => {
-        const left = (100 * x(index)) / width();
+    const ticks = createMemo(() => {
+        const last = p.points.length - 1;
+        const indexes = Array.from({ length: DATE_TICKS }, (_, i) =>
+            Math.round((last * i) / (DATE_TICKS - 1)),
+        );
 
-        if (left < EDGE) {
+        return [...new Set(indexes)].flatMap((index) => {
+            const point = p.points[index];
+
+            return point === undefined ? [] : [{ index, day: point.start }];
+        });
+    });
+
+    // The ends sit flush with the plot's edges; the rest centre under their point.
+    const tickPlace = (index: number): JSX.CSSProperties => {
+        if (index === 0) {
             return { left: "0" };
         }
 
-        if (left > 100 - EDGE) {
+        if (index === p.points.length - 1) {
             return { right: "0" };
         }
 
-        return { left: `${left}%`, transform: "translateX(-50%)" };
+        return { left: `${(100 * x(index)) / width()}%`, transform: "translateX(-50%)" };
     };
 
     return (
@@ -178,7 +190,9 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                         {readout().caption}
                     </span>
                 </div>
-                {p.aside}
+                <Show when={p.aside}>
+                    <div class={styles.aside}>{p.aside}</div>
+                </Show>
             </div>
             <div class={styles.plot}>
                 <div class={styles.axis} aria-hidden="true">
@@ -211,14 +225,14 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                                 />
                             )}
                         </For>
-                        <Show when={p.kind === "line" ? pickedPoint() : null}>
+                        <Show when={p.kind === "line" ? pickedValue() : null}>
                             {(at) => (
                                 <line
                                     class={styles.guide}
                                     data-history-guide
                                     x1={x(at().index)}
                                     x2={x(at().index)}
-                                    y1={y(at().point.value ?? 0)}
+                                    y1={y(at().value)}
                                     y2={HEIGHT}
                                 />
                             )}
@@ -286,21 +300,9 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                 </div>
             </div>
             <div class={styles.dates} data-history-dates aria-hidden="true">
-                <Show
-                    when={pickedPoint()}
-                    fallback={
-                        <>
-                            <span>{p.points[0] ? formatDay(p.points[0].start) : ""}</span>
-                            <span>{p.points.at(-1) ? formatDay(p.points.at(-1)?.start ?? "") : ""}</span>
-                        </>
-                    }
-                >
-                    {(at) => (
-                        <span class={styles.pickedDate} style={datePlace(at().index)}>
-                            {formatDay(at().point.start)}
-                        </span>
-                    )}
-                </Show>
+                <For each={ticks()}>
+                    {(tick) => <span style={tickPlace(tick.index)}>{formatDay(tick.day)}</span>}
+                </For>
             </div>
         </div>
     );

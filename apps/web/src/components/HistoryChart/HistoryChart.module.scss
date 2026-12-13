@@ -6,13 +6,10 @@
     gap: var(--s2);
 }
 
-// The figure leads; the caption says what it is. Room below keeps it apart from the plot.
+// The figure leads with the range's totals level with it at the end; the caption takes the
+// full width on one line, so picking a point never reflows the header.
 .header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--s2) var(--s4);
+    position: relative;
     margin-bottom: var(--s4);
 }
 
@@ -32,9 +29,23 @@
 }
 
 .caption {
+    overflow: hidden;
     color: var(--text-2);
     font-size: 0.875rem;
     font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// As tall as the figure's line, so its text sits level with the figure.
+.aside {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    height: 1.925rem;
+    align-items: center;
+    white-space: nowrap;
 }
 
 .plot {
@@ -136,21 +147,16 @@
     @include digits;
 
     position: relative;
-    display: flex;
-    justify-content: space-between;
     min-height: 1.25em;
     margin-inline-start: calc(2.5rem + var(--s2));
     color: var(--text-2);
     font-size: 0.75rem;
-}
 
-// One label under the picked point instead of the range's ends.
-.pickedDate {
-    position: absolute;
-    top: 0;
-    color: var(--text);
-    font-weight: 700;
-    white-space: nowrap;
+    span {
+        position: absolute;
+        top: 0;
+        white-space: nowrap;
+    }
 }
 
 @keyframes grow {

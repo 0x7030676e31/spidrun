@@ -12,13 +12,16 @@
 
     display: grid;
     grid-template-columns: repeat(var(--weeks), var(--cell)) max-content;
-    grid-template-rows: auto auto;
+    --month-row: 1.25rem;
+
+    grid-template-rows: var(--month-row) auto;
     gap: var(--s1) 3px;
     width: max-content;
 }
 
 .month {
     grid-row: 1;
+    line-height: var(--month-row);
     color: var(--text-2);
     font-size: 0.75rem;
     font-weight: 700;
@@ -45,16 +48,17 @@
     }
 }
 
-// Weekday names stay in view at the end while the weeks scroll under them.
+// Weekday names stay in view at the end while the weeks and month names scroll under them.
 .weekdays {
     position: sticky;
+    z-index: 1;
     right: 0;
     display: grid;
-    grid-row: 2;
+    grid-row: 1 / 3;
     grid-template-rows: repeat(7, var(--cell));
     gap: 3px;
     align-items: center;
-    padding-inline: var(--s2) 0;
+    padding: calc(var(--month-row) + var(--s1)) 0 0 var(--s2);
     background: var(--bg);
     color: var(--text-2);
     font-size: 0.75rem;

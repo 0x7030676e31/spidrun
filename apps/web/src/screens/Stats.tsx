@@ -44,9 +44,9 @@ const RANGE_NAMES: Record<StatsRange, string> = { 7: "7 days", 30: "30 days", 90
 /** How the whole range reads in the chart's readout. */
 /** What a point without a value lacks. */
 const EMPTY_WORDS: Record<StatsMetric, string> = {
-    best: "No Ranked or No mercy run",
+    best: "No runs",
     digits: "No digits typed",
-    pace: "No Ranked or No mercy run",
+    pace: "No runs",
     accuracy: "No digits typed",
 };
 const SUMMARY_WORDS: Record<StatsMetric, string> = {

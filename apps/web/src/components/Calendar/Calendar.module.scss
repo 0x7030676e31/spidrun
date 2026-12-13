@@ -114,9 +114,17 @@
         font-weight: 800;
     }
 
-    &[data-selected] .date {
-        background: var(--text);
-        color: var(--bg);
+    // The picked day gets a short bar under its number, in the number's own color.
+    &[data-selected] .date::after {
+        position: absolute;
+        bottom: 5px;
+        left: 50%;
+        width: 14px;
+        height: 3px;
+        border-radius: 2px;
+        background: currentcolor;
+        content: "";
+        transform: translateX(-50%);
     }
 }
 
@@ -137,14 +145,13 @@ button.arrow {
 
 .best {
     position: absolute;
-    bottom: 3px;
-    left: 50%;
+    top: 4px;
+    right: 6px;
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: var(--gold);
     box-shadow: 0 0 0 1.5px var(--bg);
-    transform: translateX(-50%);
 }
 
 .key {

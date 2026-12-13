@@ -131,16 +131,16 @@ describe("Stats", () => {
         expect(readout?.querySelector("[data-readout-caption]")?.textContent).toBe("best in 30 days");
     });
 
-    it("labels the picked day under it instead of the range's ends", () => {
+    it("dates the axis in four even steps that stay put while a day is picked", () => {
         const { container } = renderStats();
-        const dates = () => container.querySelector("[data-history-dates]")?.textContent ?? "";
+        const dates = () =>
+            [...container.querySelectorAll("[data-history-dates] span")].map((label) => label.textContent);
 
-        expect(dates()).toContain("14 Nov");
-        expect(dates()).toContain("13 Dec");
+        expect(dates()).toEqual(["14 Nov", "24 Nov", "3 Dec", "13 Dec"]);
 
         fireEvent.focus(container.querySelector('[data-history-point][data-start="2026-12-10"]') as Element);
 
-        expect(dates()).toBe("10 Dec");
+        expect(dates()).toEqual(["14 Nov", "24 Nov", "3 Dec", "13 Dec"]);
     });
 
     it("guides the eye to the picked point on a line", () => {
@@ -190,9 +190,7 @@ describe("Stats", () => {
 
         fireEvent.focus(container.querySelector('[data-history-point][data-start="2026-12-11"]') as Element);
 
-        expect(container.querySelector("[data-history-readout]")?.textContent).toContain(
-            "No Ranked or No mercy run",
-        );
+        expect(container.querySelector("[data-history-readout]")?.textContent).toContain("No runs");
     });
 
     it("is one tab stop for screen readers, with arrow keys between points", () => {
