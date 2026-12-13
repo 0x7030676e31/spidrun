@@ -1,9 +1,12 @@
 import solid from "vite-plugin-solid";
 import { defineConfig } from "vitest/config";
 
+import { buildDefines } from "./buildInfo";
+
 export default defineConfig({
     root: import.meta.dirname,
     plugins: [solid()],
+    define: buildDefines(),
     test: {
         environment: "jsdom",
         include: ["test/**/*.test.{ts,tsx}"],

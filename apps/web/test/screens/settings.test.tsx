@@ -53,6 +53,16 @@ describe("Settings", () => {
         );
     });
 
+    it("shows the app's version, linking to its release", () => {
+        renderSettings();
+        const version = within(screen.getByRole("main")).getByRole("link", { name: /^Version / });
+
+        expect(version.textContent).toMatch(/^v\d+\.\d+\.\d+$/);
+        expect(version.getAttribute("href")).toBe(
+            `https://github.com/0x7030676e31/spidrun/releases/tag/${version.textContent}`,
+        );
+    });
+
     it("explains a rollover change inside the cooldown and saves nothing", () => {
         const { updateProfile } = renderSettings({
             profile: { rollover: [{ hour: 1, effectiveFrom: "2026-12-01" }] },

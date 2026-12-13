@@ -1,5 +1,6 @@
 import type { JSX } from "solid-js";
 
+import { APP_COMMIT, APP_VERSION, RELEASE_URL } from "../../lib/version";
 import Icon from "../Icon/Icon";
 import styles from "./SourceLinks.module.scss";
 
@@ -16,6 +17,17 @@ export default function SourceLinks(p: { class?: string }): JSX.Element {
             <a class={styles.link} href={AUTHOR} target="_blank" rel="noreferrer" aria-label="@0x7030676e31">
                 <Icon name="at-sign" size={18} />
                 <span>0x7030676e31</span>
+            </a>
+            <a
+                class={styles.link}
+                href={RELEASE_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Version ${APP_VERSION}`}
+                title={`Build ${APP_COMMIT}`}
+            >
+                <Icon name="tag" size={18} />
+                <span>v{APP_VERSION}</span>
             </a>
         </div>
     );
