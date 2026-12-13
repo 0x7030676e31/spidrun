@@ -108,13 +108,14 @@
     }
 
     // Today and the picked day mark the number, not the cell, so streak bands stay one shape.
+    // Today is a soft disc in the number's own color, so it suits every day style.
     &[data-today] .date {
-        box-shadow: inset 0 0 0 2px currentcolor;
+        background: color-mix(in srgb, currentcolor 22%, transparent);
+        font-weight: 800;
     }
 
     &[data-selected] .date {
         background: var(--text);
-        box-shadow: none;
         color: var(--bg);
     }
 }

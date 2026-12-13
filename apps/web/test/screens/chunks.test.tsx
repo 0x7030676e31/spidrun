@@ -164,6 +164,27 @@ describe("ChunkMap", () => {
         expect(tilesOf(container)[0]?.getAttribute("data-chunk")).toBe("11");
     });
 
+    it("swipes between pages, but not past a locked one or on a scroll", () => {
+        const { container } = renderRoute("/chunks", { now: NOW, profile: { frontier: 12 } });
+        const swipe = (dx: number, dy = 0) => {
+            const path = container.querySelector("ol") as Element;
+            fireEvent.pointerDown(path, { clientX: 200, clientY: 300, pointerType: "touch" });
+            fireEvent.pointerUp(path, { clientX: 200 + dx, clientY: 300 + dy, pointerType: "touch" });
+        };
+
+        swipe(90);
+        expect(screen.getByRole("heading", { name: "Digits 1–1,000" })).toBeTruthy();
+
+        swipe(-60, 200);
+        expect(screen.getByRole("heading", { name: "Digits 1–1,000" })).toBeTruthy();
+
+        swipe(-90);
+        expect(screen.getByRole("heading", { name: "Digits 1,001–2,000" })).toBeTruthy();
+
+        swipe(-90);
+        expect(screen.getByRole("heading", { name: "Digits 1,001–2,000" })).toBeTruthy();
+    });
+
     it("a ranked best past 1,000 digits opens page 2", () => {
         const ranked = run({ mode: "ranked", chunkTarget: null, endPos: 1500, digits: 1500, livesLeft: 0 });
         const { container } = renderRoute("/chunks", { now: NOW, runs: [ranked] });

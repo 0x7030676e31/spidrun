@@ -12,6 +12,8 @@ interface HistoryChartProps {
     summary: { value: string; caption: string };
     /** Read out for a point without a value. */
     empty: string;
+    /** Sits at the end of the header, beside the readout. */
+    aside?: JSX.Element;
 }
 
 // The plot is drawn in a box this tall, one column per point.
@@ -20,6 +22,10 @@ const COLUMN = 10;
 const BAR_GAP = 2;
 // Lines at half and full height, so their labels are round numbers.
 const GRID_LINES = 2;
+// A stretch of a line this short or shorter reads as a dash, so its points get dots.
+const SHORT_STRETCH = 3;
+// The picked day's label hugs the plot's edge when it is this close to it, in percent.
+const EDGE = 12;
 
 /** A round top for the axis: 1, 2 or 5 times a power of ten, at least the largest value. */
 function niceMax(max: number): number {
@@ -113,28 +119,66 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
             : { value: p.format(point.value), caption: `${pointLabel(point)}${mode}` };
     };
 
-    // A line can't show a day with no neighbours, and the picked day needs a mark, so both get a dot.
-    const dots = createMemo(() =>
-        p.kind === "line"
-            ? p.points.flatMap((point, index) => {
-                  const lone = p.points[index - 1]?.value == null && p.points[index + 1]?.value == null;
+    // A short stretch of a line can't show its days, and the picked day needs a mark, so both get dots.
+    const dots = createMemo(() => {
+        if (p.kind !== "line") {
+            return [];
+        }
 
-                  return point.value !== null && (lone || picked() === index)
-                      ? [{ index, value: point.value }]
-                      : [];
-              })
-            : [],
-    );
+        const stretch = p.points.map(() => 0);
+        let from = 0;
+
+        p.points.forEach((point, index) => {
+            if (point.value === null) {
+                from = index + 1;
+                return;
+            }
+
+            for (let i = from; i <= index; i++) {
+                stretch[i] = index - from + 1;
+            }
+        });
+
+        return p.points.flatMap((point, index) =>
+            point.value !== null && ((stretch[index] ?? 0) <= SHORT_STRETCH || picked() === index)
+                ? [{ index, value: point.value }]
+                : [],
+        );
+    });
+
+    const pickedPoint = (): { index: number; point: StatsPoint } | null => {
+        const index = picked();
+        const point = index === null ? undefined : p.points[index];
+
+        return index === null || point === undefined ? null : { index, point };
+    };
+
+    const datePlace = (index: number): JSX.CSSProperties => {
+        const left = (100 * x(index)) / width();
+
+        if (left < EDGE) {
+            return { left: "0" };
+        }
+
+        if (left > 100 - EDGE) {
+            return { right: "0" };
+        }
+
+        return { left: `${left}%`, transform: "translateX(-50%)" };
+    };
 
     return (
         <div class={styles.chart}>
-            <div class={styles.readout} data-history-readout aria-live="polite">
-                <span class={styles.value} data-readout-value>
-                    {readout().value}
-                </span>
-                <span class={styles.caption} data-readout-caption>
-                    {readout().caption}
-                </span>
+            <div class={styles.header} data-history-header>
+                <div class={styles.readout} data-history-readout aria-live="polite">
+                    <span class={styles.value} data-readout-value>
+                        {readout().value}
+                    </span>
+                    <span class={styles.caption} data-readout-caption>
+                        {readout().caption}
+                    </span>
+                </div>
+                {p.aside}
             </div>
             <div class={styles.plot}>
                 <div class={styles.axis} aria-hidden="true">
@@ -167,6 +211,18 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                                 />
                             )}
                         </For>
+                        <Show when={p.kind === "line" ? pickedPoint() : null}>
+                            {(at) => (
+                                <line
+                                    class={styles.guide}
+                                    data-history-guide
+                                    x1={x(at().index)}
+                                    x2={x(at().index)}
+                                    y1={y(at().point.value ?? 0)}
+                                    y2={HEIGHT}
+                                />
+                            )}
+                        </Show>
                         <Show when={p.kind === "line"}>
                             <For each={segments()}>
                                 {(line) => <polyline class={styles.line} data-history-line points={line} />}
@@ -229,9 +285,22 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                     </For>
                 </div>
             </div>
-            <div class={styles.dates} aria-hidden="true">
-                <span>{p.points[0] ? formatDay(p.points[0].start) : ""}</span>
-                <span>{p.points.at(-1) ? formatDay(p.points.at(-1)?.start ?? "") : ""}</span>
+            <div class={styles.dates} data-history-dates aria-hidden="true">
+                <Show
+                    when={pickedPoint()}
+                    fallback={
+                        <>
+                            <span>{p.points[0] ? formatDay(p.points[0].start) : ""}</span>
+                            <span>{p.points.at(-1) ? formatDay(p.points.at(-1)?.start ?? "") : ""}</span>
+                        </>
+                    }
+                >
+                    {(at) => (
+                        <span class={styles.pickedDate} style={datePlace(at().index)}>
+                            {formatDay(at().point.start)}
+                        </span>
+                    )}
+                </Show>
             </div>
         </div>
     );

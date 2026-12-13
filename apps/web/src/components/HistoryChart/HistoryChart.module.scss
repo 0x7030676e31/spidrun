@@ -7,11 +7,19 @@
 }
 
 // The figure leads; the caption says what it is. Room below keeps it apart from the plot.
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s2) var(--s4);
+    margin-bottom: var(--s4);
+}
+
 .readout {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    margin-bottom: var(--s4);
 }
 
 .value {
@@ -88,11 +96,13 @@
 .point {
     outline: none;
     cursor: pointer;
+}
 
-    &[data-picked] .hit,
-    &:focus-visible .hit {
-        fill: var(--line);
-    }
+.guide {
+    stroke: var(--text-2);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    vector-effect: non-scaling-stroke;
 }
 
 .bar {
@@ -105,6 +115,10 @@
     .point[data-newest] &,
     .point[data-picked] & {
         opacity: 1;
+    }
+
+    .point:focus-visible & {
+        outline: 2px solid var(--text);
     }
 }
 
@@ -121,11 +135,22 @@
 .dates {
     @include digits;
 
+    position: relative;
     display: flex;
     justify-content: space-between;
-    padding-inline-start: calc(2.5rem + var(--s2));
+    min-height: 1.25em;
+    margin-inline-start: calc(2.5rem + var(--s2));
     color: var(--text-2);
     font-size: 0.75rem;
+}
+
+// One label under the picked point instead of the range's ends.
+.pickedDate {
+    position: absolute;
+    top: 0;
+    color: var(--text);
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 @keyframes grow {

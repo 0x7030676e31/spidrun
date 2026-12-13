@@ -1,13 +1,35 @@
+@use "../../styles/mixins" as *;
+
+// Wider than a phone, so it scrolls sideways and opens at the newest week.
+.scroller {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+}
+
 .strip {
+    --cell: 26px;
+
     display: grid;
-    grid-template-columns: repeat(52, 1fr);
-    gap: 2px;
+    grid-template-columns: repeat(var(--weeks), var(--cell)) max-content;
+    grid-template-rows: auto auto;
+    gap: var(--s1) 3px;
+    width: max-content;
+}
+
+.month {
+    grid-row: 1;
+    color: var(--text-2);
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .week {
     display: grid;
-    grid-template-rows: repeat(7, 1fr);
-    gap: 2px;
+    grid-row: 2;
+    grid-template-rows: repeat(7, var(--cell));
+    gap: 3px;
     min-height: 0;
     padding: 0;
     border: 0;
@@ -23,28 +45,75 @@
     }
 }
 
+// Weekday names stay in view at the end while the weeks scroll under them.
+.weekdays {
+    position: sticky;
+    right: 0;
+    display: grid;
+    grid-row: 2;
+    grid-template-rows: repeat(7, var(--cell));
+    gap: 3px;
+    align-items: center;
+    padding-inline: var(--s2) 0;
+    background: var(--bg);
+    color: var(--text-2);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.date {
+    display: grid;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    border-radius: 50%;
+}
+
+.best {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 0 1px var(--bg);
+}
+
 .day {
-    aspect-ratio: 1;
-    border-radius: 2px;
+    @include digits;
+
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
     background: var(--line);
+    color: var(--text-2);
+    font-size: 0.6875rem;
+    font-weight: 700;
 
     &[data-state="done"] {
         background: var(--go);
+        color: var(--go-ink);
     }
 
     &[data-state="frozen"] {
         background: var(--tier-20);
+        color: var(--bg);
     }
 
     &[data-state="played"] {
-        background: color-mix(in srgb, var(--go) 40%, var(--line));
+        background: color-mix(in srgb, var(--go) 35%, var(--line));
+        color: var(--text);
     }
 
     &[data-state="future"] {
-        background: transparent;
+        opacity: 0.35;
     }
 
-    &[data-today] {
-        outline: 1px solid var(--text);
+    // Today is a soft disc behind the number, in the number's own color, so it suits every day style.
+    &[data-today] .date {
+        background: color-mix(in srgb, currentcolor 22%, transparent);
+        font-weight: 800;
     }
 }

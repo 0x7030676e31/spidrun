@@ -144,3 +144,11 @@ $node: 80px;
 .node:active .number {
     transform: scale(0.94);
 }
+
+// Sideways swipes turn the page, so only vertical panning stays with the browser.
+.swipe {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+    touch-action: pan-y;
+}

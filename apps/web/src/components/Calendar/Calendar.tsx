@@ -2,6 +2,7 @@ import type { CalendarDay, DayKey } from "@spidrun/core";
 import { For, type JSX, Show } from "solid-js";
 
 import { MONTH_NAMES } from "../../lib/format";
+import { swipeHandlers } from "../../lib/swipe";
 import Icon from "../Icon/Icon";
 import styles from "./Calendar.module.scss";
 
@@ -17,7 +18,6 @@ interface CalendarProps {
 }
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
-const SWIPE_PX = 48;
 
 const STATE_WORDS: Record<CalendarDay["state"], string> = {
     done: "done",
@@ -76,22 +76,10 @@ const KEY: { state: CalendarDay["state"] | "best"; label: string }[] = [
 
 /** A month of days, Monday first, with arrows and a swipe to move between months. */
 export default function Calendar(p: CalendarProps): JSX.Element {
-    let swipeFrom: number | null = null;
-
-    const onPointerUp = (event: PointerEvent): void => {
-        if (swipeFrom === null) {
-            return;
-        }
-
-        const dx = event.clientX - swipeFrom;
-        swipeFrom = null;
-
-        if (dx <= -SWIPE_PX && p.canNext) {
-            p.onMove(1);
-        } else if (dx >= SWIPE_PX && p.canPrev) {
-            p.onMove(-1);
-        }
-    };
+    const swipe = swipeHandlers({
+        onNext: () => p.canNext && p.onMove(1),
+        onPrevious: () => p.canPrev && p.onMove(-1),
+    });
 
     return (
         <div class={styles.calendar}>
@@ -116,16 +104,7 @@ export default function Calendar(p: CalendarProps): JSX.Element {
                     <Icon name="forward" size={20} stroke={2.5} />
                 </button>
             </div>
-            <div
-                class={styles.grid}
-                onPointerDown={(event) => {
-                    swipeFrom = event.clientX;
-                }}
-                onPointerUp={onPointerUp}
-                onPointerCancel={() => {
-                    swipeFrom = null;
-                }}
-            >
+            <div class={styles.grid} {...swipe}>
                 <For each={WEEKDAYS}>{(name) => <span class={styles.weekday}>{name}</span>}</For>
                 <For each={p.weeks.flat()}>
                     {(cell) => (

@@ -259,11 +259,13 @@ export default function Stats(): JSX.Element {
                         format={(value) => formatMetric(metric(), value)}
                         summary={chartSummary()}
                         empty={EMPTY_WORDS[metric()]}
+                        aside={
+                            <p class={styles.summary} data-stats-summary>
+                                {summary().runs} {summary().runs === 1 ? "run" : "runs"} ·{" "}
+                                {formatDuration(summary().timeMs)} practised
+                            </p>
+                        }
                     />
-                    <p class={styles.summary} data-stats-summary>
-                        {summary().runs} {summary().runs === 1 ? "run" : "runs"} ·{" "}
-                        {formatDuration(summary().timeMs)} practised
-                    </p>
                 </section>
             </Show>
         </Page>

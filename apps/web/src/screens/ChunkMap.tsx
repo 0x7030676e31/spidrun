@@ -14,6 +14,7 @@ import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 
 import Icon from "../components/Icon/Icon";
 import Page from "../components/Page/Page";
+import { swipeHandlers } from "../lib/swipe";
 import { useAppState } from "../state/AppState";
 import styles from "./ChunkMap.module.scss";
 
@@ -61,72 +62,80 @@ export default function ChunkMap(): JSX.Element {
     const mastered = () =>
         nodes().filter((node) => node.state === "mastered" || node.state === "legendary").length;
 
+    const canNext = (): boolean => page() < Math.min(lastUnlocked(), LAST_PAGE);
+    const swipe = swipeHandlers({
+        onNext: () => canNext() && setChosen(page() + 1),
+        onPrevious: () => page() > 1 && setChosen(page() - 1),
+    });
+
     return (
         <Page title="Learn" tab>
-            <div class={styles.pager}>
-                <button
-                    type="button"
-                    class={styles.arrow}
-                    aria-label="Previous page"
-                    disabled={page() <= 1}
-                    onClick={() => setChosen(page() - 1)}
-                >
-                    <Icon name="back" size={22} />
-                </button>
-                <div class={styles.pageTitle}>
-                    <h2>
-                        Digits {grouped(range().from)}–{grouped(range().to)}
-                    </h2>
-                    <p>
-                        {mastered()} of {CHUNKS_PER_PAGE} mastered
-                    </p>
-                </div>
-                <Show when={page() < LAST_PAGE} fallback={<span class={styles.arrow} />}>
+            <div class={styles.swipe} {...swipe}>
+                <div class={styles.pager}>
                     <button
                         type="button"
                         class={styles.arrow}
-                        aria-label="Next page"
-                        disabled={page() >= lastUnlocked()}
-                        onClick={() => setChosen(page() + 1)}
+                        aria-label="Previous page"
+                        disabled={page() <= 1}
+                        onClick={() => setChosen(page() - 1)}
                     >
-                        <Icon name={page() >= lastUnlocked() ? "lock" : "forward"} size={22} />
+                        <Icon name="back" size={22} />
                     </button>
+                    <div class={styles.pageTitle}>
+                        <h2>
+                            Digits {grouped(range().from)}–{grouped(range().to)}
+                        </h2>
+                        <p>
+                            {mastered()} of {CHUNKS_PER_PAGE} mastered
+                        </p>
+                    </div>
+                    <Show when={page() < LAST_PAGE} fallback={<span class={styles.arrow} />}>
+                        <button
+                            type="button"
+                            class={styles.arrow}
+                            aria-label="Next page"
+                            disabled={page() >= lastUnlocked()}
+                            onClick={() => setChosen(page() + 1)}
+                        >
+                            <Icon name={page() >= lastUnlocked() ? "lock" : "forward"} size={22} />
+                        </button>
+                    </Show>
+                </div>
+                <Show when={page() >= lastUnlocked() && page() < LAST_PAGE}>
+                    <p class={styles.locked}>
+                        Reach {grouped(unlockDigitsFor(lastUnlocked()))} digits in a ranked run to unlock
+                    </p>
                 </Show>
+                <ol class={styles.path}>
+                    <For each={nodes()}>
+                        {(node) => (
+                            <li style={{ "--offset": node.offset }}>
+                                <A
+                                    class={styles.node}
+                                    href={`/chunks/${node.n}`}
+                                    aria-label={`Chunk ${node.n}, ${node.percent}%`}
+                                    data-chunk={node.n}
+                                    data-state={node.state}
+                                    data-frontier={node.frontier ? "" : undefined}
+                                >
+                                    <svg class={styles.ring} viewBox="0 0 80 80" aria-hidden="true">
+                                        <circle class={styles.track} cx="40" cy="40" r={RING_RADIUS} />
+                                        <circle
+                                            class={styles.arc}
+                                            cx="40"
+                                            cy="40"
+                                            r={RING_RADIUS}
+                                            data-percent={node.percent}
+                                            stroke-dasharray={`${(node.percent / 100) * RING_LENGTH} ${RING_LENGTH}`}
+                                        />
+                                    </svg>
+                                    <span class={styles.number}>{node.n}</span>
+                                </A>
+                            </li>
+                        )}
+                    </For>
+                </ol>
             </div>
-            <Show when={page() >= lastUnlocked() && page() < LAST_PAGE}>
-                <p class={styles.locked}>
-                    Reach {grouped(unlockDigitsFor(lastUnlocked()))} digits in a ranked run to unlock
-                </p>
-            </Show>
-            <ol class={styles.path}>
-                <For each={nodes()}>
-                    {(node) => (
-                        <li style={{ "--offset": node.offset }}>
-                            <A
-                                class={styles.node}
-                                href={`/chunks/${node.n}`}
-                                aria-label={`Chunk ${node.n}, ${node.percent}%`}
-                                data-chunk={node.n}
-                                data-state={node.state}
-                                data-frontier={node.frontier ? "" : undefined}
-                            >
-                                <svg class={styles.ring} viewBox="0 0 80 80" aria-hidden="true">
-                                    <circle class={styles.track} cx="40" cy="40" r={RING_RADIUS} />
-                                    <circle
-                                        class={styles.arc}
-                                        cx="40"
-                                        cy="40"
-                                        r={RING_RADIUS}
-                                        data-percent={node.percent}
-                                        stroke-dasharray={`${(node.percent / 100) * RING_LENGTH} ${RING_LENGTH}`}
-                                    />
-                                </svg>
-                                <span class={styles.number}>{node.n}</span>
-                            </A>
-                        </li>
-                    )}
-                </For>
-            </ol>
         </Page>
     );
 }

@@ -131,6 +131,38 @@ describe("Stats", () => {
         expect(readout?.querySelector("[data-readout-caption]")?.textContent).toBe("best in 30 days");
     });
 
+    it("labels the picked day under it instead of the range's ends", () => {
+        const { container } = renderStats();
+        const dates = () => container.querySelector("[data-history-dates]")?.textContent ?? "";
+
+        expect(dates()).toContain("14 Nov");
+        expect(dates()).toContain("13 Dec");
+
+        fireEvent.focus(container.querySelector('[data-history-point][data-start="2026-12-10"]') as Element);
+
+        expect(dates()).toBe("10 Dec");
+    });
+
+    it("guides the eye to the picked point on a line", () => {
+        const { container } = renderStats();
+
+        fireEvent.click(radio("Pace"));
+        fireEvent.focus(container.querySelector('[data-history-point][data-start="2026-12-10"]') as Element);
+
+        expect(container.querySelector("[data-history-guide]")).not.toBeNull();
+    });
+
+    it("dots a short stretch of a line so two days don't read as a dash", () => {
+        const { container } = renderStats("/stats", [
+            run({ localDay: "2026-12-12" }),
+            run({ localDay: TODAY }),
+        ]);
+
+        fireEvent.click(radio("Pace"));
+
+        expect(container.querySelectorAll("[data-history-dot]")).toHaveLength(2);
+    });
+
     it("marks a lone day on a line so it doesn't vanish", () => {
         const { container } = renderStats();
 
@@ -177,9 +209,9 @@ describe("Stats", () => {
         expect(container.querySelector("[data-history-readout]")?.textContent).toContain("12 Dec");
     });
 
-    it("sums up the range in one quiet line", () => {
+    it("sums up the range in one quiet line beside the chart's figure", () => {
         const { container } = renderStats();
-        const summary = container.querySelector("[data-stats-summary]");
+        const summary = container.querySelector("[data-history-header] [data-stats-summary]");
 
         expect(summary?.textContent).toBe("2 runs · 1 min practised");
         expect(summary?.tagName).toBe("P");
@@ -215,6 +247,16 @@ describe("Stats calendar", () => {
         expect((screen.getByRole("button", { name: "Previous month" }) as HTMLButtonElement).disabled).toBe(
             true,
         );
+    });
+
+    it("swipes to the previous month", () => {
+        const { container } = renderStats("/stats", [run(), run({ localDay: "2026-11-20" })]);
+        const grid = day(container, "2026-12-10")?.parentElement as Element;
+
+        fireEvent.pointerDown(grid, { clientX: 100, clientY: 200, pointerType: "touch" });
+        fireEvent.pointerUp(grid, { clientX: 190, clientY: 205, pointerType: "touch" });
+
+        expect(container.querySelector("[data-calendar-month]")?.textContent).toBe("November 2026");
     });
 
     it("opens a day's details and closes them on a second tap", () => {
@@ -293,6 +335,18 @@ describe("Stats calendar", () => {
         const { container } = renderStats();
 
         expect(container.querySelectorAll("[data-year-day]")).toHaveLength(364);
+    });
+
+    it("numbers the year's days and names its months and weekdays", () => {
+        const { container } = renderStats();
+        const months = [...container.querySelectorAll("[data-year-month]")].map((label) => label.textContent);
+
+        expect(container.querySelector('[data-year-day="2026-12-10"]')?.textContent).toBe("10");
+        // December 2025 has only two weeks in view, too few to fit its name, so January leads with the year.
+        expect(months[0]).toBe("Jan 2026");
+        expect(months.at(-1)).toBe("Dec");
+        expect(months).toHaveLength(12);
+        expect(container.querySelector("[data-year-weekdays]")?.textContent).toBe("MonTueWedThuFriSatSun");
     });
 
     it("scrolls to the calendar when a link asks for it", () => {
