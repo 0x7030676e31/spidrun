@@ -6,6 +6,7 @@ export * from "./chunks/pages";
 export * from "./chunks/review";
 export * from "./days/days";
 export * from "./keypad/keypad";
+export * from "./lessons/lesson";
 export * from "./pi/compute";
 export * from "./pi/digits";
 export * from "./run/engine";
