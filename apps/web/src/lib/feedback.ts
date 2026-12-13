@@ -170,17 +170,23 @@ export function createWebFeedback(o: { sound: () => boolean; haptics: () => bool
     };
 }
 
-/** Call after each batch of run events; sounds a streak tier the moment it's reached. */
+/**
+ * Call with the run's events after each batch; sounds a streak tier the moment it's reached,
+ * unless a milestone sounds on the same digit.
+ */
 export function streakSounder(feedback: Feedback): (events: readonly RunEvent[]) => void {
     let before = 0;
+    let seen = 0;
 
     return (events) => {
         const after = typingStreak(events);
         const tier = streakCrossed(before, after);
+        const milestone = events.slice(seen).some((event) => event.type === "milestone");
 
         before = after;
+        seen = events.length;
 
-        if (tier !== null) {
+        if (tier !== null && !milestone) {
             feedback.streak(tier);
         }
     };

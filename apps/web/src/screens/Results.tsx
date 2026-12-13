@@ -1,7 +1,7 @@
 import {
     compareSplits,
     goalFraction,
-    personalBest,
+    isNewBest,
     type RunRecord,
     recordStats,
     summarizeDay,
@@ -20,14 +20,15 @@ interface ResultsProps {
     record: RunRecord;
     pbBefore: RunRecord | null;
     bestSegmentsBefore: number[];
+    /** Whether today was already done before this run; the streak flame lights only when this run did it. */
+    doneBefore: boolean;
     onAgain(): void;
 }
 
 export default function Results(p: ResultsProps): JSX.Element {
     const app = useAppState();
     const stats = (): ReturnType<typeof recordStats> => recordStats(p.record);
-    const isNewPb = (): boolean =>
-        personalBest(p.pbBefore ? [p.pbBefore, p.record] : [p.record]) === p.record;
+    const isNewPb = (): boolean => isNewBest(p.record, p.pbBefore);
     const todayDone = (): boolean => summarizeDay(app.today(), [...app.runs(), p.record]).done;
     const goal = (): number | null => app.profile().goal;
     const rows = () => compareSplits(p.record.splits, p.pbBefore?.splits ?? null, p.bestSegmentsBefore);
@@ -48,9 +49,11 @@ export default function Results(p: ResultsProps): JSX.Element {
                 </Show>
                 <Show when={todayDone()}>
                     <p class={styles.done} data-result="today-done">
-                        <span class={styles.flame}>
-                            <Icon name="flame" size={16} stroke={2.5} fill />
-                        </span>
+                        <Show when={!p.doneBefore}>
+                            <span class={styles.flame} data-result="streak-lit">
+                                <Icon name="flame" size={16} stroke={2.5} fill />
+                            </span>
+                        </Show>
                         Today is done
                     </p>
                 </Show>

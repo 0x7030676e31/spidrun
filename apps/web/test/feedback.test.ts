@@ -1,6 +1,7 @@
+import type { RunEvent } from "@spidrun/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createWebFeedback } from "../src/lib/feedback";
+import { createWebFeedback, type Feedback, streakSounder } from "../src/lib/feedback";
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -87,5 +88,44 @@ describe("createWebFeedback", () => {
         feedback.streak(100);
 
         expect(audio.oscillator).toHaveBeenCalledTimes(played);
+    });
+});
+
+describe("streakSounder", () => {
+    const correct = (n: number): RunEvent[] =>
+        Array.from({ length: n }, (_, i) => ({ type: "correct" as const, pos: i + 1, t: 0 }));
+    const stub = (): Feedback => ({
+        key: vi.fn(),
+        lifeLost: vi.fn(),
+        milestone: vi.fn(),
+        runEnded: vi.fn(),
+        streak: vi.fn(),
+    });
+
+    it("sounds a tier once, when it is reached", () => {
+        const feedback = stub();
+        const sound = streakSounder(feedback);
+
+        sound(correct(24));
+        sound(correct(25));
+        sound(correct(26));
+
+        expect(feedback.streak).toHaveBeenCalledTimes(1);
+        expect(feedback.streak).toHaveBeenCalledWith(25);
+    });
+
+    it("stays quiet when a milestone sounds on the same digit", () => {
+        const feedback = stub();
+        const sound = streakSounder(feedback);
+        const events = correct(99);
+
+        sound(events);
+        sound([
+            ...events,
+            { type: "correct", pos: 100, t: 0 },
+            { type: "milestone", count: 100, tier: 100, t: 0 },
+        ]);
+
+        expect(feedback.streak).not.toHaveBeenCalledWith(100);
     });
 });

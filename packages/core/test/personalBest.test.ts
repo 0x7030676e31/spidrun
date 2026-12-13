@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bestSegments, personalBest } from "../src/run/personalBest";
+import { bestSegments, isNewBest, personalBest } from "../src/run/personalBest";
 import type { RunRecord } from "../src/run/types";
 
 function run(overrides: Partial<RunRecord>): RunRecord {
@@ -51,6 +51,18 @@ describe("personalBest", () => {
     it("returns null without ranked runs", () => {
         expect(personalBest([])).toBeNull();
         expect(personalBest([run({ mode: "learn" })])).toBeNull();
+    });
+});
+
+describe("isNewBest", () => {
+    it("is a best when it beats the best before it, or there was none", () => {
+        expect(isNewBest(run({ digits: 10 }), null)).toBe(true);
+        expect(isNewBest(run({ digits: 60 }), run({ digits: 50 }))).toBe(true);
+        expect(isNewBest(run({ digits: 40 }), run({ digits: 50 }))).toBe(false);
+    });
+
+    it("never counts a run with no digits", () => {
+        expect(isNewBest(run({ digits: 0, endPos: 0 }), null)).toBe(false);
     });
 });
 

@@ -1,6 +1,6 @@
 import {
+    isNewBest,
     keypadGrid,
-    personalBest,
     type RunEvent,
     type RunRecord,
     rankedRunConfig,
@@ -32,14 +32,21 @@ interface RunProps {
     feedback: Feedback;
     threshold: number;
     pbSplits: number[] | null;
-    onFinished(record: RunRecord): void;
+    /** `left` is true when the run ended because the screen went away. */
+    onFinished(record: RunRecord, left: boolean): void;
     onAbandoned(): void;
 }
 
-interface Finished {
-    record: RunRecord;
+interface Before {
+    threshold: number;
     pbBefore: RunRecord | null;
     bestSegmentsBefore: number[];
+    /** Whether today was already done when the run started. */
+    doneBefore: boolean;
+}
+
+interface Finished extends Omit<Before, "threshold"> {
+    record: RunRecord;
 }
 
 function Run(p: RunProps): JSX.Element {
@@ -61,8 +68,10 @@ function Run(p: RunProps): JSX.Element {
         clock: p.clock,
         rollover: profile().rollover,
         threshold: p.threshold,
-        onFinished: p.onFinished,
+        onFinished: (record) => p.onFinished(record, leaving),
     });
+
+    let leaving = false;
 
     const runway = controller.state().config.inputStyle === "runway";
 
@@ -70,6 +79,7 @@ function Run(p: RunProps): JSX.Element {
 
     onCleanup(() => {
         stopRefresh();
+        leaving = true;
 
         const { startedAt, endedAt } = controller.state();
 
@@ -160,11 +170,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
         p.feedback ??
         createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
 
-    const [running, setRunning] = createSignal<{
-        threshold: number;
-        pbBefore: RunRecord | null;
-        bestSegmentsBefore: number[];
-    } | null>(null);
+    const [running, setRunning] = createSignal<Before | null>(null);
     const [finished, setFinished] = createSignal<Finished | null>(null);
 
     const start = (): void => {
@@ -177,21 +183,24 @@ export default function Ranked(p: RankedProps): JSX.Element {
             threshold: app.threshold(),
             pbBefore: app.pb(),
             bestSegmentsBefore: app.bestSegments(),
+            doneBefore: app.todaySummary().done,
         });
     };
 
-    const onFinished = (record: RunRecord): void => {
-        const pbBefore = running()?.pbBefore ?? null;
-        const isBest = record.digits > 0 && personalBest(pbBefore ? [pbBefore, record] : [record]) === record;
-
-        feedback.runEnded(isBest ? "best" : "done");
+    const onFinished = (record: RunRecord, left: boolean): void => {
         const before = running();
+        const pbBefore = before?.pbBefore ?? null;
+
+        if (!left) {
+            feedback.runEnded(isNewBest(record, pbBefore) ? "best" : "done");
+        }
 
         app.saveRun(record);
         setFinished({
             record,
-            pbBefore: before?.pbBefore ?? null,
+            pbBefore,
             bestSegmentsBefore: before?.bestSegmentsBefore ?? [],
+            doneBefore: before?.doneBefore ?? false,
         });
         setRunning(null);
     };
@@ -204,6 +213,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
                         record={result().record}
                         pbBefore={result().pbBefore}
                         bestSegmentsBefore={result().bestSegmentsBefore}
+                        doneBefore={result().doneBefore}
                         onAgain={() => setFinished(null)}
                     />
                 )}

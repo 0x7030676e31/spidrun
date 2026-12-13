@@ -106,6 +106,19 @@ describe("pace", () => {
         expect(usualPace(runs, "ranked")).toBe(3);
     });
 
+    test("runs with no digits are left out", () => {
+        const runs = [
+            rec("ranked", 0, 5_000, 4),
+            rec("ranked", 0, 5_000, 5),
+            rec("ranked", 0, 5_000, 6),
+            rec("ranked", 20, 10_000, 1),
+            rec("ranked", 20, 10_000, 2),
+            rec("ranked", 20, 10_000, 3),
+        ];
+
+        expect(usualPace(runs, "ranked")).toBe(2);
+    });
+
     test("glows at 1.25 times the usual pace", () => {
         expect(paceHot(2.49, 2)).toBe(false);
         expect(paceHot(2.5, 2)).toBe(true);

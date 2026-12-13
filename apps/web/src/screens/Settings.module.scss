@@ -1,4 +1,6 @@
+@use "sass:map";
 @use "../styles/mixins" as *;
+@use "../styles/palettes" as *;
 
 .settings {
     display: flex;
@@ -70,9 +72,6 @@
 // Each swatch shows its own palette's accent, whichever palette is active.
 // Nested under .palettes so it outranks the global input style.
 .palettes .swatch {
-    --swatch: #58cc02;
-    --swatch-edge: #3f9a00;
-
     appearance: none;
     flex: none;
     width: 40px;
@@ -86,24 +85,11 @@
     background: var(--swatch);
     box-shadow: inset 0 -4px 0 var(--swatch-edge);
 
-    &[data-palette="ocean"] {
-        --swatch: #1cb0f6;
-        --swatch-edge: #1482c4;
-    }
-
-    &[data-palette="ember"] {
-        --swatch: #ff8a1f;
-        --swatch-edge: #d26400;
-    }
-
-    &[data-palette="grape"] {
-        --swatch: #a974ff;
-        --swatch-edge: #7f48d8;
-    }
-
-    &[data-palette="rose"] {
-        --swatch: #ff5c8a;
-        --swatch-edge: #d83a68;
+    @each $name, $p in $palettes {
+        &[data-palette="#{$name}"] {
+            --swatch: #{map.get($p, go)};
+            --swatch-edge: #{map.get($p, edge)};
+        }
     }
 
     &:checked {

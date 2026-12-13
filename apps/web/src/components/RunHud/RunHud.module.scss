@@ -133,8 +133,8 @@
 }
 
 .dps[data-pace-hot] {
-    color: var(--heat-2);
-    text-shadow: 0 0 10px color-mix(in srgb, var(--heat-2) 60%, transparent);
+    color: var(--pace-hot);
+    text-shadow: 0 0 10px color-mix(in srgb, var(--pace-hot) 50%, transparent);
 }
 
 .goalBar {

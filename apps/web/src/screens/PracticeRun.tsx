@@ -64,17 +64,23 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
         onFinished: (record) => {
             const passed = record.mode === "legendary" && legendaryOutcome(record).kind === "passed";
 
-            p.feedback.runEnded(passed ? "best" : "done");
+            if (!leaving) {
+                p.feedback.runEnded(passed ? "best" : "done");
+            }
+
             p.onFinished(record);
         },
     });
 
     const sounder = streakSounder(p.feedback);
+    // Set when the screen goes away, so the quit that saves the run makes no sound.
+    let leaving = false;
 
     const stopRefresh = p.clock.setInterval(() => setNow(p.clock.now()), NOW_REFRESH_MS);
 
     onCleanup(() => {
         stopRefresh();
+        leaving = true;
 
         const { startedAt, endedAt } = controller.state();
 

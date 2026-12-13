@@ -13,10 +13,10 @@ export type TimerMode = "live" | "end";
 export type ScrambleMode = "off" | "perRun" | "perDigit";
 export type Theme = "system" | "dark" | "light";
 export type Palette = "lime" | "ocean" | "ember" | "grape" | "rose";
-
-export const PALETTES: readonly Palette[] = ["lime", "ocean", "ember", "grape", "rose"];
 export type KeypadSize = "s" | "m" | "l";
 export type KeypadHand = "left" | "right" | "center";
+
+export const PALETTES: readonly Palette[] = ["lime", "ocean", "ember", "grape", "rose"];
 
 export interface Profile {
     keypad: KeypadKind;

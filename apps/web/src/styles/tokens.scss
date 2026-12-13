@@ -1,3 +1,6 @@
+@use "sass:map";
+@use "palettes" as *;
+
 // Dark is the default; the light mixin overrides the same names.
 :root {
     color-scheme: dark;
@@ -40,6 +43,8 @@
     --heat-1: #ffd166;
     --heat-2: #ff9f1c;
     --heat-3: #ff5a36;
+    // The pace figure when running well above your usual pace.
+    --pace-hot: var(--heat-2);
 
     --font-ui: "Nunito", system-ui, sans-serif;
     --font-digits: "JetBrains Mono", ui-monospace, monospace;
@@ -71,36 +76,16 @@
 }
 
 // Accent palettes. Lime is the default above; each palette swaps the accent and keeps the rest.
-:root[data-palette="ocean"] {
-    --go: #1cb0f6;
-    --go-edge: #1482c4;
-    --go-ink: #04263a;
-    --link: #5cc8ff;
-    --wordmark-pi: color-mix(in srgb, var(--go) 35%, white);
-}
-
-:root[data-palette="ember"] {
-    --go: #ff8a1f;
-    --go-edge: #d26400;
-    --go-ink: #3a1700;
-    --link: #ffab5c;
-    --wordmark-pi: color-mix(in srgb, var(--go) 35%, white);
-}
-
-:root[data-palette="grape"] {
-    --go: #a974ff;
-    --go-edge: #7f48d8;
-    --go-ink: #1f0b40;
-    --link: #c4a1ff;
-    --wordmark-pi: color-mix(in srgb, var(--go) 35%, white);
-}
-
-:root[data-palette="rose"] {
-    --go: #ff5c8a;
-    --go-edge: #d83a68;
-    --go-ink: #3d0717;
-    --link: #ff8fb0;
-    --wordmark-pi: color-mix(in srgb, var(--go) 35%, white);
+@each $name, $p in $palettes {
+    @if $name != lime {
+        :root[data-palette="#{$name}"] {
+            --go: #{map.get($p, go)};
+            --go-edge: #{map.get($p, edge)};
+            --go-ink: #{map.get($p, ink)};
+            --link: #{map.get($p, link)};
+            --wordmark-pi: color-mix(in srgb, var(--go) 35%, white);
+        }
+    }
 }
 
 // The light values, applied when chosen or, under "system", when the OS prefers light.
@@ -124,6 +109,7 @@
     --ahead-ink: #1d8a35;
     --behind-ink: #cf2e2e;
     --gold-ink: #946700;
+    --pace-hot: #a84300;
     --legend: #a560e8;
     --legend-ink: #ffffff;
 
@@ -132,25 +118,14 @@
     --marker-ink: #1a2328;
 
     // Accent palettes in light: a deeper edge and link for contrast on the light surfaces.
-    &[data-palette="ocean"] {
-        --go-edge: #1386c9;
-        --wordmark: #1386c9;
-        --link: #0a6aa1;
-    }
-    &[data-palette="ember"] {
-        --go-edge: #d26400;
-        --wordmark: #d26400;
-        --link: #b04f00;
-    }
-    &[data-palette="grape"] {
-        --go-edge: #7f48d8;
-        --wordmark: #7f48d8;
-        --link: #6a32c9;
-    }
-    &[data-palette="rose"] {
-        --go-edge: #d83a68;
-        --wordmark: #d83a68;
-        --link: #b8264f;
+    @each $name, $p in $palettes {
+        @if $name != lime {
+            &[data-palette="#{$name}"] {
+                --go-edge: #{map.get($p, light-edge)};
+                --wordmark: #{map.get($p, light-edge)};
+                --link: #{map.get($p, light-link)};
+            }
+        }
     }
 }
 

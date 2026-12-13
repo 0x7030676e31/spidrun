@@ -37,6 +37,8 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
     const profile = app.profile;
     const runway = (): boolean => p.config.inputStyle === "runway";
 
+    // Set when the screen goes away, so the quit that saves the run makes no sound.
+    let leaving = false;
     const controller = createSequenceController({
         pi: p.pi,
         config: p.config,
@@ -46,12 +48,16 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
         onFinished: (record) => {
             const result = sequenceResult(controller.state());
 
-            p.feedback.runEnded(result.challengePassed === true ? "best" : "done");
+            if (!leaving) {
+                p.feedback.runEnded(result.challengePassed === true ? "best" : "done");
+            }
+
             p.onFinished(record, result);
         },
     });
 
     onCleanup(() => {
+        leaving = true;
         const { startedAt, endedAt } = controller.state();
 
         if (startedAt !== null && endedAt === null) {

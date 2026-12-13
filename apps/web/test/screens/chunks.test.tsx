@@ -320,12 +320,14 @@ describe("ChunkDetail legendary", () => {
         expect(screen.getByRole("heading", { name: "Legendary!" }).closest("[data-passed]")).not.toBeNull();
     });
 
-    it("rings each streak tier once and the bright chime on a pass", async () => {
+    it("rings each streak tier once, not over a milestone, and the bright chime on a pass", async () => {
         const { feedback } = renderRoute("/chunks/1", { runs: masteredChunk1() });
         fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
         typeChunk1(100);
 
-        expect(vi.mocked(feedback.streak).mock.calls.map(([tier]) => tier)).toEqual([25, 50, 100]);
+        // Digit 100 is also a milestone, whose sound plays instead of the streak tone.
+        expect(vi.mocked(feedback.streak).mock.calls.map(([tier]) => tier)).toEqual([25, 50]);
+        expect(feedback.milestone).toHaveBeenCalledWith(100);
         expect(feedback.runEnded).toHaveBeenCalledWith("best");
     });
 

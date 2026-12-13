@@ -1,0 +1,45 @@
+// The accent palettes, one source for the tokens and the Settings swatches.
+// Keep the names in step with PALETTES in core and the list in index.html.
+// dark-*: the default dark values; light-*: the deeper edge and link used on light surfaces.
+$palettes: (
+    lime: (
+        go: #58cc02,
+        edge: #3f9a00,
+        ink: #0f2400,
+        link: #7fd94a,
+        light-edge: #46a302,
+        light-link: #2f7d00,
+    ),
+    ocean: (
+        go: #1cb0f6,
+        edge: #1482c4,
+        ink: #04263a,
+        link: #5cc8ff,
+        light-edge: #1386c9,
+        light-link: #0a6aa1,
+    ),
+    ember: (
+        go: #ff8a1f,
+        edge: #d26400,
+        ink: #3a1700,
+        link: #ffab5c,
+        light-edge: #d26400,
+        light-link: #b04f00,
+    ),
+    grape: (
+        go: #a974ff,
+        edge: #7f48d8,
+        ink: #1f0b40,
+        link: #c4a1ff,
+        light-edge: #7f48d8,
+        light-link: #6a32c9,
+    ),
+    rose: (
+        go: #ff5c8a,
+        edge: #d83a68,
+        ink: #3d0717,
+        link: #ff8fb0,
+        light-edge: #d83a68,
+        light-link: #b8264f,
+    ),
+);

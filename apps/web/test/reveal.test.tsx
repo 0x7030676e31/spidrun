@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CountUp from "../src/components/Reveal/CountUp";
-import Reveal, { REVEAL_MS } from "../src/components/Reveal/Reveal";
+import Reveal, { REVEAL_MS, REVEAL_PART_MS, REVEAL_START_MS } from "../src/components/Reveal/Reveal";
 
 function stubMotion(reduce: boolean): void {
     vi.stubGlobal("matchMedia", (query: string) => ({
@@ -68,6 +68,53 @@ describe("Reveal", () => {
         fireEvent.click(screen.getByRole("button", { name: "Again" }));
 
         expect(onAgain).toHaveBeenCalledTimes(1);
+    });
+
+    it("spaces the parts so the last one is in before the reveal ends", () => {
+        stubMotion(false);
+        const { container } = render(() => (
+            <Reveal>
+                {Array.from({ length: 7 }, (_, i) => (
+                    <p data-reveal>{i}</p>
+                ))}
+            </Reveal>
+        ));
+        const root = container.firstElementChild as HTMLElement;
+        const step = Number.parseFloat(root.style.getPropertyValue("--step"));
+
+        expect(REVEAL_START_MS + 6 * step + REVEAL_PART_MS).toBeLessThanOrEqual(REVEAL_MS);
+    });
+
+    it("skips on a tap anywhere on the page, without acting on it", () => {
+        stubMotion(false);
+        const outside = vi.fn();
+        const button = document.createElement("button");
+        button.addEventListener("click", outside);
+        document.body.append(button);
+        const { root } = renderResults();
+
+        fireEvent.click(button);
+
+        expect(outside).not.toHaveBeenCalled();
+        expect(root.hasAttribute("data-revealing")).toBe(false);
+        button.remove();
+    });
+
+    it("ignores the end of a tap that began before the results appeared", () => {
+        stubMotion(false);
+        const { root, onAgain } = renderResults();
+        const again = screen.getByRole("button", { name: "Again" });
+
+        fireEvent.click(again, { detail: 1 });
+
+        expect(onAgain).not.toHaveBeenCalled();
+        expect(root.hasAttribute("data-revealing")).toBe(true);
+
+        fireEvent.pointerDown(again);
+        fireEvent.click(again, { detail: 1 });
+
+        expect(onAgain).not.toHaveBeenCalled();
+        expect(root.hasAttribute("data-revealing")).toBe(false);
     });
 
     it("shows the end state at once with reduced motion", () => {

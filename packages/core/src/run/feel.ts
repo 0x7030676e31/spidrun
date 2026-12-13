@@ -39,10 +39,10 @@ export function streakCrossed(before: number, after: number): StreakTier | null 
     return tier !== 0 && streakTier(before) !== tier ? tier : null;
 }
 
-/** Median digits per second of the last 10 runs of the mode with any duration. */
+/** Median digits per second of the last 10 runs of the mode that typed anything. */
 export function usualPace(runs: readonly RunRecord[], mode: RunMode): number {
     const rates = runs
-        .filter((run) => run.mode === mode && run.durationMs > 0)
+        .filter((run) => run.mode === mode && run.digits > 0 && run.durationMs > 0)
         .sort((a, b) => b.createdAt - a.createdAt)
         .slice(0, PACE_RUNS)
         .map((run) => run.digits / (run.durationMs / 1000))

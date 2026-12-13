@@ -30,6 +30,11 @@ export function personalBest(runs: RunRecord[]): RunRecord | null {
     return best;
 }
 
+/** Whether a finished ranked run beats the best that stood before it; a run with no digits never does. */
+export function isNewBest(record: RunRecord, bestBefore: RunRecord | null): boolean {
+    return record.digits > 0 && (bestBefore === null || betterThan(record, bestBefore));
+}
+
 export function bestSegments(runs: RunRecord[]): number[] {
     return rankedRuns(runs)
         .sort((a, b) => a.createdAt - b.createdAt)

@@ -38,10 +38,12 @@ const start = (): boolean => fireEvent.click(screen.getByRole("button", { name: 
 
 function renderPractice(overrides: Parameters<typeof renderWithAppState>[1] = {}) {
     const clock = createFakeClock(NOW.getTime());
+    const feedback = stubFeedback();
 
     return {
         clock,
-        ...renderWithAppState(() => <Practice clock={clock} feedback={stubFeedback()} />, {
+        feedback,
+        ...renderWithAppState(() => <Practice clock={clock} feedback={feedback} />, {
             now: NOW,
             ...overrides,
         }),
@@ -112,6 +114,16 @@ describe("Practice setup", () => {
 });
 
 describe("Practice run", () => {
+    it("plays no end chime when the screen is left mid-run", () => {
+        const { unmount, feedback, saveRun } = renderPractice();
+        start();
+        press(pi.at(1));
+        unmount();
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(feedback.runEnded).not.toHaveBeenCalled();
+    });
+
     it("flags a wrong digit and Backspace removes it", () => {
         const { container } = renderPractice();
         fill("start", String(START_DIGIT));

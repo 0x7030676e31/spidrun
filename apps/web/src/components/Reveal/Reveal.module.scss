@@ -1,9 +1,10 @@
 @use "../../styles/mixins" as *;
 
-// The count runs first; the parts follow it, one every 180 ms.
+// The count runs first; the parts follow it, spaced (--step, set by Reveal) to end within the reveal.
+// The durations match REVEAL_START_MS and REVEAL_PART_MS.
 .reveal[data-revealing] [data-reveal] {
     animation: reveal-in 320ms var(--ease) both;
-    animation-delay: calc(700ms + var(--i, 0) * 180ms);
+    animation-delay: calc(700ms + var(--i, 0) * var(--step, 180ms));
 }
 
 @keyframes reveal-in {

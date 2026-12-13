@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
+import type { RunRecord } from "@spidrun/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Feedback } from "../../src/lib/feedback";
@@ -188,6 +189,48 @@ describe("Ranked", () => {
 
         expect(saveRun).toHaveBeenCalledTimes(1);
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "ranked", digits: 1 });
+    });
+
+    it("plays no end chime when the screen is left mid-run", () => {
+        const { unmount, feedback } = startRun();
+
+        press(1);
+        unmount();
+
+        expect(feedback.runEnded).not.toHaveBeenCalled();
+    });
+
+    it("lights the streak flame only when this run made today done", () => {
+        const now = new Date(2026, 11, 11, 12);
+        const earlier: RunRecord = {
+            mode: "ranked",
+            inputStyle: "classic",
+            startDigit: 1,
+            endPos: 50,
+            digits: 50,
+            livesLeft: 0,
+            durationMs: 60_000,
+            splits: [],
+            mistakes: [],
+            chunkTarget: null,
+            threshold: 1,
+            challengePassed: null,
+            localDay: "2026-12-11",
+            createdAt: now.getTime() - 60_000,
+        };
+        const { container } = startRun({ now, runs: [earlier] });
+        press(Number(PI[0]));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(container.querySelector('[data-result="today-done"]')).not.toBeNull();
+        expect(container.querySelector('[data-result="streak-lit"]')).toBeNull();
+        cleanup();
+
+        const first = startRun({ now });
+        press(Number(PI[0]));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(first.container.querySelector('[data-result="streak-lit"]')).not.toBeNull();
     });
 
     it("does not save a run that never started when the screen unmounts", () => {
