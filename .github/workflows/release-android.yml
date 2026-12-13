@@ -70,7 +70,7 @@ jobs:
                   printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
                   export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
                   bun run android:sync
-                  (cd android && ./gradlew --no-daemon assembleRelease)
+                  (cd android && ./gradlew --no-daemon testDebugUnitTest assembleRelease)
                   rm -f "$RUNNER_TEMP/release.jks" android/app/google-services.json
                   cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/spidrun.apk"
 
