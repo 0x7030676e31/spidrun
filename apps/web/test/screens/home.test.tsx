@@ -68,6 +68,19 @@ describe("Home", () => {
         expect(card.textContent).toContain("0%");
     });
 
+    it("counts challenge attempts only once there are some", () => {
+        renderHome();
+
+        expect(screen.getByRole("link", { name: /Daily challenge/ }).textContent).not.toContain("attempt");
+
+        cleanup();
+        renderHome({ runs: [run({ mode: "challenge", challengePassed: false })] });
+
+        expect(screen.getByRole("link", { name: /Daily challenge/ }).textContent).toContain(
+            "1 attempt today",
+        );
+    });
+
     it("shows the challenge as passed", () => {
         renderHome({ runs: [run({ mode: "challenge", challengePassed: true })] });
 

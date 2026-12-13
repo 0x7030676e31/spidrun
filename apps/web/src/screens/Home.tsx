@@ -20,6 +20,16 @@ export default function Home(): JSX.Element {
     const challengeAttempts = (): number =>
         app.runs().filter((r) => r.mode === "challenge" && r.localDay === app.today()).length;
 
+    const challengeDetail = (): string | undefined => {
+        const attempts = challengeAttempts();
+
+        if (summary().challengePassed) {
+            return "Passed";
+        }
+
+        return attempts === 0 ? undefined : `${attempts} ${attempts === 1 ? "attempt" : "attempts"} today`;
+    };
+
     const frontierPercent = (): number => chunkPercent(app.chunks().get(frontier()) ?? newChunkDoc());
 
     return (
@@ -44,11 +54,7 @@ export default function Home(): JSX.Element {
                     href="/challenge"
                     icon="calendar-check"
                     title="Daily challenge"
-                    detail={
-                        summary().challengePassed
-                            ? "Passed"
-                            : `${challengeAttempts()} ${challengeAttempts() === 1 ? "attempt" : "attempts"} today`
-                    }
+                    detail={challengeDetail()}
                 />
                 <ModeCard
                     href={`/chunks/${frontier()}`}

@@ -8,13 +8,13 @@ interface ModeCardProps {
     href: string;
     icon: IconName;
     title: string;
-    detail: string;
+    detail?: string;
     /** Shown large on the right, e.g. the threshold or a percent. */
     figure?: string;
     primary?: boolean;
 }
 
-/** A pressable link to a mode: icon, title, one line of detail and an optional figure. */
+/** A pressable link to a mode: icon, title, an optional line of detail and an optional figure. */
 export default function ModeCard(p: ModeCardProps): JSX.Element {
     return (
         <A class={styles.card} href={p.href} data-variant={p.primary ? "primary" : undefined}>
@@ -23,7 +23,9 @@ export default function ModeCard(p: ModeCardProps): JSX.Element {
             </span>
             <span class={styles.text}>
                 <span class={styles.title}>{p.title}</span>
-                <span class={styles.detail}>{p.detail}</span>
+                <Show when={p.detail}>
+                    <span class={styles.detail}>{p.detail}</span>
+                </Show>
             </span>
             <Show when={p.figure}>
                 <span class={styles.figure}>{p.figure}</span>
