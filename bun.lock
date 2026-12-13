@@ -16,7 +16,6 @@
     },
     "apps/web": {
       "name": "@spidrun/web",
-      "version": "0.0.0",
       "dependencies": {
         "@solidjs/router": "^0.16.0",
         "@spidrun/core": "workspace:*",
