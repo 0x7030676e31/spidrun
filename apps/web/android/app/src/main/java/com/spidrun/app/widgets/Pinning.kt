@@ -1,0 +1,44 @@
+package com.spidrun.app.widgets
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+
+private val PIN_RECEIVERS: Map<String, Class<*>> = mapOf(
+    "streak" to StreakWidgetReceiver::class.java,
+    "today" to TodayWidgetReceiver::class.java,
+    "history" to HistoryWidgetReceiver::class.java,
+    "calendar" to CalendarWidgetReceiver::class.java,
+    "level" to LevelWidgetReceiver::class.java,
+)
+
+/**
+ * Asks the launcher to place a widget of `kind`; false when it can't pin. A History widget's
+ * `settings` wait in the pending slot for the widget the launcher places.
+ * Throws IllegalArgumentException for an unknown kind, measure or range.
+ */
+fun requestPinWidget(context: Context, kind: String, settings: HistorySettings): Boolean {
+    val receiver = PIN_RECEIVERS[kind] ?: throw IllegalArgumentException("unknown widget kind")
+    val manager = AppWidgetManager.getInstance(context)
+
+    if (!manager.isRequestPinAppWidgetSupported) {
+        return false
+    }
+
+    if (receiver == HistoryWidgetReceiver::class.java) {
+        require(settings.valid) { "unknown measure or range" }
+        WidgetSettings(context).setPending(settings)
+    }
+
+    // Mutable, so the launcher can add the new widget's id.
+    val callback = PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, PinCallbackReceiver::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+    )
+
+    return manager.requestPinAppWidget(ComponentName(context, receiver), null, callback)
+}

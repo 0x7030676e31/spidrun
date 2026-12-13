@@ -12,4 +12,6 @@
     <string name="widget_level_description">Your level and the XP you earned today</string>
     <string name="widget_calendar_label">Calendar</string>
     <string name="widget_calendar_description">This month\'s days and streaks</string>
+    <string name="widget_history_label">History graph</string>
+    <string name="widget_history_description">One measure over the last days</string>
 </resources>

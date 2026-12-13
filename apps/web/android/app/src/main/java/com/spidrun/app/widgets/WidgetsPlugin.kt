@@ -52,8 +52,19 @@ class WidgetsPlugin : Plugin() {
         call.resolve(JSObject().put("route", route))
     }
 
+    /** Asks the launcher to place a widget; resolves `{ supported }` before the person answers. */
     @PluginMethod
     fun requestPin(call: PluginCall) {
-        call.resolve(JSObject().put("supported", false))
+        val kind = call.getString("kind") ?: return call.reject("kind is required")
+        val settings = HistorySettings(
+            call.getString("measure") ?: WidgetConstants.DEFAULT_MEASURE,
+            call.getInt("range") ?: WidgetConstants.DEFAULT_RANGE,
+        )
+
+        try {
+            call.resolve(JSObject().put("supported", requestPinWidget(context, kind, settings)))
+        } catch (e: IllegalArgumentException) {
+            call.reject(e.message)
+        }
     }
 }

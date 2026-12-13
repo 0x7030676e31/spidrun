@@ -6,15 +6,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -44,18 +41,15 @@ private val ROW_GAP = 4.dp
 private val MAX_CELL = 44.dp
 private val DISC = 26.dp
 
-class CalendarWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
+class CalendarWidget : SpidrunWidget() {
+    @Composable
+    override fun Content(context: Context, appWidgetId: Int) {
+        val current = currentEntry(context)
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent {
-            val current = currentEntry(context)
-
-            if (current == null) {
-                StaleContent(context, widgetPalette(null, null))
-            } else {
-                CalendarContent(context, current.day, widgetPalette(current.snapshot.theme, current.snapshot.palette))
-            }
+        if (current == null) {
+            StaleContent(context, widgetPalette(null, null))
+        } else {
+            CalendarContent(context, current.day, widgetPalette(current.snapshot.theme, current.snapshot.palette))
         }
     }
 }

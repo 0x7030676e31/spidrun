@@ -6,7 +6,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -14,8 +13,6 @@ import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -40,19 +37,15 @@ private val PEEK_SIZE = 112.dp
 private val DOT_SIZE = 30.dp
 private val WEEKDAYS = listOf("M", "T", "W", "T", "F", "S", "S")
 
-class StreakWidget : GlanceAppWidget() {
-    // Exact, as Rho and the status line are sized from the real width.
-    override val sizeMode = SizeMode.Exact
+class StreakWidget : SpidrunWidget() {
+    @Composable
+    override fun Content(context: Context, appWidgetId: Int) {
+        val current = currentEntry(context)
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent {
-            val current = currentEntry(context)
-
-            if (current == null) {
-                StaleContent(context, widgetPalette(null, null))
-            } else {
-                StreakContent(context, current, widgetPalette(current.snapshot.theme, current.snapshot.palette))
-            }
+        if (current == null) {
+            StaleContent(context, widgetPalette(null, null))
+        } else {
+            StreakContent(context, current, widgetPalette(current.snapshot.theme, current.snapshot.palette))
         }
     }
 }

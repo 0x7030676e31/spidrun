@@ -10,9 +10,13 @@ import android.util.TypedValue
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.spidrun.app.widgets.CalendarWidgetReceiver
+import com.spidrun.app.widgets.HistorySettings
+import com.spidrun.app.widgets.HistoryWidgetReceiver
 import com.spidrun.app.widgets.LevelWidgetReceiver
 import com.spidrun.app.widgets.StreakWidgetReceiver
 import com.spidrun.app.widgets.TodayWidgetReceiver
+import com.spidrun.app.widgets.WidgetSettings
+import com.spidrun.app.widgets.requestPinWidget
 import com.spidrun.app.widgets.updateAllWidgets
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -32,10 +36,18 @@ class WidgetPreviewActivity : Activity() {
         LevelWidgetReceiver::class.java to SizeF(180f, 80f),
         LevelWidgetReceiver::class.java to SizeF(180f, 180f),
         CalendarWidgetReceiver::class.java to SizeF(280f, 290f),
+        HistoryWidgetReceiver::class.java to SizeF(380f, 180f),
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // `--es pin history --es measure digits --ei range 60` asks the launcher to pin, as the app would.
+        intent.getStringExtra("pin")?.let { kind ->
+            requestPinWidget(this, kind, HistorySettings(intent.getStringExtra("measure") ?: "best", intent.getIntExtra("range", 30)))
+            finish()
+            return
+        }
 
         host = AppWidgetHost(this, HOST_ID)
         host.deleteHost()
@@ -51,9 +63,22 @@ class WidgetPreviewActivity : Activity() {
 
             manager.bindAppWidgetIdIfAllowed(id, ComponentName(this, receiver))
 
+            // `--es history pace:14` sets the History widget's measure and range.
+            intent.getStringExtra("history")?.takeIf { receiver == HistoryWidgetReceiver::class.java }?.let {
+                WidgetSettings(this).put(id, HistorySettings(it.substringBefore(":"), it.substringAfter(":").toInt()))
+            }
+
             val view = host.createView(this, id, manager.getAppWidgetInfo(id))
 
-            view.updateAppWidgetSize(Bundle(), listOf(size))
+            // The min and max keys too, as a launcher sends them; Glance falls back to them.
+            val options = Bundle().apply {
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, size.width.toInt())
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, size.width.toInt())
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, size.height.toInt())
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, size.height.toInt())
+            }
+
+            view.updateAppWidgetSize(options, listOf(size))
             column.addView(view, LinearLayout.LayoutParams(dp(size.width), dp(size.height)).apply { bottomMargin = dp(12f) })
         }
 

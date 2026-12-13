@@ -6,7 +6,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -14,8 +13,6 @@ import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -38,18 +35,15 @@ private val BAR_HEIGHT = 10.dp
 // Below this height the widget is 2×1: the badge and the bar.
 private val TALL = 110.dp
 
-class LevelWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
+class LevelWidget : SpidrunWidget() {
+    @Composable
+    override fun Content(context: Context, appWidgetId: Int) {
+        val current = currentEntry(context)
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent {
-            val current = currentEntry(context)
-
-            if (current == null) {
-                StaleContent(context, widgetPalette(null, null))
-            } else {
-                LevelContent(context, current, widgetPalette(current.snapshot.theme, current.snapshot.palette))
-            }
+        if (current == null) {
+            StaleContent(context, widgetPalette(null, null))
+        } else {
+            LevelContent(context, current, widgetPalette(current.snapshot.theme, current.snapshot.palette))
         }
     }
 }

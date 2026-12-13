@@ -73,6 +73,31 @@
         </receiver>
 
         <receiver
+            android:name=".widgets.HistoryWidgetReceiver"
+            android:label="@string/widget_history_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_history" />
+        </receiver>
+
+        <activity
+            android:name=".widgets.HistoryConfigureActivity"
+            android:exported="true"
+            android:theme="@style/AppTheme.NoActionBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".widgets.PinCallbackReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widgets.TimeChangeReceiver"
             android:exported="false">
             <intent-filter>
