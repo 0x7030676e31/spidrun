@@ -1,6 +1,7 @@
 import {
     type Grid,
     keypadGrid,
+    legendaryOutcome,
     mulberry32,
     type PiDigits,
     type Profile,
@@ -17,7 +18,7 @@ import DigitList from "../components/DigitList/DigitList";
 import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import RunHud from "../components/RunHud/RunHud";
-import type { Feedback } from "../lib/feedback";
+import { type Feedback, streakSounder } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, createRunController } from "../state/runController";
 import styles from "./PracticeRun.module.scss";
@@ -60,8 +61,15 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
         clock: p.clock,
         rollover: profile.rollover,
         threshold: null,
-        onFinished: p.onFinished,
+        onFinished: (record) => {
+            const passed = record.mode === "legendary" && legendaryOutcome(record).kind === "passed";
+
+            p.feedback.runEnded(passed ? "best" : "done");
+            p.onFinished(record);
+        },
     });
+
+    const sounder = streakSounder(p.feedback);
 
     const stopRefresh = p.clock.setInterval(() => setNow(p.clock.now()), NOW_REFRESH_MS);
 
@@ -78,6 +86,8 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
     });
 
     controller.onEvents((events) => {
+        sounder(controller.state().entries);
+
         for (const event of events) {
             if (event.type === "correct") {
                 p.feedback.key(true);

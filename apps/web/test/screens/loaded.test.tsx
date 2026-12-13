@@ -14,7 +14,13 @@ const NOW = new Date(2026, 11, 11, 12);
 function renderRoute(path: string, overrides: Parameters<typeof renderWithAppState>[1]) {
     const history = createMemoryHistory();
     history.set({ value: path, replace: true });
-    const feedback: Feedback = { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn() };
+    const feedback: Feedback = {
+        key: vi.fn(),
+        lifeLost: vi.fn(),
+        milestone: vi.fn(),
+        runEnded: vi.fn(),
+        streak: vi.fn(),
+    };
 
     return renderWithAppState(
         () => (

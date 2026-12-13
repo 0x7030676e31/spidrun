@@ -9,6 +9,7 @@ afterEach(() => {
 
 function stubAudioContext() {
     const construct = vi.fn();
+    const oscillator = vi.fn();
 
     class FakeAudioContext {
         state = "running";
@@ -20,6 +21,8 @@ function stubAudioContext() {
         }
 
         createOscillator() {
+            oscillator();
+
             return {
                 frequency: { value: 0 },
                 connect: (node: unknown) => node,
@@ -38,7 +41,7 @@ function stubAudioContext() {
 
     vi.stubGlobal("AudioContext", FakeAudioContext);
 
-    return construct;
+    return Object.assign(construct, { oscillator });
 }
 
 describe("createWebFeedback", () => {
@@ -63,5 +66,26 @@ describe("createWebFeedback", () => {
         fresh(options).lifeLost();
 
         expect(construct).toHaveBeenCalledTimes(1);
+    });
+
+    it("plays the run-end chimes and streak tones, and nothing with sound off", async () => {
+        const audio = stubAudioContext();
+        const { createWebFeedback: fresh } = await import("../src/lib/feedback");
+        let sound = true;
+        const feedback = fresh({ sound: () => sound, haptics: () => false });
+
+        feedback.runEnded("done");
+        feedback.runEnded("best");
+        feedback.streak(25);
+
+        const played = audio.oscillator.mock.calls.length;
+
+        expect(played).toBeGreaterThan(3);
+
+        sound = false;
+        feedback.runEnded("best");
+        feedback.streak(100);
+
+        expect(audio.oscillator).toHaveBeenCalledTimes(played);
     });
 });

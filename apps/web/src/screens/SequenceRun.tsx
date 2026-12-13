@@ -41,7 +41,12 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
         mode: p.mode,
         clock: p.clock,
         rollover: profile().rollover,
-        onFinished: (record) => p.onFinished(record, sequenceResult(controller.state())),
+        onFinished: (record) => {
+            const result = sequenceResult(controller.state());
+
+            p.feedback.runEnded(result.challengePassed === true ? "best" : "done");
+            p.onFinished(record, result);
+        },
     });
 
     onCleanup(() => {

@@ -1,9 +1,12 @@
-import type { MilestoneTier } from "@spidrun/core";
+import { type Entry, type MilestoneTier, type StreakTier, streakCrossed, typingStreak } from "@spidrun/core";
 
 export interface Feedback {
     key(correct: boolean): void;
     lifeLost(): void;
     milestone(tier: MilestoneTier): void;
+    /** "best" for a new personal best or a Legendary pass. */
+    runEnded(kind: "done" | "best"): void;
+    streak(tier: StreakTier): void;
 }
 
 /** Durations in ms; arrays alternate vibrate and pause, as navigator.vibrate expects. */
@@ -46,6 +49,33 @@ const MILESTONE_BLIPS: Record<MilestoneTier, Blip[]> = {
         { hz: 880, ms: 80 },
         { hz: 1100, ms: 80 },
         { hz: 1320, ms: 200 },
+    ],
+};
+const RUN_END_BLIPS: Record<"done" | "best", Blip[]> = {
+    done: [
+        { hz: 523, ms: 90 },
+        { hz: 784, ms: 170 },
+    ],
+    best: [
+        { hz: 659, ms: 80 },
+        { hz: 880, ms: 80 },
+        { hz: 1175, ms: 240 },
+    ],
+};
+const STREAK_BLIPS: Record<StreakTier, Blip[]> = {
+    25: [
+        { hz: 740, ms: 45 },
+        { hz: 988, ms: 70 },
+    ],
+    50: [
+        { hz: 740, ms: 40 },
+        { hz: 988, ms: 40 },
+        { hz: 1319, ms: 80 },
+    ],
+    100: [
+        { hz: 988, ms: 40 },
+        { hz: 1319, ms: 40 },
+        { hz: 1760, ms: 110 },
     ],
 };
 const BLIP_VOLUME = 0.08;
@@ -123,5 +153,29 @@ export function createWebFeedback(o: { sound: () => boolean; haptics: () => bool
             vibrate(MILESTONE_VIBRATION[tier]);
             play(MILESTONE_BLIPS[tier]);
         },
+
+        runEnded(kind) {
+            play(RUN_END_BLIPS[kind]);
+        },
+
+        streak(tier) {
+            play(STREAK_BLIPS[tier]);
+        },
+    };
+}
+
+/** Call after each batch of run events; sounds a streak tier the moment it's reached. */
+export function streakSounder(feedback: Feedback): (entries: readonly Entry[]) => void {
+    let before = 0;
+
+    return (entries) => {
+        const after = typingStreak(entries);
+        const tier = streakCrossed(before, after);
+
+        before = after;
+
+        if (tier !== null) {
+            feedback.streak(tier);
+        }
     };
 }

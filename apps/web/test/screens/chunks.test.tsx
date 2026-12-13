@@ -48,26 +48,27 @@ const press = (digit: number | string): boolean =>
     });
 
 function stubFeedback(): Feedback {
-    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn() };
+    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn(), runEnded: vi.fn(), streak: vi.fn() };
 }
 
 function renderRoute(path: string, overrides: Parameters<typeof renderWithAppState>[1] = {}) {
     const history = createMemoryHistory();
     history.set({ value: path, replace: true });
     const clock = createFakeClock(NOW.getTime());
+    const feedback = stubFeedback();
 
     const rendered = renderWithAppState(
         () => (
             <App
                 clock={clock}
-                feedback={stubFeedback()}
+                feedback={feedback}
                 router={(props) => <MemoryRouter history={history}>{props.children}</MemoryRouter>}
             />
         ),
         { now: NOW, ...overrides },
     );
 
-    return { ...rendered, clock };
+    return { ...rendered, clock, feedback };
 }
 
 describe("ChunkMap", () => {
@@ -316,6 +317,15 @@ describe("ChunkDetail legendary", () => {
         });
         expect(screen.getByRole("heading", { name: "Legendary!" })).toBeTruthy();
         expect(screen.getByText("All 100 digits in 3.0 s")).toBeTruthy();
+    });
+
+    it("rings each streak tier once and the bright chime on a pass", async () => {
+        const { feedback } = renderRoute("/chunks/1", { runs: masteredChunk1() });
+        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        typeChunk1(100);
+
+        expect(vi.mocked(feedback.streak).mock.calls.map(([tier]) => tier)).toEqual([25, 50, 100]);
+        expect(feedback.runEnded).toHaveBeenCalledWith("best");
     });
 
     it("ends at the first wrong digit", async () => {

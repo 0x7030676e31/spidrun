@@ -1,4 +1,11 @@
-import { keypadGrid, type RunEvent, type RunRecord, rankedRunConfig, usualPace } from "@spidrun/core";
+import {
+    keypadGrid,
+    personalBest,
+    type RunEvent,
+    type RunRecord,
+    rankedRunConfig,
+    usualPace,
+} from "@spidrun/core";
 import { createSignal, type JSX, Match, onCleanup, Show, Switch } from "solid-js";
 
 import DigitList from "../components/DigitList/DigitList";
@@ -7,7 +14,7 @@ import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import RunHud from "../components/RunHud/RunHud";
-import { createWebFeedback, type Feedback } from "../lib/feedback";
+import { createWebFeedback, type Feedback, streakSounder } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, createRunController, systemClock } from "../state/runController";
 import styles from "./Ranked.module.scss";
@@ -73,7 +80,11 @@ function Run(p: RunProps): JSX.Element {
         controller.dispose();
     });
 
+    const sounder = streakSounder(p.feedback);
+
     controller.onEvents((events: RunEvent[]) => {
+        sounder(controller.state().entries);
+
         for (const event of events) {
             if (event.type === "correct") {
                 p.feedback.key(true);
@@ -170,6 +181,10 @@ export default function Ranked(p: RankedProps): JSX.Element {
     };
 
     const onFinished = (record: RunRecord): void => {
+        const pbBefore = running()?.pbBefore ?? null;
+        const isBest = record.digits > 0 && personalBest(pbBefore ? [pbBefore, record] : [record]) === record;
+
+        feedback.runEnded(isBest ? "best" : "done");
         const before = running();
 
         app.saveRun(record);

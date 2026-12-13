@@ -13,7 +13,7 @@ const LOCKOUT_PAST_MS = 900;
 const WRONG_DIGIT = 0;
 
 function stubFeedback(): Feedback {
-    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn() };
+    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn(), runEnded: vi.fn(), streak: vi.fn() };
 }
 
 function startRun(overrides: Parameters<typeof renderWithAppState>[1] = {}) {
@@ -77,6 +77,22 @@ describe("Ranked", () => {
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "ranked", digits: 5 });
         expect(container.querySelector('[data-result="digits"]')?.textContent).toBe("5");
         expect(container.querySelector('[data-result="new-pb"]')).not.toBeNull();
+    });
+
+    it("chimes brighter for a new best than for a run that isn't one", () => {
+        const first = startRun();
+        press(Number(PI[0]));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(first.feedback.runEnded).toHaveBeenCalledWith("best");
+        cleanup();
+
+        const best = first.saveRun.mock.calls[0]?.[0];
+        const second = startRun({ runs: best ? [{ ...best, digits: 50, endPos: 50 }] : [] });
+        press(Number(PI[0]));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(second.feedback.runEnded).toHaveBeenCalledWith("done");
     });
 
     it("shows a goal bar when a goal is set and goal progress is on", () => {

@@ -17,7 +17,7 @@ const START_DIGIT = 3201;
 const SECOND_MS = 1000;
 
 function stubFeedback(): Feedback {
-    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn() };
+    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn(), runEnded: vi.fn(), streak: vi.fn() };
 }
 
 const press = (digit: number | string): boolean =>
