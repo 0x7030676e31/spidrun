@@ -79,6 +79,18 @@ describe("Ranked", () => {
         expect(container.querySelector('[data-result="new-pb"]')).not.toBeNull();
     });
 
+    it("shows how far the run got toward the goal on the results", () => {
+        const { container } = startRun({ profile: { goal: 20 } });
+        press(Number(PI[0]));
+        press(Number(PI[1]));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        const bar = container.querySelector('[data-result="goal"] [role="progressbar"]');
+
+        expect(bar?.getAttribute("aria-valuenow")).toBe("2");
+        expect(screen.getByText("2 of 20 goal")).toBeTruthy();
+    });
+
     it("chimes brighter for a new best than for a run that isn't one", () => {
         const first = startRun();
         press(Number(PI[0]));

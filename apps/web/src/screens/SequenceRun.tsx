@@ -10,6 +10,8 @@ import { For, type JSX, onCleanup, Show } from "solid-js";
 
 import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import CountUp from "../components/Reveal/CountUp";
+import Reveal from "../components/Reveal/Reveal";
 import type { Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import type { Clock } from "../state/runController";
@@ -172,16 +174,18 @@ interface SequenceSummaryProps {
 
 export function SequenceSummary(p: SequenceSummaryProps): JSX.Element {
     return (
-        <div class={styles.summary}>
+        <Reveal class={styles.summary}>
             <Show when={p.challenge}>
-                <h1 data-result="verdict">{p.result.challengePassed ? "Passed" : "Not passed"}</h1>
+                <h1 data-result="verdict" data-reveal>
+                    {p.result.challengePassed ? "Passed" : "Not passed"}
+                </h1>
             </Show>
             <p class={styles.score} data-result="score">
-                {p.result.passed} / {p.result.total}
+                <CountUp value={p.result.passed} /> / {p.result.total}
             </p>
             <button type="button" data-variant="primary" onClick={p.onAgain}>
                 {p.challenge ? "Back" : "Again"}
             </button>
-        </div>
+        </Reveal>
     );
 }

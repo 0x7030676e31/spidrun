@@ -1,0 +1,14 @@
+@use "../../styles/mixins" as *;
+
+// The count runs first; the parts follow it, one every 180 ms.
+.reveal[data-revealing] [data-reveal] {
+    animation: reveal-in 320ms var(--ease) both;
+    animation-delay: calc(700ms + var(--i, 0) * 180ms);
+}
+
+@keyframes reveal-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}

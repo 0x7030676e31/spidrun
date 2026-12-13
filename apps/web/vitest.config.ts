@@ -9,5 +9,6 @@ export default defineConfig({
         include: ["test/**/*.test.{ts,tsx}"],
         exclude: ["test/emulator/**", "node_modules/**"],
         globals: false,
+        setupFiles: ["test/support/setup.ts"],
     },
 });

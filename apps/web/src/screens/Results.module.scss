@@ -49,6 +49,9 @@
 }
 
 .done {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
     background: color-mix(in srgb, var(--ahead) 18%, transparent);
     color: var(--ahead-ink);
 }
@@ -61,4 +64,59 @@
     @include card;
 
     padding: var(--s3) var(--s2);
+}
+
+// The streak flame lights near the end of the reveal, once the run's numbers are in.
+.flame {
+    display: inline-flex;
+    color: var(--heat-2);
+
+    [data-revealing] & {
+        animation: light 500ms var(--ease) 1500ms both;
+    }
+}
+
+.goal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    color: var(--text-2);
+    font-weight: 700;
+    text-align: center;
+}
+
+.goalTrack {
+    height: 10px;
+    border-radius: 5px;
+    background: linear-gradient(
+        to right,
+        var(--gold) calc(var(--fill) * 100%),
+        var(--surface-2) calc(var(--fill) * 100%)
+    );
+
+    [data-revealing] & {
+        animation: fill 700ms var(--ease) 1300ms both;
+    }
+}
+
+@keyframes light {
+    from {
+        color: var(--muted);
+        filter: grayscale(1);
+        transform: scale(0.8);
+    }
+
+    60% {
+        transform: scale(1.25);
+    }
+}
+
+@keyframes fill {
+    from {
+        clip-path: inset(0 100% 0 0 round 5px);
+    }
+
+    to {
+        clip-path: inset(0 0 0 0 round 5px);
+    }
 }

@@ -26,6 +26,7 @@ import { createMemo, createSignal, For, type JSX, Match, Show, Switch } from "so
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import PatternView from "../components/PatternView/PatternView";
+import Reveal from "../components/Reveal/Reveal";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
@@ -192,19 +193,16 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             <Match when={legendaryResult()}>
                 {(record) => (
                     <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
-                        <div
-                            class={styles.outcome}
-                            data-passed={legendaryOutcome(record()).kind === "passed" ? "" : undefined}
-                        >
+                        <Reveal class={styles.outcome} passed={legendaryOutcome(record()).kind === "passed"}>
                             <h2>{outcomeCopy(record()).title}</h2>
-                            <p>{outcomeCopy(record()).detail}</p>
+                            <p data-reveal>{outcomeCopy(record()).detail}</p>
                             <button type="button" data-variant="legend" onClick={legendary}>
                                 Try again
                             </button>
                             <button type="button" onClick={() => setLegendaryResult(null)}>
                                 Back to chunk
                             </button>
-                        </div>
+                        </Reveal>
                     </Page>
                 )}
             </Match>

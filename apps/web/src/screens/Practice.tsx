@@ -12,6 +12,8 @@ import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
+import CountUp from "../components/Reveal/CountUp";
+import Reveal from "../components/Reveal/Reveal";
 import Select from "../components/Select/Select";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -96,12 +98,14 @@ export default function Practice(p: PracticeProps): JSX.Element {
         <Switch>
             <Match when={finished()}>
                 {(record) => (
-                    <div class={styles.summary}>
+                    <Reveal class={styles.summary}>
                         <div class={styles.hero}>
-                            <h1 data-result="digits">{record().digits}</h1>
+                            <h1 data-result="digits">
+                                <CountUp value={record().digits} />
+                            </h1>
                             <span class={styles.caption}>digits</span>
                         </div>
-                        <p class={styles.accuracy}>
+                        <p class={styles.accuracy} data-reveal>
                             <span data-result="accuracy">
                                 {Math.round(recordStats(record()).accuracy * 100)}%
                             </span>{" "}
@@ -110,7 +114,7 @@ export default function Practice(p: PracticeProps): JSX.Element {
                         <button type="button" data-variant="primary" onClick={() => setFinished(null)}>
                             Again
                         </button>
-                    </div>
+                    </Reveal>
                 )}
             </Match>
             <Match when={session()}>
