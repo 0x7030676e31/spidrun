@@ -38,7 +38,10 @@ class WidgetsPlugin : Plugin() {
         val json = call.getString("json") ?: return call.reject("json is required")
 
         SnapshotStore.write(context, json)
-        scope.launch { updateAllWidgets(context) }
+        scope.launch {
+            updateAllWidgets(context)
+            RedrawScheduler.arm(context)
+        }
         call.resolve()
     }
 
