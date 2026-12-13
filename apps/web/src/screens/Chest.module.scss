@@ -27,6 +27,7 @@
     border: 0;
     border-radius: var(--r-card);
     background: none;
+    box-shadow: none;
     cursor: pointer;
 
     &:focus-visible {
@@ -36,6 +37,7 @@
 
     &:disabled {
         cursor: default;
+        opacity: 1;
     }
 }
 

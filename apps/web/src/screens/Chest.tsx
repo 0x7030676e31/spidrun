@@ -123,30 +123,35 @@ export default function Chest(p: ChestProps): JSX.Element {
                                 aria-hidden="true"
                                 class={styles.art}
                             >
+                                <Show when={opened()}>
+                                    <path
+                                        d="M12 40 22 6h76l10 34z"
+                                        fill={colours().edge}
+                                        stroke={colours().edge}
+                                        stroke-width="3"
+                                        stroke-linejoin="round"
+                                    />
+                                    <circle cx="44" cy="40" r="9" fill="var(--gold)" />
+                                    <circle cx="76" cy="40" r="9" fill="var(--gold)" />
+                                    <circle cx="60" cy="34" r="12" fill="var(--gold)" />
+                                </Show>
                                 <rect x="10" y="44" width="100" height="50" rx="8" fill={colours().edge} />
                                 <rect x="10" y="40" width="100" height="48" rx="8" fill={colours().body} />
-                                <Show
-                                    when={opened()}
-                                    fallback={
-                                        <path
-                                            d="M10 40a50 26 0 0 1 100 0z"
-                                            fill={colours().body}
-                                            stroke={colours().edge}
-                                            stroke-width="3"
-                                        />
-                                    }
-                                >
+                                <Show when={!opened()}>
                                     <path
-                                        d="M14 30 106 8 108 18 16 40z"
+                                        d="M10 40a50 26 0 0 1 100 0z"
                                         fill={colours().body}
                                         stroke={colours().edge}
                                         stroke-width="3"
                                     />
-                                    <circle cx="60" cy="38" r="12" fill="var(--gold)" />
-                                    <circle cx="44" cy="42" r="8" fill="var(--gold)" />
-                                    <circle cx="76" cy="42" r="8" fill="var(--gold)" />
                                 </Show>
-                                <rect x="52" y="34" width="16" height="54" fill={colours().band} />
+                                <rect
+                                    x="52"
+                                    y={opened() ? 40 : 14}
+                                    width="16"
+                                    height={opened() ? 48 : 74}
+                                    fill={colours().band}
+                                />
                                 <rect x="54" y="46" width="12" height="14" rx="3" fill={colours().edge} />
                             </svg>
                         </Show>

@@ -47,7 +47,6 @@ export default function Profile(): JSX.Element {
     };
 
     const stats = createMemo(() => [
-        { key: "decimals", label: "Decimals", value: app.decimals() },
         { key: "best", label: "Best", value: app.allTimeBest() },
         { key: "streak", label: "Streak", value: app.streak().current },
         { key: "longest", label: "Longest streak", value: app.streak().longest },
@@ -249,7 +248,13 @@ export default function Profile(): JSX.Element {
             </Show>
 
             <section class={styles.shop}>
-                <h2>Shop</h2>
+                <div class={styles.shopHead}>
+                    <h2>Shop</h2>
+                    <span class={styles.balance} data-stat="decimals">
+                        <Icon name="coins" size={18} />
+                        {app.decimals()} decimals
+                    </span>
+                </div>
                 <ul>
                     <li>
                         <Icon name="snowflake" size={22} />
