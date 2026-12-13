@@ -253,26 +253,6 @@ export default function Stats(): JSX.Element {
                         value={range()}
                         onChoose={chooseRange}
                     />
-                    <dl class={styles.summary} data-stats-summary>
-                        <div>
-                            <dt>Days done</dt>
-                            <dd>
-                                {summary().daysDone} / {summary().days}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Digits typed</dt>
-                            <dd>{summary().digits}</dd>
-                        </div>
-                        <div>
-                            <dt>Time practised</dt>
-                            <dd>{formatDuration(summary().timeMs)}</dd>
-                        </div>
-                        <div>
-                            <dt>Runs</dt>
-                            <dd>{summary().runs}</dd>
-                        </div>
-                    </dl>
                     <HistoryChart
                         points={points()}
                         kind={metric() === "best" || metric() === "digits" ? "bars" : "line"}
@@ -280,6 +260,10 @@ export default function Stats(): JSX.Element {
                         summary={chartSummary()}
                         empty={EMPTY_WORDS[metric()]}
                     />
+                    <p class={styles.summary} data-stats-summary>
+                        {summary().runs} {summary().runs === 1 ? "run" : "runs"} ·{" "}
+                        {formatDuration(summary().timeMs)} practised
+                    </p>
                 </section>
             </Show>
         </Page>

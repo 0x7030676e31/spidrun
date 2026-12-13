@@ -65,14 +65,9 @@
 }
 
 .summary {
-    @include stat-grid;
-
-    margin: 0;
-
-    dd {
-        margin: 0;
-        font-size: 1.25rem;
-    }
+    color: var(--text-2);
+    font-size: 0.875rem;
+    font-weight: 700;
 }
 
 .empty {

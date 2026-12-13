@@ -177,14 +177,12 @@ describe("Stats", () => {
         expect(container.querySelector("[data-history-readout]")?.textContent).toContain("12 Dec");
     });
 
-    it("sums up the range", () => {
+    it("sums up the range in one quiet line", () => {
         const { container } = renderStats();
-        const summary = container.querySelector("[data-stats-summary]")?.textContent ?? "";
+        const summary = container.querySelector("[data-stats-summary]");
 
-        expect(summary).toContain("Days done");
-        expect(summary).toContain("/ 30");
-        expect(summary).toContain("Time practised");
-        expect(summary).toContain("1 min");
+        expect(summary?.textContent).toBe("2 runs · 1 min practised");
+        expect(summary?.tagName).toBe("P");
     });
 
     it("invites a first run when there are none", () => {
