@@ -48,7 +48,16 @@ const press = (digit: number | string): boolean =>
     });
 
 function stubFeedback(): Feedback {
-    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn(), runEnded: vi.fn(), streak: vi.fn() };
+    return {
+        key: vi.fn(),
+        lifeLost: vi.fn(),
+        milestone: vi.fn(),
+        runEnded: vi.fn(),
+        streak: vi.fn(),
+        tick: vi.fn(),
+        stamp: vi.fn(),
+        fanfare: vi.fn(),
+    };
 }
 
 function renderRoute(path: string, overrides: Parameters<typeof renderWithAppState>[1] = {}) {

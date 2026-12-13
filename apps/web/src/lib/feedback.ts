@@ -13,6 +13,12 @@ export interface Feedback {
     /** "best" for a new personal best or a Legendary pass. */
     runEnded(kind: "done" | "best"): void;
     streak(tier: StreakTier): void;
+    /** A results tick; each step sounds a semitone higher. */
+    tick(step: number): void;
+    /** A target reached on the results. */
+    stamp(): void;
+    /** A new best on the results. */
+    fanfare(): void;
 }
 
 /** Durations in ms; arrays alternate vibrate and pause, as navigator.vibrate expects. */
@@ -84,6 +90,22 @@ const STREAK_BLIPS: Record<StreakTier, Blip[]> = {
         { hz: 1760, ms: 110 },
     ],
 };
+const TICK_BASE_HZ = 520;
+const TICK_MAX_STEP = 18;
+const TICK_MS = 22;
+const STAMP_VIBRATION = 25;
+const STAMP_BLIPS: Blip[] = [
+    { hz: 196, ms: 60 },
+    { hz: 392, ms: 130 },
+];
+const FANFARE_VIBRATION = [30, 40, 30, 40, 80];
+const FANFARE_BLIPS: Blip[] = [
+    { hz: 523, ms: 90 },
+    { hz: 659, ms: 90 },
+    { hz: 784, ms: 90 },
+    { hz: 1047, ms: 120 },
+    { hz: 1319, ms: 280 },
+];
 const BLIP_VOLUME = 0.08;
 
 // Shared by every feedback instance: browsers cap live AudioContexts, and each screen makes its own instance.
@@ -166,6 +188,20 @@ export function createWebFeedback(o: { sound: () => boolean; haptics: () => bool
 
         streak(tier) {
             play(STREAK_BLIPS[tier]);
+        },
+
+        tick(step) {
+            play([{ hz: TICK_BASE_HZ * 2 ** (Math.min(step, TICK_MAX_STEP) / 12), ms: TICK_MS }]);
+        },
+
+        stamp() {
+            vibrate(STAMP_VIBRATION);
+            play(STAMP_BLIPS);
+        },
+
+        fanfare() {
+            vibrate(FANFARE_VIBRATION);
+            play(FANFARE_BLIPS);
         },
     };
 }

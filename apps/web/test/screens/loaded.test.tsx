@@ -20,6 +20,9 @@ function renderRoute(path: string, overrides: Parameters<typeof renderWithAppSta
         milestone: vi.fn(),
         runEnded: vi.fn(),
         streak: vi.fn(),
+        tick: vi.fn(),
+        stamp: vi.fn(),
+        fanfare: vi.fn(),
     };
 
     return renderWithAppState(

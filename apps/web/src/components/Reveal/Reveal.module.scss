@@ -13,3 +13,38 @@
         transform: translateY(8px);
     }
 }
+
+// A stage waits hidden, keeping its space, until its turn.
+.stage {
+    transition:
+        opacity 260ms var(--ease),
+        transform 260ms var(--ease);
+
+    &:not([data-shown]) {
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+// The count takes each tier's colour as it passes it, with a small pop.
+.count {
+    display: inline-block;
+    transition: color 200ms var(--ease);
+
+    @each $tier in 20, 100, 500, 1000 {
+        &[data-tier="#{$tier}"] {
+            color: var(--tier-#{$tier});
+            animation: tier-pop-#{$tier} 260ms var(--ease);
+        }
+    }
+}
+
+// One keyframes per tier, so the pop replays when the tier changes.
+@each $tier in 20, 100, 500, 1000 {
+    @keyframes tier-pop-#{$tier} {
+        50% {
+            transform: scale(1.12);
+        }
+    }
+}

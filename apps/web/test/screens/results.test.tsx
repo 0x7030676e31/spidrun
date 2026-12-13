@@ -1,0 +1,166 @@
+import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
+import type { RunRecord } from "@spidrun/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Feedback } from "../../src/lib/feedback";
+import Results from "../../src/screens/Results";
+import { renderWithAppState } from "../support/testAppState";
+
+const NOW = new Date(2026, 11, 11, 12);
+
+function record(overrides: Partial<RunRecord> = {}): RunRecord {
+    return {
+        mode: "ranked",
+        inputStyle: "classic",
+        startDigit: 1,
+        endPos: 40,
+        digits: 40,
+        livesLeft: 1,
+        durationMs: 20_000,
+        splits: [5000, 10_000],
+        mistakes: [41],
+        chunkTarget: null,
+        threshold: 30,
+        challengePassed: null,
+        localDay: "2026-12-11",
+        createdAt: NOW.getTime(),
+        ...overrides,
+    };
+}
+
+function stubFeedback(): Feedback {
+    return {
+        key: vi.fn(),
+        lifeLost: vi.fn(),
+        milestone: vi.fn(),
+        runEnded: vi.fn(),
+        streak: vi.fn(),
+        tick: vi.fn(),
+        stamp: vi.fn(),
+        fanfare: vi.fn(),
+    };
+}
+
+function stubMotion(reduce: boolean): void {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: reduce && query.includes("reduce"),
+        media: query,
+    }));
+}
+
+function renderResults(run: RunRecord, pbBefore: RunRecord | null = null, goal: number | null = null) {
+    const feedback = stubFeedback();
+    const onContinue = vi.fn();
+    const view = renderWithAppState(
+        () => (
+            <Results
+                record={run}
+                pbBefore={pbBefore}
+                bestSegmentsBefore={[]}
+                doneBefore={false}
+                feedback={feedback}
+                onContinue={onContinue}
+            />
+        ),
+        { now: NOW, profile: { goal } },
+    );
+    const shown = (result: string) =>
+        view.container
+            .querySelector(`[data-result="${result}"]`)
+            ?.closest("[data-stage]")
+            ?.hasAttribute("data-shown") ?? false;
+
+    return { ...view, feedback, onContinue, shown };
+}
+
+beforeEach(() => {
+    vi.useFakeTimers();
+});
+
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+});
+
+describe("Ranked results", () => {
+    it("reveals the count, then today's target, then the best, then the goal", () => {
+        stubMotion(false);
+        const { shown } = renderResults(record(), record({ digits: 60, createdAt: 1 }), 100);
+
+        expect(shown("digits")).toBe(true);
+        expect(shown("target")).toBe(false);
+
+        vi.advanceTimersByTime(1000);
+
+        expect(shown("target")).toBe(true);
+        expect(shown("best")).toBe(false);
+
+        vi.advanceTimersByTime(800);
+
+        expect(shown("best")).toBe(true);
+        expect(shown("goal")).toBe(false);
+
+        vi.advanceTimersByTime(800);
+
+        expect(shown("goal")).toBe(true);
+
+        vi.advanceTimersByTime(2000);
+
+        expect(shown("duration")).toBe(true);
+        expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+    });
+
+    it("stamps today done when this run reached the target", () => {
+        stubMotion(false);
+        const { container, feedback } = renderResults(record());
+
+        vi.advanceTimersByTime(5000);
+
+        expect(container.querySelector('[data-result="today-done"]')).not.toBeNull();
+        expect(container.querySelector('[data-result="streak-lit"]')).not.toBeNull();
+        expect(feedback.stamp).toHaveBeenCalledTimes(1);
+    });
+
+    it("plays the fanfare and shows New best! for a new best", () => {
+        stubMotion(false);
+        const { feedback } = renderResults(record(), record({ digits: 20, createdAt: 1 }));
+
+        vi.advanceTimersByTime(5000);
+
+        expect(screen.getByText("New best!")).toBeTruthy();
+        expect(feedback.fanfare).toHaveBeenCalledTimes(1);
+    });
+
+    it("has no lives or accuracy, and keeps the splits collapsed", () => {
+        const { container } = renderResults(record());
+
+        expect(container.querySelector('[data-result="lives"]')).toBeNull();
+        expect(container.querySelector('[data-result="accuracy"]')).toBeNull();
+        expect(screen.queryByText(/accuracy/i)).toBeNull();
+
+        const splits = container.querySelector("details");
+
+        expect(splits?.querySelector("summary")?.textContent).toBe("Splits");
+        expect(splits?.open).toBe(false);
+    });
+
+    it("shows everything at once with reduced motion, without sounds", () => {
+        const { shown, feedback } = renderResults(record(), null, 100);
+
+        for (const result of ["digits", "target", "best", "goal", "duration"]) {
+            expect(shown(result)).toBe(true);
+        }
+
+        expect(feedback.tick).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    });
+
+    it("continues on a tap once the reveal is over", () => {
+        const { onContinue } = renderResults(record());
+
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+        expect(onContinue).toHaveBeenCalledTimes(1);
+    });
+});

@@ -100,6 +100,9 @@ describe("streakSounder", () => {
         milestone: vi.fn(),
         runEnded: vi.fn(),
         streak: vi.fn(),
+        tick: vi.fn(),
+        stamp: vi.fn(),
+        fanfare: vi.fn(),
     });
 
     it("sounds a tier once, when it is reached", () => {

@@ -17,6 +17,13 @@
         font-size: 4.5rem;
         font-weight: 800;
         line-height: 1;
+        transition: color 300ms var(--ease);
+    }
+
+    // A new best: the number jumps and turns gold.
+    &[data-gold] h1 {
+        color: var(--gold-ink);
+        animation: jump 520ms var(--ease);
     }
 }
 
@@ -26,97 +33,133 @@
     font-weight: 800;
 }
 
-.badges {
+.row {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-direction: column;
     gap: var(--s2);
-
-    &:empty {
-        display: none;
-    }
-
-    p {
-        padding: var(--s1) var(--s3);
-        border-radius: 999px;
-        font-weight: 800;
-    }
 }
 
-.pb {
-    background: color-mix(in srgb, var(--gold) 20%, transparent);
-    color: var(--gold-ink);
+.label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+    color: var(--text-2);
+    font-weight: 700;
 }
 
-.done {
+.stamp,
+.newBest {
     display: inline-flex;
     align-items: center;
     gap: var(--s1);
+    padding: var(--s1) var(--s3);
+    border-radius: 999px;
+    font-weight: 800;
+}
+
+.stamp {
     background: color-mix(in srgb, var(--ahead) 18%, transparent);
     color: var(--ahead-ink);
 }
 
-.stats {
-    @include stat-grid;
+.newBest {
+    background: color-mix(in srgb, var(--gold) 20%, transparent);
+    color: var(--gold-ink);
+}
+
+// Stamps in once its bar has filled.
+[data-revealing] [data-shown] :is(.stamp, .newBest) {
+    animation: stamp 420ms var(--ease) both;
+    animation-delay: 700ms;
+}
+
+.flame {
+    display: inline-flex;
+    color: var(--heat-2);
+}
+
+// Bars fill in the same number of steps as the ticks that play over them (BAR_TICKS).
+.track {
+    position: relative;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--surface-2);
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--ahead);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 700ms steps(6, end);
+    }
+
+    [data-shown] &::after {
+        transform: scaleX(var(--fill));
+    }
+
+    [data-result="best"] &::after {
+        background: var(--text-2);
+    }
+
+    [data-result="goal"] &::after {
+        background: var(--gold);
+    }
+
+    [data-special] &::after {
+        background: var(--gold);
+        box-shadow: 0 0 12px var(--gold);
+    }
+}
+
+.details {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s2) var(--s4);
+    color: var(--text-2);
+    font-size: 0.95rem;
+    font-weight: 700;
+
+    [data-result] {
+        @include digits;
+
+        color: var(--text);
+    }
 }
 
 .splits {
     @include card;
 
+    flex-basis: 100%;
     padding: var(--s3) var(--s2);
-}
 
-// The streak flame lights near the end of the reveal, once the run's numbers are in.
-.flame {
-    display: inline-flex;
-    color: var(--heat-2);
-
-    [data-revealing] & {
-        animation: light 500ms var(--ease) 1500ms both;
+    summary {
+        cursor: pointer;
+        font-weight: 800;
     }
 }
 
-.goal {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-    color: var(--text-2);
-    font-weight: 700;
-    text-align: center;
+.continue {
+    width: 100%;
 }
 
-.goalTrack {
-    height: 10px;
-    border-radius: 5px;
-    background: linear-gradient(
-        to right,
-        var(--gold) calc(var(--fill) * 100%),
-        var(--surface-2) calc(var(--fill) * 100%)
-    );
-
-    [data-revealing] & {
-        animation: fill 700ms var(--ease) 1300ms both;
+@keyframes jump {
+    40% {
+        transform: translateY(-10px) scale(1.12);
     }
 }
 
-@keyframes light {
+@keyframes stamp {
     from {
-        color: var(--muted);
-        filter: grayscale(1);
-        transform: scale(0.8);
+        opacity: 0;
+        transform: scale(1.6);
     }
 
-    60% {
-        transform: scale(1.25);
-    }
-}
-
-@keyframes fill {
-    from {
-        clip-path: inset(0 100% 0 0 round 5px);
-    }
-
-    to {
-        clip-path: inset(0 0 0 0 round 5px);
+    70% {
+        transform: scale(0.94);
     }
 }

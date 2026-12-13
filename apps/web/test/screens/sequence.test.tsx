@@ -24,7 +24,16 @@ const NOW = new Date(2026, 11, 11, 12);
 const WRONG_DIGIT_OFFSET = 1;
 
 function stubFeedback(): Feedback {
-    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn(), runEnded: vi.fn(), streak: vi.fn() };
+    return {
+        key: vi.fn(),
+        lifeLost: vi.fn(),
+        milestone: vi.fn(),
+        runEnded: vi.fn(),
+        streak: vi.fn(),
+        tick: vi.fn(),
+        stamp: vi.fn(),
+        fanfare: vi.fn(),
+    };
 }
 
 const press = (digit: number): boolean =>

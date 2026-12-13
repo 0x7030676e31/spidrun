@@ -14,7 +14,16 @@ const LOCKOUT_PAST_MS = 900;
 const WRONG_DIGIT = 0;
 
 function stubFeedback(): Feedback {
-    return { key: vi.fn(), lifeLost: vi.fn(), milestone: vi.fn(), runEnded: vi.fn(), streak: vi.fn() };
+    return {
+        key: vi.fn(),
+        lifeLost: vi.fn(),
+        milestone: vi.fn(),
+        runEnded: vi.fn(),
+        streak: vi.fn(),
+        tick: vi.fn(),
+        stamp: vi.fn(),
+        fanfare: vi.fn(),
+    };
 }
 
 function startRun(overrides: Parameters<typeof renderWithAppState>[1] = {}) {
@@ -161,7 +170,7 @@ describe("Ranked", () => {
 
         expect(saveRun).toHaveBeenCalledTimes(1);
 
-        fireEvent.click(screen.getByRole("button", { name: "Again" }));
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
         expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
     });

@@ -214,7 +214,8 @@ export default function Ranked(p: RankedProps): JSX.Element {
                         pbBefore={result().pbBefore}
                         bestSegmentsBefore={result().bestSegmentsBefore}
                         doneBefore={result().doneBefore}
-                        onAgain={() => setFinished(null)}
+                        feedback={feedback}
+                        onContinue={() => setFinished(null)}
                     />
                 )}
             </Match>
