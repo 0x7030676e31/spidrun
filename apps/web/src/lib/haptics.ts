@@ -1,9 +1,21 @@
 import { Haptics } from "@capacitor/haptics";
+import type { VibrationLevel } from "@spidrun/core";
 
 import { isNative } from "./platform";
 
 /** Durations in ms; arrays alternate vibrate and pause, as navigator.vibrate expects. */
 export type VibrationPattern = number | number[];
+
+const VIBRATION_SCALE: Record<VibrationLevel, number> = { 0: 0, 1: 0.5, 2: 1, 3: 1.75 };
+
+/** The pattern with each buzz lengthened or shortened for the level; pauses stay as they are. */
+export function scaleVibration(pattern: VibrationPattern, level: VibrationLevel): VibrationPattern {
+    const scale = (ms: number): number => Math.round(ms * VIBRATION_SCALE[level]);
+
+    return typeof pattern === "number"
+        ? scale(pattern)
+        : pattern.map((ms, i) => (i % 2 === 0 ? scale(ms) : ms));
+}
 
 /** The pattern's vibrations, each with when it starts in ms. */
 export function pulses(pattern: VibrationPattern): { at: number; ms: number }[] {

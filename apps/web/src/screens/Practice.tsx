@@ -19,7 +19,7 @@ import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import Select from "../components/Select/Select";
 import { StagedXpGain } from "../components/XpGain/XpGain";
-import { createWebFeedback, type Feedback } from "../lib/feedback";
+import { createProfileFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./Practice.module.scss";
@@ -41,9 +41,7 @@ interface PracticeProps {
 export default function Practice(p: PracticeProps): JSX.Element {
     const app = useAppState();
     const clock = p.clock ?? systemClock;
-    const feedback =
-        p.feedback ??
-        createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
+    const feedback = p.feedback ?? createProfileFeedback(app.profile);
 
     const initial = app.profile();
     const [startDigit, setStartDigit] = createSignal("1");

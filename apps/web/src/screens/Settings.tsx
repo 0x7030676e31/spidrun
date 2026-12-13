@@ -1,14 +1,9 @@
 import {
-    HINT_DELAY_MAX_SEC,
-    IDLE_TIMEOUT_MAX_MS,
-    IDLE_TIMEOUT_MIN_MS,
     type InputStyle,
     type KeypadHand,
     type KeypadKind,
     type KeypadSize,
-    normalizeFrontier,
-    normalizeHintDelaySec,
-    normalizeIdleTimeoutMs,
+    type KeyShape,
     PALETTES,
     type Palette,
     type Profile,
@@ -17,21 +12,19 @@ import {
     type RolloverResult,
     rebaseReferenceBest,
     requestRolloverChange,
-    type ScrambleMode,
     type Theme,
-    type TimerMode,
+    type VibrationLevel,
+    type ZeroPosition,
 } from "@spidrun/core";
-import { createSignal, For, type JSX, Show } from "solid-js";
+import { createSignal, createUniqueId, For, type JSX, type ParentProps, Show } from "solid-js";
 
+import KeypadPreview from "../components/KeypadPreview/KeypadPreview";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import Select from "../components/Select/Select";
 import SourceLinks from "../components/SourceLinks/SourceLinks";
-import { saveOptional } from "../lib/optionalNumber";
 import { useAppState } from "../state/AppState";
 import styles from "./Settings.module.scss";
-
-const MS_PER_MINUTE = 60_000;
 
 interface CheckProps {
     label: string;
@@ -52,6 +45,52 @@ function Check(p: CheckProps): JSX.Element {
     );
 }
 
+/** One setting's control with a line on what it does. */
+function Setting(p: ParentProps<{ hint?: string }>): JSX.Element {
+    return (
+        <div class={styles.setting}>
+            {p.children}
+            <Show when={p.hint}>
+                <p class={styles.hint}>{p.hint}</p>
+            </Show>
+        </div>
+    );
+}
+
+interface SliderProps {
+    label: string;
+    value: number;
+    min: number;
+    max: number;
+    step: number;
+    /** The value as words, read out and shown beside the label. */
+    text: string;
+    onChange(value: number): void;
+}
+
+function Slider(p: SliderProps): JSX.Element {
+    const id = createUniqueId();
+
+    return (
+        <div class={styles.slider}>
+            <div class={styles.sliderHead}>
+                <label for={id}>{p.label}</label>
+                <output for={id}>{p.text}</output>
+            </div>
+            <input
+                id={id}
+                type="range"
+                min={p.min}
+                max={p.max}
+                step={p.step}
+                value={p.value}
+                aria-valuetext={p.text}
+                onInput={(event) => p.onChange(Number(event.currentTarget.value))}
+            />
+        </div>
+    );
+}
+
 const THEME_NAMES: Record<Theme, string> = { system: "System", dark: "Dark", light: "Light" };
 const PALETTE_NAMES: Record<Palette, string> = {
     lime: "Lime",
@@ -63,13 +102,17 @@ const PALETTE_NAMES: Record<Palette, string> = {
 const KEYPAD_NAMES: Record<KeypadKind, string> = { phone: "Phone", calculator: "Calculator" };
 const SIZE_NAMES: Record<KeypadSize, string> = { s: "Small", m: "Medium", l: "Large" };
 const HAND_NAMES: Record<KeypadHand, string> = { left: "Left", center: "Center", right: "Right" };
-const INPUT_NAMES: Record<InputStyle, string> = { classic: "Classic", runway: "Runway" };
-const TIMER_NAMES: Record<TimerMode, string> = { live: "Live", end: "At the end" };
-const SCRAMBLE_NAMES: Record<ScrambleMode, string> = {
-    off: "Off",
-    perRun: "Once per run",
-    perDigit: "After every digit",
+const SHAPE_NAMES: Record<KeyShape, string> = { square: "Square", wide: "Stretched" };
+const ZERO_NAMES: Record<ZeroPosition, string> = {
+    middle: "Middle",
+    left: "Left",
+    right: "Right",
+    wide: "Stretched",
 };
+const INPUT_NAMES: Record<InputStyle, string> = { classic: "Classic", runway: "Runway" };
+const VIBRATION_NAMES: Record<VibrationLevel, string> = { 0: "Off", 1: "Light", 2: "Medium", 3: "Strong" };
+const VIBRATION_LEVELS: readonly VibrationLevel[] = [0, 1, 2, 3];
+const vibrationLevel = (n: number): VibrationLevel => VIBRATION_LEVELS.find((level) => level === n) ?? 0;
 
 const hourName = (hour: number): string => `${String(hour).padStart(2, "0")}:00`;
 const DAY_END_HOURS = Array.from({ length: ROLLOVER_MAX_HOUR + 1 }, (_, h) => String(h));
@@ -106,8 +149,6 @@ export default function Settings(): JSX.Element {
     const [dayEndMessage, setDayEndMessage] = createSignal<string | null>(null);
     const [rebaseText, setRebaseText] = createSignal<string | null>(null);
 
-    const [hintMessage, setHintMessage] = createSignal<string | null>(null);
-
     const changeDayEnd = (): void => {
         if (!app.loaded()) {
             return;
@@ -141,142 +182,165 @@ export default function Settings(): JSX.Element {
     return (
         <Page title="Settings" back={{ href: "/profile", label: "Profile" }}>
             <div class={styles.settings}>
-                <section class={styles.section}>
-                    <Select<Theme>
-                        label="Theme"
-                        value={profile().theme}
-                        names={THEME_NAMES}
-                        options={["system", "dark", "light"]}
-                        onChange={(theme) => save({ theme })}
-                    />
-                    <fieldset class={styles.palettes}>
-                        <legend>Palette</legend>
-                        <div>
-                            <For each={PALETTES}>
-                                {(palette) => (
-                                    <input
-                                        type="radio"
-                                        name="palette"
-                                        class={styles.swatch}
-                                        data-palette={palette}
-                                        aria-label={PALETTE_NAMES[palette]}
-                                        checked={profile().palette === palette}
-                                        onChange={() => save({ palette })}
+                <section class={styles.section} aria-labelledby="settings-look">
+                    <h2 id="settings-look">Appearance</h2>
+                    <div class={styles.fields}>
+                        <Select<Theme>
+                            label="Theme"
+                            value={profile().theme}
+                            names={THEME_NAMES}
+                            options={["system", "dark", "light"]}
+                            onChange={(theme) => save({ theme })}
+                        />
+                        <fieldset class={styles.palettes}>
+                            <legend>Palette</legend>
+                            <div>
+                                <For each={PALETTES}>
+                                    {(palette) => (
+                                        <input
+                                            type="radio"
+                                            name="palette"
+                                            class={styles.swatch}
+                                            data-palette={palette}
+                                            aria-label={PALETTE_NAMES[palette]}
+                                            checked={profile().palette === palette}
+                                            onChange={() => save({ palette })}
+                                        />
+                                    )}
+                                </For>
+                            </div>
+                        </fieldset>
+                    </div>
+                </section>
+
+                <section class={styles.section} aria-labelledby="settings-keypad">
+                    <h2 id="settings-keypad">Keypad</h2>
+                    <div class={styles.keypad}>
+                        <KeypadPreview profile={profile()} pi={app.pi()} />
+                        <div class={styles.fields}>
+                            <Setting hint="Phone has 1 2 3 on top, calculator has 7 8 9.">
+                                <Select<KeypadKind>
+                                    label="Keypad layout"
+                                    value={profile().keypad}
+                                    names={KEYPAD_NAMES}
+                                    options={["phone", "calculator"]}
+                                    onChange={(keypad) => save({ keypad })}
+                                />
+                            </Setting>
+                            <Setting hint="Stretched keys fill the width, so thumbs can't miss.">
+                                <Select<KeyShape>
+                                    label="Key shape"
+                                    value={profile().keyShape}
+                                    names={SHAPE_NAMES}
+                                    options={["square", "wide"]}
+                                    onChange={(keyShape) => save({ keyShape })}
+                                />
+                            </Setting>
+                            <Setting hint="Where 0 sits on the bottom row. Stretched fills the row when delete and confirm aren't there.">
+                                <Select<ZeroPosition>
+                                    label="Zero"
+                                    value={profile().zero}
+                                    names={ZERO_NAMES}
+                                    options={["middle", "left", "right", "wide"]}
+                                    onChange={(zero) => save({ zero })}
+                                />
+                            </Setting>
+                            <Setting>
+                                <Select<KeypadSize>
+                                    label="Keypad size"
+                                    value={profile().keypadSize}
+                                    names={SIZE_NAMES}
+                                    options={["s", "m", "l"]}
+                                    onChange={(keypadSize) => save({ keypadSize })}
+                                />
+                            </Setting>
+                            <Show when={profile().keyShape === "square"}>
+                                <Setting hint="On wide screens, moves the keypad toward the hand you type with.">
+                                    <Select<KeypadHand>
+                                        label="Hand offset"
+                                        value={profile().keypadHand}
+                                        names={HAND_NAMES}
+                                        options={["left", "center", "right"]}
+                                        onChange={(keypadHand) => save({ keypadHand })}
                                     />
-                                )}
-                            </For>
+                                </Setting>
+                            </Show>
+                            <Setting hint="Delete and confirm appear in Sequence, the Daily challenge and the runway input style.">
+                                <Check
+                                    label="Confirm on the left"
+                                    checked={profile().swapActions}
+                                    onChange={(swapActions) => save({ swapActions })}
+                                />
+                            </Setting>
                         </div>
-                    </fieldset>
-                    <Select<KeypadKind>
-                        label="Keypad layout"
-                        value={profile().keypad}
-                        names={KEYPAD_NAMES}
-                        options={["phone", "calculator"]}
-                        onChange={(keypad) => save({ keypad })}
-                    />
-                    <Select<KeypadSize>
-                        label="Keypad size"
-                        value={profile().keypadSize}
-                        names={SIZE_NAMES}
-                        options={["s", "m", "l"]}
-                        onChange={(keypadSize) => save({ keypadSize })}
-                    />
-                    <Select<KeypadHand>
-                        label="Hand offset"
-                        value={profile().keypadHand}
-                        names={HAND_NAMES}
-                        options={["left", "center", "right"]}
-                        onChange={(keypadHand) => save({ keypadHand })}
-                    />
-                    <Select<InputStyle>
-                        label="Input style"
-                        value={profile().inputStyle}
-                        names={INPUT_NAMES}
-                        options={["classic", "runway"]}
-                        onChange={(inputStyle) => save({ inputStyle })}
-                    />
-                    <Select<TimerMode>
-                        label="Timer"
-                        value={profile().timer}
-                        names={TIMER_NAMES}
-                        options={["live", "end"]}
-                        onChange={(timer) => save({ timer })}
-                    />
-                    <Select<10 | 20>
-                        label="Digit group"
-                        value={profile().digitGroup}
-                        options={[10, 20]}
-                        onChange={(digitGroup) => save({ digitGroup })}
-                    />
-                    <Select<ScrambleMode>
-                        label="Scramble"
-                        value={profile().scramble}
-                        names={SCRAMBLE_NAMES}
-                        options={["off", "perRun", "perDigit"]}
-                        onChange={(scramble) => save({ scramble })}
-                    />
-                    <Check label="Sound" checked={profile().sound} onChange={(sound) => save({ sound })} />
-                    <Check
-                        label="Show goal progress"
-                        checked={profile().showGoalProgress}
-                        onChange={(showGoalProgress) => save({ showGoalProgress })}
-                    />
-                    <Check
-                        label="Haptics"
-                        checked={profile().haptics}
-                        onChange={(haptics) => save({ haptics })}
-                    />
+                    </div>
                 </section>
 
-                <section class={styles.section}>
-                    <label>
-                        Idle timeout (minutes)
-                        <input
-                            type="number"
-                            min={IDLE_TIMEOUT_MIN_MS / MS_PER_MINUTE}
-                            max={IDLE_TIMEOUT_MAX_MS / MS_PER_MINUTE}
-                            value={profile().idleTimeoutMs / MS_PER_MINUTE}
-                            onChange={(event) =>
-                                save({
-                                    idleTimeoutMs: normalizeIdleTimeoutMs(
-                                        Number(event.currentTarget.value) * MS_PER_MINUTE,
-                                    ),
-                                })
-                            }
-                        />
-                    </label>
-                    <label>
-                        {`Hint delay (seconds, 1 to ${HINT_DELAY_MAX_SEC}, blank for none)`}
-                        <input
-                            type="number"
-                            value={profile().hintDelaySec ?? ""}
-                            onChange={(event) =>
-                                saveOptional(
-                                    event.currentTarget,
-                                    normalizeHintDelaySec,
-                                    (hintDelaySec) => save({ hintDelaySec }),
-                                    `Hint delay must be 1 to ${HINT_DELAY_MAX_SEC} seconds`,
-                                    setHintMessage,
-                                    profile().hintDelaySec,
-                                )
-                            }
-                        />
-                    </label>
-                    <Show when={hintMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
-                    <label>
-                        Frontier chunk
-                        <input
-                            type="number"
-                            min={1}
-                            value={profile().frontier}
-                            onChange={(event) =>
-                                save({ frontier: normalizeFrontier(Number(event.currentTarget.value)) })
-                            }
-                        />
-                    </label>
+                <section class={styles.section} aria-labelledby="settings-runs">
+                    <h2 id="settings-runs">During runs</h2>
+                    <div class={styles.fields}>
+                        <Setting hint="Classic checks each digit as you type it. Runway lets you type a few digits, fix them, then confirm.">
+                            <Select<InputStyle>
+                                label="Input style"
+                                value={profile().inputStyle}
+                                names={INPUT_NAMES}
+                                options={["classic", "runway"]}
+                                onChange={(inputStyle) => save({ inputStyle })}
+                            />
+                        </Setting>
+                        <Setting hint="How many digits sit together in lists and the reference.">
+                            <Select<10 | 20>
+                                label="Digit group"
+                                value={profile().digitGroup}
+                                options={[10, 20]}
+                                onChange={(digitGroup) => save({ digitGroup })}
+                            />
+                        </Setting>
+                        <Setting hint="Off keeps the clock hidden until the run ends.">
+                            <Check
+                                label="Show the timer"
+                                checked={profile().timer === "live"}
+                                onChange={(live) => save({ timer: live ? "live" : "end" })}
+                            />
+                        </Setting>
+                        <Setting hint="A bar toward your goal in runs that start at digit 1.">
+                            <Check
+                                label="Show goal progress"
+                                checked={profile().showGoalProgress}
+                                onChange={(showGoalProgress) => save({ showGoalProgress })}
+                            />
+                        </Setting>
+                    </div>
                 </section>
 
-                <section class={styles.section}>
+                <section class={styles.section} aria-labelledby="settings-feel">
+                    <h2 id="settings-feel">Sound and vibration</h2>
+                    <div class={styles.fields}>
+                        <Slider
+                            label="Volume"
+                            value={profile().volume}
+                            min={0}
+                            max={100}
+                            step={10}
+                            text={profile().volume === 0 ? "Off" : `${profile().volume}%`}
+                            onChange={(volume) => save({ volume })}
+                        />
+                        <Setting hint="Phones only.">
+                            <Slider
+                                label="Vibration"
+                                value={profile().vibration}
+                                min={0}
+                                max={3}
+                                step={1}
+                                text={VIBRATION_NAMES[profile().vibration]}
+                                onChange={(level) => save({ vibration: vibrationLevel(level) })}
+                            />
+                        </Setting>
+                    </div>
+                </section>
+
+                <section class={styles.section} aria-labelledby="settings-day">
+                    <h2 id="settings-day">Day</h2>
                     <LoadStatus />
                     <div class={styles.row}>
                         <Select<string>
@@ -293,7 +357,12 @@ export default function Settings(): JSX.Element {
                     <Show when={dayEndMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
                 </section>
 
-                <section class={styles.section}>
+                <section class={styles.section} aria-labelledby="settings-advanced">
+                    <h2 id="settings-advanced">Advanced</h2>
+                    <p class={styles.hint}>
+                        Your daily target and the Daily challenge come from your best. After a long break, set
+                        them from your best of the last 30 days instead.
+                    </p>
                     <button type="button" disabled={!app.loaded()} onClick={rebase}>
                         Rebase reference best
                     </button>

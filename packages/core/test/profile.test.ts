@@ -13,12 +13,14 @@ const full: Profile = {
     keypad: "calculator",
     keypadSize: "l",
     keypadHand: "left",
+    keyShape: "wide",
+    zero: "left",
+    swapActions: true,
     inputStyle: "runway",
     timer: "end",
     digitGroup: 20,
-    sound: false,
-    haptics: false,
-    idleTimeoutMs: 120_000,
+    volume: 30,
+    vibration: 1,
     hintDelaySec: 5,
     scramble: "perDigit",
     goal: 300,
@@ -43,12 +45,14 @@ describe("defaultProfile", () => {
             keypad: "phone",
             keypadSize: "m",
             keypadHand: "center",
+            keyShape: "square",
+            zero: "middle",
+            swapActions: false,
             inputStyle: "classic",
             timer: "live",
             digitGroup: 10,
-            sound: true,
-            haptics: true,
-            idleTimeoutMs: 300_000,
+            volume: 50,
+            vibration: 2,
             hintDelaySec: null,
             scramble: "off",
             goal: null,
@@ -76,16 +80,27 @@ describe("sanitizeProfile", () => {
     });
 
     it("falls back per field", () => {
-        const profile = sanitizeProfile({ ...full, keypad: "x", sound: "yes", timer: "end" });
+        const profile = sanitizeProfile({ ...full, keypad: "x", zero: "top", timer: "end" });
 
         expect(profile.keypad).toBe("phone");
-        expect(profile.sound).toBe(true);
+        expect(profile.zero).toBe("middle");
         expect(profile.timer).toBe("end");
     });
 
-    it("normalizes the idle timeout", () => {
-        expect(sanitizeProfile({ idleTimeoutMs: 90_000 }).idleTimeoutMs).toBe(120_000);
-        expect(sanitizeProfile({ idleTimeoutMs: "soon" }).idleTimeoutMs).toBe(300_000);
+    it("carries the old sound and haptics switches over to volume and vibration", () => {
+        expect(sanitizeProfile({ sound: false, haptics: false })).toMatchObject({ volume: 0, vibration: 0 });
+        expect(sanitizeProfile({ sound: true, haptics: true })).toMatchObject({ volume: 50, vibration: 2 });
+        expect(sanitizeProfile({ sound: false, volume: 70 }).volume).toBe(70);
+    });
+
+    it("keeps volume as a whole number from 0 to 100 and vibration from 0 to 3", () => {
+        expect(sanitizeProfile({ volume: 101, vibration: 4 })).toMatchObject({ volume: 50, vibration: 2 });
+        expect(sanitizeProfile({ volume: 2.5, vibration: -1 })).toMatchObject({ volume: 50, vibration: 2 });
+        expect(sanitizeProfile({ volume: 0, vibration: 3 })).toMatchObject({ volume: 0, vibration: 3 });
+    });
+
+    it("drops the idle timeout, a fixed Ranked rule now", () => {
+        expect(sanitizeProfile({ ...full, idleTimeoutMs: 120_000 })).not.toHaveProperty("idleTimeoutMs");
     });
 
     it("drops the whole rollover list when unsorted or out of range", () => {

@@ -1,4 +1,4 @@
-import type { Grid, KeypadHand, KeypadSize } from "@spidrun/core";
+import type { Grid, KeypadHand, KeypadSize, KeyShape, Profile } from "@spidrun/core";
 import { type Accessor, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js";
 
 import Icon from "../Icon/Icon";
@@ -7,14 +7,34 @@ import styles from "./Keypad.module.scss";
 // Every grid from core leaves the bottom row's outer slots empty for these keys.
 const BOTTOM_ROW = 4;
 
+/** How the keys are drawn, from the player's settings. */
+export interface KeypadLook {
+    size?: KeypadSize;
+    hand?: KeypadHand;
+    shape?: KeyShape;
+    /** 0 spans its row when nothing else sits there. */
+    wideZero?: boolean;
+    /** Confirm first, delete last. */
+    swapActions?: boolean;
+}
+
+export function keypadLook(profile: Profile): KeypadLook {
+    return {
+        size: profile.keypadSize,
+        hand: profile.keypadHand,
+        shape: profile.keyShape,
+        wideZero: profile.zero === "wide",
+        swapActions: profile.swapActions,
+    };
+}
+
 interface KeypadProps {
     grid: Grid;
     onDigit(digit: number): void;
     onBackspace?(): void;
     onSubmit?(): void;
     disabled?: boolean;
-    size?: KeypadSize;
-    hand?: KeypadHand;
+    look?: KeypadLook;
     /** Drawn over the keys without taking input, e.g. a pattern to follow. */
     overlay?: JSX.Element;
 }
@@ -26,7 +46,7 @@ interface KeyProps {
     action?: "backspace" | "submit";
     /** CSS grid placement, 1-based. */
     row: number;
-    col: number;
+    col: number | string;
     onPress(): void;
 }
 
@@ -80,9 +100,27 @@ function Key(p: KeyProps): JSX.Element {
 
 export default function Keypad(p: KeypadProps): JSX.Element {
     const disabled = (): boolean => p.disabled === true;
+    const look = (): KeypadLook => p.look ?? {};
+
+    // Delete takes the bottom row's first free slot and confirm its last, unless swapped.
+    const free = (): number[] =>
+        (p.grid[BOTTOM_ROW - 1] ?? []).flatMap((digit, i) => (digit === null ? [i + 1] : []));
+    const first = (): number => free()[0] ?? 1;
+    const last = (): number => free()[free().length - 1] ?? 3;
+    const backspaceCol = (): number => (look().swapActions ? last() : first());
+    const submitCol = (): number => (look().swapActions ? first() : last());
+    const hasActions = (): boolean => p.onBackspace !== undefined || p.onSubmit !== undefined;
+
+    const columnOf = (digit: number, col: number): number | string =>
+        digit === 0 && look().wideZero === true && !hasActions() ? "1 / -1" : col;
 
     return (
-        <div class={styles.keypad} data-size={p.size ?? "m"} data-hand={p.hand ?? "center"}>
+        <div
+            class={styles.keypad}
+            data-size={look().size ?? "m"}
+            data-hand={look().hand ?? "center"}
+            data-shape={look().shape ?? "square"}
+        >
             <For each={p.grid}>
                 {(row, r) => (
                     <For each={row}>
@@ -92,7 +130,7 @@ export default function Keypad(p: KeypadProps): JSX.Element {
                                     label={String(digit)}
                                     disabled={disabled()}
                                     row={r() + 1}
-                                    col={c() + 1}
+                                    col={columnOf(digit as number, c() + 1)}
                                     onPress={() => p.onDigit(digit as number)}
                                 >
                                     {String(digit)}
@@ -108,7 +146,7 @@ export default function Keypad(p: KeypadProps): JSX.Element {
                     action="backspace"
                     disabled={disabled()}
                     row={BOTTOM_ROW}
-                    col={1}
+                    col={backspaceCol()}
                     onPress={() => p.onBackspace?.()}
                 >
                     <Icon name="backspace" size={28} stroke={2.25} />
@@ -120,7 +158,7 @@ export default function Keypad(p: KeypadProps): JSX.Element {
                     action="submit"
                     disabled={disabled()}
                     row={BOTTOM_ROW}
-                    col={3}
+                    col={submitCol()}
                     onPress={() => p.onSubmit?.()}
                 >
                     <Icon name="check" size={30} stroke={3} />

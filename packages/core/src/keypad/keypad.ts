@@ -1,4 +1,6 @@
 export type KeypadKind = "phone" | "calculator";
+/** Where 0 sits on the bottom row; "wide" stretches it over the row's free slots. */
+export type ZeroPosition = "middle" | "left" | "right" | "wide";
 /** 4 rows × 3 columns; null marks an empty slot. */
 export type Grid = (number | null)[][];
 
@@ -21,8 +23,16 @@ const CALCULATOR: Grid = [
     [null, 0, null],
 ];
 
-export function keypadGrid(kind: KeypadKind): Grid {
-    return (kind === "phone" ? PHONE : CALCULATOR).map((row) => [...row]);
+const ZERO_COLUMN: Record<ZeroPosition, number> = { left: 0, middle: 1, wide: 1, right: 2 };
+
+export function keypadGrid(kind: KeypadKind, zero: ZeroPosition = "middle"): Grid {
+    const grid = (kind === "phone" ? PHONE : CALCULATOR).map((row) => [...row]);
+    const bottom: (number | null)[] = [null, null, null];
+
+    bottom[ZERO_COLUMN[zero]] = 0;
+    grid[3] = bottom;
+
+    return grid;
 }
 
 /** Fisher–Yates shuffle of the digits over the standard slots. */

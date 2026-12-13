@@ -9,7 +9,57 @@ const touch = { button: 0, pointerType: "touch" };
 
 afterEach(cleanup);
 
+const column = (name: string): string =>
+    (screen.getByRole("button", { name }) as HTMLElement).style.gridColumn;
+
 describe("Keypad", () => {
+    it("puts delete and confirm in the bottom row's free slots, swapped on request", () => {
+        const actions = { onDigit: () => {}, onBackspace: () => {}, onSubmit: () => {} };
+        render(() => <Keypad grid={keypadGrid("phone")} {...actions} />);
+
+        expect([column("Backspace"), column("0"), column("Submit")]).toEqual(["1", "2", "3"]);
+
+        cleanup();
+        render(() => <Keypad grid={keypadGrid("phone", "left")} look={{ swapActions: true }} {...actions} />);
+
+        expect([column("0"), column("Submit"), column("Backspace")]).toEqual(["1", "2", "3"]);
+    });
+
+    it("stretches a wide zero over the row only when the row has no actions", () => {
+        render(() => (
+            <Keypad grid={keypadGrid("phone", "wide")} look={{ wideZero: true }} onDigit={() => {}} />
+        ));
+
+        expect(column("0")).toBe("1 / -1");
+
+        cleanup();
+        render(() => (
+            <Keypad
+                grid={keypadGrid("phone", "wide")}
+                look={{ wideZero: true }}
+                onDigit={() => {}}
+                onSubmit={() => {}}
+            />
+        ));
+
+        expect(column("0")).toBe("2");
+    });
+
+    it("marks the key shape, size and hand for the styles", () => {
+        const { container } = render(() => (
+            <Keypad
+                grid={keypadGrid("phone")}
+                look={{ shape: "wide", size: "l", hand: "left" }}
+                onDigit={() => {}}
+            />
+        ));
+        const keypad = container.firstElementChild as HTMLElement;
+
+        expect(keypad.dataset.shape).toBe("wide");
+        expect(keypad.dataset.size).toBe("l");
+        expect(keypad.dataset.hand).toBe("left");
+    });
+
     it("calls onDigit on pointerdown", () => {
         const onDigit = vi.fn();
         render(() => <Keypad grid={keypadGrid("phone")} onDigit={onDigit} />);

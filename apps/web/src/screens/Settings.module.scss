@@ -11,13 +11,71 @@
 .section {
     @include card;
 
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: var(--s4);
     padding: var(--s5);
 
-    > :not(label:has(select)) {
-        grid-column: 1 / -1;
+    h2 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 900;
+    }
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--s5) var(--s4);
+    align-items: start;
+}
+
+// The preview beside its options on wide screens, above them on phones.
+.keypad {
+    display: grid;
+    gap: var(--s5);
+
+    @media (min-width: 900px) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+    }
+}
+
+.setting {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+}
+
+.hint {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.slider {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+
+    input {
+        width: 100%;
+        min-height: 0;
+        padding: 0;
+        accent-color: var(--go);
+    }
+}
+
+.sliderHead {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-2);
+    font-size: 0.9375rem;
+    font-weight: 700;
+
+    output {
+        color: var(--text);
     }
 }
 

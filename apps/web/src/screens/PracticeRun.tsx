@@ -16,7 +16,7 @@ import { createMemo, createSignal, type JSX, onCleanup } from "solid-js";
 
 import DigitList from "../components/DigitList/DigitList";
 import Icon from "../components/Icon/Icon";
-import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import Keypad, { keypadLook, useKeyboardInput } from "../components/Keypad/Keypad";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import RunHud from "../components/RunHud/RunHud";
 import { type Feedback, streakSounder } from "../lib/feedback";
@@ -50,7 +50,8 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
     const { pi, config, profile, scramble, hintDelaySec, timer } = p.session;
     const runStartedAt = p.clock.now();
     const rng = mulberry32(runStartedAt);
-    const fixedGrid = (): Grid => (scramble === "off" ? keypadGrid(profile.keypad) : scrambledGrid(rng));
+    const fixedGrid = (): Grid =>
+        scramble === "off" ? keypadGrid(profile.keypad, profile.zero) : scrambledGrid(rng);
     const [grid, setGrid] = createSignal<Grid>(fixedGrid());
     const [now, setNow] = createSignal(runStartedAt);
     const lastDigit = config.endDigit ?? pi.length;
@@ -206,8 +207,7 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
             />
             <Keypad
                 grid={grid()}
-                size={profile.keypadSize}
-                hand={profile.keypadHand}
+                look={keypadLook(profile)}
                 onDigit={digit}
                 disabled={asking()}
                 onBackspace={controller.backspace}

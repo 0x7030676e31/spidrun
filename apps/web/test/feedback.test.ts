@@ -46,8 +46,43 @@ function stubAudioContext() {
 }
 
 describe("createWebFeedback", () => {
+    it("plays louder as the volume goes up", async () => {
+        const levels: number[] = [];
+
+        class LoggingAudioContext {
+            state = "running";
+            currentTime = 0;
+            destination = {};
+
+            createOscillator() {
+                return { frequency: { value: 0 }, connect: (node: unknown) => node, start() {}, stop() {} };
+            }
+
+            createGain() {
+                return {
+                    gain: {
+                        setValueAtTime: (v: number) => levels.push(v),
+                        exponentialRampToValueAtTime() {},
+                    },
+                    connect: (node: unknown) => node,
+                };
+            }
+        }
+
+        vi.stubGlobal("AudioContext", LoggingAudioContext);
+        const { createWebFeedback: fresh } = await import("../src/lib/feedback");
+        let volume = 50;
+        const feedback = fresh({ volume: () => volume, vibration: () => 0 });
+
+        feedback.key(true);
+        volume = 100;
+        feedback.key(true);
+
+        expect(levels).toEqual([0.08, 0.16]);
+    });
+
     it("does nothing harmful without vibrate or Web Audio", () => {
-        const feedback = createWebFeedback({ sound: () => true, haptics: () => true });
+        const feedback = createWebFeedback({ volume: () => 50, vibration: () => 2 });
 
         expect(() => {
             feedback.key(true);
@@ -60,7 +95,7 @@ describe("createWebFeedback", () => {
     it("shares one AudioContext between instances", async () => {
         const construct = stubAudioContext();
         const { createWebFeedback: fresh } = await import("../src/lib/feedback");
-        const options = { sound: () => true, haptics: () => false };
+        const options = { volume: () => 50, vibration: () => 0 as const };
 
         fresh(options).key(true);
         fresh(options).key(false);
@@ -72,8 +107,8 @@ describe("createWebFeedback", () => {
     it("plays the run-end chimes and streak tones, and nothing with sound off", async () => {
         const audio = stubAudioContext();
         const { createWebFeedback: fresh } = await import("../src/lib/feedback");
-        let sound = true;
-        const feedback = fresh({ sound: () => sound, haptics: () => false });
+        let volume = 50;
+        const feedback = fresh({ volume: () => volume, vibration: () => 0 });
 
         feedback.runEnded("done");
         feedback.runEnded("best");
@@ -83,7 +118,7 @@ describe("createWebFeedback", () => {
 
         expect(played).toBeGreaterThan(3);
 
-        sound = false;
+        volume = 0;
         feedback.runEnded("best");
         feedback.streak(100);
 

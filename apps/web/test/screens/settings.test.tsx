@@ -130,11 +130,12 @@ describe("Settings", () => {
         expect(selectButton("Keypad size").textContent).toBe("Medium");
         expect(selectButton("Keypad layout").textContent).toBe("Phone");
 
-        fireEvent.click(selectButton("Scramble"));
+        fireEvent.click(selectButton("Zero"));
         expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-            "Off",
-            "Once per run",
-            "After every digit",
+            "Middle",
+            "Left",
+            "Right",
+            "Stretched",
         ]);
         fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
 
@@ -143,50 +144,111 @@ describe("Settings", () => {
         expect(updateProfile).toHaveBeenCalledWith({ keypadSize: "l" });
     });
 
-    it("has no wide keys option", () => {
+    it("leaves the Ranked idle timeout, Practice's options and the learning chunk to their own screens", () => {
         renderSettings();
 
-        expect(screen.queryByLabelText("Wide Backspace and Enter keys")).toBeNull();
+        expect(screen.queryByLabelText(/Idle timeout/)).toBeNull();
+        expect(screen.queryByLabelText(/Hint delay/)).toBeNull();
+        expect(screen.queryByLabelText("Frontier chunk")).toBeNull();
+        expect(screen.queryByText("Scramble")).toBeNull();
     });
 
-    it("saves the idle timeout in whole minutes, clamped by core", () => {
+    it("previews the keypad as set", () => {
+        const { container } = renderSettings({
+            profile: { keyShape: "wide", zero: "left", swapActions: true, inputStyle: "runway" },
+        });
+        const preview = container.querySelector("[data-keypad-preview]") as HTMLElement;
+        const key = (name: string) => within(preview).getByRole("button", { name }) as HTMLElement;
+
+        expect(preview.querySelector("[data-shape]")?.getAttribute("data-shape")).toBe("wide");
+        expect([key("0"), key("Submit"), key("Backspace")].map((k) => k.style.gridColumn)).toEqual([
+            "1",
+            "2",
+            "3",
+        ]);
+    });
+
+    it("updates the preview as the options change", () => {
+        const { container } = renderSettings();
+
+        pick("Key shape", "Stretched");
+
+        expect(
+            container.querySelector("[data-keypad-preview] [data-shape]")?.getAttribute("data-shape"),
+        ).toBe("wide");
+    });
+
+    it("stretches a zero alone on its row, as Ranked shows it in the classic style", () => {
+        const { container } = renderSettings({ profile: { zero: "wide" } });
+        const preview = container.querySelector("[data-keypad-preview]") as HTMLElement;
+
+        expect((within(preview).getByRole("button", { name: "0" }) as HTMLElement).style.gridColumn).toBe(
+            "1 / -1",
+        );
+        expect(within(preview).queryByRole("button", { name: "Backspace" })).toBeNull();
+    });
+
+    it("checks digits typed on the preview against pi, with delete and start over", () => {
+        const { container } = renderSettings({ profile: { inputStyle: "runway" } });
+        const preview = container.querySelector("[data-keypad-preview]") as HTMLElement;
+        const press = (name: string) =>
+            fireEvent.pointerDown(within(preview).getByRole("button", { name }), {
+                button: 0,
+                pointerType: "touch",
+            });
+        const typed = () =>
+            [...container.querySelectorAll("[data-try] [data-digit]")].map(
+                (d) => `${d.textContent}${d.hasAttribute("data-wrong") ? "x" : ""}`,
+            );
+
+        press("1");
+        press("4");
+        press("2");
+
+        expect(typed()).toEqual(["1", "4", "2x"]);
+
+        press("Backspace");
+        press("1");
+
+        expect(typed()).toEqual(["1", "4", "1"]);
+
+        press("Submit");
+
+        expect(typed()).toEqual([]);
+
+        press("1");
+        fireEvent.click(within(preview).getByRole("button", { name: "Clear" }));
+
+        expect(typed()).toEqual([]);
+    });
+
+    it("hides the timer during runs when switched off", () => {
         const { updateProfile } = renderSettings();
 
-        fireEvent.change(screen.getByLabelText("Idle timeout (minutes)"), { target: { value: "99" } });
+        fireEvent.click(screen.getByRole("checkbox", { name: "Show the timer" }));
 
-        expect(updateProfile).toHaveBeenCalledWith({ idleTimeoutMs: 15 * 60_000 });
+        expect(updateProfile).toHaveBeenCalledWith({ timer: "end" });
     });
 
-    it("keeps the stored hint delay and explains an out-of-range entry", () => {
-        const { updateProfile } = renderSettings({ profile: { hintDelaySec: 5 } });
-        const input = screen.getByLabelText(/Hint delay/) as HTMLInputElement;
+    it("sets volume and vibration with sliders", () => {
+        const { updateProfile } = renderSettings();
+        const vibration = screen.getByRole("slider", { name: "Vibration" });
 
-        fireEvent.change(input, { target: { value: "31" } });
+        fireEvent.input(screen.getByRole("slider", { name: "Volume" }), { target: { value: "0" } });
+        fireEvent.input(vibration, { target: { value: "3" } });
 
-        expect(updateProfile).not.toHaveBeenCalled();
-        expect(screen.getByText("Hint delay must be 1 to 30 seconds")).toBeTruthy();
-        expect(input.value).toBe("5");
+        expect(updateProfile).toHaveBeenCalledWith({ volume: 0 });
+        expect(updateProfile).toHaveBeenCalledWith({ vibration: 3 });
+        expect(vibration.getAttribute("aria-valuetext")).toBe("Strong");
     });
 
-    it("clears the hint delay when the entry is blank", () => {
-        const { updateProfile } = renderSettings({ profile: { hintDelaySec: 5 } });
+    it("explains what the keypad and run options do", () => {
+        renderSettings();
 
-        fireEvent.change(screen.getByLabelText(/Hint delay/), { target: { value: "" } });
-
-        expect(updateProfile).toHaveBeenCalledWith({ hintDelaySec: null });
+        expect(screen.getByText(/Runway lets you type a few digits/)).toBeTruthy();
+        expect(screen.getByText(/fill the width/)).toBeTruthy();
     });
 
-    it("keeps the stored hint delay on a malformed number entry", () => {
-        const { updateProfile } = renderSettings({ profile: { hintDelaySec: 5 } });
-        const hint = screen.getByLabelText(/Hint delay/) as HTMLInputElement;
-
-        Object.defineProperty(hint, "validity", { value: { badInput: true } });
-        fireEvent.change(hint, { target: { value: "" } });
-
-        expect(updateProfile).not.toHaveBeenCalled();
-        expect(screen.getByText("Hint delay must be 1 to 30 seconds")).toBeTruthy();
-        expect(hint.value).toBe("5");
-    });
     it("saves a setting from its control", () => {
         const { updateProfile } = renderSettings();
 

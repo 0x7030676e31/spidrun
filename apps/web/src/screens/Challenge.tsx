@@ -13,7 +13,7 @@ import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
-import { createWebFeedback, type Feedback } from "../lib/feedback";
+import { createProfileFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./Challenge.module.scss";
@@ -27,9 +27,7 @@ interface ChallengeProps {
 export default function Challenge(p: ChallengeProps): JSX.Element {
     const app = useAppState();
     const clock = p.clock ?? systemClock;
-    const feedback =
-        p.feedback ??
-        createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
+    const feedback = p.feedback ?? createProfileFeedback(app.profile);
 
     const [run, setRun] = createSignal<{ pi: PiDigits; config: SequenceConfig } | null>(null);
     const [result, setResult] = createSignal<{ outcome: SequenceResult; gain: LevelGain } | null>(null);

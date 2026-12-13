@@ -4,7 +4,7 @@ import { createEffect, createSignal, For, type JSX, Match, Show, Switch } from "
 import Icon from "../components/Icon/Icon";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
-import { createWebFeedback, type Feedback } from "../lib/feedback";
+import { createProfileFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import PracticeRun, { profileSession, type Session } from "./PracticeRun";
@@ -20,9 +20,7 @@ interface ReviewProps {
 export default function Review(p: ReviewProps): JSX.Element {
     const app = useAppState();
     const clock = p.clock ?? systemClock;
-    const feedback =
-        p.feedback ??
-        createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
+    const feedback = p.feedback ?? createProfileFeedback(app.profile);
 
     const [queue, setQueue] = createSignal<number[] | null>(null);
     const [index, setIndex] = createSignal(0);

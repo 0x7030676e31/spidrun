@@ -1,15 +1,9 @@
 import { type BreaksSetting, validBreaks } from "../chunks/chunks";
-import type { KeypadKind } from "../keypad/keypad";
+import type { KeypadKind, ZeroPosition } from "../keypad/keypad";
 import { type ChestClaim, LOOK_IDS, type LookId, type Purchase, SHOP_ITEMS } from "../progression/economy";
 import { chestDecimals, QUESTS_PER_DAY } from "../progression/quests";
 import type { InputStyle } from "../run/types";
-import {
-    IDLE_TIMEOUT_DEFAULT_MS,
-    normalizeIdleTimeoutMs,
-    type ReferenceBestSetting,
-    ROLLOVER_MAX_HOUR,
-    type RolloverChange,
-} from "./settings";
+import { type ReferenceBestSetting, ROLLOVER_MAX_HOUR, type RolloverChange } from "./settings";
 
 export type TimerMode = "live" | "end";
 export type ScrambleMode = "off" | "perRun" | "perDigit";
@@ -17,6 +11,10 @@ export type Theme = "system" | "dark" | "light";
 export type Palette = "lime" | "ocean" | "ember" | "grape" | "rose";
 export type KeypadSize = "s" | "m" | "l";
 export type KeypadHand = "left" | "right" | "center";
+/** Square keys, or keys stretched to fill the width. */
+export type KeyShape = "square" | "wide";
+/** 0 is off; each step makes the pulses longer, since a web app can't set how hard the motor runs. */
+export type VibrationLevel = 0 | 1 | 2 | 3;
 
 export const PALETTES: readonly Palette[] = ["lime", "ocean", "ember", "grape", "rose"];
 
@@ -24,12 +22,16 @@ export interface Profile {
     keypad: KeypadKind;
     keypadSize: KeypadSize;
     keypadHand: KeypadHand;
+    keyShape: KeyShape;
+    zero: ZeroPosition;
+    /** Confirm on the left and delete on the right. */
+    swapActions: boolean;
     inputStyle: InputStyle;
     timer: TimerMode;
     digitGroup: 10 | 20;
-    sound: boolean;
-    haptics: boolean;
-    idleTimeoutMs: number;
+    /** 0 to 100; 0 is silent. */
+    volume: number;
+    vibration: VibrationLevel;
     hintDelaySec: number | null;
     scramble: ScrambleMode;
     goal: number | null;
@@ -54,18 +56,23 @@ export interface Profile {
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export const HINT_DELAY_MAX_SEC = 30;
+const DEFAULT_VOLUME = 50;
+const DEFAULT_VIBRATION: VibrationLevel = 2;
+const VIBRATION_LEVELS: readonly VibrationLevel[] = [0, 1, 2, 3];
 
 export function defaultProfile(): Profile {
     return {
         keypad: "phone",
         keypadSize: "m",
         keypadHand: "center",
+        keyShape: "square",
+        zero: "middle",
+        swapActions: false,
         inputStyle: "classic",
         timer: "live",
         digitGroup: 10,
-        sound: true,
-        haptics: true,
-        idleTimeoutMs: IDLE_TIMEOUT_DEFAULT_MS,
+        volume: DEFAULT_VOLUME,
+        vibration: DEFAULT_VIBRATION,
         hintDelaySec: null,
         scramble: "off",
         goal: null,
@@ -203,15 +210,17 @@ export function sanitizeProfile(raw: unknown): Profile {
         keypad: oneOf(raw.keypad, ["phone", "calculator"], d.keypad),
         keypadSize: oneOf(raw.keypadSize, ["s", "m", "l"], d.keypadSize),
         keypadHand: oneOf(raw.keypadHand, ["left", "right", "center"], d.keypadHand),
+        keyShape: oneOf(raw.keyShape, ["square", "wide"], d.keyShape),
+        zero: oneOf(raw.zero, ["middle", "left", "right", "wide"], d.zero),
+        swapActions: typeof raw.swapActions === "boolean" ? raw.swapActions : d.swapActions,
         inputStyle: oneOf(raw.inputStyle, ["classic", "runway"], d.inputStyle),
         timer: oneOf(raw.timer, ["live", "end"], d.timer),
         digitGroup: raw.digitGroup === 10 || raw.digitGroup === 20 ? raw.digitGroup : d.digitGroup,
-        sound: typeof raw.sound === "boolean" ? raw.sound : d.sound,
-        haptics: typeof raw.haptics === "boolean" ? raw.haptics : d.haptics,
-        idleTimeoutMs:
-            typeof raw.idleTimeoutMs === "number"
-                ? normalizeIdleTimeoutMs(raw.idleTimeoutMs)
-                : d.idleTimeoutMs,
+        // Profiles from before the sliders only have on/off switches.
+        volume: isIntegerIn(raw.volume, 0, 100) ? raw.volume : raw.sound === false ? 0 : d.volume,
+        vibration:
+            VIBRATION_LEVELS.find((level) => level === raw.vibration) ??
+            (raw.haptics === false ? 0 : d.vibration),
         hintDelaySec: normalizeHintDelaySec(raw.hintDelaySec),
         scramble: oneOf(raw.scramble, ["off", "perRun", "perDigit"], d.scramble),
         goal: normalizeGoal(raw.goal),

@@ -25,6 +25,14 @@
         --key-base: 88px;
     }
 
+    // Keys stretch to fill the width, at the size's height, up to a comfortable reach.
+    &[data-shape="wide"] {
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        width: 100%;
+        max-width: 560px;
+        margin-inline: auto;
+    }
+
     @media (min-width: 640px) {
         &[data-hand="left"] {
             justify-content: start;

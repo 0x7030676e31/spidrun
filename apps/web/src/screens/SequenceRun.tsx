@@ -10,7 +10,7 @@ import {
 import { createSignal, For, type JSX, onCleanup, Show } from "solid-js";
 
 import Icon from "../components/Icon/Icon";
-import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import Keypad, { keypadLook, useKeyboardInput } from "../components/Keypad/Keypad";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
@@ -191,9 +191,8 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
                 </p>
             </div>
             <Keypad
-                grid={keypadGrid(profile().keypad)}
-                size={profile().keypadSize}
-                hand={profile().keypadHand}
+                grid={keypadGrid(profile().keypad, profile().zero)}
+                look={keypadLook(profile())}
                 onDigit={digit}
                 disabled={asking()}
                 onBackspace={runway() ? controller.backspace : undefined}

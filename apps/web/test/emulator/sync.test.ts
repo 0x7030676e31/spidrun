@@ -181,14 +181,14 @@ describe("profile", () => {
         const user = await signInGoogle(h, "alice");
 
         await saveProfile(h.db, user.uid, { goal: 3500 });
-        await saveProfile(h.db, user.uid, { sound: false });
+        await saveProfile(h.db, user.uid, { volume: 0 });
 
         const profile = await firstMatching<Profile>(
             (deliver) => subscribeProfile(h.db, user.uid, deliver),
-            (p) => !p.sound,
+            (p) => p.volume === 0,
         );
 
-        expect(profile).toEqual({ ...defaultProfile(), goal: 3500, sound: false });
+        expect(profile).toEqual({ ...defaultProfile(), goal: 3500, volume: 0 });
     });
 
     test("two devices adding claims and purchases from the same base keep both", async () => {

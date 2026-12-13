@@ -1,12 +1,14 @@
 import {
     type MilestoneTier,
+    type Profile,
     type RunEvent,
     type StreakTier,
     streakCrossed,
     typingStreak,
+    type VibrationLevel,
 } from "@spidrun/core";
 
-import { vibrate as playVibration, type VibrationPattern } from "./haptics";
+import { vibrate as playVibration, scaleVibration, type VibrationPattern } from "./haptics";
 
 export interface Feedback {
     key(correct: boolean): void;
@@ -105,16 +107,30 @@ const FANFARE_BLIPS: Blip[] = [
     { hz: 1047, ms: 120 },
     { hz: 1319, ms: 280 },
 ];
-const BLIP_VOLUME = 0.08;
+/** Gain at volume 50, the default; volume 100 doubles it. */
+const BLIP_GAIN_AT_HALF = 0.08;
 
 // Shared by every feedback instance: browsers cap live AudioContexts, and each screen makes its own instance.
 let audio: AudioContext | null = null;
 let audioFailed = false;
 
-export function createWebFeedback(o: { sound: () => boolean; haptics: () => boolean }): Feedback {
+interface FeedbackLevels {
+    /** 0 to 100. */
+    volume(): number;
+    vibration(): VibrationLevel;
+}
+
+/** Sounds and vibration at the levels the player set. */
+export function createProfileFeedback(profile: () => Profile): Feedback {
+    return createWebFeedback({ volume: () => profile().volume, vibration: () => profile().vibration });
+}
+
+export function createWebFeedback(o: FeedbackLevels): Feedback {
     function vibrate(pattern: VibrationPattern): void {
-        if (o.haptics()) {
-            playVibration(pattern);
+        const level = o.vibration();
+
+        if (level > 0) {
+            playVibration(scaleVibration(pattern, level));
         }
     }
 
@@ -133,7 +149,9 @@ export function createWebFeedback(o: { sound: () => boolean; haptics: () => bool
     }
 
     function play(blips: Blip[]): void {
-        if (!o.sound()) {
+        const volume = o.volume();
+
+        if (volume <= 0) {
             return;
         }
 
@@ -155,7 +173,7 @@ export function createWebFeedback(o: { sound: () => boolean; haptics: () => bool
             const gain = ctx.createGain();
 
             oscillator.frequency.value = blip.hz;
-            gain.gain.setValueAtTime(BLIP_VOLUME, start);
+            gain.gain.setValueAtTime((BLIP_GAIN_AT_HALF * volume) / 50, start);
             gain.gain.exponentialRampToValueAtTime(0.0001, end);
             oscillator.connect(gain).connect(ctx.destination);
             oscillator.start(start);

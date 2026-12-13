@@ -16,7 +16,7 @@ import { createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
-import { createWebFeedback, type Feedback } from "../lib/feedback";
+import { createProfileFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./Sequence.module.scss";
@@ -46,9 +46,7 @@ interface Field {
 export default function Sequence(p: SequenceProps): JSX.Element {
     const app = useAppState();
     const clock = p.clock ?? systemClock;
-    const feedback =
-        p.feedback ??
-        createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
+    const feedback = p.feedback ?? createProfileFeedback(app.profile);
 
     const [from, setFrom] = createSignal("1");
     const [to, setTo] = createSignal(String(DEFAULT_TO));

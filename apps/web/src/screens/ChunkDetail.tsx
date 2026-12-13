@@ -37,7 +37,7 @@ import PatternView from "../components/PatternView/PatternView";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import XpGain, { StagedXpGain } from "../components/XpGain/XpGain";
-import { createWebFeedback, type Feedback } from "../lib/feedback";
+import { createProfileFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./ChunkDetail.module.scss";
@@ -82,9 +82,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const app = useAppState();
     const params = useParams();
     const clock = p.clock ?? systemClock;
-    const feedback =
-        p.feedback ??
-        createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
+    const feedback = p.feedback ?? createProfileFeedback(app.profile);
 
     const n = createMemo(() => Number(params.n));
     const range = createMemo(() => chunkRange(n()));
@@ -214,7 +212,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const sections = () => sectionsOf(n(), layout());
     const groupsIn = (section: DigitRange) =>
         groupsOf(n(), layout().breaks).filter((g) => g.from >= section.from && g.to <= section.to);
-    const grid = () => keypadGrid(app.profile().keypad);
+    const grid = () => keypadGrid(app.profile().keypad, app.profile().zero);
 
     return (
         <Switch>

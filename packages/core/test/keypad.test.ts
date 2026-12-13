@@ -30,6 +30,14 @@ describe("keypad", () => {
         expect(scrambledGrid(mulberry32(42))).toEqual(grid);
     });
 
+    test("zero sits in the middle, left or right of the bottom row; a wide zero is drawn from the middle", () => {
+        expect(keypadGrid("phone", "middle")[3]).toEqual([null, 0, null]);
+        expect(keypadGrid("phone", "left")[3]).toEqual([0, null, null]);
+        expect(keypadGrid("calculator", "right")[3]).toEqual([null, null, 0]);
+        expect(keypadGrid("phone", "wide")[3]).toEqual([null, 0, null]);
+        expect(patternPath("0", keypadGrid("phone", "left"))).toEqual([{ row: 3, col: 0 }]);
+    });
+
     test("keypadGrid returns a fresh copy each call", () => {
         const grid = keypadGrid("phone");
         (grid[0] as (number | null)[])[0] = 9;

@@ -16,7 +16,7 @@ import { createSignal, type JSX, Show } from "solid-js";
 
 import Page from "../components/Page/Page";
 import { questLabel } from "../components/Quests/Quests";
-import { createWebFeedback, type Feedback } from "../lib/feedback";
+import { createProfileFeedback, type Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import styles from "./Chest.module.scss";
 
@@ -44,9 +44,7 @@ export default function Chest(p: ChestProps): JSX.Element {
     const app = useAppState();
     const params = useParams();
     const navigate = useNavigate();
-    const feedback =
-        p.feedback ??
-        createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
+    const feedback = p.feedback ?? createProfileFeedback(app.profile);
 
     const slot = Number(params.slot);
     const [taps, setTaps] = createSignal(0);

@@ -14,7 +14,7 @@ import { createMemo, createSignal, type JSX, onCleanup, Show } from "solid-js";
 
 import DigitList from "../components/DigitList/DigitList";
 import Icon from "../components/Icon/Icon";
-import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import Keypad, { keypadLook, useKeyboardInput } from "../components/Keypad/Keypad";
 import PatternOverlay from "../components/PatternOverlay/PatternOverlay";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import type { Feedback } from "../lib/feedback";
@@ -202,9 +202,8 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
             </div>
             <DigitList entries={entries()} cursor={typedFrom() + state().typed} group={profile.digitGroup} />
             <Keypad
-                grid={keypadGrid(profile.keypad)}
-                size={profile.keypadSize}
-                hand={profile.keypadHand}
+                grid={keypadGrid(profile.keypad, profile.zero)}
+                look={keypadLook(profile)}
                 onDigit={digit}
                 disabled={asking()}
                 overlay={

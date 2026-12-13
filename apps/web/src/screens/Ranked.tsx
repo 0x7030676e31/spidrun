@@ -1,5 +1,6 @@
 import {
     creditedDigits,
+    IDLE_TIMEOUT_DEFAULT_MS,
     isNewBest,
     keypadGrid,
     type LevelGain,
@@ -13,12 +14,12 @@ import { createSignal, type JSX, Match, onCleanup, Show, Switch } from "solid-js
 
 import DigitList from "../components/DigitList/DigitList";
 import Icon from "../components/Icon/Icon";
-import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import Keypad, { keypadLook, useKeyboardInput } from "../components/Keypad/Keypad";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import RunHud from "../components/RunHud/RunHud";
-import { createWebFeedback, type Feedback, streakSounder } from "../lib/feedback";
+import { createProfileFeedback, type Feedback, streakSounder } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
 import { type Clock, createRunController, systemClock } from "../state/runController";
 import styles from "./Ranked.module.scss";
@@ -69,7 +70,7 @@ function Run(p: RunProps): JSX.Element {
 
     const controller = createRunController({
         pi,
-        config: rankedRunConfig({ inputStyle: profile().inputStyle, idleTimeoutMs: profile().idleTimeoutMs }),
+        config: rankedRunConfig({ inputStyle: profile().inputStyle, idleTimeoutMs: IDLE_TIMEOUT_DEFAULT_MS }),
         clock: p.clock,
         rollover: profile().rollover,
         threshold: p.threshold,
@@ -181,9 +182,8 @@ function Run(p: RunProps): JSX.Element {
                 showLeadingThree
             />
             <Keypad
-                grid={keypadGrid(profile().keypad)}
-                size={profile().keypadSize}
-                hand={profile().keypadHand}
+                grid={keypadGrid(profile().keypad, profile().zero)}
+                look={keypadLook(profile())}
                 onDigit={controller.digit}
                 disabled={asking()}
                 onBackspace={runway ? controller.backspace : undefined}
@@ -196,9 +196,7 @@ function Run(p: RunProps): JSX.Element {
 export default function Ranked(p: RankedProps): JSX.Element {
     const app = useAppState();
     const clock = p.clock ?? systemClock;
-    const feedback =
-        p.feedback ??
-        createWebFeedback({ sound: () => app.profile().sound, haptics: () => app.profile().haptics });
+    const feedback = p.feedback ?? createProfileFeedback(app.profile);
 
     const [running, setRunning] = createSignal<Before | null>(null);
     const [finished, setFinished] = createSignal<Finished | null>(null);
