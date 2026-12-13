@@ -2,6 +2,7 @@ import { A, useLocation } from "@solidjs/router";
 import { goalProgress } from "@spidrun/core";
 import { createMemo, For, type JSX, type ParentProps, Show } from "solid-js";
 
+import { compactCount } from "../../lib/compact";
 import { displayNameOf } from "../../lib/displayName";
 import { useAppState } from "../../state/AppState";
 import Character from "../Character/Character";
@@ -52,7 +53,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                         aria-label={`Streak ${app.streak().current} days`}
                     >
                         <Icon name="flame" size={22} stroke={2.25} />
-                        {app.streak().current}
+                        {compactCount(app.streak().current)}
                     </span>
                     <span
                         class={styles.stat}
@@ -70,7 +71,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                         aria-label={`${app.decimals()} decimals`}
                     >
                         <Icon name="coins" size={22} />
-                        {app.decimals()}
+                        {compactCount(app.decimals())}
                     </span>
                     <span
                         class={styles.stat}
@@ -79,7 +80,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                         aria-label={`Today's threshold ${app.threshold()} digits`}
                     >
                         <Icon name="target" size={22} />
-                        {app.threshold()}
+                        {compactCount(app.threshold())}
                     </span>
                 </div>
                 <A

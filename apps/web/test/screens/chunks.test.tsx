@@ -400,9 +400,9 @@ describe("ChunkDetail legendary", () => {
             chunkTarget: 1,
             mistakes: [],
         });
-        expect(screen.getByRole("heading", { name: "Legendary!" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "Legendary" })).toBeTruthy();
         expect(screen.getByText("All 100 digits in 3.0 s")).toBeTruthy();
-        expect(screen.getByRole("heading", { name: "Legendary!" }).closest("[data-passed]")).not.toBeNull();
+        expect(screen.getByRole("heading", { name: "Legendary" }).closest("[data-passed]")).not.toBeNull();
     });
 
     it("rings each streak tier once, not over a milestone, and the bright chime on a pass", async () => {

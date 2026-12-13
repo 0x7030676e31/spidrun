@@ -24,7 +24,9 @@ $tabbar-height: 64px;
 .stats {
     display: flex;
     flex: 1;
-    gap: var(--s5);
+    justify-content: space-between;
+    gap: var(--s3);
+    max-width: 360px;
     min-width: 0;
 }
 
@@ -48,6 +50,23 @@ $tabbar-height: 64px;
 
     &[data-stat="threshold"] svg {
         color: var(--go);
+    }
+}
+
+// Narrow phones: smaller icons and tighter gaps, so four five-character counts still clear the profile button.
+@media (max-width: 400px) {
+    .stats {
+        gap: var(--s2);
+    }
+
+    .stat {
+        gap: var(--s1);
+        font-size: 1rem;
+
+        svg {
+            width: 20px;
+            height: 20px;
+        }
     }
 }
 
@@ -289,8 +308,11 @@ $tabbar-height: 64px;
         padding: var(--s4) var(--s5);
     }
 
+    // Two by two, so four-digit counts fit the rail's width.
     .stats {
-        justify-content: space-between;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s3) var(--s4);
     }
 
     .railProfile {

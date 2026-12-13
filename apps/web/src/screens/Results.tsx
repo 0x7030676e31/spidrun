@@ -155,7 +155,7 @@ export default function Results(p: ResultsProps): JSX.Element {
                     <span>{bestLabel(grade().best)}</span>
                     <Show when={grade().best.newBest}>
                         <span class={styles.newBest} data-result="new-pb">
-                            New best!
+                            New best
                         </span>
                     </Show>
                 </div>
