@@ -35,9 +35,10 @@
         padding: var(--s2) var(--s1);
         border-radius: calc(var(--r-card) - var(--s1));
         color: var(--text-2);
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
         font-weight: 700;
         text-align: center;
+        white-space: nowrap;
         cursor: pointer;
         transition:
             background-color 150ms ease,

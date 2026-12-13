@@ -16,7 +16,8 @@ interface HistoryChartProps {
 const HEIGHT = 100;
 const COLUMN = 10;
 const BAR_GAP = 2;
-const GRID_LINES = 3;
+// Lines at half and full height, so their labels are round numbers.
+const GRID_LINES = 2;
 
 /** A round top for the axis: 1, 2 or 5 times a power of ten, at least the largest value. */
 function niceMax(max: number): number {
@@ -91,7 +92,11 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
             <div class={styles.plot}>
                 <div class={styles.axis} aria-hidden="true">
                     <For each={Array.from({ length: GRID_LINES }, (_, i) => GRID_LINES - i)}>
-                        {(step) => <span>{p.format((top() * step) / GRID_LINES)}</span>}
+                        {(step) => (
+                            <span style={{ top: `${100 - (100 * step) / GRID_LINES}%` }}>
+                                {p.format((top() * step) / GRID_LINES)}
+                            </span>
+                        )}
                     </For>
                 </div>
                 <svg
