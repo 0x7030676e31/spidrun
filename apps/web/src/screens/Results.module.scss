@@ -149,6 +149,7 @@
         display: flex;
         align-items: center;
         gap: var(--s2);
+        padding-inline: var(--s3);
         cursor: pointer;
         font-weight: 800;
         list-style: none;
@@ -162,6 +163,10 @@
             color: var(--text-2);
             transition: transform var(--t-ui) var(--ease);
         }
+    }
+
+    &[open] summary {
+        margin-bottom: var(--s3);
     }
 
     &[open] summary svg {
