@@ -4,4 +4,8 @@
     <string name="title_activity_main">spidrun</string>
     <string name="package_name">com.spidrun.app</string>
     <string name="custom_url_scheme">com.spidrun.app</string>
+    <string name="widget_streak_label">Streak</string>
+    <string name="widget_streak_description">Your streak, and whether today is done</string>
+    <string name="widget_today_label">Today</string>
+    <string name="widget_today_description">Today\'s best run against your target</string>
 </resources>
