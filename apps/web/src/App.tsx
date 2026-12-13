@@ -1,9 +1,11 @@
-import { Route, Router } from "@solidjs/router";
-import type { JSX, ParentComponent, ParentProps } from "solid-js";
+import { Route, Router, useNavigate } from "@solidjs/router";
+import { type JSX, onCleanup, type ParentComponent, type ParentProps } from "solid-js";
 
 import Shell from "./components/Shell/Shell";
 import type { Feedback } from "./lib/feedback";
+import { isNative } from "./lib/platform";
 import { installViewTransitions } from "./lib/transitions";
+import { followWidgetRoutes } from "./lib/widgets";
 import Challenge from "./screens/Challenge";
 import Chest from "./screens/Chest";
 import ChunkDetail from "./screens/ChunkDetail";
@@ -29,9 +31,14 @@ interface AppProps {
     feedback?: Feedback;
 }
 
-/** Layout route around every page, so view transitions see every navigation. */
+/** Layout route around every page, so view transitions see every navigation, and widget taps can navigate. */
 function Transitions(p: ParentProps): JSX.Element {
     installViewTransitions();
+
+    if (isNative()) {
+        const navigate = useNavigate();
+        onCleanup(followWidgetRoutes((route) => navigate(route, { replace: true })));
+    }
 
     return <>{p.children}</>;
 }

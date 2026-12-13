@@ -23,6 +23,7 @@ import {
     referenceBest,
     type StreakInfo,
     summarizeDay,
+    widgetSnapshot,
     xpOf,
 } from "@spidrun/core";
 import { onIdTokenChanged, type User } from "firebase/auth";
@@ -43,11 +44,13 @@ import {
 import { type Provider, replayPendingMerge, signInAsGuest } from "../lib/auth";
 import { type FirebaseHandles, initFirebase } from "../lib/firebase";
 import { loadPi } from "../lib/pi";
+import { isNative } from "../lib/platform";
 import { saveProfile, subscribeProfile } from "../lib/profileDoc";
 import { appendEncoded, appendRun, subscribeRuns } from "../lib/runsLog";
 import { clearSnapshot, loadSnapshot, saveSnapshot } from "../lib/snapshot";
 import { applyPalette, applyTheme } from "../lib/theme";
 import { flushUnsavedRuns, stashUnsavedRun } from "../lib/unsavedRuns";
+import { startWidgetSync } from "../lib/widgets";
 
 export interface DerivedState {
     runs: Accessor<RunRecord[]>;
@@ -368,8 +371,30 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
         }
     });
 
+    const derived = createDerivedState(runs, profile, now);
+
+    // The home-screen widgets read this; it follows the data and the day, not the minute.
+    const widgetSync = isNative()
+        ? startWidgetSync(() =>
+              load.loaded()
+                  ? JSON.stringify(
+                        widgetSnapshot(
+                            {
+                                runs: runs(),
+                                summaries: derived.summaries(),
+                                profile: profile(),
+                                referenceBest: derived.referenceBest(),
+                                today: derived.today(),
+                            },
+                            new Date(),
+                        ),
+                    )
+                  : null,
+          )
+        : null;
+
     const state: AppState = {
-        ...createDerivedState(runs, profile, now),
+        ...derived,
         user,
         handles: h,
         loaded: load.loaded,
@@ -387,6 +412,7 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
                 return;
             }
 
+            widgetSync?.runSaved();
             appendRun(h.db, uid, record).catch((error: unknown) => {
                 stashUnsavedRun(record);
                 logFailure("saving a run")(error);
