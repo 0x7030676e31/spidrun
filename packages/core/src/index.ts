@@ -31,3 +31,4 @@ export * from "./stats/history";
 export * from "./storage/codec";
 export * from "./util/day";
 export * from "./util/rng";
+export * from "./widgets/snapshot";
