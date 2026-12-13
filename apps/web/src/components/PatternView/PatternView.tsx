@@ -8,24 +8,43 @@ const COLS = 3;
 const ROWS = 4;
 const POINT_RADIUS = 11;
 const KEY_INSET = 3;
+/** Width per character of a key's label, and the pill's padding, for keys holding several numbers. */
+const LABEL_CHAR = 6.5;
+const PILL_PAD = 8;
 
 interface PatternViewProps {
     digits: string;
     grid: Grid;
 }
 
-/** The shape a run of digits draws on the keypad; a ring marks a point on a key that was already used. */
+/**
+ * The shape a run of digits draws on the keypad. Each key gets one marker carrying every number typed on it, so
+ * a repeated key never hides an earlier number; a dashed ring marks a key used more than once.
+ */
 export default function PatternView(p: PatternViewProps): JSX.Element {
-    const points = createMemo(() => {
-        const seen = new Set<string>();
+    const points = createMemo(() =>
+        patternPath(p.digits, p.grid).map((cell) => ({
+            x: cell.col * CELL + CELL / 2,
+            y: cell.row * CELL + CELL / 2,
+        })),
+    );
 
-        return patternPath(p.digits, p.grid).map((cell) => {
-            const key = `${cell.row},${cell.col}`;
-            const repeat = seen.has(key);
-            seen.add(key);
+    /** One per key, in order of first visit. */
+    const keys = createMemo(() => {
+        const byKey = new Map<string, { x: number; y: number; orders: number[] }>();
 
-            return { x: cell.col * CELL + CELL / 2, y: cell.row * CELL + CELL / 2, repeat };
+        points().forEach((pt, i) => {
+            const id = `${pt.x},${pt.y}`;
+            const found = byKey.get(id);
+
+            if (found === undefined) {
+                byKey.set(id, { ...pt, orders: [i + 1] });
+            } else {
+                found.orders.push(i + 1);
+            }
         });
+
+        return [...byKey.values()].map((key) => ({ ...key, label: key.orders.join(",") }));
     });
 
     return (
@@ -59,22 +78,41 @@ export default function PatternView(p: PatternViewProps): JSX.Element {
                     .map((pt) => `${pt.x},${pt.y}`)
                     .join(" ")}
             />
-            <For each={points()}>
-                {(pt, i) => (
-                    <g>
-                        <circle
-                            class={styles.point}
-                            data-point=""
-                            data-repeat={pt.repeat ? "" : undefined}
-                            cx={pt.x}
-                            cy={pt.y}
-                            r={POINT_RADIUS}
-                        />
-                        <text class={styles.order} x={pt.x} y={pt.y}>
-                            {i() + 1}
-                        </text>
-                    </g>
-                )}
+            <For each={keys()}>
+                {(key) => {
+                    const width = Math.max(2 * POINT_RADIUS, key.label.length * LABEL_CHAR + PILL_PAD);
+
+                    return (
+                        <g>
+                            <Show
+                                when={key.orders.length > 1}
+                                fallback={
+                                    <circle
+                                        class={styles.point}
+                                        data-point=""
+                                        cx={key.x}
+                                        cy={key.y}
+                                        r={POINT_RADIUS}
+                                    />
+                                }
+                            >
+                                <rect
+                                    class={styles.point}
+                                    data-point=""
+                                    data-repeat=""
+                                    x={key.x - width / 2}
+                                    y={key.y - POINT_RADIUS}
+                                    width={width}
+                                    height={2 * POINT_RADIUS}
+                                    rx={POINT_RADIUS}
+                                />
+                            </Show>
+                            <text class={styles.order} x={key.x} y={key.y}>
+                                {key.label}
+                            </text>
+                        </g>
+                    );
+                }}
             </For>
         </svg>
     );

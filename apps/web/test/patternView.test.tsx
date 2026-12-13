@@ -12,7 +12,7 @@ const center = (index: number): number => index * CELL + CELL / 2;
 describe("PatternView", () => {
     it("draws one point per digit at its key on the phone grid", () => {
         const { container } = render(() => <PatternView digits="159" grid={keypadGrid("phone")} />);
-        const points = [...container.querySelectorAll("circle[data-point]")];
+        const points = [...container.querySelectorAll("[data-point]")];
 
         expect(points.map((p) => [Number(p.getAttribute("cx")), Number(p.getAttribute("cy"))])).toEqual([
             [center(0), center(0)],
@@ -28,11 +28,25 @@ describe("PatternView", () => {
         expect([...container.querySelectorAll("text")].map((t) => t.textContent)).toEqual(["1", "2", "3"]);
     });
 
-    it("marks a point whose key was already visited", () => {
+    it("marks a key visited more than once", () => {
         const { container } = render(() => <PatternView digits="1213" grid={keypadGrid("phone")} />);
 
         expect(
-            [...container.querySelectorAll("circle[data-point]")].map((p) => p.hasAttribute("data-repeat")),
-        ).toEqual([false, false, true, false]);
+            [...container.querySelectorAll("[data-point]")].map((p) => p.hasAttribute("data-repeat")),
+        ).toEqual([true, false, false]);
+    });
+
+    it("puts every number on its key, so none hides another", () => {
+        const labels = (digits: string) => {
+            const { container } = render(() => <PatternView digits={digits} grid={keypadGrid("phone")} />);
+            const found = [...container.querySelectorAll("text")].map((t) => t.textContent);
+            cleanup();
+
+            return found;
+        };
+
+        expect(labels("5505")).toEqual(["1,2,4", "3"]);
+        expect(labels("664")).toEqual(["1,2", "3"]);
+        expect(labels("1213")).toEqual(["1,3", "2", "4"]);
     });
 });
