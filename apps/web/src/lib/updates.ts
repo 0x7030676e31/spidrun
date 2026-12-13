@@ -29,9 +29,11 @@ export function isNewer(latest: string, current: string): boolean {
 
 let checked: Promise<string | null> | null = null;
 
-/** The site's version, asked once per launch; null offline. */
-export function latestVersion(): Promise<string | null> {
-    checked ??= fetchLatestVersion();
+/** The site's version, asked once per launch unless `fresh`; null offline. */
+export function latestVersion(fresh = false): Promise<string | null> {
+    if (fresh || checked === null) {
+        checked = fetchLatestVersion();
+    }
 
     return checked;
 }

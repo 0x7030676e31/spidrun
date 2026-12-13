@@ -40,6 +40,35 @@ describe("UpdateBanner", () => {
         expect(screen.queryByText(/is out/)).toBeNull();
     });
 
+    it("checks again when the app comes back to the foreground", async () => {
+        let resume = (): void => {};
+        let latest = "0.3.0";
+        const asked: boolean[] = [];
+
+        render(() => (
+            <UpdateBanner
+                current="0.3.0"
+                latest={async (fresh) => {
+                    asked.push(fresh === true);
+                    return latest;
+                }}
+                onResume={(listener) => {
+                    resume = listener;
+                    return () => {};
+                }}
+            />
+        ));
+        await Promise.resolve();
+
+        expect(screen.queryByText(/is out/)).toBeNull();
+
+        latest = "0.3.1";
+        resume();
+
+        expect(await screen.findByText("spidrun 0.3.1 is out")).toBeTruthy();
+        expect(asked).toEqual([false, true]);
+    });
+
     it("stays away for a version once dismissed", async () => {
         render(() => <UpdateBanner current="0.3.0" latest={async () => "0.3.1"} />);
         fireEvent.click(await screen.findByRole("button", { name: "Not now" }));

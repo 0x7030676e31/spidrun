@@ -2,6 +2,7 @@ import { A, useLocation } from "@solidjs/router";
 import { goalProgress } from "@spidrun/core";
 import { createMemo, For, type JSX, type ParentProps, Show } from "solid-js";
 
+import { onAppResume } from "../../lib/appResume";
 import { compactCount } from "../../lib/compact";
 import { displayNameOf } from "../../lib/displayName";
 import { APK_URL } from "../../lib/download";
@@ -117,7 +118,7 @@ export default function Shell(p: ParentProps): JSX.Element {
 
             <main class={styles.content}>
                 <Show when={isNative()}>
-                    <UpdateBanner current={APP_VERSION} latest={latestVersion} />
+                    <UpdateBanner current={APP_VERSION} latest={latestVersion} onResume={onAppResume} />
                 </Show>
                 <Show when={!isNative() && isAndroidBrowser()}>
                     <InstallBanner />
