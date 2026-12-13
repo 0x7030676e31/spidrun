@@ -152,7 +152,10 @@ describe("Shell", () => {
         const { container } = renderAt("/");
         const nav = container.querySelector("[data-tabbar]");
 
-        expect(nav?.querySelector(`a[href="${APK_URL}"]`)?.textContent).toBe("Android app");
+        const links = nav?.querySelectorAll(`a[href="${APK_URL}"]`) ?? [];
+
+        expect(links).toHaveLength(1);
+        expect(links[0]?.textContent).toBe("Get the app");
     });
 
     it("shows a profile card in the rail, except on the profile itself", () => {

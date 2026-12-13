@@ -4,7 +4,8 @@ import { createMemo, For, type JSX, type ParentProps, Show } from "solid-js";
 
 import { compactCount } from "../../lib/compact";
 import { displayNameOf } from "../../lib/displayName";
-import { isNative } from "../../lib/platform";
+import { APK_URL } from "../../lib/download";
+import { isAndroidBrowser, isNative } from "../../lib/platform";
 import { latestVersion } from "../../lib/updates";
 import { APP_VERSION } from "../../lib/version";
 import { useAppState } from "../../state/AppState";
@@ -12,6 +13,7 @@ import Badge from "../Badge/Badge";
 import Character from "../Character/Character";
 import GoalBar from "../GoalBar/GoalBar";
 import Icon, { type IconName } from "../Icon/Icon";
+import InstallBanner from "../InstallBanner/InstallBanner";
 import LogoMark from "../Logo/LogoMark";
 import SourceLinks from "../SourceLinks/SourceLinks";
 import UpdateBanner from "../UpdateBanner/UpdateBanner";
@@ -117,6 +119,9 @@ export default function Shell(p: ParentProps): JSX.Element {
                 <Show when={isNative()}>
                     <UpdateBanner current={APP_VERSION} latest={latestVersion} />
                 </Show>
+                <Show when={!isNative() && isAndroidBrowser()}>
+                    <InstallBanner />
+                </Show>
                 {p.children}
             </main>
 
@@ -168,11 +173,17 @@ export default function Shell(p: ParentProps): JSX.Element {
                         </A>
                     )}
                 </For>
+                <Show when={!isNative()}>
+                    <a class={styles.sideApp} data-side-app href={APK_URL}>
+                        <Icon name="smartphone" size={24} />
+                        <span>Get the app</span>
+                    </a>
+                </Show>
                 <A class={styles.sideProfile} href="/profile">
                     <Character size={28} look={app.profile().look} />
                     <span>Profile</span>
                 </A>
-                <SourceLinks class={styles.sideFooter} />
+                <SourceLinks class={styles.sideFooter} app={false} />
             </nav>
         </div>
     );

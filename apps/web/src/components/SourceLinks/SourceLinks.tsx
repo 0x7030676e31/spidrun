@@ -9,7 +9,13 @@ import styles from "./SourceLinks.module.scss";
 const REPO = "https://github.com/0x7030676e31/spidrun";
 const AUTHOR = "https://github.com/0x7030676e31";
 
-export default function SourceLinks(p: { class?: string }): JSX.Element {
+interface SourceLinksProps {
+    class?: string;
+    /** Whether to include the APK link; off where the app has a link of its own. */
+    app?: boolean;
+}
+
+export default function SourceLinks(p: SourceLinksProps): JSX.Element {
     return (
         <div class={`${styles.links} ${p.class ?? ""}`}>
             <a class={styles.link} href={REPO} target="_blank" rel="noreferrer">
@@ -30,7 +36,7 @@ export default function SourceLinks(p: { class?: string }): JSX.Element {
                 <Icon name="tag" size={18} />
                 <span>v{APP_VERSION}</span>
             </a>
-            <Show when={!isNative()}>
+            <Show when={p.app !== false && !isNative()}>
                 <a class={styles.link} href={APK_URL}>
                     <Icon name="smartphone" size={18} />
                     <span>Android app</span>

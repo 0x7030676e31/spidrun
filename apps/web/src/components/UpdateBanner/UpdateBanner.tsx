@@ -1,9 +1,8 @@
 import { createSignal, type JSX, onMount, Show } from "solid-js";
 
-import { APK_URL } from "../../lib/download";
 import { readString, writeString } from "../../lib/storage";
 import { isNewer } from "../../lib/updates";
-import styles from "./UpdateBanner.module.scss";
+import Banner from "../Banner/Banner";
 
 /** The version last dismissed, so a banner comes back only for a later one. */
 const DISMISSED_KEY = "spidrun:updateDismissed";
@@ -33,15 +32,7 @@ export default function UpdateBanner(p: UpdateBannerProps): JSX.Element {
     return (
         <Show when={offer()}>
             {(version) => (
-                <div class={styles.banner} role="status">
-                    <span>spidrun {version()} is out</span>
-                    <a class={styles.download} href={APK_URL} target="_blank" rel="noopener">
-                        Download
-                    </a>
-                    <button type="button" class={styles.dismiss} onClick={() => dismiss(version())}>
-                        Not now
-                    </button>
-                </div>
+                <Banner text={`spidrun ${version()} is out`} onDismiss={() => dismiss(version())} />
             )}
         </Show>
     );

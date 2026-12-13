@@ -149,6 +149,7 @@ $tabbar-height: 64px;
 
 // Desktop-only pieces: hidden on phones.
 .wordmark,
+.sideApp,
 .sideProfile,
 .sideFooter,
 .railProfile {
@@ -284,6 +285,12 @@ $tabbar-height: 64px;
         color: var(--wordmark-pi);
     }
 
+    .sideApp {
+        align-items: center;
+        margin-top: var(--s4);
+        text-decoration: none;
+    }
+
     .sideProfile {
         align-items: center;
         margin-top: auto;
@@ -298,6 +305,7 @@ $tabbar-height: 64px;
     }
 
     .tab,
+    .sideApp,
     .sideProfile {
         display: flex;
         flex: none;
@@ -322,6 +330,11 @@ $tabbar-height: 64px;
             background: color-mix(in srgb, var(--go) 12%, transparent);
             color: var(--link);
         }
+    }
+
+    // After the shared row styles, so the accent wins.
+    .sideApp {
+        color: var(--link);
     }
 
     .topbar {
