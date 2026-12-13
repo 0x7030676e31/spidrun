@@ -1,7 +1,7 @@
 @use "../styles/mixins" as *;
 
 .range {
-    margin-top: calc(-1 * var(--s3));
+    margin: 0;
     color: var(--text-2);
     font-weight: 700;
 }
@@ -18,14 +18,33 @@
     display: flex;
     flex-direction: column;
     gap: var(--s4);
+}
+
+.sectionHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2) var(--s3);
 
     h2 {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--s2);
+        margin: 0;
         font-size: 1rem;
     }
+}
+
+.sectionActions {
+    display: flex;
+    gap: var(--s2);
+}
+
+.action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: 36px;
+    padding: 0 var(--s3);
+    font-size: 0.875rem;
 }
 
 .groups {
@@ -34,21 +53,42 @@
     gap: var(--s4) var(--s3);
     padding: 0;
     list-style: none;
+}
 
-    li {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: var(--s2);
+// A group is one quiet tile: its pattern over its range; the whole tile drills it.
+.group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s2);
+    width: 100%;
+    min-height: 0;
+    padding: var(--s2);
+    border-radius: var(--r-control);
+    background: transparent;
+    box-shadow: none;
+
+    @include hover {
+        &:not(:disabled) {
+            background: var(--surface-2);
+            box-shadow: none;
+            filter: none;
+            transform: none;
+        }
+    }
+
+    &:active:not(:disabled) {
+        box-shadow: none;
+        transform: scale(0.97);
     }
 }
 
-.small {
+.groupRange {
     @include digits;
 
-    min-height: 36px;
-    padding: 0 var(--s3);
+    color: var(--text-2);
     font-size: 0.875rem;
+    font-weight: 700;
 }
 
 .layout textarea {
@@ -66,6 +106,7 @@
 }
 
 .header {
+    margin-top: calc(-1 * var(--s3));
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -74,12 +115,20 @@
 }
 
 .setFrontier {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
     min-height: 40px;
     padding: 0 var(--s4);
     font-size: 0.9375rem;
 }
 
+// Same height as the button it replaces, so the row doesn't shift.
 .isFrontier {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: 40px;
     color: var(--link);
     font-size: 0.9375rem;
     font-weight: 800;

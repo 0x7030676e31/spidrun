@@ -1,6 +1,7 @@
 import { chunkRange, errorWeights, pickReviewChunks, practiceRunConfig, type RunRecord } from "@spidrun/core";
 import { createEffect, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
+import Icon from "../components/Icon/Icon";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
 import { createWebFeedback, type Feedback } from "../lib/feedback";
@@ -100,7 +101,24 @@ export default function Review(p: ReviewProps): JSX.Element {
                         <div class={styles.setup}>
                             <Show when={picked().length > 0} fallback={<p>Nothing to review yet</p>}>
                                 <ol>
-                                    <For each={picked()}>{(chunk) => <li>Chunk {chunk}</li>}</For>
+                                    <For each={picked()}>
+                                        {(chunk, i) => (
+                                            <li
+                                                data-done={i() < index() ? "" : undefined}
+                                                data-next={i() === index() ? "" : undefined}
+                                            >
+                                                <span class={styles.mark}>
+                                                    <Show when={i() < index()}>
+                                                        <Icon name="check" size={16} />
+                                                    </Show>
+                                                    <Show when={i() === index()}>
+                                                        <Icon name="play" size={16} />
+                                                    </Show>
+                                                </span>
+                                                Chunk {chunk}
+                                            </li>
+                                        )}
+                                    </For>
                                 </ol>
                             </Show>
                             <Show when={next()} fallback={<p>Review finished</p>}>

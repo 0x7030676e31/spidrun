@@ -25,6 +25,7 @@ import {
 } from "@spidrun/core";
 import { createMemo, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
+import Icon from "../components/Icon/Icon";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import PatternView from "../components/PatternView/PatternView";
@@ -49,7 +50,7 @@ interface ChunkDetailProps {
 }
 
 const passed = (record: RunRecord): boolean => legendaryOutcome(record).kind === "passed";
-const rangeLabel = (range: DigitRange): string => `${range.from}-${range.to}`;
+const rangeLabel = (range: DigitRange): string => `${range.from}–${range.to}`;
 
 function outcomeCopy(record: RunRecord): { title: string; detail: string } {
     const outcome: LegendaryOutcome = legendaryOutcome(record);
@@ -296,13 +297,19 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         </Show>
                         <Show
                             when={app.profile().frontier !== n()}
-                            fallback={<span class={styles.isFrontier}>Your frontier</span>}
+                            fallback={
+                                <span class={styles.isFrontier}>
+                                    <Icon name="flag" size={16} />
+                                    Your frontier
+                                </span>
+                            }
                         >
                             <button
                                 type="button"
                                 class={styles.setFrontier}
                                 onClick={() => app.updateProfile({ frontier: n() })}
                             >
+                                <Icon name="flag" size={16} />
                                 Set as frontier
                             </button>
                         </Show>
@@ -356,54 +363,58 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                     <For each={sections()}>
                         {(section, index) => (
                             <section class={styles.section}>
-                                <h2>
-                                    Digits {rangeLabel(section)}
-                                    <button
-                                        type="button"
-                                        class={styles.small}
-                                        aria-label={`Lesson for digits ${rangeLabel(section)}`}
-                                        disabled={!app.loaded()}
-                                        onClick={() =>
-                                            startLesson(
-                                                sectionLessonPieces(n(), layout(), index()),
-                                                `Digits ${rangeLabel(section)}`,
-                                            )
-                                        }
-                                    >
-                                        Lesson
-                                    </button>
-                                    <Show when={sections().length > 1}>
+                                <div class={styles.sectionHead}>
+                                    <h2>Digits {rangeLabel(section)}</h2>
+                                    <div class={styles.sectionActions}>
                                         <button
                                             type="button"
-                                            class={styles.small}
-                                            aria-label={`Drill section ${rangeLabel(section)}`}
+                                            class={styles.action}
+                                            aria-label={`Lesson for digits ${rangeLabel(section)}`}
                                             disabled={!app.loaded()}
-                                            onClick={() => drill(section.from, section.to)}
+                                            onClick={() =>
+                                                startLesson(
+                                                    sectionLessonPieces(n(), layout(), index()),
+                                                    `Digits ${rangeLabel(section)}`,
+                                                )
+                                            }
                                         >
-                                            Drill section
+                                            <Icon name="graduation-cap" size={16} />
+                                            Lesson
                                         </button>
-                                    </Show>
-                                </h2>
+                                        <Show when={sections().length > 1}>
+                                            <button
+                                                type="button"
+                                                class={styles.action}
+                                                aria-label={`Drill section ${rangeLabel(section)}`}
+                                                disabled={!app.loaded()}
+                                                onClick={() => drill(section.from, section.to)}
+                                            >
+                                                <Icon name="dumbbell" size={16} />
+                                                Drill
+                                            </button>
+                                        </Show>
+                                    </div>
+                                </div>
                                 <ul class={styles.groups}>
                                     <For each={groupsIn(section)}>
                                         {(group) => (
                                             <li>
-                                                <Show when={app.pi()}>
-                                                    {(pi) => (
-                                                        <PatternView
-                                                            digits={pi().slice(group.from, group.to)}
-                                                            grid={grid()}
-                                                        />
-                                                    )}
-                                                </Show>
                                                 <button
                                                     type="button"
-                                                    class={styles.small}
+                                                    class={styles.group}
                                                     aria-label={`Drill group ${rangeLabel(group)}`}
                                                     disabled={!app.loaded()}
                                                     onClick={() => drill(group.from, group.to)}
                                                 >
-                                                    {rangeLabel(group)}
+                                                    <Show when={app.pi()}>
+                                                        {(pi) => (
+                                                            <PatternView
+                                                                digits={pi().slice(group.from, group.to)}
+                                                                grid={grid()}
+                                                            />
+                                                        )}
+                                                    </Show>
+                                                    <span class={styles.groupRange}>{rangeLabel(group)}</span>
                                                 </button>
                                             </li>
                                         )}

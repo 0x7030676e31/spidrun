@@ -131,9 +131,7 @@ export default function Results(p: ResultsProps): JSX.Element {
             </Stage>
             <Stage at={at("target")} class={styles.row}>
                 <div class={styles.label}>
-                    <span>
-                        {p.record.digits} of {grade().target.value} today
-                    </span>
+                    <span>Today's target {grade().target.value}</span>
                     <Show when={grade().target.reached}>
                         <span class={styles.stamp} data-result="today-done">
                             <Show when={grade().target.byThisRun}>

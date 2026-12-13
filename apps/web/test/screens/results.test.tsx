@@ -125,6 +125,7 @@ describe("Ranked results", () => {
         expect(container.querySelector('[data-result="today-done"]')).not.toBeNull();
         expect(container.querySelector('[data-result="streak-lit"]')).not.toBeNull();
         expect(feedback.stamp).toHaveBeenCalledTimes(1);
+        expect(screen.getByText("Today's target 30")).toBeTruthy();
     });
 
     it("plays the fanfare and shows New best! for a new best", () => {
