@@ -11,6 +11,7 @@ export * from "./pi/compute";
 export * from "./pi/digits";
 export * from "./run/engine";
 export * from "./run/feel";
+export * from "./run/grading";
 export * from "./run/milestones";
 export * from "./run/personalBest";
 export * from "./run/stats";
