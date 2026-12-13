@@ -21,7 +21,8 @@
     }
 
     // A new best: the number jumps and turns gold.
-    &[data-gold] h1 {
+    // Over the tier colour too.
+    &[data-gold] :is(h1, h1 [data-tier]) {
         color: var(--gold-ink);
         animation: jump 520ms var(--ease);
     }
