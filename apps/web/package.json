@@ -23,6 +23,7 @@
     },
     "devDependencies": {
         "@capacitor/cli": "^9.2.0",
+        "@resvg/resvg-js": "^2.6.2",
         "@solidjs/testing-library": "^0.8.10",
         "jsdom": "^31.2.0",
         "sass-embedded": "^1.109.0",
