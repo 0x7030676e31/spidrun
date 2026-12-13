@@ -17,6 +17,7 @@ import Review from "./screens/Review";
 import Sequence from "./screens/Sequence";
 import Settings from "./screens/Settings";
 import SignIn from "./screens/SignIn";
+import Stats from "./screens/Stats";
 import Train from "./screens/Train";
 import type { Clock } from "./state/runController";
 
@@ -46,6 +47,7 @@ export function App(props: AppProps) {
                     <Route path="/train" component={Train} />
                     <Route path="/chunks" component={ChunkMap} />
                     <Route path="/reference" component={Reference} />
+                    <Route path="/stats" component={Stats} />
                     <Route path="/profile" component={Profile} />
                     <Route path="/settings" component={Settings} />
                     <Route path="*" component={Home} />

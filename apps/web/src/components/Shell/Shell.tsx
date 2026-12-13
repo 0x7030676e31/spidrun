@@ -41,6 +41,7 @@ const TABS: Tab[] = [
     { label: "Train", href: "/train", icon: "dumbbell", end: false },
     { label: "Learn", href: "/chunks", icon: "map", end: false },
     { label: "Reference", href: "/reference", icon: "book-open", end: false },
+    { label: "Stats", href: "/stats", icon: "chart-column", end: false },
 ];
 
 /**

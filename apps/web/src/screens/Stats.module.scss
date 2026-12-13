@@ -1,0 +1,87 @@
+@use "../styles/mixins" as *;
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+
+    h2 {
+        font-size: 1.25rem;
+        font-weight: 800;
+    }
+}
+
+.hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.choice {
+    display: flex;
+    min-width: 0;
+    margin: 0;
+    padding: var(--s1);
+    border: 2px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+
+    label {
+        position: relative;
+        flex: 1;
+        padding: var(--s2) var(--s1);
+        border-radius: calc(var(--r-card) - var(--s1));
+        color: var(--text-2);
+        font-size: 0.875rem;
+        font-weight: 700;
+        text-align: center;
+        cursor: pointer;
+        transition:
+            background-color 150ms ease,
+            color 150ms ease;
+
+        &[data-selected] {
+            background: var(--line);
+            color: var(--text);
+        }
+
+        &:has(input:focus-visible) {
+            outline: 2px solid var(--link);
+            outline-offset: 2px;
+        }
+    }
+
+    input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+.summary {
+    @include stat-grid;
+
+    margin: 0;
+
+    dd {
+        margin: 0;
+        font-size: 1.25rem;
+    }
+}
+
+.empty {
+    @include card;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s3);
+    padding: var(--s6) var(--s5);
+    color: var(--text-2);
+    text-align: center;
+}

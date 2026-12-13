@@ -26,6 +26,7 @@ const SHAPES = {
         "M3 9h18",
         "m9 15 2 2 4-4",
     ],
+    "chart-column": ["M3 3v16a2 2 0 0 0 2 2h16", "M18 17V9", "M13 17V5", "M8 17v-3"],
     check: ["M20 6 9 17l-5-5"],
     coins: [
         { circle: { cx: 8, cy: 8, r: 6 } },
