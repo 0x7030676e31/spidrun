@@ -1,5 +1,5 @@
 import { type BadgeFrame, badgeFor } from "@spidrun/core";
-import { For, type JSX, Show } from "solid-js";
+import { For, type JSX } from "solid-js";
 
 interface BadgeProps {
     level: number;
@@ -82,9 +82,6 @@ export default function Badge(p: BadgeProps): JSX.Element {
             <For each={GEM_X.slice(0, badge().gems)}>
                 {(x) => <path d={`M${x} 47l3 3-3 3-3-3z`} fill={colour()} />}
             </For>
-            <Show when={badge().gems === 0}>
-                <path d="M28 50h8" stroke={colour()} stroke-width="2" stroke-linecap="round" />
-            </Show>
         </svg>
     );
 }
