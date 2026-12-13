@@ -151,6 +151,14 @@ describe("Ranked results", () => {
         expect(splits?.open).toBe(false);
     });
 
+    it("opens the splits with a drawn chevron, not the browser's triangle", () => {
+        const { container } = renderResults(record());
+        const summary = container.querySelector("details summary");
+
+        expect(summary?.querySelector("svg[data-icon='forward']")).not.toBeNull();
+        expect(summary?.getAttribute("data-marker")).toBe("icon");
+    });
+
     it("shows everything at once with reduced motion, without sounds", () => {
         const { shown, feedback } = renderResults(record(), null, 100);
 

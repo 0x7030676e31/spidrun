@@ -188,7 +188,10 @@ export default function Results(p: ResultsProps): JSX.Element {
                 </span>
                 <Show when={rows().length > 0}>
                     <details class={styles.splits}>
-                        <summary>Splits</summary>
+                        <summary data-marker="icon">
+                            <Icon name="forward" size={18} stroke={2.5} />
+                            Splits
+                        </summary>
                         <SplitsTable rows={rows()} />
                     </details>
                 </Show>

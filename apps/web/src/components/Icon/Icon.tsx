@@ -170,6 +170,7 @@ export default function Icon(p: IconProps): JSX.Element {
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
+            data-icon={p.name}
         >
             <For each={SHAPES[p.name] as Shape[]}>{(shape) => <ShapeElement shape={shape} />}</For>
         </svg>

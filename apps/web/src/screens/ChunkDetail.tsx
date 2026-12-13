@@ -273,21 +273,19 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             </Match>
             <Match when={drillResult()}>
                 {(result) => (
+                    // No reveal: a drill isn't graded, so its finish screen is ready the moment it appears.
                     <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
-                        <Reveal class={styles.outcome} stages={[COUNT_STAGE, LAST_STAGE]} feedback={feedback}>
-                            <Stage at={0} class={styles.outcomePart}>
+                        <div class={styles.outcome}>
+                            <div class={styles.outcomePart}>
                                 <h2>
                                     Digits {rangeLabel(result().range)}
                                     {result().record.endPos >= result().range.to ? " done" : ", stopped"}
                                 </h2>
                                 <p class={styles.count}>
-                                    <span data-result="digits">
-                                        <CountUp value={result().record.digits} />
-                                    </span>{" "}
-                                    digits
+                                    <span data-result="digits">{result().record.digits}</span> digits
                                 </p>
-                            </Stage>
-                            <Stage at={1} class={styles.outcomePart}>
+                            </div>
+                            <div class={styles.outcomePart}>
                                 <p>
                                     <span data-result="accuracy">
                                         {Math.round(recordStats(result().record).accuracy * 100)}%
@@ -310,8 +308,8 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                 <button type="button" onClick={() => setDrillResult(null)}>
                                     Continue
                                 </button>
-                            </Stage>
-                        </Reveal>
+                            </div>
+                        </div>
                     </Page>
                 )}
             </Match>

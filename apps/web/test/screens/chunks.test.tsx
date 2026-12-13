@@ -307,6 +307,20 @@ describe("ChunkDetail drills", () => {
         expect(await screen.findByRole("button", { name: "Whole chunk" })).toBeTruthy();
     });
 
+    it("lets the first tap on Continue work, with no reveal to sit through", async () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+        renderRoute("/chunks/2");
+        fireEvent.click(await screen.findByRole("button", { name: "Whole chunk" }));
+
+        for (let pos = 101; pos <= 200; pos++) {
+            press(pi.at(pos));
+        }
+
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+        expect(screen.getByRole("button", { name: "Whole chunk" })).toBeTruthy();
+    });
+
     it("drills the same range again from its finish screen", async () => {
         renderRoute("/chunks/2");
         fireEvent.click(await screen.findByRole("button", { name: "Whole chunk" }));
