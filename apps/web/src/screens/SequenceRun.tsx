@@ -14,6 +14,7 @@ import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
+import Rho, { finishMood, type RhoMood } from "../components/Rho/Rho";
 import { StagedXpGain } from "../components/XpGain/XpGain";
 import type { Feedback } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -211,9 +212,15 @@ interface SequenceSummaryProps {
 }
 
 export function SequenceSummary(p: SequenceSummaryProps): JSX.Element {
+    const mood = (): RhoMood =>
+        p.challenge && !p.result.challengePassed
+            ? "oops"
+            : finishMood(p.result.challengePassed === true, p.gain);
+
     return (
         <Reveal class={styles.summary} stages={SUMMARY_STAGES} feedback={p.feedback}>
-            <Stage at={0}>
+            <Stage at={0} class={styles.top}>
+                <Rho mood={mood()} size={96} />
                 <p class={styles.score} data-result="score">
                     <CountUp value={p.result.passed} /> / {p.result.total}
                 </p>

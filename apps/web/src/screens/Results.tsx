@@ -4,6 +4,7 @@ import { createMemo, type JSX, Show } from "solid-js";
 import Icon from "../components/Icon/Icon";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage, useStage } from "../components/Reveal/Reveal";
+import Rho, { finishMood } from "../components/Rho/Rho";
 import SplitsTable from "../components/SplitsTable/SplitsTable";
 import { StagedXpGain } from "../components/XpGain/XpGain";
 import type { Feedback } from "../lib/feedback";
@@ -123,7 +124,8 @@ export default function Results(p: ResultsProps): JSX.Element {
 
     return (
         <Reveal class={styles.results} stages={parts.map((part) => stageOf[part])} feedback={p.feedback}>
-            <Stage at={at("count")}>
+            <Stage at={at("count")} class={styles.top}>
+                <Rho mood={finishMood(grade().best.newBest, p.gain)} size={96} />
                 <Hero
                     digits={p.record.digits}
                     newBest={grade().best.newBest}

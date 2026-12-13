@@ -277,6 +277,7 @@ describe("Challenge", () => {
         });
 
         expect(container.querySelector('[data-result="verdict"]')?.textContent).toBe("Passed");
+        expect(container.querySelector("[data-mood]")?.getAttribute("data-mood")).toBe("cheer");
         expect(saveRun).toHaveBeenCalledTimes(1);
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "challenge", challengePassed: true });
     });
@@ -301,6 +302,7 @@ describe("Challenge", () => {
         });
 
         expect(container.querySelector('[data-result="verdict"]')?.textContent).toBe("Not passed");
+        expect(container.querySelector("[data-mood]")?.getAttribute("data-mood")).toBe("oops");
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ challengePassed: false });
     });
 });

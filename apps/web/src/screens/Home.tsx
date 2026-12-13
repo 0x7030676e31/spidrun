@@ -3,6 +3,7 @@ import type { JSX } from "solid-js";
 
 import ModeCard from "../components/ModeCard/ModeCard";
 import Quests from "../components/Quests/Quests";
+import Rho, { type RhoMood } from "../components/Rho/Rho";
 import { useAppState } from "../state/AppState";
 import styles from "./Home.module.scss";
 
@@ -15,6 +16,14 @@ export default function Home(): JSX.Element {
         const best = summary().bestRanked;
 
         return best ? `Best today: ${best.digits} digits` : "No ranked run today";
+    };
+
+    const mood = (): RhoMood => {
+        if (summary().done) {
+            return "proud";
+        }
+
+        return app.streak().current > 0 ? "waving" : "happy";
     };
 
     const challengeAttempts = (): number =>
@@ -35,10 +44,13 @@ export default function Home(): JSX.Element {
     return (
         <div class={styles.home}>
             <section class={styles.today} aria-label="Today">
-                <span class={styles.todayTitle} data-done={summary().done ? "" : undefined}>
-                    {summary().done ? "Done today" : "Not done yet"}
+                <Rho mood={mood()} size={64} />
+                <span class={styles.todayText}>
+                    <span class={styles.todayTitle} data-done={summary().done ? "" : undefined}>
+                        {summary().done ? "Done today" : "Not done yet"}
+                    </span>
+                    <span class={styles.muted}>{status()}</span>
                 </span>
-                <span class={styles.muted}>{status()}</span>
             </section>
 
             <div class={styles.cards}>

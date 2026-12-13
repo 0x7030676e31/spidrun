@@ -53,6 +53,9 @@ describe("before the user's data has arrived", () => {
 
         expect(disabled(name)).toBe(true);
         expect(screen.getAllByText("Loading your data...").length).toBeGreaterThan(0);
+        expect(document.querySelector('[role="status"] [data-mood]')?.getAttribute("data-mood")).toBe(
+            "running",
+        );
     });
 
     it("waits for the data before picking chunks to review", () => {
@@ -74,6 +77,7 @@ describe("before the user's data has arrived", () => {
 
         expect(disabled("Start")).toBe(true);
         expect(screen.getByText("Couldn't load your data")).toBeTruthy();
+        expect(document.querySelector('[role="status"] [data-mood]')?.getAttribute("data-mood")).toBe("oops");
     });
 
     it("enables them once loaded", () => {

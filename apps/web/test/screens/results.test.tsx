@@ -139,6 +139,18 @@ describe("Ranked results", () => {
         expect(feedback.fanfare).toHaveBeenCalledTimes(1);
     });
 
+    it("has Rho cheer for a new best and smile otherwise", () => {
+        stubMotion(false);
+        const best = renderResults(record(), record({ digits: 20, createdAt: 1 }));
+
+        expect(best.container.querySelector("[data-mood]")?.getAttribute("data-mood")).toBe("cheer");
+
+        cleanup();
+        const plain = renderResults(record(), record({ digits: 60, createdAt: 1 }));
+
+        expect(plain.container.querySelector("[data-mood]")?.getAttribute("data-mood")).toBe("happy");
+    });
+
     it("has no lives or accuracy, and keeps the splits collapsed", () => {
         const { container } = renderResults(record());
 

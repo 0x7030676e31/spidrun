@@ -50,6 +50,22 @@ describe("Home", () => {
         expect(screen.getByText("Best today: 30 digits")).toBeTruthy();
     });
 
+    it("shows Rho proud once today is done, waving while a streak waits, happy otherwise", () => {
+        const mood = (container: HTMLElement) =>
+            container.querySelector('[aria-label="Today"] [data-mood]')?.getAttribute("data-mood");
+
+        const done = renderHome({ runs: [run()] });
+        expect(mood(done.container)).toBe("proud");
+
+        cleanup();
+        const waiting = renderHome({ runs: [run({ localDay: "2026-12-10" })] });
+        expect(mood(waiting.container)).toBe("waving");
+
+        cleanup();
+        const fresh = renderHome();
+        expect(mood(fresh.container)).toBe("happy");
+    });
+
     it("shows the threshold on the Ranked button", () => {
         renderHome({ runs: [run({ localDay: "2026-12-10" })] });
 
