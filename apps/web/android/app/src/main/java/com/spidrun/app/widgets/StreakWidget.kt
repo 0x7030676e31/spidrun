@@ -34,6 +34,7 @@ import com.spidrun.app.R
 private val SQUARE = DpSize(110.dp, 110.dp)
 private val WIDE = DpSize(250.dp, 110.dp)
 private val PEEK_SIZE = 112.dp
+private val LABELLED = 170.dp
 private val DOT_SIZE = 30.dp
 private val WEEKDAYS = listOf("M", "T", "W", "T", "F", "S", "S")
 
@@ -90,7 +91,8 @@ private fun StreakContent(context: Context, current: Current, palette: WidgetPal
 
     when {
         size.height < SQUARE.height -> Box(modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-            Count(day, look, compact = true)
+            // A narrow 2×1 keeps the flame and the count; "day streak" would only be cut off.
+            Count(day, look, compact = true, label = size.width >= LABELLED)
         }
 
         size.width < WIDE.width -> {
@@ -136,8 +138,8 @@ private fun StreakContent(context: Context, current: Current, palette: WidgetPal
 
 /** The flame and the count, with "day streak" under them, or beside them when `compact`. */
 @Composable
-private fun Count(day: WidgetDay, look: Look, compact: Boolean) {
-    val label = TextStyle(color = look.text2, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+private fun Count(day: WidgetDay, look: Look, compact: Boolean, label: Boolean = true) {
+    val labelStyle = TextStyle(color = look.text2, fontSize = 14.sp, fontWeight = FontWeight.Medium)
 
     @Composable
     fun FlameAndNumber() {
@@ -157,13 +159,15 @@ private fun Count(day: WidgetDay, look: Look, compact: Boolean) {
     if (compact) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             FlameAndNumber()
-            Spacer(GlanceModifier.width(6.dp))
-            Text("day streak", style = label, maxLines = 1)
+            if (label) {
+                Spacer(GlanceModifier.width(6.dp))
+                Text("day streak", style = labelStyle, maxLines = 1)
+            }
         }
     } else {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) { FlameAndNumber() }
-            Text("day streak", style = label)
+            Text("day streak", style = labelStyle)
         }
     }
 }

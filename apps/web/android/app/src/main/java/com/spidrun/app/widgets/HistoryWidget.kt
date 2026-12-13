@@ -31,17 +31,19 @@ import java.time.LocalDateTime
 
 private val HEADER = 26.dp
 private val DATES = 20.dp
+// Narrower than this, the header drops the range to keep the value whole.
+private val WIDE_HEADER = 260.dp
 
 class HistoryWidget : SpidrunWidget() {
     @Composable
     override fun Content(context: Context, appWidgetId: Int) {
         val settings = WidgetSettings(context).resolve(appWidgetId)
-        val snapshot = SnapshotStore.read(context)
+        val current = currentEntry(context)
 
-        if (snapshot == null) {
+        if (current == null) {
             StaleContent(context, widgetPalette(null, null))
         } else {
-            HistoryContent(context, snapshot, settings, widgetPalette(snapshot.theme, snapshot.palette))
+            HistoryContent(context, current.snapshot, settings, widgetPalette(current.snapshot.theme, current.snapshot.palette))
         }
     }
 }
@@ -77,7 +79,9 @@ private fun HistoryContent(context: Context, snapshot: Snapshot, settings: Histo
     ) {
         Row(GlanceModifier.fillMaxWidth().height(HEADER), verticalAlignment = Alignment.CenterVertically) {
             Text(MEASURE_NAMES[settings.measure] ?: "", style = TextStyle(color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-            Text(" · ${settings.range} days", style = TextStyle(color = p.text2, fontSize = 14.sp), maxLines = 1)
+            if (size.width >= WIDE_HEADER) {
+                Text(" · ${settings.range} days", style = TextStyle(color = p.text2, fontSize = 14.sp), maxLines = 1)
+            }
             Spacer(GlanceModifier.defaultWeight())
             if (header != null) {
                 Text(

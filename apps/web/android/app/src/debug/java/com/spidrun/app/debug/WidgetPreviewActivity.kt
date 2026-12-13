@@ -37,6 +37,16 @@ class WidgetPreviewActivity : Activity() {
         CalendarWidgetReceiver::class.java to SizeF(280f, 290f),
     )
 
+    // Each widget at the smallest size a phone launcher gives it (the XML minimums only pick cell
+    // counts; one row is 60 dp or more): `--ez smallest true`.
+    private val smallest = listOf(
+        StreakWidgetReceiver::class.java to SizeF(140f, 60f),
+        TodayWidgetReceiver::class.java to SizeF(140f, 60f),
+        LevelWidgetReceiver::class.java to SizeF(140f, 60f),
+        HistoryWidgetReceiver::class.java to SizeF(220f, 130f),
+        CalendarWidgetReceiver::class.java to SizeF(250f, 250f),
+    )
+
     private val all = listOf(
         StreakWidgetReceiver::class.java to SizeF(180f, 80f),
         StreakWidgetReceiver::class.java to SizeF(180f, 180f),
@@ -67,7 +77,11 @@ class WidgetPreviewActivity : Activity() {
             setPadding(dp(16f), dp(40f), dp(16f), dp(16f))
         }
 
-        val previews = if (intent.getBooleanExtra("defaults", false)) defaults else all
+        val previews = when {
+            intent.getBooleanExtra("defaults", false) -> defaults
+            intent.getBooleanExtra("smallest", false) -> smallest
+            else -> all
+        }
 
         previews.forEach { (receiver, size) ->
             val id = host.allocateAppWidgetId()

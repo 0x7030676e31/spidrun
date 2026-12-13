@@ -29,6 +29,8 @@ import androidx.glance.text.TextStyle
 import com.spidrun.app.R
 
 private val BAR_HEIGHT = 10.dp
+// Narrower than this, the words go and the line reads "84 / 120".
+private val WORDED = 200.dp
 
 class TodayWidget : SpidrunWidget() {
     @Composable
@@ -62,7 +64,21 @@ private fun TodayContent(context: Context, day: WidgetDay, p: WidgetPalette) {
             .clickable(launchRoute(context, "/")),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (LocalSize.current.width < WORDED) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(best?.toString() ?: "–", style = strong)
+                Text(" / ${day.target}", style = TextStyle(color = p.text2, fontSize = 14.sp))
+                Spacer(GlanceModifier.defaultWeight())
+                if (day.done) {
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_check),
+                        contentDescription = "Done",
+                        colorFilter = ColorFilter.tint(p.link),
+                        modifier = GlanceModifier.size(16.dp),
+                    )
+                }
+            }
+        } else Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (best == null) {
                 Text("No ranked run today", style = TextStyle(color = p.text2, fontSize = 15.sp, fontWeight = FontWeight.Medium))
             } else {
