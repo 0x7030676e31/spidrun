@@ -1,9 +1,10 @@
 import { createMemoryHistory, MemoryRouter } from "@solidjs/router";
-import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import type { RunRecord } from "@spidrun/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../src/App";
+import Calendar from "../../src/components/Calendar/Calendar";
 import type { Feedback } from "../../src/lib/feedback";
 import { renderWithAppState } from "../support/testAppState";
 
@@ -120,6 +121,31 @@ describe("Stats", () => {
 
         expect(readout).toContain("10 Dec");
         expect(readout).toContain("120");
+        expect(readout).toContain("Ranked");
+    });
+
+    it("says what's missing on a day without a value", () => {
+        const { container } = renderStats();
+
+        fireEvent.focus(container.querySelector('[data-history-point][data-start="2026-12-11"]') as Element);
+
+        expect(container.querySelector("[data-history-readout]")?.textContent).toContain(
+            "No Ranked or No mercy run",
+        );
+    });
+
+    it("is one tab stop for screen readers, with arrow keys between points", () => {
+        const { container } = renderStats();
+        const all = [...points(container)];
+        const tabbable = all.filter((point) => point.getAttribute("tabindex") === "0");
+
+        expect(container.querySelector('svg[role="group"]')).not.toBeNull();
+        expect(tabbable).toHaveLength(1);
+
+        fireEvent.focus(tabbable[0] as Element);
+        fireEvent.keyDown(tabbable[0] as Element, { key: "ArrowLeft" });
+
+        expect(container.querySelector("[data-history-readout]")?.textContent).toContain("12 Dec");
     });
 
     it("sums up the range", () => {
@@ -178,6 +204,23 @@ describe("Stats calendar", () => {
         expect(container.querySelector("[data-day-detail]")).toBeNull();
     });
 
+    it("reads each day's state aloud", () => {
+        const { container } = renderStats();
+
+        expect(day(container, "2026-12-10")?.getAttribute("aria-label")).toContain("10 December, done");
+        expect(day(container, TODAY)?.getAttribute("aria-label")).toContain("today");
+    });
+
+    it("scrolls to the history once the runs arrive", () => {
+        const scroll = vi.fn();
+        Element.prototype.scrollIntoView = scroll;
+        const { setRuns } = renderStats("/stats#history", []);
+
+        setRuns([run()]);
+
+        expect(scroll.mock.contexts.some((element) => (element as Element).id === "history")).toBe(true);
+    });
+
     it("draws the last 52 weeks under the month", () => {
         const { container } = renderStats();
 
@@ -191,5 +234,37 @@ describe("Stats calendar", () => {
         renderStats("/stats#calendar");
 
         expect(scroll.mock.contexts.some((element) => (element as Element).id === "calendar")).toBe(true);
+    });
+});
+
+describe("Calendar", () => {
+    it("opens a frozen day that has runs", () => {
+        const onSelect = vi.fn();
+        const frozen = {
+            day: "2026-12-02",
+            date: 2,
+            state: "frozen" as const,
+            hasRuns: true,
+            today: false,
+            challenge: false,
+            newBest: false,
+            joinLeft: false,
+            joinRight: false,
+        };
+        const { container } = render(() => (
+            <Calendar
+                weeks={[[frozen, null, null, null, null, null, null]]}
+                title="December 2026"
+                canPrev={false}
+                canNext={false}
+                onMove={() => {}}
+                selected={null}
+                onSelect={onSelect}
+            />
+        ));
+
+        fireEvent.click(container.querySelector('[data-calendar-day="2026-12-02"]') as Element);
+
+        expect(onSelect).toHaveBeenCalledWith("2026-12-02");
     });
 });

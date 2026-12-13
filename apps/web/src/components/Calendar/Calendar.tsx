@@ -1,6 +1,7 @@
 import type { CalendarDay, DayKey } from "@spidrun/core";
 import { For, type JSX, Show } from "solid-js";
 
+import { MONTH_NAMES } from "../../lib/format";
 import Icon from "../Icon/Icon";
 import styles from "./Calendar.module.scss";
 
@@ -18,12 +19,30 @@ interface CalendarProps {
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const SWIPE_PX = 48;
 
-/** Days with runs open their details; the rest are just dates. */
-const hasRuns = (cell: CalendarDay): boolean => cell.state === "done" || cell.state === "played";
+const STATE_WORDS: Record<CalendarDay["state"], string> = {
+    done: "done",
+    frozen: "frozen",
+    played: "played, not done",
+    empty: "not played",
+    future: "upcoming",
+};
+
+/** What a screen reader says for a day, since its state is otherwise only a colour. */
+function dayLabel(cell: CalendarDay): string {
+    const month = MONTH_NAMES[Number(cell.day.slice(5, 7)) - 1] ?? "";
+    const marks = [
+        cell.today ? "today" : null,
+        cell.newBest ? "new best" : null,
+        cell.challenge ? "challenge passed" : null,
+    ].filter((mark) => mark !== null);
+
+    return [`${cell.date} ${month}`, STATE_WORDS[cell.state], ...marks].join(", ");
+}
 
 function cellAttrs(cell: CalendarDay, selected: DayKey | null) {
     return {
         class: styles.day,
+        "aria-label": dayLabel(cell),
         "data-calendar-day": cell.day,
         "data-state": cell.state,
         "data-today": cell.today ? "" : undefined,
@@ -38,14 +57,16 @@ function cellAttrs(cell: CalendarDay, selected: DayKey | null) {
 function Marks(p: { cell: CalendarDay }): JSX.Element {
     return (
         <>
-            <span class={styles.date}>{p.cell.date}</span>
+            <span class={styles.date} aria-hidden="true">
+                {p.cell.date}
+            </span>
             <Show when={p.cell.newBest}>
-                <span class={styles.best} role="img" aria-label="New best">
+                <span class={styles.best} aria-hidden="true">
                     <Icon name="trophy" size={10} stroke={3} />
                 </span>
             </Show>
             <Show when={p.cell.challenge}>
-                <span class={styles.challenge} role="img" aria-label="Challenge passed" />
+                <span class={styles.challenge} aria-hidden="true" />
             </Show>
         </>
     );
@@ -109,7 +130,7 @@ export default function Calendar(p: CalendarProps): JSX.Element {
                         <Show when={cell} fallback={<span />}>
                             {(day) => (
                                 <Show
-                                    when={hasRuns(day())}
+                                    when={day().hasRuns}
                                     fallback={
                                         <span {...cellAttrs(day(), p.selected)}>
                                             <Marks cell={day()} />

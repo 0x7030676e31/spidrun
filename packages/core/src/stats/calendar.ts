@@ -13,6 +13,8 @@ export interface CalendarDay {
     /** Day of the month, 1–31. */
     date: number;
     state: DayState;
+    /** Runs were played that day, even when a freeze or the target sets the state. */
+    hasRuns: boolean;
     today: boolean;
     challenge: boolean;
     newBest: boolean;
@@ -101,6 +103,7 @@ function calendarDay(
         day,
         date: Number(day.slice(8, 10)),
         state: dayState(day, summaries, frozen, today),
+        hasRuns: summaries.has(day),
         today: day === today,
         challenge: summaries.get(day)?.challengePassed === true,
         newBest: bests.has(day),

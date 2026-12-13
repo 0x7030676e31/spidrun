@@ -30,3 +30,25 @@ export function formatDuration(ms: number): string {
 
     return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
+
+export const MONTH_NAMES = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+] as const;
+
+/** A month key (YYYY-MM) as "December 2026". */
+export function formatMonth(month: string): string {
+    const [year, index] = month.split("-").map(Number);
+
+    return `${MONTH_NAMES[(index ?? 1) - 1] ?? ""} ${year ?? ""}`;
+}

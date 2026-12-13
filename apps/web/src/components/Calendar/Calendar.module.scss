@@ -108,8 +108,19 @@
     }
 }
 
-button.day {
+// Days and arrows aren't raised buttons: no edge, no lift, no minimum height.
+button.day,
+button.arrow {
+    min-height: 0;
+    box-shadow: none;
     cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:active:not(:disabled) {
+        box-shadow: none;
+        filter: none;
+        transform: none;
+    }
 }
 
 .best {

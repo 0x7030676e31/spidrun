@@ -10,6 +10,8 @@ interface HistoryChartProps {
     format(value: number): string;
     /** Shown in the readout while no point is picked. */
     summary: string;
+    /** Read out for a point without a value. */
+    empty: string;
 }
 
 // The plot is drawn in a box this tall, one column per point.
@@ -39,6 +41,32 @@ function pointLabel(point: StatsPoint): string {
 /** Bars or a line over days or weeks, with a readout for the picked point. */
 export default function HistoryChart(p: HistoryChartProps): JSX.Element {
     const [picked, setPicked] = createSignal<number | null>(null);
+    // One tab stop for the whole chart; arrow keys move between points.
+    const [focusIndex, setFocusIndex] = createSignal<number | null>(null);
+    const tabStop = (): number => focusIndex() ?? p.points.length - 1;
+    let svg: SVGSVGElement | undefined;
+
+    const moveTo = (index: number): void => {
+        const next = Math.max(0, Math.min(p.points.length - 1, index));
+        setFocusIndex(next);
+        setPicked(next);
+        svg?.querySelectorAll<SVGGElement>("[data-history-point]")[next]?.focus();
+    };
+
+    const onKeyDown = (event: KeyboardEvent, index: number): void => {
+        const step: Record<string, number> = {
+            ArrowLeft: index - 1,
+            ArrowRight: index + 1,
+            Home: 0,
+            End: p.points.length - 1,
+        };
+        const next = step[event.key];
+
+        if (next !== undefined) {
+            event.preventDefault();
+            moveTo(next);
+        }
+    };
 
     const top = createMemo(() => niceMax(Math.max(0, ...p.points.map((point) => point.value ?? 0))));
     const width = (): number => p.points.length * COLUMN;
@@ -78,8 +106,8 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
             return p.summary;
         }
 
-        const value = point.value === null ? "No runs" : p.format(point.value);
-        const mode = point.mode === "noMercy" ? " · No mercy" : "";
+        const value = point.value === null ? p.empty : p.format(point.value);
+        const mode = point.mode === null ? "" : point.mode === "noMercy" ? " · No mercy" : " · Ranked";
 
         return `${pointLabel(point)} · ${value}${mode}`;
     };
@@ -99,11 +127,13 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                         )}
                     </For>
                 </div>
+                {/* biome-ignore lint/a11y/useSemanticElements: an <svg> can't be a <fieldset>; the group role keeps its points readable */}
                 <svg
+                    ref={svg}
                     class={styles.svg}
                     viewBox={`0 0 ${width()} ${HEIGHT}`}
                     preserveAspectRatio="none"
-                    role="img"
+                    role="group"
                     aria-label="History chart"
                 >
                     <For each={Array.from({ length: GRID_LINES }, (_, i) => i + 1)}>
@@ -133,12 +163,16 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                                 data-picked={picked() === index() ? "" : undefined}
                                 data-newest={index() === p.points.length - 1 ? "" : undefined}
                                 role="button"
-                                tabindex="0"
-                                aria-label={`${pointLabel(point)}: ${point.value === null ? "no runs" : p.format(point.value)}`}
+                                tabindex={index() === tabStop() ? 0 : -1}
+                                aria-label={`${pointLabel(point)}: ${point.value === null ? p.empty : p.format(point.value)}`}
                                 onPointerEnter={() => setPicked(index())}
                                 onPointerLeave={() => setPicked(null)}
                                 onClick={() => setPicked(index())}
-                                onFocus={() => setPicked(index())}
+                                onFocus={() => {
+                                    setFocusIndex(index());
+                                    setPicked(index());
+                                }}
+                                onKeyDown={(event) => onKeyDown(event, index())}
                                 onBlur={() => setPicked(null)}
                             >
                                 <rect

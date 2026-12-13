@@ -23,7 +23,7 @@ import HistoryChart from "../components/HistoryChart/HistoryChart";
 import Page from "../components/Page/Page";
 import Rho from "../components/Rho/Rho";
 import YearStrip from "../components/YearStrip/YearStrip";
-import { formatDuration } from "../lib/format";
+import { formatDuration, formatMonth } from "../lib/format";
 import { readString, writeString } from "../lib/storage";
 import { useAppState } from "../state/AppState";
 import styles from "./Stats.module.scss";
@@ -41,33 +41,19 @@ const METRIC_NAMES: Record<StatsMetric, string> = {
 };
 const RANGE_NAMES: Record<StatsRange, string> = { 7: "7 days", 30: "30 days", 90: "90 days", 365: "1 year" };
 /** How the whole range reads in the chart's readout. */
+/** What a point without a value lacks. */
+const EMPTY_WORDS: Record<StatsMetric, string> = {
+    best: "No Ranked or No mercy run",
+    digits: "No digits typed",
+    pace: "No Ranked or No mercy run",
+    accuracy: "No digits typed",
+};
 const SUMMARY_WORDS: Record<StatsMetric, string> = {
     best: "best",
     digits: "total",
     pace: "overall",
     accuracy: "overall",
 };
-
-const MONTH_NAMES = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
-
-function monthTitle(month: MonthKey): string {
-    const [year, index] = month.split("-").map(Number) as [number, number];
-
-    return `${MONTH_NAMES[index - 1] ?? ""} ${year}`;
-}
 
 function DayPanel(p: { runs: Parameters<typeof dayDetail>[0]; day: DayKey }): JSX.Element {
     const detail = createMemo(() => dayDetail(p.runs, p.day));
@@ -170,8 +156,10 @@ export default function Stats(): JSX.Element {
     const location = useLocation();
 
     // Widgets and the streak chip link straight to a section.
+    // History appears once runs load, so a cold start retries when they arrive.
     createEffect(() => {
         const id = location.hash.replace(/^#/, "");
+        app.runs().length;
 
         if (id !== "") {
             document.getElementById(id)?.scrollIntoView({ block: "start" });
@@ -208,7 +196,7 @@ export default function Stats(): JSX.Element {
                 <h2 id="stats-calendar">Calendar</h2>
                 <Calendar
                     weeks={weeks()}
-                    title={monthTitle(month())}
+                    title={formatMonth(month())}
                     canPrev={month() > firstMonth(app.runs(), app.today())}
                     canNext={month() < thisMonth()}
                     onMove={(step) => showMonth(addMonths(month(), step))}
@@ -270,6 +258,7 @@ export default function Stats(): JSX.Element {
                         kind={metric() === "best" || metric() === "digits" ? "bars" : "line"}
                         format={(value) => formatMetric(metric(), value)}
                         summary={chartSummary()}
+                        empty={EMPTY_WORDS[metric()]}
                     />
                 </section>
             </Show>

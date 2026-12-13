@@ -85,6 +85,19 @@ describe("day states", () => {
         expect(cell(weeks, "2026-12-14")?.state).toBe("future");
     });
 
+    test("knows a frozen day still has runs to show", () => {
+        const frozenPlayed = monthWeeks(
+            "2026-12",
+            summaries({ "2026-12-02": false }),
+            ["2026-12-02"],
+            new Set(),
+            TODAY,
+        );
+
+        expect(cell(frozenPlayed, "2026-12-02")).toMatchObject({ state: "frozen", hasRuns: true });
+        expect(cell(frozenPlayed, "2026-12-05")?.hasRuns).toBe(false);
+    });
+
     test("a day with only a lesson still reads as played", () => {
         expect(cell(weeks, "2026-12-04")?.state).toBe("played");
     });
