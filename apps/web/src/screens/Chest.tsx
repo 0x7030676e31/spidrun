@@ -53,7 +53,8 @@ export default function Chest(p: ChestProps): JSX.Element {
     const [taps, setTaps] = createSignal(0);
 
     const ready = (): boolean => {
-        if (quest === undefined) {
+        // Claims are read from the profile, so wait for it before offering a chest.
+        if (quest === undefined || !app.loaded()) {
             return false;
         }
 

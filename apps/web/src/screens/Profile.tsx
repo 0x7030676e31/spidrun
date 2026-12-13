@@ -104,7 +104,7 @@ export default function Profile(): JSX.Element {
             return (
                 <button
                     type="button"
-                    disabled={app.decimals() < price}
+                    disabled={!app.loaded() || app.decimals() < price}
                     aria-label={`Buy ${name} for ${price}`}
                     onClick={() => {
                         const patch = buyLook(app.profile(), id, {
@@ -266,7 +266,7 @@ export default function Profile(): JSX.Element {
                         </div>
                         <button
                             type="button"
-                            disabled={!offer().ok}
+                            disabled={!app.loaded() || !offer().ok}
                             aria-label={`Buy a streak freeze for ${offer().price}`}
                             onClick={buyAFreeze}
                         >

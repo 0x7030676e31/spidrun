@@ -190,6 +190,28 @@ describe("profile", () => {
 
         expect(profile).toEqual({ ...defaultProfile(), goal: 3500, sound: false });
     });
+
+    test("two devices adding claims and purchases from the same base keep both", async () => {
+        const h = handles();
+        const user = await signInGoogle(h, "alice");
+        const day = "2026-12-11";
+
+        await saveProfile(h.db, user.uid, { claims: [{ day, quest: 0 }] });
+        await saveProfile(h.db, user.uid, { claims: [{ day, quest: 1 }] });
+        await saveProfile(h.db, user.uid, { purchases: [{ day, item: "freeze", price: 100 }] });
+        await saveProfile(h.db, user.uid, { purchases: [{ day, item: "look:cap", price: 150 }] });
+
+        const profile = await firstMatching<Profile>(
+            (deliver) => subscribeProfile(h.db, user.uid, deliver),
+            (p) => p.purchases.length > 1,
+        );
+
+        expect(profile.claims).toEqual([
+            { day, quest: 0 },
+            { day, quest: 1 },
+        ]);
+        expect(profile.purchases.map((p) => p.item)).toEqual(["freeze", "look:cap"]);
+    });
 });
 
 describe("guest sign-in", () => {

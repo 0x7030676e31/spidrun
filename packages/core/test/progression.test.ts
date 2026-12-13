@@ -36,9 +36,15 @@ describe("levels", () => {
             xpOf([
                 run({ digits: 120 }),
                 run({ mode: "sequence", digits: 30 }),
-                run({ mode: "lesson", digits: 50 }),
+                run({ mode: "lesson", startDigit: 1, endPos: 100, digits: 50 }),
             ]),
         ).toBe(200);
+    });
+
+    test("a lesson counts as one pass over its range, however many times its pieces were typed", () => {
+        expect(
+            xpOf([run({ mode: "lesson", startDigit: 101, endPos: 150, digits: 340, chunkTarget: 2 })]),
+        ).toBe(50);
     });
 
     test("each level needs 12 XP more than the one before", () => {
@@ -103,12 +109,13 @@ describe("mastery points", () => {
         expect(points.get(2)).toBe(270);
     });
 
-    test("a lesson gives all its digits to its chunk", () => {
+    test("a lesson gives its chunk one pass over its range", () => {
         const points = masteryPoints([
             run({ mode: "lesson", startDigit: 101, endPos: 110, digits: 640, chunkTarget: 2 }),
+            run({ mode: "lesson", startDigit: 101, endPos: 150, digits: 30, chunkTarget: 2 }),
         ]);
 
-        expect(points.get(2)).toBe(640);
+        expect(points.get(2)).toBe(40);
     });
 
     test("a run with nothing committed adds nothing", () => {

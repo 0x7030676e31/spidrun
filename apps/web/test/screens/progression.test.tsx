@@ -194,4 +194,21 @@ describe("Progress on the profile", () => {
             String(decimalsBalance(rich, profile)),
         );
     });
+
+    it("spends nothing before the profile has loaded", () => {
+        renderAt("/profile", { runs: rich, loaded: false });
+
+        expect(screen.getByRole("button", { name: /Buy a streak freeze/ }).hasAttribute("disabled")).toBe(
+            true,
+        );
+        expect(screen.getByRole("button", { name: /Buy Cap/ }).hasAttribute("disabled")).toBe(true);
+    });
+});
+
+describe("Chest before loading", () => {
+    it("can't be tapped until the profile has loaded", () => {
+        renderAt("/chest/0", { runs: finishing(first), loaded: false });
+
+        expect(screen.queryByRole("button", { name: /Tap to open/ })).toBeNull();
+    });
 });

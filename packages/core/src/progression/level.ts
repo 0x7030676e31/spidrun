@@ -21,9 +21,19 @@ const LEVEL_DECIMALS = 10;
 const BADGE_LEVEL_DECIMALS = 100;
 const FRAMES: readonly BadgeFrame[] = ["circle", "shield", "hexagon", "star", "crest"];
 
-/** Every correct digit ever typed, in any mode. */
+/**
+ * The digits a run is credited with. A lesson has its pieces typed back many times with the answer just shown,
+ * so it counts as one pass over its range; otherwise repeating one lesson would outpay recall.
+ */
+export function creditedDigits(run: RunRecord): number {
+    return run.mode === "lesson"
+        ? Math.min(run.digits, Math.max(0, run.endPos - run.startDigit + 1))
+        : run.digits;
+}
+
+/** Every correct digit ever typed, in any mode, a lesson as one pass. */
 export function xpOf(runs: readonly RunRecord[]): number {
-    return runs.reduce((sum, run) => sum + run.digits, 0);
+    return runs.reduce((sum, run) => sum + creditedDigits(run), 0);
 }
 
 /** XP to go from `level` to the next one. */

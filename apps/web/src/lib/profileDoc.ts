@@ -1,5 +1,6 @@
 import { defaultProfile, type Profile, sanitizeProfile } from "@spidrun/core";
 import {
+    arrayUnion,
     doc,
     type Firestore,
     type FirestoreError,
@@ -28,7 +29,21 @@ export function subscribeProfile(
     );
 }
 
-/** Merges into the stored doc. Nested maps such as layouts merge key by key. */
+/**
+ * Merges into the stored doc. Nested maps such as layouts merge key by key.
+ * Purchases and claims only ever grow, so they're unioned in: a device writing from a stale copy can't drop
+ * what another device added.
+ */
 export async function saveProfile(db: Firestore, uid: string, patch: Partial<Profile>): Promise<void> {
-    await setDoc(profileRef(db, uid), patch, { merge: true });
+    const { purchases, claims, ...rest } = patch;
+
+    await setDoc(
+        profileRef(db, uid),
+        {
+            ...rest,
+            ...(purchases === undefined ? {} : { purchases: arrayUnion(...purchases) }),
+            ...(claims === undefined ? {} : { claims: arrayUnion(...claims) }),
+        },
+        { merge: true },
+    );
 }

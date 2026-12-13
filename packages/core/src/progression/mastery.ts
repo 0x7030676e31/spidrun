@@ -1,5 +1,6 @@
 import { chunkIndexOf, chunkRange } from "../chunks/chunks";
 import type { RunMode, RunRecord } from "../run/types";
+import { creditedDigits } from "./level";
 
 export interface MasteryTier {
     name: string;
@@ -19,7 +20,7 @@ export const MASTERY_TIERS: readonly MasteryTier[] = [
 // Sequence and challenge prompts are scattered digits, not a range, so they only give XP.
 const RANGE_MODES = new Set<RunMode>(["ranked", "practice", "learn", "review", "legendary"]);
 
-/** Points per chunk: each run adds its correct digits that fell inside the chunk; a lesson gives all its digits to its chunk. */
+/** Points per chunk: each run adds its correct digits that fell inside the chunk; a lesson gives its chunk one pass. */
 export function masteryPoints(runs: readonly RunRecord[]): Map<number, number> {
     const points = new Map<number, number>();
     const add = (chunk: number, n: number): void => {
@@ -30,7 +31,7 @@ export function masteryPoints(runs: readonly RunRecord[]): Map<number, number> {
 
     for (const run of runs) {
         if (run.mode === "lesson" && run.chunkTarget !== null) {
-            add(run.chunkTarget, run.digits);
+            add(run.chunkTarget, creditedDigits(run));
             continue;
         }
 
