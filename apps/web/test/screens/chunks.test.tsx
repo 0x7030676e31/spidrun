@@ -289,6 +289,37 @@ describe("ChunkDetail drills", () => {
         expect(screen.queryByRole("button", { name: "Run-up" })).toBeNull();
     });
 
+    it("shows a finish screen after the whole chunk, then goes back to the chunk", async () => {
+        const { saveRun, container } = renderRoute("/chunks/2");
+        fireEvent.click(await screen.findByRole("button", { name: "Whole chunk" }));
+
+        for (let pos = 101; pos <= 200; pos++) {
+            press(pi.at(pos));
+        }
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole("heading", { name: "Digits 101–200 done" })).toBeTruthy();
+        expect(container.querySelector('[data-result="digits"]')?.textContent).toBe("100");
+        expect(container.querySelector('[data-result="accuracy"]')?.textContent).toBe("100%");
+
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+        expect(await screen.findByRole("button", { name: "Whole chunk" })).toBeTruthy();
+    });
+
+    it("drills the same range again from its finish screen", async () => {
+        renderRoute("/chunks/2");
+        fireEvent.click(await screen.findByRole("button", { name: "Whole chunk" }));
+
+        for (let pos = 101; pos <= 200; pos++) {
+            press(pi.at(pos));
+        }
+
+        fireEvent.click(screen.getByRole("button", { name: "Again" }));
+
+        expect(screen.getByRole("button", { name: "Quit" })).toBeTruthy();
+    });
+
     it("drills the whole chunk and a section", async () => {
         const { saveRun } = renderRoute("/chunks/3", {
             profile: { layouts: { "3": { breaks: [10, 50], sections: [50], changedAt: 0 } } },

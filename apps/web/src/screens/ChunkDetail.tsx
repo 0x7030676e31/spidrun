@@ -20,6 +20,7 @@ import {
     parseChunkLayout,
     practiceRunConfig,
     type RunRecord,
+    recordStats,
     sectionLessonPieces,
     sectionsOf,
     updateBreaksSetting,
@@ -99,6 +100,9 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const [error, setError] = createSignal<string | null>(null);
     const [session, setSession] = createSignal<Session | null>(null);
     const [legendaryResult, setLegendaryResult] = createSignal<RunRecord | null>(null);
+    /** The drill just finished and the range it covered, while its finish screen shows. */
+    const [drillResult, setDrillResult] = createSignal<{ record: RunRecord; range: DigitRange } | null>(null);
+    let lastDrill: { startDigit: number; endDigit: number; contextFrom: number | null } | null = null;
     const [lesson, setLesson] = createSignal<LessonSession | null>(null);
     /** Pieces the finished lesson taught, while its finish screen shows. */
     const [lessonDone, setLessonDone] = createSignal<number | null>(null);
@@ -147,6 +151,9 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
 
         const profile = app.profile();
 
+        lastDrill = { startDigit, endDigit, contextFrom };
+        setDrillResult(null);
+
         const config = practiceRunConfig({
             mode: "learn",
             inputStyle: profile.inputStyle,
@@ -188,6 +195,8 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
 
         if (record.mode === "legendary") {
             setLegendaryResult(record);
+        } else if (lastDrill !== null) {
+            setDrillResult({ record, range: { from: lastDrill.startDigit, to: lastDrill.endDigit } });
         }
     };
 
@@ -255,6 +264,50 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                     data-variant="primary"
                                     onClick={() => setLessonDone(null)}
                                 >
+                                    Continue
+                                </button>
+                            </Stage>
+                        </Reveal>
+                    </Page>
+                )}
+            </Match>
+            <Match when={drillResult()}>
+                {(result) => (
+                    <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
+                        <Reveal class={styles.outcome} stages={[COUNT_STAGE, LAST_STAGE]} feedback={feedback}>
+                            <Stage at={0} class={styles.outcomePart}>
+                                <h2>
+                                    Digits {rangeLabel(result().range)}
+                                    {result().record.endPos >= result().range.to ? " done" : ", stopped"}
+                                </h2>
+                                <p class={styles.count}>
+                                    <span data-result="digits">
+                                        <CountUp value={result().record.digits} />
+                                    </span>{" "}
+                                    digits
+                                </p>
+                            </Stage>
+                            <Stage at={1} class={styles.outcomePart}>
+                                <p>
+                                    <span data-result="accuracy">
+                                        {Math.round(recordStats(result().record).accuracy * 100)}%
+                                    </span>{" "}
+                                    accuracy
+                                </p>
+                                <button
+                                    type="button"
+                                    data-variant="primary"
+                                    onClick={() => {
+                                        const again = lastDrill;
+
+                                        if (again !== null) {
+                                            drill(again.startDigit, again.endDigit, again.contextFrom);
+                                        }
+                                    }}
+                                >
+                                    Again
+                                </button>
+                                <button type="button" onClick={() => setDrillResult(null)}>
                                     Continue
                                 </button>
                             </Stage>
