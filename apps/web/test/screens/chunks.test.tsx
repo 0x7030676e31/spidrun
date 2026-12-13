@@ -14,6 +14,7 @@ import { App } from "../../src/App";
 import type { Feedback } from "../../src/lib/feedback";
 import Review from "../../src/screens/Review";
 import { createFakeClock } from "../support/fakeClock";
+import { quitRun } from "../support/quitRun";
 import { renderWithAppState } from "../support/testAppState";
 
 afterEach(() => {
@@ -256,7 +257,7 @@ describe("ChunkDetail drills", () => {
 
         expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("111");
 
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "learn", startDigit: 111, chunkTarget: 2 });
     });
@@ -265,7 +266,7 @@ describe("ChunkDetail drills", () => {
         const { saveRun } = renderRoute("/chunks/2");
         fireEvent.click(await screen.findByRole("button", { name: "Run-up" }));
         press(pi.at(81));
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ startDigit: 81, chunkTarget: 2 });
     });
@@ -340,7 +341,7 @@ describe("ChunkDetail drills", () => {
         });
         fireEvent.click(await screen.findByRole("button", { name: "Drill section 251 to 300" }));
         press(pi.at(251));
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ startDigit: 251, chunkTarget: 3 });
     });
@@ -559,6 +560,23 @@ describe("Lessons", () => {
         expect(lesson?.children[0]?.textContent).toContain("Watch the pattern");
     });
 
+    it("asks before leaving a lesson", async () => {
+        renderRoute("/chunks/2", { profile: { layouts: layout } });
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101 to 110" }));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(screen.getByRole("dialog", { name: "Leave the lesson?" })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
+
+        expect(screen.getByText(/Step 1 of/)).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        fireEvent.click(screen.getByRole("button", { name: "Leave lesson" }));
+
+        expect(await screen.findByRole("button", { name: "Whole chunk" })).toBeTruthy();
+    });
+
     it("shows the whole path at once with reduced motion", async () => {
         const { container } = renderRoute("/chunks/2", { profile: { layouts: layout } });
         fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101 to 110" }));
@@ -649,7 +667,7 @@ describe("Lessons", () => {
     it("quits back to the chunk page", async () => {
         renderRoute("/chunks/2", { profile: { layouts: layout } });
         fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101 to 110" }));
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         expect(await screen.findByRole("button", { name: "Whole chunk" })).toBeTruthy();
     });

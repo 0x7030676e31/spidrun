@@ -15,6 +15,7 @@ import type { Feedback } from "../../src/lib/feedback";
 import Challenge from "../../src/screens/Challenge";
 import Sequence from "../../src/screens/Sequence";
 import { createFakeClock } from "../support/fakeClock";
+import { quitRun } from "../support/quitRun";
 import { renderWithAppState } from "../support/testAppState";
 
 afterEach(() => {
@@ -182,7 +183,7 @@ describe("Sequence setup", () => {
         const quitButton = screen.getByRole("button", { name: "Quit" });
         expect(quitButton.textContent).toBe("");
         expect(quitButton.querySelector("svg")).not.toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         expect(saveRun).toHaveBeenCalledTimes(1);
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "sequence" });

@@ -151,6 +151,7 @@ export function useKeyboardInput(handlers: KeyboardHandlers, enabled: Accessor<b
     const onKeyDown = (event: KeyboardEvent): void => {
         if (
             !enabled() ||
+            event.defaultPrevented ||
             event.repeat ||
             event.ctrlKey ||
             event.metaKey ||

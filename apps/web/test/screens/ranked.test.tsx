@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Feedback } from "../../src/lib/feedback";
 import Ranked from "../../src/screens/Ranked";
 import { createFakeClock } from "../support/fakeClock";
+import { escapeRun, quitRun } from "../support/quitRun";
 import { renderWithAppState } from "../support/testAppState";
 
 afterEach(cleanup);
@@ -93,7 +94,7 @@ describe("Ranked", () => {
         const { container } = startRun({ profile: { goal: 20 } });
         press(Number(PI[0]));
         press(Number(PI[1]));
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         const bar = container.querySelector('[data-result="goal"] [role="progressbar"]');
 
@@ -104,7 +105,7 @@ describe("Ranked", () => {
     it("chimes brighter for a new best than for a run that isn't one", () => {
         const first = startRun();
         press(Number(PI[0]));
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         expect(first.feedback.runEnded).toHaveBeenCalledWith("best");
         cleanup();
@@ -112,7 +113,7 @@ describe("Ranked", () => {
         const best = first.saveRun.mock.calls[0]?.[0];
         const second = startRun({ runs: best ? [{ ...best, digits: 50, endPos: 50 }] : [] });
         press(Number(PI[0]));
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         expect(second.feedback.runEnded).toHaveBeenCalledWith("done");
     });
@@ -166,13 +167,51 @@ describe("Ranked", () => {
 
         press(1);
         clock.advance(10);
-        fireEvent.keyDown(window, { key: "Escape" });
+        escapeRun();
 
         expect(saveRun).toHaveBeenCalledTimes(1);
 
         fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
         expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+    });
+
+    it("asks before ending a started run, while the clock keeps going", () => {
+        const { clock, saveRun, container } = startRun();
+
+        press(Number(PI[0]));
+        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+
+        expect(screen.getByRole("dialog", { name: "End this run?" })).toBeTruthy();
+        expect(saveRun).not.toHaveBeenCalled();
+
+        press(Number(PI[1]));
+
+        expect(container.querySelector("[data-count]")?.textContent).toBe("1");
+
+        clock.advance(5000);
+        fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
+
+        expect(screen.queryByRole("dialog")).toBeNull();
+
+        press(Number(PI[1]));
+        quitRun();
+
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(saveRun.mock.calls[0]?.[0].digits).toBe(2);
+        expect(saveRun.mock.calls[0]?.[0].durationMs).toBeGreaterThanOrEqual(5000);
+    });
+
+    it("asks on Escape too, and a second Escape keeps the run going", () => {
+        const { saveRun } = startRun();
+
+        press(Number(PI[0]));
+        fireEvent.keyDown(window, { key: "Escape" });
+        fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(saveRun).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Quit" })).toBeTruthy();
     });
 
     it("ends and saves the run once from the Quit button", () => {
@@ -183,7 +222,7 @@ describe("Ranked", () => {
         const quitButton = screen.getByRole("button", { name: "Quit" });
         expect(quitButton.textContent).toBe("");
         expect(quitButton.querySelector("svg")).not.toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         expect(saveRun).toHaveBeenCalledTimes(1);
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "ranked", digits: 1 });
@@ -229,7 +268,7 @@ describe("Ranked", () => {
         };
         const { container } = startRun({ now, runs: [earlier] });
         press(Number(PI[0]));
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         // Below today's target on a day already done: no stamp and no flame.
         expect(container.querySelector('[data-result="today-done"]')).toBeNull();
@@ -238,7 +277,7 @@ describe("Ranked", () => {
 
         const first = startRun({ now });
         press(Number(PI[0]));
-        fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+        quitRun();
 
         expect(first.container.querySelector('[data-result="streak-lit"]')).not.toBeNull();
     });

@@ -1,0 +1,19 @@
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+}
+
+.detail {
+    color: var(--text-2);
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+}
+
+.end {
+    color: var(--behind-ink);
+}

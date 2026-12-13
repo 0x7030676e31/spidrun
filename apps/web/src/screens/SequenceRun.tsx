@@ -6,10 +6,11 @@ import {
     type SequenceResult,
     sequenceResult,
 } from "@spidrun/core";
-import { For, type JSX, onCleanup, Show } from "solid-js";
+import { createSignal, For, type JSX, onCleanup, Show } from "solid-js";
 
 import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import type { Feedback } from "../lib/feedback";
@@ -87,7 +88,18 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
         }
     };
 
+    // A started run asks first; the run, and its clock, go on behind the question.
+    const [asking, setAsking] = createSignal(false);
+    const running = (): boolean =>
+        controller.state().startedAt !== null && controller.state().endedAt === null;
+
     const quit = (): void => {
+        if (running()) {
+            setAsking(true);
+
+            return;
+        }
+
         const neverStarted = controller.state().startedAt === null;
 
         controller.quit();
@@ -97,6 +109,11 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
         }
     };
 
+    const endRun = (): void => {
+        setAsking(false);
+        controller.quit();
+    };
+
     useKeyboardInput(
         {
             digit,
@@ -104,7 +121,7 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
             submit: runway() ? controller.submit : undefined,
             quit,
         },
-        () => true,
+        () => !asking(),
     );
 
     const prompt = () => p.config.prompts[Math.min(controller.state().index, p.config.prompts.length - 1)];
@@ -149,6 +166,14 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
                 <button type="button" class={styles.quit} onClick={quit} aria-label="Quit">
                     <Icon name="x" size={22} />
                 </button>
+                <QuitConfirm
+                    open={asking()}
+                    title="End this run?"
+                    detail="The clock keeps running while you decide."
+                    end="End run"
+                    onKeep={() => setAsking(false)}
+                    onEnd={endRun}
+                />
             </div>
             <div class={styles.prompt}>
                 <p class={styles.shown} data-shown>
@@ -167,6 +192,7 @@ export default function SequenceRun(p: SequenceRunProps): JSX.Element {
                 size={profile().keypadSize}
                 hand={profile().keypadHand}
                 onDigit={digit}
+                disabled={asking()}
                 onBackspace={runway() ? controller.backspace : undefined}
                 onSubmit={runway() ? controller.submit : undefined}
             />

@@ -13,6 +13,7 @@ import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
+import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import RunHud from "../components/RunHud/RunHud";
 import { createWebFeedback, type Feedback, streakSounder } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -108,7 +109,18 @@ function Run(p: RunProps): JSX.Element {
         }
     });
 
+    // A started run asks first; the run, and its clock, go on behind the question.
+    const [asking, setAsking] = createSignal(false);
+    const running = (): boolean =>
+        controller.state().startedAt !== null && controller.state().endedAt === null;
+
     const quit = (): void => {
+        if (running()) {
+            setAsking(true);
+
+            return;
+        }
+
         const neverStarted = controller.state().startedAt === null;
 
         controller.quit();
@@ -118,6 +130,11 @@ function Run(p: RunProps): JSX.Element {
         }
     };
 
+    const endRun = (): void => {
+        setAsking(false);
+        controller.quit();
+    };
+
     useKeyboardInput(
         {
             digit: controller.digit,
@@ -125,7 +142,7 @@ function Run(p: RunProps): JSX.Element {
             submit: runway ? controller.submit : undefined,
             quit,
         },
-        () => true,
+        () => !asking(),
     );
 
     return (
@@ -143,6 +160,14 @@ function Run(p: RunProps): JSX.Element {
                 <button type="button" class={styles.quit} onClick={quit} aria-label="Quit">
                     <Icon name="x" size={22} />
                 </button>
+                <QuitConfirm
+                    open={asking()}
+                    title="End this run?"
+                    detail="The clock keeps running while you decide."
+                    end="End run"
+                    onKeep={() => setAsking(false)}
+                    onEnd={endRun}
+                />
             </div>
             <DigitList
                 entries={controller.state().entries}
@@ -156,6 +181,7 @@ function Run(p: RunProps): JSX.Element {
                 size={profile().keypadSize}
                 hand={profile().keypadHand}
                 onDigit={controller.digit}
+                disabled={asking()}
                 onBackspace={runway ? controller.backspace : undefined}
                 onSubmit={runway ? controller.submit : undefined}
             />

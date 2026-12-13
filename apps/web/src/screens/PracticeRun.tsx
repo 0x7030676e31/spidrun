@@ -17,6 +17,7 @@ import { createMemo, createSignal, type JSX, onCleanup } from "solid-js";
 import DigitList from "../components/DigitList/DigitList";
 import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
+import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import RunHud from "../components/RunHud/RunHud";
 import { type Feedback, streakSounder } from "../lib/feedback";
 import { useAppState } from "../state/AppState";
@@ -117,7 +118,18 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
         }
     };
 
+    // A started run asks first; the run, and its clock, go on behind the question.
+    const [asking, setAsking] = createSignal(false);
+    const running = (): boolean =>
+        controller.state().startedAt !== null && controller.state().endedAt === null;
+
     const quit = (): void => {
+        if (running()) {
+            setAsking(true);
+
+            return;
+        }
+
         const neverStarted = controller.state().startedAt === null;
 
         controller.quit();
@@ -127,7 +139,15 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
         }
     };
 
-    useKeyboardInput({ digit, backspace: controller.backspace, submit: controller.submit, quit }, () => true);
+    const endRun = (): void => {
+        setAsking(false);
+        controller.quit();
+    };
+
+    useKeyboardInput(
+        { digit, backspace: controller.backspace, submit: controller.submit, quit },
+        () => !asking(),
+    );
 
     const hint = createMemo((): number | null => {
         const state = controller.state();
@@ -166,6 +186,14 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
                 <button type="button" class={styles.quit} onClick={quit} aria-label="Quit">
                     <Icon name="x" size={22} />
                 </button>
+                <QuitConfirm
+                    open={asking()}
+                    title="End this run?"
+                    detail="The clock keeps running while you decide."
+                    end="End run"
+                    onKeep={() => setAsking(false)}
+                    onEnd={endRun}
+                />
             </div>
             <DigitList
                 entries={controller.state().entries}
@@ -181,6 +209,7 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
                 size={profile.keypadSize}
                 hand={profile.keypadHand}
                 onDigit={digit}
+                disabled={asking()}
                 onBackspace={controller.backspace}
                 onSubmit={runway ? controller.submit : undefined}
             />

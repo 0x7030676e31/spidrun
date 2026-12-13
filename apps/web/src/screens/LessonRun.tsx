@@ -16,6 +16,7 @@ import DigitList from "../components/DigitList/DigitList";
 import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import PatternOverlay from "../components/PatternOverlay/PatternOverlay";
+import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import type { Feedback } from "../lib/feedback";
 import type { Clock } from "../state/runController";
 import styles from "./LessonRun.module.scss";
@@ -145,7 +146,9 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
         apply(lessonAction(pi, state(), { type: "digit", digit: d, t: p.clock.now() }));
     };
 
-    useKeyboardInput({ digit, quit: p.onQuit }, () => true);
+    const [asking, setAsking] = createSignal(false);
+
+    useKeyboardInput({ digit, quit: () => setAsking(true) }, () => !asking());
 
     const step = () => state().steps[state().index];
     const typedFrom = (): number => step()?.from ?? 1;
@@ -185,9 +188,17 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
                         </span>
                     </span>
                 </div>
-                <button type="button" class={styles.quit} onClick={p.onQuit} aria-label="Quit">
+                <button type="button" class={styles.quit} onClick={() => setAsking(true)} aria-label="Quit">
                     <Icon name="x" size={22} />
                 </button>
+                <QuitConfirm
+                    open={asking()}
+                    title="Leave the lesson?"
+                    detail="You'll start this lesson from the beginning next time."
+                    end="Leave lesson"
+                    onKeep={() => setAsking(false)}
+                    onEnd={p.onQuit}
+                />
             </div>
             <DigitList entries={entries()} cursor={typedFrom() + state().typed} group={profile.digitGroup} />
             <Keypad
@@ -195,6 +206,7 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
                 size={profile.keypadSize}
                 hand={profile.keypadHand}
                 onDigit={digit}
+                disabled={asking()}
                 overlay={
                     <Show when={shown()}>
                         {(range) => (
