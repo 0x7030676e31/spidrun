@@ -217,6 +217,11 @@ export default function Settings(): JSX.Element {
                     />
                     <Check label="Sound" checked={profile().sound} onChange={(sound) => save({ sound })} />
                     <Check
+                        label="Show goal progress"
+                        checked={profile().showGoalProgress}
+                        onChange={(showGoalProgress) => save({ showGoalProgress })}
+                    />
+                    <Check
                         label="Haptics"
                         checked={profile().haptics}
                         onChange={(haptics) => save({ haptics })}

@@ -79,6 +79,17 @@ describe("Ranked", () => {
         expect(container.querySelector('[data-result="new-pb"]')).not.toBeNull();
     });
 
+    it("shows a goal bar when a goal is set and goal progress is on", () => {
+        const { container } = startRun({ profile: { goal: 100 } });
+
+        expect(container.querySelector("[data-goal-progress]")).not.toBeNull();
+        cleanup();
+
+        const off = startRun({ profile: { goal: 100, showGoalProgress: false } });
+
+        expect(off.container.querySelector("[data-goal-progress]")).toBeNull();
+    });
+
     it("keeps runway digits pending until Enter", () => {
         const { container } = startRun({ profile: { inputStyle: "runway" } });
 

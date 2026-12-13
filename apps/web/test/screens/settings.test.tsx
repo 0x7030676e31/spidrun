@@ -196,6 +196,14 @@ describe("Settings", () => {
         expect(updateProfile).toHaveBeenCalledWith({ theme: "dark" });
     });
 
+    it("turns goal progress off", () => {
+        const { updateProfile } = renderSettings();
+
+        fireEvent.click(screen.getByRole("checkbox", { name: "Show goal progress" }));
+
+        expect(updateProfile).toHaveBeenCalledWith({ showGoalProgress: false });
+    });
+
     it("picks a palette from its swatches", () => {
         const { updateProfile } = renderSettings();
         const group = screen.getByRole("group", { name: "Palette" });

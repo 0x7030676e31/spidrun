@@ -1,4 +1,14 @@
-import { type MilestoneTier, RANKED_LIVES, type RunState, runStats, type TimerMode } from "@spidrun/core";
+import {
+    goalFraction,
+    type MilestoneTier,
+    paceHot,
+    RANKED_LIVES,
+    type RunState,
+    runStats,
+    streakTier,
+    type TimerMode,
+    typingStreak,
+} from "@spidrun/core";
 import { type Accessor, createMemo, For, type JSX, Show } from "solid-js";
 
 import { formatClock, formatDelta } from "../../lib/format";
@@ -11,6 +21,10 @@ interface RunHudProps {
     timer: TimerMode;
     pbSplits: number[] | null;
     goal: number | null;
+    /** The player's usual digits per second in this mode; the pace glows well above it. */
+    usualPace?: number | null;
+    /** Show a bar toward the goal; only for runs from digit 1. */
+    goalProgress?: boolean;
 }
 
 const MILESTONE_FLASH_MS = 1000;
@@ -47,6 +61,10 @@ export default function RunHud(p: RunHudProps): JSX.Element {
 
         return milestone !== null && p.now() - milestone.t < MILESTONE_FLASH_MS ? milestone.tier : undefined;
     };
+    const streak = (): number => streakTier(typingStreak(p.state.entries));
+    const hot = (): boolean => p.usualPace != null && paceHot(stats().dps, p.usualPace);
+    const reached = (): number => p.state.cursor - 1;
+    const fraction = (): number | null => (p.goalProgress === true ? goalFraction(reached(), p.goal) : null);
     const showTime = (): boolean => p.timer === "live" || p.state.endedAt !== null;
     const lifeSlots = (): number[] => {
         const total = p.state.config.lives ?? RANKED_LIVES;
@@ -72,11 +90,18 @@ export default function RunHud(p: RunHudProps): JSX.Element {
                     </span>
                     <span class={styles.stat}>
                         <Icon name="zap" size={15} stroke={2.25} />
-                        <span data-dps>{stats().dps.toFixed(1)}/s</span>
+                        <span class={styles.dps} data-dps data-pace-hot={hot() ? "" : undefined}>
+                            {stats().dps.toFixed(1)}/s
+                        </span>
                     </span>
                 </span>
             </Show>
-            <span class={styles.count} data-count data-milestone={flashTier()}>
+            <span
+                class={styles.count}
+                data-count
+                data-milestone={flashTier()}
+                data-streak={streak() > 0 ? streak() : undefined}
+            >
                 {stats().digits}
             </span>
             <Show when={p.state.livesLeft !== null}>
@@ -104,6 +129,18 @@ export default function RunHud(p: RunHudProps): JSX.Element {
                         {formatDelta(delta())}
                     </span>
                 )}
+            </Show>
+            <Show when={fraction() !== null}>
+                <div
+                    class={styles.goalBar}
+                    data-goal-progress
+                    role="progressbar"
+                    aria-label="Goal"
+                    aria-valuemin={0}
+                    aria-valuemax={p.goal ?? 0}
+                    aria-valuenow={Math.min(reached(), p.goal ?? 0)}
+                    style={{ "--fill": String(fraction() ?? 0) }}
+                />
             </Show>
             <Show when={p.goal !== null && p.state.correctCount >= p.goal}>
                 <span class={styles.goal} data-goal-reached>

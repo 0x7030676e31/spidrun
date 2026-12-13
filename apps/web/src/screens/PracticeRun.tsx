@@ -9,6 +9,7 @@ import {
     type ScrambleMode,
     scrambledGrid,
     type TimerMode,
+    usualPace,
 } from "@spidrun/core";
 import { createMemo, createSignal, type JSX, onCleanup } from "solid-js";
 
@@ -17,6 +18,7 @@ import Icon from "../components/Icon/Icon";
 import Keypad, { useKeyboardInput } from "../components/Keypad/Keypad";
 import RunHud from "../components/RunHud/RunHud";
 import type { Feedback } from "../lib/feedback";
+import { useAppState } from "../state/AppState";
 import { type Clock, createRunController } from "../state/runController";
 import styles from "./PracticeRun.module.scss";
 
@@ -48,6 +50,9 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
     const [grid, setGrid] = createSignal<Grid>(fixedGrid());
     const [now, setNow] = createSignal(runStartedAt);
     const lastDigit = config.endDigit ?? pi.length;
+    const app = useAppState();
+    const pace = usualPace(app.runs(), config.mode);
+    const goalShown = config.mode === "practice" && config.startDigit === 1 && profile.showGoalProgress;
 
     const controller = createRunController({
         pi,
@@ -124,7 +129,15 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
     return (
         <div class={styles.run}>
             <div class={styles.top}>
-                <RunHud state={controller.state()} now={now} timer={timer} pbSplits={null} goal={null} />
+                <RunHud
+                    state={controller.state()}
+                    now={now}
+                    timer={timer}
+                    pbSplits={null}
+                    goal={goalShown ? profile.goal : null}
+                    usualPace={pace}
+                    goalProgress={goalShown}
+                />
                 <button type="button" class={styles.quit} onClick={quit} aria-label="Quit">
                     <Icon name="x" size={22} />
                 </button>

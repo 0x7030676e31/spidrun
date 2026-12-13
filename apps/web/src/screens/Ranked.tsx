@@ -1,4 +1,4 @@
-import { keypadGrid, type RunEvent, type RunRecord, rankedRunConfig } from "@spidrun/core";
+import { keypadGrid, type RunEvent, type RunRecord, rankedRunConfig, usualPace } from "@spidrun/core";
 import { createSignal, type JSX, Match, onCleanup, Show, Switch } from "solid-js";
 
 import DigitList from "../components/DigitList/DigitList";
@@ -44,6 +44,8 @@ function Run(p: RunProps): JSX.Element {
     }
 
     const profile = app.profile;
+    // Taken once at the start, so this run doesn't shift its own baseline.
+    const pace = usualPace(app.runs(), "ranked");
     const [now, setNow] = createSignal(p.clock.now());
 
     const controller = createRunController({
@@ -114,6 +116,8 @@ function Run(p: RunProps): JSX.Element {
                     timer={profile().timer}
                     pbSplits={p.pbSplits}
                     goal={profile().goal}
+                    usualPace={pace}
+                    goalProgress={profile().showGoalProgress}
                 />
                 <button type="button" class={styles.quit} onClick={quit} aria-label="Quit">
                     <Icon name="x" size={22} />

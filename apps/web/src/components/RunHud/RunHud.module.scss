@@ -114,6 +114,40 @@
     }
 }
 
+// A typing streak lights the count, brighter at each tier.
+.count[data-streak] {
+    text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--go) 70%, transparent);
+    transition: text-shadow var(--t-ui) var(--ease);
+}
+
+.count[data-streak="25"] {
+    --glow: 8px;
+}
+
+.count[data-streak="50"] {
+    --glow: 14px;
+}
+
+.count[data-streak="100"] {
+    --glow: 22px;
+}
+
+.dps[data-pace-hot] {
+    color: var(--heat-2);
+    text-shadow: 0 0 10px color-mix(in srgb, var(--heat-2) 60%, transparent);
+}
+
+.goalBar {
+    flex-basis: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+        to right,
+        var(--gold) calc(var(--fill) * 100%),
+        var(--surface-2) calc(var(--fill) * 100%)
+    );
+}
+
 .goal {
     color: var(--gold-ink);
     font-weight: 800;
