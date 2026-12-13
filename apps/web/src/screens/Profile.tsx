@@ -20,6 +20,7 @@ import Character from "../components/Character/Character";
 import GoalBar from "../components/GoalBar/GoalBar";
 import Icon from "../components/Icon/Icon";
 import Modal from "../components/Modal/Modal";
+import WidgetsSection from "../components/WidgetsSection/WidgetsSection";
 import { signOutUser } from "../lib/auth";
 import { displayNameOf } from "../lib/displayName";
 import { signOutNative } from "../lib/nativeAuth";
@@ -353,6 +354,10 @@ export default function Profile(): JSX.Element {
                     <Show when={goalMessage()}>{(text) => <p class={styles.message}>{text()}</p>}</Show>
                 </form>
             </Modal>
+
+            <Show when={isNative()}>
+                <WidgetsSection />
+            </Show>
 
             <Show when={!guest()}>
                 <section class={styles.account}>

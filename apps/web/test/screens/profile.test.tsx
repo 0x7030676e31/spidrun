@@ -198,4 +198,10 @@ describe("Profile", () => {
 
         expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
     });
+
+    it("hides the Widgets section on the website", () => {
+        renderProfile({ user: github });
+
+        expect(screen.queryByRole("heading", { name: "Widgets" })).toBeNull();
+    });
 });

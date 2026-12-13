@@ -9,9 +9,9 @@
     <string name="widget_today_label">Today</string>
     <string name="widget_today_description">Today\'s best run against your target</string>
     <string name="widget_level_label">Level</string>
-    <string name="widget_level_description">Your level and the XP you earned today</string>
+    <string name="widget_level_description">Your level and the XP earned today</string>
     <string name="widget_calendar_label">Calendar</string>
     <string name="widget_calendar_description">This month\'s days and streaks</string>
     <string name="widget_history_label">History graph</string>
-    <string name="widget_history_description">One measure over the last days</string>
+    <string name="widget_history_description">One measure over 7 to 60 days</string>
 </resources>

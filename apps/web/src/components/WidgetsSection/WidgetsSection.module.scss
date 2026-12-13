@@ -1,0 +1,92 @@
+@use "../../styles/mixins" as *;
+
+// A card with its heading inside, like Goal and Shop above it.
+.widgets {
+    @include card;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    padding: var(--s4);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    padding-block: var(--s3);
+
+    & + & {
+        border-top: 1px solid var(--line);
+    }
+}
+
+// The previews are of different shapes; a fixed box keeps the names in one column.
+.preview {
+    width: 64px;
+    height: 48px;
+    flex: none;
+    object-fit: contain;
+}
+
+.text {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+
+    h3 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    p {
+        margin: 0;
+        color: var(--text-2);
+        font-size: 0.875rem;
+    }
+}
+
+.text .note {
+    color: var(--link);
+}
+
+.add {
+    @include text-button;
+
+    flex: none;
+    border: 0;
+}
+
+.manual {
+    max-width: 9rem;
+    flex: none;
+    color: var(--text-2);
+    font-size: 0.8125rem;
+    text-align: end;
+}
+
+.sheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+}
+
+.actions {
+    display: flex;
+    gap: var(--s3);
+}
+
+.confirm {
+    @include primary;
+}

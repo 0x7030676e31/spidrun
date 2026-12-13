@@ -28,7 +28,16 @@ import kotlinx.coroutines.launch
 class WidgetPreviewActivity : Activity() {
     private lateinit var host: AppWidgetHost
 
-    private val previews = listOf(
+    // Each widget once, at its default size: `--ez defaults true`, for the picker previews.
+    private val defaults = listOf(
+        StreakWidgetReceiver::class.java to SizeF(180f, 180f),
+        TodayWidgetReceiver::class.java to SizeF(280f, 80f),
+        LevelWidgetReceiver::class.java to SizeF(180f, 180f),
+        HistoryWidgetReceiver::class.java to SizeF(380f, 180f),
+        CalendarWidgetReceiver::class.java to SizeF(280f, 290f),
+    )
+
+    private val all = listOf(
         StreakWidgetReceiver::class.java to SizeF(180f, 80f),
         StreakWidgetReceiver::class.java to SizeF(180f, 180f),
         StreakWidgetReceiver::class.java to SizeF(380f, 180f),
@@ -57,6 +66,8 @@ class WidgetPreviewActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16f), dp(40f), dp(16f), dp(16f))
         }
+
+        val previews = if (intent.getBooleanExtra("defaults", false)) defaults else all
 
         previews.forEach { (receiver, size) ->
             val id = host.allocateAppWidgetId()
