@@ -1,18 +1,28 @@
-import { useSearchParams } from "@solidjs/router";
+import { useLocation, useSearchParams } from "@solidjs/router";
 import {
+    addMonths,
+    type DayKey,
+    dayDetail,
+    firstMonth,
     historySeries,
+    type MonthKey,
+    monthWeeks,
+    newBestDays,
     rangeSummary,
     STATS_METRICS,
     STATS_RANGES,
     type StatsMetric,
     type StatsRange,
     seriesSummary,
+    yearWeeks,
 } from "@spidrun/core";
-import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, type JSX, Show } from "solid-js";
 
+import Calendar from "../components/Calendar/Calendar";
 import HistoryChart from "../components/HistoryChart/HistoryChart";
 import Page from "../components/Page/Page";
 import Rho from "../components/Rho/Rho";
+import YearStrip from "../components/YearStrip/YearStrip";
 import { formatDuration } from "../lib/format";
 import { readString, writeString } from "../lib/storage";
 import { useAppState } from "../state/AppState";
@@ -37,6 +47,52 @@ const SUMMARY_WORDS: Record<StatsMetric, string> = {
     pace: "overall",
     accuracy: "overall",
 };
+
+const MONTH_NAMES = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
+function monthTitle(month: MonthKey): string {
+    const [year, index] = month.split("-").map(Number) as [number, number];
+
+    return `${MONTH_NAMES[index - 1] ?? ""} ${year}`;
+}
+
+function DayPanel(p: { runs: Parameters<typeof dayDetail>[0]; day: DayKey }): JSX.Element {
+    const detail = createMemo(() => dayDetail(p.runs, p.day));
+
+    return (
+        <div class={styles.detail} data-day-detail>
+            <ul>
+                <Show when={detail().bestRanked !== null}>
+                    <li>Best Ranked {detail().bestRanked}</li>
+                </Show>
+                <Show when={detail().bestNoMercy !== null}>
+                    <li>Best No mercy {detail().bestNoMercy}</li>
+                </Show>
+                <li>
+                    {detail().runs} {detail().runs === 1 ? "run" : "runs"}
+                </li>
+                <li>{detail().digits} digits</li>
+                <li>{formatDuration(detail().timeMs)}</li>
+                <Show when={detail().challengePassed}>
+                    <li>Challenge passed</li>
+                </Show>
+            </ul>
+        </div>
+    );
+}
 
 function asMetric(value: unknown): StatsMetric | null {
     return STATS_METRICS.find((metric) => metric === value) ?? null;
@@ -111,6 +167,31 @@ export default function Stats(): JSX.Element {
         setParams({ range: undefined });
     };
 
+    const location = useLocation();
+
+    // Widgets and the streak chip link straight to a section.
+    createEffect(() => {
+        const id = location.hash.replace(/^#/, "");
+
+        if (id !== "") {
+            document.getElementById(id)?.scrollIntoView({ block: "start" });
+        }
+    });
+
+    const thisMonth = (): MonthKey => app.today().slice(0, 7);
+    const [month, setMonth] = createSignal<MonthKey>(thisMonth());
+    const [selected, setSelected] = createSignal<DayKey | null>(null);
+    const bests = createMemo(() => newBestDays(app.runs()));
+    const weeks = createMemo(() =>
+        monthWeeks(month(), app.summaries(), app.streak().frozenDays, bests(), app.today()),
+    );
+    const year = createMemo(() => yearWeeks(app.summaries(), app.streak().frozenDays, bests(), app.today()));
+
+    const showMonth = (next: MonthKey): void => {
+        setMonth(next);
+        setSelected(null);
+    };
+
     const points = createMemo(() => historySeries(app.runs(), metric(), range(), app.today()));
     const summary = createMemo(() => rangeSummary(app.runs(), app.summaries(), range(), app.today()));
     const chartSummary = (): string => {
@@ -123,6 +204,20 @@ export default function Stats(): JSX.Element {
 
     return (
         <Page title="Stats" tab>
+            <section id="calendar" class={styles.section} aria-labelledby="stats-calendar">
+                <h2 id="stats-calendar">Calendar</h2>
+                <Calendar
+                    weeks={weeks()}
+                    title={monthTitle(month())}
+                    canPrev={month() > firstMonth(app.runs(), app.today())}
+                    canNext={month() < thisMonth()}
+                    onMove={(step) => showMonth(addMonths(month(), step))}
+                    selected={selected()}
+                    onSelect={(day) => setSelected((current) => (current === day ? null : day))}
+                />
+                <Show when={selected()}>{(day) => <DayPanel runs={app.runs()} day={day()} />}</Show>
+                <YearStrip weeks={year()} onPickWeek={(monday) => showMonth(monday.slice(0, 7))} />
+            </section>
             <Show
                 when={app.runs().length > 0}
                 fallback={

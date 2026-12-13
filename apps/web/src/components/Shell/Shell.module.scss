@@ -32,6 +32,8 @@ $tabbar-height: 64px;
 .stat {
     @include digits;
 
+    text-decoration: none;
+
     display: inline-flex;
     align-items: center;
     gap: var(--s2);

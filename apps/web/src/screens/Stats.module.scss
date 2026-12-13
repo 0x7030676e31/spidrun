@@ -85,3 +85,17 @@
     color: var(--text-2);
     text-align: center;
 }
+
+.detail {
+    @include card;
+
+    ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s2) var(--s4);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-weight: 700;
+    }
+}

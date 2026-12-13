@@ -1,0 +1,130 @@
+@use "../../styles/mixins" as *;
+
+.calendar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    h3 {
+        font-size: 1.0625rem;
+        font-weight: 800;
+    }
+}
+
+.arrow {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+
+    &:disabled {
+        color: var(--line);
+        cursor: default;
+    }
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    row-gap: var(--s1);
+    touch-action: pan-y;
+}
+
+.weekday {
+    color: var(--text-2);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.day {
+    @include digits;
+
+    position: relative;
+    display: grid;
+    aspect-ratio: 1;
+    margin-inline: 2px;
+    place-items: center;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    font-weight: 700;
+
+    &[data-state="done"] {
+        background: var(--go);
+        color: var(--go-ink);
+    }
+
+    &[data-state="frozen"] {
+        background: var(--tier-20);
+        color: var(--bg);
+    }
+
+    &[data-state="played"] {
+        border-color: var(--go);
+        color: var(--text);
+    }
+
+    &[data-state="future"] {
+        opacity: 0.35;
+    }
+
+    // A streak reads as one band: joined sides lose their corners and the gap between.
+    &[data-join-right] {
+        margin-inline-end: 0;
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+    }
+
+    &[data-join-left] {
+        margin-inline-start: 0;
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+    }
+
+    &[data-today] {
+        box-shadow:
+            0 0 0 2px var(--bg),
+            0 0 0 4px var(--text);
+    }
+
+    &[data-selected] {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+    }
+}
+
+button.day {
+    cursor: pointer;
+}
+
+.best {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    display: flex;
+    color: var(--gold);
+}
+
+.challenge {
+    position: absolute;
+    bottom: 4px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--gold);
+}

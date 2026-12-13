@@ -84,6 +84,14 @@ describe("Shell", () => {
         expect(member.container.querySelector("[data-account]")?.getAttribute("aria-label")).toBe("Profile");
     });
 
+    it("opens the calendar from the streak", () => {
+        const { container } = renderAt("/");
+        const streak = container.querySelector('[data-stat="streak"]');
+
+        expect(streak?.tagName).toBe("A");
+        expect(streak?.getAttribute("href")).toBe("/stats#calendar");
+    });
+
     it("marks the active tab", () => {
         renderAt("/train");
         expect(screen.getByRole("link", { name: "Train" }).getAttribute("aria-current")).toBe("page");

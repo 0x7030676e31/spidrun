@@ -139,3 +139,57 @@ describe("Stats", () => {
         expect(points(container)).toHaveLength(0);
     });
 });
+
+describe("Stats calendar", () => {
+    const day = (container: HTMLElement, key: string) =>
+        container.querySelector(`[data-calendar-day="${key}"]`);
+
+    it("shows this month with done days and today marked", () => {
+        const { container } = renderStats();
+
+        expect(container.querySelector("[data-calendar-month]")?.textContent).toBe("December 2026");
+        expect(day(container, "2026-12-10")?.getAttribute("data-state")).toBe("done");
+        expect(day(container, TODAY)?.hasAttribute("data-today")).toBe(true);
+        expect((screen.getByRole("button", { name: "Next month" }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("goes back as far as the first run's month", () => {
+        const { container } = renderStats("/stats", [run(), run({ localDay: "2026-11-20" })]);
+
+        fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
+
+        expect(container.querySelector("[data-calendar-month]")?.textContent).toBe("November 2026");
+        expect((screen.getByRole("button", { name: "Previous month" }) as HTMLButtonElement).disabled).toBe(
+            true,
+        );
+    });
+
+    it("opens a day's details and closes them on a second tap", () => {
+        const { container } = renderStats();
+
+        fireEvent.click(day(container, "2026-12-10") as Element);
+        const detail = container.querySelector("[data-day-detail]")?.textContent ?? "";
+
+        expect(detail).toContain("120");
+        expect(detail).toContain("1 run");
+
+        fireEvent.click(day(container, "2026-12-10") as Element);
+
+        expect(container.querySelector("[data-day-detail]")).toBeNull();
+    });
+
+    it("draws the last 52 weeks under the month", () => {
+        const { container } = renderStats();
+
+        expect(container.querySelectorAll("[data-year-day]")).toHaveLength(364);
+    });
+
+    it("scrolls to the calendar when a link asks for it", () => {
+        const scroll = vi.fn();
+        Element.prototype.scrollIntoView = scroll;
+
+        renderStats("/stats#calendar");
+
+        expect(scroll.mock.contexts.some((element) => (element as Element).id === "calendar")).toBe(true);
+    });
+});

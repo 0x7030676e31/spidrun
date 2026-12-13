@@ -84,16 +84,16 @@ export default function Shell(p: ParentProps): JSX.Element {
         >
             <header ref={topbar} class={styles.topbar} data-topbar>
                 <div class={styles.stats}>
-                    <span
+                    <a
                         class={styles.stat}
-                        role="img"
+                        href="/stats#calendar"
                         data-stat="streak"
                         data-lit={app.streak().current > 0 ? "" : undefined}
                         aria-label={`Streak ${app.streak().current} days`}
                     >
                         <Icon name="flame" size={22} stroke={2.25} />
                         {compactCount(app.streak().current)}
-                    </span>
+                    </a>
                     <span
                         class={styles.stat}
                         role="img"
