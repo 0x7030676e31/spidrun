@@ -1,4 +1,10 @@
-import { type Entry, type MilestoneTier, type StreakTier, streakCrossed, typingStreak } from "@spidrun/core";
+import {
+    type MilestoneTier,
+    type RunEvent,
+    type StreakTier,
+    streakCrossed,
+    typingStreak,
+} from "@spidrun/core";
 
 export interface Feedback {
     key(correct: boolean): void;
@@ -165,11 +171,11 @@ export function createWebFeedback(o: { sound: () => boolean; haptics: () => bool
 }
 
 /** Call after each batch of run events; sounds a streak tier the moment it's reached. */
-export function streakSounder(feedback: Feedback): (entries: readonly Entry[]) => void {
+export function streakSounder(feedback: Feedback): (events: readonly RunEvent[]) => void {
     let before = 0;
 
-    return (entries) => {
-        const after = typingStreak(entries);
+    return (events) => {
+        const after = typingStreak(events);
         const tier = streakCrossed(before, after);
 
         before = after;

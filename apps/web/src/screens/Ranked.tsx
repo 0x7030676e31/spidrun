@@ -83,7 +83,7 @@ function Run(p: RunProps): JSX.Element {
     const sounder = streakSounder(p.feedback);
 
     controller.onEvents((events: RunEvent[]) => {
-        sounder(controller.state().entries);
+        sounder(controller.state().events);
 
         for (const event of events) {
             if (event.type === "correct") {

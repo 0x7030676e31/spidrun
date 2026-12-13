@@ -73,6 +73,7 @@ export default function Reveal(p: RevealProps): JSX.Element {
                 ref={root}
                 class={`${styles.reveal} ${p.class ?? ""}`}
                 data-revealing={revealing() ? "" : undefined}
+                data-passed={p.passed === true ? "" : undefined}
             >
                 {p.children}
             </div>

@@ -61,7 +61,7 @@ export default function RunHud(p: RunHudProps): JSX.Element {
 
         return milestone !== null && p.now() - milestone.t < MILESTONE_FLASH_MS ? milestone.tier : undefined;
     };
-    const streak = (): number => streakTier(typingStreak(p.state.entries));
+    const streak = (): number => streakTier(typingStreak(p.state.events));
     const hot = (): boolean => p.usualPace != null && paceHot(stats().dps, p.usualPace);
     const reached = (): number => p.state.cursor - 1;
     const fraction = (): number | null => (p.goalProgress === true ? goalFraction(reached(), p.goal) : null);

@@ -1,4 +1,4 @@
-import type { Entry, RunMode, RunRecord } from "./types";
+import type { RunEvent, RunMode, RunRecord } from "./types";
 
 export type StreakTier = 25 | 50 | 100;
 
@@ -9,12 +9,20 @@ export const DEFAULT_PACE = 3;
 const PACE_RUNS = 10;
 const PACE_MIN_RUNS = 3;
 
-/** Correct digits typed in a row at the end of the run. */
-export function typingStreak(entries: readonly Entry[]): number {
+/** Correct digits typed since the last wrong one; backspacing over a mistake doesn't undo it. */
+export function typingStreak(events: readonly RunEvent[]): number {
     let streak = 0;
 
-    for (let i = entries.length - 1; i >= 0 && entries[i]?.correct === true; i--) {
-        streak++;
+    for (let i = events.length - 1; i >= 0; i--) {
+        const type = events[i]?.type;
+
+        if (type === "wrong") {
+            break;
+        }
+
+        if (type === "correct") {
+            streak++;
+        }
     }
 
     return streak;

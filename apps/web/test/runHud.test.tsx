@@ -126,7 +126,7 @@ describe("RunHud", () => {
     it("glows the count at a typing streak of 25, 50 and 100", () => {
         const streakOf = (n: number) =>
             stateWith({
-                entries: Array.from({ length: n }, (_, i) => ({ pos: i + 1, digit: 1, correct: true, t: 0 })),
+                events: Array.from({ length: n }, (_, i) => ({ type: "correct" as const, pos: i + 1, t: 0 })),
             });
         const tierAt = (n: number) => {
             const { container } = render(() => (

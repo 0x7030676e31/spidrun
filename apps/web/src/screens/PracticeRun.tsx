@@ -86,7 +86,7 @@ export default function PracticeRun(p: PracticeRunProps): JSX.Element {
     });
 
     controller.onEvents((events) => {
-        sounder(controller.state().entries);
+        sounder(controller.state().events);
 
         for (const event of events) {
             if (event.type === "correct") {

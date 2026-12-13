@@ -1,9 +1,22 @@
 import { describe, expect, test } from "vitest";
 
+import { createRun, step } from "../src/run/engine";
 import { goalFraction, paceHot, streakCrossed, streakTier, typingStreak, usualPace } from "../src/run/feel";
-import type { Entry, RunRecord } from "../src/run/types";
+import type { RunConfig, RunRecord, RunState } from "../src/run/types";
+import { pi, practiceConfig, rankedConfig } from "./helpers";
 
-const entry = (correct: boolean): Entry => ({ pos: 1, digit: 1, correct, t: 0 });
+function typeCorrect(state: RunState, count: number): RunState {
+    let s = state;
+
+    for (let i = 0; i < count; i++) {
+        s = step(pi, s, { type: "digit", digit: pi.at(s.cursor), t: 1000 + s.cursor });
+    }
+
+    return s;
+}
+
+const wrongDigit = (s: RunState): number => (pi.at(s.cursor) + 1) % 10;
+const runOf = (config: RunConfig): RunState => createRun(config);
 
 function rec(mode: RunRecord["mode"], digits: number, durationMs: number, createdAt: number): RunRecord {
     return {
@@ -26,9 +39,30 @@ function rec(mode: RunRecord["mode"], digits: number, durationMs: number, create
 
 describe("typing streak", () => {
     test("counts the correct digits typed in a row since the last wrong one", () => {
-        expect(typingStreak([])).toBe(0);
-        expect(typingStreak([entry(true), entry(false), entry(true), entry(true)])).toBe(2);
-        expect(typingStreak([entry(true), entry(true), entry(false)])).toBe(0);
+        let s = typeCorrect(runOf(practiceConfig()), 3);
+
+        expect(typingStreak(s.events)).toBe(3);
+
+        s = step(pi, s, { type: "digit", digit: wrongDigit(s), t: 5000 });
+
+        expect(typingStreak(s.events)).toBe(0);
+
+        s = step(pi, s, { type: "backspace", t: 5001 });
+
+        expect(typingStreak(s.events)).toBe(0);
+
+        s = typeCorrect(s, 2);
+
+        expect(typingStreak(s.events)).toBe(2);
+    });
+
+    test("a wrong digit that costs a life resets it too", () => {
+        let s = typeCorrect(runOf(rankedConfig()), 30);
+
+        s = step(pi, s, { type: "digit", digit: wrongDigit(s), t: 9000 });
+
+        expect(s.livesLeft).toBe(2);
+        expect(typingStreak(s.events)).toBe(0);
     });
 
     test("tiers at 25, 50 and 100", () => {
