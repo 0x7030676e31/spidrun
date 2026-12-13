@@ -4,27 +4,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.glance.unit.ColorProvider
 import androidx.glance.color.ColorProvider as DayNightColorProvider
 
-/** The app's colours for a widget: fixed when the app's theme is, else following the phone. */
-class WidgetPalette(
-    val surface: ColorProvider,
-    /** Opaque, unlike `line`: tinted shapes lose a colour's alpha. Tracks and empty dots use it. */
-    val surface2: ColorProvider,
-    val text: ColorProvider,
-    val text2: ColorProvider,
-    val muted: ColorProvider,
-    val line: ColorProvider,
-    val gold: ColorProvider,
-    val frozen: ColorProvider,
-    val flame: ColorProvider,
-    val go: ColorProvider,
-    val ink: ColorProvider,
-    val link: ColorProvider,
-    val bg: ColorProvider,
-)
-
-fun widgetPalette(theme: String?, palette: String?): WidgetPalette {
-    val dark = WidgetColors.forTheme(palette ?: "lime", true)
-    val light = WidgetColors.forTheme(palette ?: "lime", false)
+/**
+ * The app's colours for a widget: fixed when the app's theme is, else following the phone.
+ * All of them are opaque: a tinted shape drops a colour's alpha, so see-through colours are blended here.
+ */
+class WidgetPalette(private val theme: String?, palette: String?) {
+    private val dark = WidgetColors.forTheme(palette ?: "lime", true)
+    private val light = WidgetColors.forTheme(palette ?: "lime", false)
 
     fun pick(of: (Colors) -> Int): ColorProvider =
         when (theme) {
@@ -33,19 +19,35 @@ fun widgetPalette(theme: String?, palette: String?): WidgetPalette {
             else -> DayNightColorProvider(day = Color(of(light)), night = Color(of(dark)))
         }
 
-    return WidgetPalette(
-        surface = pick { it.surface },
-        surface2 = pick { it.surface2 },
-        text = pick { it.text },
-        text2 = pick { it.text2 },
-        muted = pick { it.muted },
-        line = pick { it.line },
-        gold = pick { it.gold },
-        frozen = pick { it.tier20 },
-        flame = pick { it.heat2 },
-        go = pick { it.accent.go },
-        ink = pick { it.accent.ink },
-        link = pick { it.accent.link },
-        bg = pick { it.bg },
-    )
+    /** `top` at `amount` over `under`, as CSS's color-mix. */
+    fun mix(top: (Colors) -> Int, amount: Float, under: (Colors) -> Int): ColorProvider =
+        pick { blend(top(it), amount, under(it)) }
+
+    val bg = pick { it.bg }
+    val surface = pick { it.surface }
+    val surface2 = pick { it.surface2 }
+    val text = pick { it.text }
+    val text2 = pick { it.text2 }
+    val muted = pick { it.muted }
+    val gold = pick { it.gold }
+    val frozen = pick { it.tier20 }
+    val flame = pick { it.heat2 }
+    val edge = pick { it.edge }
+    val go = pick { it.accent.go }
+    val ink = pick { it.accent.ink }
+    val link = pick { it.accent.link }
+}
+
+fun widgetPalette(theme: String?, palette: String?) = WidgetPalette(theme, palette)
+
+/** Mixes two ARGB colours channel by channel; the result is opaque. */
+fun blend(top: Int, amount: Float, under: Int): Int {
+    fun channel(shift: Int): Int {
+        val a = (top shr shift) and 0xFF
+        val b = (under shr shift) and 0xFF
+
+        return Math.round(a * amount + b * (1 - amount)) shl shift
+    }
+
+    return (0xFF shl 24) or channel(16) or channel(8) or channel(0)
 }

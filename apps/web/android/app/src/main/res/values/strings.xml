@@ -8,4 +8,8 @@
     <string name="widget_streak_description">Your streak, and whether today is done</string>
     <string name="widget_today_label">Today</string>
     <string name="widget_today_description">Today\'s best run against your target</string>
+    <string name="widget_level_label">Level</string>
+    <string name="widget_level_description">Your level and the XP you earned today</string>
+    <string name="widget_calendar_label">Calendar</string>
+    <string name="widget_calendar_description">This month\'s days and streaks</string>
 </resources>

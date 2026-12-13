@@ -1,6 +1,6 @@
 import { statsRangeFor, WIDGET_RANGES } from "@spidrun/core";
 
-import { BANDS, FRAMES } from "../src/components/Badge/badgeArt";
+import { BANDS, FRAMES, GEM_X } from "../src/components/Badge/badgeArt";
 
 // Kotlin for the Android widgets, generated from the web app's own sources so the two never drift.
 // Pure: takes file contents, returns file contents. scripts/writeWidgetArt.art.tsx writes them.
@@ -20,6 +20,7 @@ const BASE = [
     "gold",
     "tier-20",
     "heat-2",
+    "edge",
 ] as const;
 
 type Vars = Record<string, string>;
@@ -161,6 +162,9 @@ ${frames}
     )
 
     val BANDS: List<Int> = listOf(${BANDS.map(argb).join(", ")})
+
+    /** Gem spots on the rim, under the level number. */
+    val GEM_X: List<Int> = listOf(${GEM_X.join(", ")})
 }
 `;
 }

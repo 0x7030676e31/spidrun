@@ -12,4 +12,7 @@ object BadgeArt {
     )
 
     val BANDS: List<Int> = listOf(0xFFC98A4B.toInt(), 0xFF8CB4C5.toInt(), 0xFF58CC02.toInt(), 0xFF2FC4B2.toInt(), 0xFF4AA3FF.toInt(), 0xFF7B8CFF.toInt(), 0xFFA77BFF.toInt(), 0xFFE06BD6.toInt(), 0xFFFF5D5D.toInt(), 0xFFFFC21A.toInt())
+
+    /** Gem spots on the rim, under the level number. */
+    val GEM_X: List<Int> = listOf(24, 32, 40)
 }

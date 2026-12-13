@@ -48,6 +48,30 @@
                 android:resource="@xml/widget_today" />
         </receiver>
 
+        <receiver
+            android:name=".widgets.LevelWidgetReceiver"
+            android:label="@string/widget_level_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_level" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.CalendarWidgetReceiver"
+            android:label="@string/widget_calendar_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_calendar" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

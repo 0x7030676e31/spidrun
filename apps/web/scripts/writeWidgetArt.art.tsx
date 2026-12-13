@@ -36,4 +36,5 @@ test("writes the widget Kotlin and Rho art", () => {
         expect(png.length).toBeGreaterThan(0);
         unmount();
     }
-});
+    // A cold run renders six PNGs past the default 5 s.
+}, 60_000);

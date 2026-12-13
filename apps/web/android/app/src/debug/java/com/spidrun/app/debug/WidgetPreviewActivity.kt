@@ -9,6 +9,8 @@ import android.util.SizeF
 import android.util.TypedValue
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import com.spidrun.app.widgets.CalendarWidgetReceiver
+import com.spidrun.app.widgets.LevelWidgetReceiver
 import com.spidrun.app.widgets.StreakWidgetReceiver
 import com.spidrun.app.widgets.TodayWidgetReceiver
 import com.spidrun.app.widgets.updateAllWidgets
@@ -27,6 +29,9 @@ class WidgetPreviewActivity : Activity() {
         StreakWidgetReceiver::class.java to SizeF(180f, 180f),
         StreakWidgetReceiver::class.java to SizeF(380f, 180f),
         TodayWidgetReceiver::class.java to SizeF(280f, 80f),
+        LevelWidgetReceiver::class.java to SizeF(180f, 80f),
+        LevelWidgetReceiver::class.java to SizeF(180f, 180f),
+        CalendarWidgetReceiver::class.java to SizeF(280f, 290f),
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
