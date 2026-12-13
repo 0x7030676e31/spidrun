@@ -39,6 +39,8 @@ export interface RunController {
     backspace(): void;
     submit(): void;
     quit(): void;
+    /** Checks the clock now, as the one-second tick does: ends an idle or drained run on the spot. */
+    tick(): void;
     /** Stops ticking. Never calls onFinished. */
     dispose(): void;
 }
@@ -114,6 +116,7 @@ export function createRunController(o: RunControllerOptions): RunController {
         backspace: () => apply({ type: "backspace", t: o.clock.now() }),
         submit: () => apply({ type: "submit", t: o.clock.now() }),
         quit: () => apply({ type: "quit", t: o.clock.now() }),
+        tick: () => apply({ type: "tick", t: o.clock.now() }),
 
         dispose() {
             finished = true;

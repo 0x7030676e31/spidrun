@@ -350,6 +350,40 @@ describe("Ranked", () => {
             expect(screen.getByText("Too slow")).toBeTruthy();
         });
 
+        it("shows the results within a moment of the bar emptying", () => {
+            noMercy();
+            const { saveRun, clock } = startRun();
+
+            // Off the controller's one-second tick, so the empty moment falls between ticks.
+            clock.advance(437);
+            press(Number(PI[0]));
+            let waited = 0;
+            while (saveRun.mock.calls.length === 0 && waited < 20_000) {
+                clock.advance(10);
+                waited += 10;
+            }
+
+            expect(waited - (saveRun.mock.calls[0]?.[0].durationMs ?? 0)).toBeLessThanOrEqual(60);
+        });
+
+        it("starts the picked mode even when the choice can't be stored", () => {
+            const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+                throw new Error("blocked");
+            });
+            vi.spyOn(console, "warn").mockImplementation(() => {});
+            const clock = createFakeClock(new Date(2026, 11, 11, 12).getTime());
+            const { saveRun } = renderWithAppState(() => <Ranked clock={clock} feedback={stubFeedback()} />);
+
+            fireEvent.click(screen.getByRole("radio", { name: /^No mercy/ }));
+            fireEvent.click(screen.getByRole("button", { name: "Start" }));
+            press(Number(PI[0]));
+            press(WRONG_DIGIT);
+            vi.restoreAllMocks();
+
+            expect(setItem).toHaveBeenCalled();
+            expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "noMercy" });
+        });
+
         it("shows the time-left bar and the multiplier instead of hearts", () => {
             noMercy();
             const { container } = startRun();
@@ -412,6 +446,22 @@ describe("Ranked", () => {
             expect(stats(container)).toContain("120");
             expect(stats(container)).not.toContain("234");
             expect(localStorage.getItem("spidrun:rankedMode")).toBe("noMercy");
+        });
+
+        it("ticks Ranked's today when a No mercy run met the target", () => {
+            const { container } = renderWithAppState(
+                () => <Ranked clock={createFakeClock(0)} feedback={stubFeedback()} />,
+                {
+                    now: new Date(2026, 11, 10, 12),
+                    runs: [
+                        record({ digits: 3, endPos: 3, localDay: "2026-12-09", createdAt: 1 }),
+                        record({ mode: "noMercy", digits: 5, endPos: 5 }),
+                    ],
+                },
+            );
+
+            expect(stats(container)).toContain("Today5");
+            expect(container.querySelector("[data-ranked-stats] svg")).not.toBeNull();
         });
 
         it("says so when a mode has no runs yet", () => {

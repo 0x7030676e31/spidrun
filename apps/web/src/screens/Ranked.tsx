@@ -1,5 +1,6 @@
 import {
     bestSegments,
+    countsAsRanked,
     type EndReason,
     IDLE_TIMEOUT_DEFAULT_MS,
     isNewBest,
@@ -125,7 +126,14 @@ function Run(p: RunProps): JSX.Element {
     }
 
     const stopRefresh = p.clock.setInterval(
-        () => setNow(p.clock.now()),
+        () => {
+            setNow(p.clock.now());
+
+            // The bar shows empty at once, so the run should end at once too.
+            if (metered) {
+                controller.tick();
+            }
+        },
         metered ? METER_REFRESH_MS : NOW_REFRESH_MS,
     );
 
@@ -257,12 +265,10 @@ export default function Ranked(p: RankedProps): JSX.Element {
     const [running, setRunning] = createSignal<Before | null>(null);
     const [finished, setFinished] = createSignal<Finished | null>(null);
 
-    const start = (): void => {
+    const start = (mode: RankedMode): void => {
         if (!app.loaded()) {
             return;
         }
-
-        const mode = storedRankedMode();
 
         setFinished(null);
         setRunning({
@@ -345,7 +351,7 @@ const MODE_CHOICES: { mode: RankedMode; title: string; rule: (threshold: number)
 ];
 
 /** Before a run: pick the mode, see how it has gone, start. */
-function RankedStart(p: { onStart(): void }): JSX.Element {
+function RankedStart(p: { onStart(mode: RankedMode): void }): JSX.Element {
     const app = useAppState();
     const [mode, setMode] = createSignal<RankedMode>(storedRankedMode());
     const choose = (next: RankedMode): void => {
@@ -360,11 +366,15 @@ function RankedStart(p: { onStart(): void }): JSX.Element {
             .sort((a, b) => b.createdAt - a.createdAt),
     );
     const best = (): number | null => personalBest(app.runs(), mode())?.digits ?? null;
+    // Ranked's today is the day's target, which No mercy runs count toward too.
+    const countsToday = (run: RunRecord): boolean =>
+        mode() === "ranked" ? countsAsRanked(run.mode) : run.mode === mode();
     const today = (): number =>
         Math.max(
             0,
-            ...runs()
-                .filter((run) => run.localDay === app.today())
+            ...app
+                .runs()
+                .filter((run) => run.localDay === app.today() && countsToday(run))
                 .map((run) => run.digits),
         );
 
@@ -405,7 +415,7 @@ function RankedStart(p: { onStart(): void }): JSX.Element {
                         <dt>Today</dt>
                         <dd>
                             {today()}
-                            <Show when={mode() === "ranked" && today() >= app.threshold()}>
+                            <Show when={mode() === "ranked" && app.todaySummary().done}>
                                 <Icon name="check" size={18} stroke={3} />
                             </Show>
                         </dd>
@@ -436,7 +446,7 @@ function RankedStart(p: { onStart(): void }): JSX.Element {
                     type="button"
                     data-variant="primary"
                     disabled={app.pi() === undefined || !app.loaded()}
-                    onClick={p.onStart}
+                    onClick={() => p.onStart(mode())}
                 >
                     Start
                 </button>
