@@ -529,7 +529,7 @@ describe("Lessons", () => {
         expect(container.querySelector("[data-lesson-overlay]")?.getAttribute("data-from")).toBe("104");
     });
 
-    it("finishes, saves nothing and goes back to the chunk", async () => {
+    it("finishes, saves a lesson record and goes back to the chunk", async () => {
         const { container, clock, saveRun } = renderRoute("/chunks/2", {
             profile: { layouts: { "2": { breaks: [3], sections: [3], changedAt: 0 } } },
         });
@@ -546,7 +546,14 @@ describe("Lessons", () => {
         fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
         expect(await screen.findByRole("button", { name: "Whole chunk" })).toBeTruthy();
-        expect(saveRun).not.toHaveBeenCalled();
+        expect(saveRun).toHaveBeenCalledTimes(1);
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({
+            mode: "lesson",
+            startDigit: 101,
+            endPos: 103,
+            digits: 12,
+            chunkTarget: 2,
+        });
     });
 
     it("draws nothing from memory, even after a wrong digit's replay", async () => {

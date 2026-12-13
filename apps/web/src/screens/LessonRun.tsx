@@ -37,7 +37,8 @@ interface LessonRunProps {
     session: LessonSession;
     clock: Clock;
     feedback: Feedback;
-    onDone(): void;
+    /** Called once, with the finished lesson. */
+    onDone(finished: LessonState): void;
     onQuit(): void;
 }
 
@@ -75,7 +76,7 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
 
         if (next.phase === "done") {
             p.feedback.runEnded("best");
-            p.onDone();
+            p.onDone(next);
         }
     };
 

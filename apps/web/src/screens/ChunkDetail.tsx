@@ -15,6 +15,7 @@ import {
     type LegendaryOutcome,
     legendaryOutcome,
     legendaryRunConfig,
+    lessonRecord,
     newChunkDoc,
     parseChunkLayout,
     practiceRunConfig,
@@ -217,7 +218,15 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         session={current()}
                         clock={clock}
                         feedback={feedback}
-                        onDone={() => {
+                        onDone={(finished) => {
+                            app.saveRun(
+                                lessonRecord(finished, {
+                                    chunk: n(),
+                                    localDay: app.today(),
+                                    inputStyle: app.profile().inputStyle,
+                                }),
+                            );
+
                             const pieces = current().pieces.length;
 
                             setLesson(null);

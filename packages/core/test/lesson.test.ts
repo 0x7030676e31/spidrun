@@ -6,6 +6,7 @@ import {
     LESSON_STALL_MS,
     type LessonState,
     lessonAction,
+    lessonRecord,
     lessonSteps,
     sectionLessonPieces,
 } from "../src/lessons/lesson";
@@ -177,5 +178,31 @@ describe("lesson state", () => {
 
         expect(replaying.last).toBe("wrong");
         expect(watched(replaying, 20).last).toBeNull();
+    });
+});
+
+describe("lessonRecord", () => {
+    test("records the lesson's range, every correct digit, the wrong positions and the time taken", () => {
+        let s = watched(createLesson(lessonSteps([P1])), 5000);
+        s = lessonAction(pi, s, { type: "digit", digit: wrong(s), t: 6000 });
+        s = watched(s, 7000);
+        s = typeRange(s, 1, 3, 8000);
+        s = typeRange(s, 1, 3, 9000);
+
+        const record = lessonRecord(s, { chunk: 1, localDay: "2026-12-14", inputStyle: "classic" });
+
+        expect(record).toMatchObject({
+            mode: "lesson",
+            startDigit: 1,
+            endPos: 3,
+            digits: 6,
+            mistakes: [1],
+            chunkTarget: 1,
+            durationMs: 3000,
+            createdAt: 6000,
+            localDay: "2026-12-14",
+            livesLeft: null,
+            threshold: null,
+        });
     });
 });

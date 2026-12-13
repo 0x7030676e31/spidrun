@@ -8,7 +8,17 @@ import { addDays } from "../util/day";
 export const CODEC_VERSION = 1;
 
 // Stored by index: only ever append.
-const MODES: RunMode[] = ["ranked", "sequence", "challenge", "practice", "learn", "review", "legendary"];
+// Append only: a record stores its mode's index.
+const MODES: RunMode[] = [
+    "ranked",
+    "sequence",
+    "challenge",
+    "practice",
+    "learn",
+    "review",
+    "legendary",
+    "lesson",
+];
 const INPUT_STYLES: InputStyle[] = ["classic", "runway"];
 const EPOCH_DAY = "2020-01-01";
 const EPOCH_DAY_MS = Date.UTC(2020, 0, 1);

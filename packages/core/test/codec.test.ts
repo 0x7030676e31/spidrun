@@ -42,6 +42,12 @@ describe("codec", () => {
         expect(decodeRun("AQUAAMkByAFkoB-7l_DYBsgD6BMABAAAAfUB")).toEqual(review);
     });
 
+    test("round-trip of a lesson record", () => {
+        const lesson: RunRecord = { ...review, mode: "lesson", digits: 640 };
+
+        expect(decodeRun(encodeRun(lesson))).toEqual(lesson);
+    });
+
     test("round-trip of a legendary record", () => {
         const legendary: RunRecord = { ...review, mode: "legendary", livesLeft: 0 };
 

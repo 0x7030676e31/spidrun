@@ -1,6 +1,7 @@
 import { type DigitRange, groupsOf } from "../chunks/chunks";
 import { type ChunkLayout, sectionsOf } from "../chunks/layout";
 import type { PiDigits } from "../pi/digits";
+import type { InputStyle, RunRecord } from "../run/types";
 
 /** 0 normal, 1 faster, 2 fastest. */
 export type LessonSpeed = 0 | 1 | 2;
@@ -20,8 +21,18 @@ export interface LessonReplay extends DigitRange {
     speed: LessonSpeed;
 }
 
+/** What the whole lesson typed, for its record. Times are the clock's ms. */
+export interface LessonTally {
+    correct: number;
+    /** Positions of wrong digits, in the order they were typed. */
+    mistakes: number[];
+    firstInputAt: number | null;
+    lastInputAt: number | null;
+}
+
 export interface LessonState {
     steps: LessonStep[];
+    tally: LessonTally;
     index: number;
     phase: "watch" | "type" | "done";
     /** Digits of the current attempt typed so far. */
@@ -110,12 +121,13 @@ export function lessonSteps(pieces: DigitRange[]): LessonStep[] {
     return steps;
 }
 
-function enterStep(steps: LessonStep[], index: number): LessonState {
+function enterStep(steps: LessonStep[], index: number, tally: LessonTally): LessonState {
     const step = steps[index];
 
     if (step === undefined) {
         return {
             steps,
+            tally,
             index,
             phase: "done",
             typed: 0,
@@ -129,6 +141,7 @@ function enterStep(steps: LessonStep[], index: number): LessonState {
 
     return {
         steps,
+        tally,
         index,
         phase: step.preview ? "watch" : "type",
         typed: 0,
@@ -141,7 +154,7 @@ function enterStep(steps: LessonStep[], index: number): LessonState {
 }
 
 export function createLesson(steps: LessonStep[]): LessonState {
-    return enterStep(steps, 0);
+    return enterStep(steps, 0, { correct: 0, mistakes: [], firstInputAt: null, lastInputAt: null });
 }
 
 function replaySpeed(step: LessonStep): LessonSpeed {
@@ -181,9 +194,19 @@ export function lessonAction(pi: PiDigits, s: LessonState, action: LessonAction)
                 return s;
             }
 
-            if (pi.at(step.from + s.typed) !== action.digit) {
+            const pos = step.from + s.typed;
+            const right = pi.at(pos) === action.digit;
+            const tally: LessonTally = {
+                correct: s.tally.correct + (right ? 1 : 0),
+                mistakes: right ? s.tally.mistakes : [...s.tally.mistakes, pos],
+                firstInputAt: s.tally.firstInputAt ?? action.t,
+                lastInputAt: action.t,
+            };
+
+            if (!right) {
                 return {
                     ...s,
+                    tally,
                     phase: "watch",
                     typed: 0,
                     cleanCount: 0,
@@ -196,13 +219,13 @@ export function lessonAction(pi: PiDigits, s: LessonState, action: LessonAction)
             const typed = s.typed + 1;
 
             if (step.from + typed <= step.to) {
-                return { ...s, typed, lastInputAt: action.t, last: "correct" };
+                return { ...s, tally, typed, lastInputAt: action.t, last: "correct" };
             }
 
             const cleanCount = s.cleanCount + (s.attemptClean ? 1 : 0);
 
             if (cleanCount >= step.repeats) {
-                const next = enterStep(s.steps, s.index + 1);
+                const next = enterStep(s.steps, s.index + 1, tally);
 
                 // A step with no preview takes input at once, so its stall clock starts now.
                 return next.phase === "type" ? { ...next, lastInputAt: action.t } : next;
@@ -210,6 +233,7 @@ export function lessonAction(pi: PiDigits, s: LessonState, action: LessonAction)
 
             return {
                 ...s,
+                tally,
                 typed: 0,
                 cleanCount,
                 attemptClean: true,
@@ -218,4 +242,31 @@ export function lessonAction(pi: PiDigits, s: LessonState, action: LessonAction)
             };
         }
     }
+}
+
+/** The log record of a finished lesson: its range, every correct digit typed and every wrong position. */
+export function lessonRecord(
+    s: LessonState,
+    meta: { chunk: number; localDay: string; inputStyle: InputStyle },
+): RunRecord {
+    const first = s.steps[0];
+    const last = s.steps.at(-1);
+    const startedAt = s.tally.firstInputAt ?? 0;
+
+    return {
+        mode: "lesson",
+        inputStyle: meta.inputStyle,
+        startDigit: first?.from ?? 1,
+        endPos: last?.to ?? 0,
+        digits: s.tally.correct,
+        livesLeft: null,
+        durationMs: (s.tally.lastInputAt ?? startedAt) - startedAt,
+        splits: [],
+        mistakes: [...s.tally.mistakes],
+        chunkTarget: meta.chunk,
+        threshold: null,
+        challengePassed: null,
+        localDay: meta.localDay,
+        createdAt: startedAt,
+    };
 }

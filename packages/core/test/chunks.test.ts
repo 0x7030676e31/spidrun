@@ -98,6 +98,7 @@ describe("mastery", () => {
 
     test("groupAttemptsFromRun: only learn/review, or practice with chunkTarget; ranked yields nothing", () => {
         expect(groupAttemptsFromRun(run({ mode: "ranked", chunkTarget: null }), defaults)).toEqual([]);
+        expect(groupAttemptsFromRun(run({ mode: "lesson", chunkTarget: 1 }), defaults)).toEqual([]);
         expect(groupAttemptsFromRun(run({ mode: "practice", chunkTarget: null }), defaults)).toEqual([]);
         expect(groupAttemptsFromRun(run({ mode: "learn" }), defaults)).toHaveLength(10);
         expect(groupAttemptsFromRun(run({ mode: "review", chunkTarget: null }), defaults)).toHaveLength(10);
