@@ -8,6 +8,8 @@ interface PageProps {
     back?: { href: string; label: string };
     /** A tab screen inside the shell: the tab bar replaces the back link. */
     tab?: boolean;
+    /** Sits at the title's end, e.g. Rho. */
+    aside?: JSX.Element;
 }
 
 /** Back link for the modes opened from the Train tab. */
@@ -24,7 +26,12 @@ export default function Page(p: ParentProps<PageProps>): JSX.Element {
                     {p.back?.label ?? "Today"}
                 </a>
             </Show>
-            <h1>{p.title}</h1>
+            <Show when={p.aside} fallback={<h1>{p.title}</h1>}>
+                <div class={styles.titleRow}>
+                    <h1>{p.title}</h1>
+                    {p.aside}
+                </div>
+            </Show>
             {p.children}
         </div>
     );

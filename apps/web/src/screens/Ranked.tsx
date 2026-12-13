@@ -13,10 +13,11 @@ import {
     type RunEvent,
     type RunRecord,
     rankedRunConfig,
+    recordStats,
     usualPace,
     xpOfRun,
 } from "@spidrun/core";
-import { createSignal, type JSX, Match, onCleanup, Show, Switch } from "solid-js";
+import { createMemo, createSignal, For, type JSX, Match, onCleanup, Show, Switch } from "solid-js";
 
 import DigitList from "../components/DigitList/DigitList";
 import Icon from "../components/Icon/Icon";
@@ -26,9 +27,11 @@ import MeterBar from "../components/MeterBar/MeterBar";
 import Page from "../components/Page/Page";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import Restartable from "../components/Restartable/Restartable";
+import Rho from "../components/Rho/Rho";
 import RunHud from "../components/RunHud/RunHud";
 import { createProfileFeedback, type Feedback, streakSounder } from "../lib/feedback";
-import { readString } from "../lib/storage";
+import { formatDay } from "../lib/format";
+import { readString, writeString } from "../lib/storage";
 import { useAppState } from "../state/AppState";
 import { type Clock, createRunController, systemClock } from "../state/runController";
 import styles from "./Ranked.module.scss";
@@ -328,35 +331,120 @@ export default function Ranked(p: RankedProps): JSX.Element {
                 )}
             </Match>
             <Match when={true}>
-                <Page title="Ranked">
-                    <dl class={styles.facts}>
-                        <div>
-                            <dt>Today's threshold</dt>
-                            <dd data-threshold>{app.threshold()}</dd>
-                        </div>
-                        <div>
-                            <dt>Personal best</dt>
-                            <dd data-pb>{app.pb()?.digits ?? "none yet"}</dd>
-                        </div>
-                        <div>
-                            <dt>Input style</dt>
-                            <dd>{app.profile().inputStyle}</dd>
-                        </div>
-                    </dl>
-                    <Show when={app.pi() === undefined}>
-                        <p class={styles.note}>Loading pi...</p>
-                    </Show>
-                    <LoadStatus />
-                    <button
-                        type="button"
-                        data-variant="primary"
-                        disabled={app.pi() === undefined || !app.loaded()}
-                        onClick={start}
-                    >
-                        Start
-                    </button>
-                </Page>
+                <RankedStart onStart={start} />
             </Match>
         </Switch>
+    );
+}
+
+const RECENT_RUNS = 5;
+
+const MODE_CHOICES: { mode: RankedMode; title: string; rule: (threshold: number) => string }[] = [
+    { mode: "ranked", title: "Ranked", rule: (threshold) => `3 lives. Beat today's ${threshold}.` },
+    { mode: "noMercy", title: "No mercy", rule: () => "1 mistake ends it. Keep the bar up." },
+];
+
+/** Before a run: pick the mode, see how it has gone, start. */
+function RankedStart(p: { onStart(): void }): JSX.Element {
+    const app = useAppState();
+    const [mode, setMode] = createSignal<RankedMode>(storedRankedMode());
+    const choose = (next: RankedMode): void => {
+        setMode(next);
+        writeString(RANKED_MODE_KEY, next);
+    };
+
+    const runs = createMemo(() =>
+        app
+            .runs()
+            .filter((run) => run.mode === mode())
+            .sort((a, b) => b.createdAt - a.createdAt),
+    );
+    const best = (): number | null => personalBest(app.runs(), mode())?.digits ?? null;
+    const today = (): number =>
+        Math.max(
+            0,
+            ...runs()
+                .filter((run) => run.localDay === app.today())
+                .map((run) => run.digits),
+        );
+
+    return (
+        <Page title="Ranked" aside={<Rho mood={mode() === "noMercy" ? "thinking" : "running"} size={56} />}>
+            <fieldset class={styles.modes}>
+                <legend class={styles.visuallyHidden}>Mode</legend>
+                <For each={MODE_CHOICES}>
+                    {(choice) => (
+                        <label class={styles.mode} data-selected={mode() === choice.mode ? "" : undefined}>
+                            <input
+                                type="radio"
+                                name="ranked-mode"
+                                checked={mode() === choice.mode}
+                                onChange={() => choose(choice.mode)}
+                            />
+                            <span class={styles.modeTitle}>{choice.title}</span>
+                            <span class={styles.modeRule}>{choice.rule(app.threshold())}</span>
+                        </label>
+                    )}
+                </For>
+            </fieldset>
+
+            <Show
+                when={runs().length > 0}
+                fallback={
+                    <p class={styles.stats} data-ranked-stats>
+                        No runs yet
+                    </p>
+                }
+            >
+                <dl class={styles.stats} data-ranked-stats>
+                    <div>
+                        <dt>Best</dt>
+                        <dd>{best() ?? 0}</dd>
+                    </div>
+                    <div>
+                        <dt>Today</dt>
+                        <dd>
+                            {today()}
+                            <Show when={mode() === "ranked" && today() >= app.threshold()}>
+                                <Icon name="check" size={18} stroke={3} />
+                            </Show>
+                        </dd>
+                    </div>
+                </dl>
+                <section class={styles.recent} data-ranked-recent aria-labelledby="ranked-recent">
+                    <h2 id="ranked-recent">Recent</h2>
+                    <ul>
+                        <For each={runs().slice(0, RECENT_RUNS)}>
+                            {(run) => (
+                                <li>
+                                    <span>{formatDay(run.localDay)}</span>
+                                    <span>{run.digits} digits</span>
+                                    <span>{recordStats(run).dps.toFixed(1)}/s</span>
+                                </li>
+                            )}
+                        </For>
+                    </ul>
+                </section>
+            </Show>
+
+            <Show when={app.pi() === undefined}>
+                <p class={styles.note}>Loading pi...</p>
+            </Show>
+            <LoadStatus />
+            <div class={styles.go}>
+                <button
+                    type="button"
+                    data-variant="primary"
+                    disabled={app.pi() === undefined || !app.loaded()}
+                    onClick={p.onStart}
+                >
+                    Start
+                </button>
+                <p class={styles.input}>
+                    <span>{app.profile().inputStyle === "runway" ? "Runway" : "Classic"} input</span> ·{" "}
+                    <a href="/settings">Change</a>
+                </p>
+            </div>
+        </Page>
     );
 }

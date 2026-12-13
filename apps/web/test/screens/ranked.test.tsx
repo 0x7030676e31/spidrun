@@ -47,12 +47,13 @@ const press = (digit: number): boolean =>
     });
 
 describe("Ranked", () => {
-    it("shows the threshold and input style before starting", () => {
+    it("shows the input style with a way to change it", () => {
         renderWithAppState(() => <Ranked clock={createFakeClock(0)} feedback={stubFeedback()} />, {
             profile: { inputStyle: "runway" },
         });
 
-        expect(screen.getByText(/runway/i)).toBeTruthy();
+        expect(screen.getByText("Runway input")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Change" }).getAttribute("href")).toBe("/settings");
         expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
     });
 
@@ -356,6 +357,88 @@ describe("Ranked", () => {
             expect(screen.getByRole("progressbar", { name: "Time left" })).toBeTruthy();
             expect(container.querySelector("[data-multiplier]")?.textContent).toBe("×1");
             expect(container.querySelector("[data-life]")).toBeNull();
+        });
+    });
+
+    describe("page", () => {
+        function record(overrides: Partial<RunRecord>): RunRecord {
+            return {
+                mode: "ranked",
+                inputStyle: "classic",
+                startDigit: 1,
+                endPos: 100,
+                digits: 100,
+                livesLeft: 0,
+                durationMs: 25_000,
+                splits: [],
+                mistakes: [],
+                chunkTarget: null,
+                threshold: 1,
+                challengePassed: null,
+                localDay: "2026-12-10",
+                createdAt: new Date(2026, 11, 10, 12).getTime(),
+                ...overrides,
+            };
+        }
+
+        const renderPage = (runs: RunRecord[] = []) =>
+            renderWithAppState(() => <Ranked clock={createFakeClock(0)} feedback={stubFeedback()} />, {
+                runs,
+            });
+        const stats = (container: HTMLElement): string =>
+            container.querySelector("[data-ranked-stats]")?.textContent ?? "";
+
+        it("offers both modes, Ranked first, with each one's rule", () => {
+            renderPage();
+            const ranked = screen.getByRole("radio", { name: /^Ranked/ }) as HTMLInputElement;
+            const noMercy = screen.getByRole("radio", { name: /^No mercy/ }) as HTMLInputElement;
+
+            expect(ranked.checked).toBe(true);
+            expect(noMercy.checked).toBe(false);
+            expect(screen.getByText("3 lives. Beat today's 1.")).toBeTruthy();
+            expect(screen.getByText("1 mistake ends it. Keep the bar up.")).toBeTruthy();
+        });
+
+        it("shows the chosen mode's best and remembers the choice", () => {
+            const { container } = renderPage([
+                record({ digits: 234, endPos: 234 }),
+                record({ mode: "noMercy", digits: 120, endPos: 120 }),
+            ]);
+
+            expect(stats(container)).toContain("234");
+
+            fireEvent.click(screen.getByRole("radio", { name: /^No mercy/ }));
+
+            expect(stats(container)).toContain("120");
+            expect(stats(container)).not.toContain("234");
+            expect(localStorage.getItem("spidrun:rankedMode")).toBe("noMercy");
+        });
+
+        it("says so when a mode has no runs yet", () => {
+            const { container } = renderPage([record({ digits: 234, endPos: 234 })]);
+
+            fireEvent.click(screen.getByRole("radio", { name: /^No mercy/ }));
+
+            expect(stats(container)).toBe("No runs yet");
+            expect(container.querySelector("[data-ranked-recent]")).toBeNull();
+        });
+
+        it("lists the chosen mode's last five runs, newest first", () => {
+            const runs = [1, 2, 3, 4, 5, 6].map((i) =>
+                record({ digits: 10 * i, endPos: 10 * i, localDay: `2026-12-0${i}`, createdAt: i }),
+            );
+            const { container } = renderPage([
+                ...runs,
+                record({ mode: "noMercy", digits: 999, endPos: 999 }),
+            ]);
+            const rows = [...container.querySelectorAll("[data-ranked-recent] li")].map(
+                (li) => li.textContent,
+            );
+
+            expect(rows).toHaveLength(5);
+            expect(rows[0]).toContain("6 Dec");
+            expect(rows[0]).toContain("60 digits");
+            expect(rows.join()).not.toContain("999");
         });
     });
 });

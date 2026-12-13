@@ -1,3 +1,12 @@
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** A day key (YYYY-MM-DD) as "13 Dec". */
+export function formatDay(day: string): string {
+    const [, month, date] = day.split("-").map(Number);
+
+    return `${date ?? ""} ${MONTHS[(month ?? 1) - 1] ?? ""}`;
+}
+
 export function formatClock(ms: number): string {
     const totalSeconds = Math.floor(Math.max(0, ms) / 1000);
     const seconds = String(totalSeconds % 60).padStart(2, "0");
