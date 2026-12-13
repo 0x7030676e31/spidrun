@@ -16,7 +16,7 @@ import {
     seriesSummary,
     yearWeeks,
 } from "@spidrun/core";
-import { createEffect, createMemo, createSignal, For, type JSX, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, type JSX, on, Show } from "solid-js";
 
 import Calendar from "../components/Calendar/Calendar";
 import HistoryChart from "../components/HistoryChart/HistoryChart";
@@ -144,13 +144,13 @@ export default function Stats(): JSX.Element {
     const chooseMetric = (next: StatsMetric): void => {
         setStoredMetric(next);
         writeString(METRIC_KEY, next);
-        setParams({ metric: undefined });
+        setParams({ metric: undefined }, { replace: true });
     };
 
     const chooseRange = (next: StatsRange): void => {
         setStoredRange(next);
         writeString(RANGE_KEY, String(next));
-        setParams({ range: undefined });
+        setParams({ range: undefined }, { replace: true });
     };
 
     const location = useLocation();
@@ -175,10 +175,16 @@ export default function Stats(): JSX.Element {
     );
     const year = createMemo(() => yearWeeks(app.summaries(), app.streak().frozenDays, bests(), app.today()));
 
+    const earliest = (): MonthKey => firstMonth(app.runs(), app.today());
+
+    // Months before the first run hold nothing, so the view never goes there.
     const showMonth = (next: MonthKey): void => {
-        setMonth(next);
+        setMonth(next < earliest() ? earliest() : next);
         setSelected(null);
     };
+
+    // A screen left open past midnight on the last day follows the new month.
+    createEffect(on(thisMonth, (current) => showMonth(current), { defer: true }));
 
     const points = createMemo(() => historySeries(app.runs(), metric(), range(), app.today()));
     const summary = createMemo(() => rangeSummary(app.runs(), app.summaries(), range(), app.today()));
@@ -197,7 +203,7 @@ export default function Stats(): JSX.Element {
                 <Calendar
                     weeks={weeks()}
                     title={formatMonth(month())}
-                    canPrev={month() > firstMonth(app.runs(), app.today())}
+                    canPrev={month() > earliest()}
                     canNext={month() < thisMonth()}
                     onMove={(step) => showMonth(addMonths(month(), step))}
                     selected={selected()}

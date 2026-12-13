@@ -15,11 +15,13 @@ export interface SplitRow {
     gold: boolean;
 }
 
-function dps(digits: number, durationMs: number): number {
+/** Digits per second; 0 without time. */
+export function dps(digits: number, durationMs: number): number {
     return durationMs > 0 ? digits / (durationMs / 1000) : 0;
 }
 
-function accuracy(correct: number, wrong: number): number {
+/** Share of attempts that were right, 0 to 1; 1 without attempts. */
+export function accuracy(correct: number, wrong: number): number {
     return correct + wrong > 0 ? correct / (correct + wrong) : 1;
 }
 

@@ -1,5 +1,5 @@
 import { createMemoryHistory, MemoryRouter } from "@solidjs/router";
-import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import type { RunRecord } from "@spidrun/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -53,7 +53,7 @@ function renderStats(path = "/stats", runs: RunRecord[] = [run(), run({ localDay
     const history = createMemoryHistory();
     history.set({ value: path, replace: true });
 
-    return renderWithAppState(
+    const view = renderWithAppState(
         () => (
             <App
                 feedback={stubFeedback()}
@@ -62,6 +62,8 @@ function renderStats(path = "/stats", runs: RunRecord[] = [run(), run({ localDay
         ),
         { now: NOW, runs },
     );
+
+    return { ...view, history };
 }
 
 const points = (container: HTMLElement) => container.querySelectorAll("[data-history-point]");
@@ -108,6 +110,17 @@ describe("Stats", () => {
         expect(points(container)).toHaveLength(7);
         expect(radio("Pace").checked).toBe(true);
         expect(localStorage.getItem("spidrun:statsRange")).toBeNull();
+    });
+
+    it("drops a link's choice without leaving it in the back history", async () => {
+        const { container, history } = renderStats("/stats?range=7");
+
+        fireEvent.click(radio("30 days"));
+        await waitFor(() => expect(history.get()).toBe("/stats"));
+        history.back();
+
+        expect(history.get()).toBe("/stats");
+        expect(points(container)).toHaveLength(30);
     });
 
     it("reads out a point's day and value", () => {
@@ -219,6 +232,33 @@ describe("Stats calendar", () => {
         setRuns([run()]);
 
         expect(scroll.mock.contexts.some((element) => (element as Element).id === "history")).toBe(true);
+    });
+
+    it("scrolls back to the calendar when the streak is tapped there again", () => {
+        const scroll = vi.fn();
+        Element.prototype.scrollIntoView = scroll;
+        const { container } = renderStats("/stats#calendar");
+        scroll.mockClear();
+
+        fireEvent.click(container.querySelector('[data-stat="streak"]') as Element);
+
+        expect(scroll.mock.contexts.some((element) => (element as Element).id === "calendar")).toBe(true);
+    });
+
+    it("moves to the new month when the date turns over", () => {
+        const { container, setNow } = renderStats();
+
+        setNow(new Date(2027, 0, 1, 12));
+
+        expect(container.querySelector("[data-calendar-month]")?.textContent).toBe("January 2027");
+    });
+
+    it("never jumps to a month before the first run from the year strip", () => {
+        const { container } = renderStats();
+
+        fireEvent.click(screen.getAllByRole("button", { name: /^Week of/ })[0] as Element);
+
+        expect(container.querySelector("[data-calendar-month]")?.textContent).toBe("December 2026");
     });
 
     it("draws the last 52 weeks under the month", () => {

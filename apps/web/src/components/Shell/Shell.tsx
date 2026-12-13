@@ -53,6 +53,13 @@ export default function Shell(p: ParentProps): JSX.Element {
     const location = useLocation();
     const guest = (): boolean => app.user()?.isAnonymous === true;
 
+    // Navigating to the URL already shown does nothing, so scroll ourselves when it's this page.
+    const scrollToCalendar = (): void => {
+        if (location.pathname === "/stats") {
+            document.getElementById("calendar")?.scrollIntoView({ block: "start" });
+        }
+    };
+
     const levelFill = (): number => app.level().into / app.level().needed;
 
     // The rail's profile card sticks just below the stats card, whose height depends on its content and fonts.
@@ -84,16 +91,17 @@ export default function Shell(p: ParentProps): JSX.Element {
         >
             <header ref={topbar} class={styles.topbar} data-topbar>
                 <div class={styles.stats}>
-                    <a
+                    <A
                         class={styles.stat}
                         href="/stats#calendar"
+                        onClick={scrollToCalendar}
                         data-stat="streak"
                         data-lit={app.streak().current > 0 ? "" : undefined}
                         aria-label={`Streak ${app.streak().current} days`}
                     >
                         <Icon name="flame" size={22} stroke={2.25} />
                         {compactCount(app.streak().current)}
-                    </a>
+                    </A>
                     <span
                         class={styles.stat}
                         role="img"

@@ -1,5 +1,6 @@
 import type { DaySummary } from "../days/days";
 import { countsAsRanked, type RankedMode } from "../run/personalBest";
+import { accuracy, dps } from "../run/stats";
 import type { RunRecord } from "../run/types";
 import { addDays, type DayKey } from "../util/day";
 
@@ -11,7 +12,6 @@ export const STATS_METRICS: readonly StatsMetric[] = ["best", "digits", "pace", 
 export const STATS_RANGES: readonly StatsRange[] = [7, 30, 90, 365];
 
 const YEAR_WEEKS = 52;
-const MS_PER_SEC = 1000;
 const PERCENT = 100;
 
 export interface StatsPoint {
@@ -77,12 +77,11 @@ function metricValue(totals: Totals, metric: StatsMetric): number | null {
         case "digits":
             return totals.typedRuns > 0 ? totals.typed : null;
         case "pace":
-            return totals.rankedMs > 0 ? totals.rankedDigits / (totals.rankedMs / MS_PER_SEC) : null;
-        case "accuracy": {
-            const attempts = totals.typed + totals.mistakes;
-
-            return attempts > 0 ? (PERCENT * totals.typed) / attempts : null;
-        }
+            return totals.rankedMs > 0 ? dps(totals.rankedDigits, totals.rankedMs) : null;
+        case "accuracy":
+            return totals.typed + totals.mistakes > 0
+                ? PERCENT * accuracy(totals.typed, totals.mistakes)
+                : null;
     }
 }
 
