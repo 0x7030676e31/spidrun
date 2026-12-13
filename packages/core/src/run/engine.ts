@@ -1,4 +1,5 @@
 import type { PiDigits } from "../pi/digits";
+import { meterEmptiesAt } from "./meter";
 import { milestoneTier } from "./milestones";
 import type { EndReason, RunAction, RunConfig, RunEvent, RunState } from "./types";
 
@@ -53,6 +54,12 @@ function checkTimeouts(state: RunState, t: number): RunState {
 
     if (state.startedAt === null) {
         return state;
+    }
+
+    const empty = state.config.meter === true ? meterEmptiesAt(state) : null;
+
+    if (empty !== null && t >= empty) {
+        return end(state, "drained", empty, t);
     }
 
     if (idleTimeoutMs !== null && state.lastInputAt !== null && t - state.lastInputAt >= idleTimeoutMs) {

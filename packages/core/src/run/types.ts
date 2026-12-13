@@ -8,9 +8,11 @@ export type RunMode =
     | "review"
     | "legendary"
     /** A finished chunk lesson: counts toward XP, mastery points and quests only. */
-    | "lesson";
+    | "lesson"
+    /** Ranked without lives: one mistake ends it, and so does an empty meter. */
+    | "noMercy";
 export type MilestoneTier = 20 | 100 | 500 | 1000;
-export type EndReason = "outOfLives" | "reachedEnd" | "quit" | "idle" | "timeLimit";
+export type EndReason = "outOfLives" | "reachedEnd" | "quit" | "idle" | "timeLimit" | "drained";
 
 export interface RunConfig {
     mode: RunMode;
@@ -25,6 +27,8 @@ export interface RunConfig {
     idleTimeoutMs: number | null;
     maxDurationMs: number | null;
     chunkTarget: number | null;
+    /** Drains between correct digits; the run ends when it empties. */
+    meter?: boolean;
 }
 
 export interface Entry {

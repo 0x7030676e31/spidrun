@@ -110,6 +110,21 @@ export function rankedRunConfig(o: { inputStyle: InputStyle; idleTimeoutMs: numb
     };
 }
 
+export function noMercyRunConfig(o: { inputStyle: InputStyle }): RunConfig {
+    return {
+        mode: "noMercy",
+        inputStyle: o.inputStyle,
+        startDigit: 1,
+        endDigit: null,
+        lives: 1,
+        lockoutMs: 0,
+        idleTimeoutMs: null,
+        maxDurationMs: RANKED_MAX_DURATION_MS,
+        chunkTarget: null,
+        meter: true,
+    };
+}
+
 export function practiceRunConfig(o: {
     mode: Exclude<RunMode, "ranked" | "sequence" | "challenge" | "legendary">;
     inputStyle: InputStyle;

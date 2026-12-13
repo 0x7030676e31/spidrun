@@ -16,6 +16,7 @@ export * from "./progression/quests";
 export * from "./run/engine";
 export * from "./run/feel";
 export * from "./run/grading";
+export * from "./run/meter";
 export * from "./run/milestones";
 export * from "./run/personalBest";
 export * from "./run/stats";
