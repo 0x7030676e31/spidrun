@@ -29,6 +29,8 @@ const full: Profile = {
     ],
     referenceBest: { value: 120, rebasedOn: "2026-02-02" },
     theme: "light",
+    palette: "grape",
+    showGoalProgress: false,
     layouts: { "2": { breaks: [10, 20], sections: [10], changedAt: 5 } },
 };
 
@@ -51,6 +53,8 @@ describe("defaultProfile", () => {
             rollover: [],
             referenceBest: null,
             theme: "system",
+            palette: "lime",
+            showGoalProgress: true,
             layouts: {},
         });
     });
@@ -128,6 +132,19 @@ describe("sanitizeProfile", () => {
         expect(sanitizeProfile(full).theme).toBe("light");
         expect(sanitizeProfile(noTheme).theme).toBe("system");
         expect(sanitizeProfile({ ...full, theme: "blue" }).theme).toBe("system");
+    });
+
+    it("keeps a valid palette and defaults a missing or unknown one to lime", () => {
+        const { palette: _, ...noPalette } = full;
+
+        expect(sanitizeProfile(full).palette).toBe("grape");
+        expect(sanitizeProfile(noPalette).palette).toBe("lime");
+        expect(sanitizeProfile({ ...full, palette: "teal" }).palette).toBe("lime");
+    });
+
+    it("keeps showGoalProgress only as a boolean", () => {
+        expect(sanitizeProfile(full).showGoalProgress).toBe(false);
+        expect(sanitizeProfile({ ...full, showGoalProgress: "no" }).showGoalProgress).toBe(true);
     });
 
     it("ignores a stored keypadWideKeys", () => {

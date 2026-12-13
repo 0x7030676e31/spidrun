@@ -12,6 +12,9 @@ import {
 export type TimerMode = "live" | "end";
 export type ScrambleMode = "off" | "perRun" | "perDigit";
 export type Theme = "system" | "dark" | "light";
+export type Palette = "lime" | "ocean" | "ember" | "grape" | "rose";
+
+export const PALETTES: readonly Palette[] = ["lime", "ocean", "ember", "grape", "rose"];
 export type KeypadSize = "s" | "m" | "l";
 export type KeypadHand = "left" | "right" | "center";
 
@@ -34,6 +37,9 @@ export interface Profile {
     rollover: RolloverChange[];
     referenceBest: ReferenceBestSetting | null;
     theme: Theme;
+    palette: Palette;
+    /** The goal bar in Ranked and Practice runs from digit 1. */
+    showGoalProgress: boolean;
     /** Key is the chunk number as a string. */
     layouts: Record<string, BreaksSetting>;
 }
@@ -59,6 +65,8 @@ export function defaultProfile(): Profile {
         rollover: [],
         referenceBest: null,
         theme: "system",
+        palette: "lime",
+        showGoalProgress: true,
         layouts: {},
     };
 }
@@ -198,6 +206,9 @@ export function sanitizeProfile(raw: unknown): Profile {
         rollover: sanitizeRollover(raw.rollover),
         referenceBest: sanitizeReferenceBest(raw.referenceBest),
         theme: oneOf(raw.theme, ["system", "dark", "light"], d.theme),
+        palette: oneOf(raw.palette, PALETTES, d.palette),
+        showGoalProgress:
+            typeof raw.showGoalProgress === "boolean" ? raw.showGoalProgress : d.showGoalProgress,
         layouts: sanitizeLayouts(raw.layouts),
     };
 }
