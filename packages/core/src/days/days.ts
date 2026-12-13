@@ -1,3 +1,4 @@
+import { countsAsRanked } from "../run/personalBest";
 import type { RunRecord } from "../run/types";
 import { addDays, type DayKey } from "../util/day";
 
@@ -27,7 +28,7 @@ export function doneThreshold(referenceBest: number): number {
 
 /** A ranked run that reached its day's target. */
 export function meetsTarget(run: RunRecord): boolean {
-    return run.mode === "ranked" && run.digits >= Math.max(1, run.threshold ?? 1);
+    return countsAsRanked(run.mode) && run.digits >= Math.max(1, run.threshold ?? 1);
 }
 
 export function summarizeDay(day: DayKey, runs: RunRecord[]): DaySummary {
@@ -41,7 +42,7 @@ export function summarizeDay(day: DayKey, runs: RunRecord[]): DaySummary {
             continue;
         }
 
-        if (run.mode === "ranked") {
+        if (countsAsRanked(run.mode)) {
             const livesLeft = run.livesLeft ?? 0;
             const better =
                 bestRanked === null ||

@@ -25,6 +25,7 @@ export const RANGE_MODES: ReadonlySet<RunMode> = new Set<RunMode>([
     "learn",
     "review",
     "legendary",
+    "noMercy",
 ]);
 
 /** Points per chunk: each run adds its correct digits that fell inside the chunk; a lesson gives its chunk one pass. */

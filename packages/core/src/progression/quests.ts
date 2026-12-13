@@ -1,5 +1,6 @@
 import { chunkIndexOf, chunkRange } from "../chunks/chunks";
 import { type DaySummary, meetsTarget } from "../days/days";
+import { countsAsRanked } from "../run/personalBest";
 import type { RunRecord } from "../run/types";
 import type { DayKey } from "../util/day";
 import { fnv1a, mulberry32 } from "../util/rng";
@@ -90,7 +91,10 @@ export function questProgress(
             case "review":
                 return count(wholeReview);
             case "rankedRun":
-                return Math.max(0, ...today.filter((run) => run.mode === "ranked").map((run) => run.digits));
+                return Math.max(
+                    0,
+                    ...today.filter((run) => countsAsRanked(run.mode)).map((run) => run.digits),
+                );
             case "cleanChunk":
                 return count(cleanWholeChunk);
         }

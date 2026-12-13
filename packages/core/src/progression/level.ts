@@ -1,3 +1,4 @@
+import { noMercyXp } from "../run/meter";
 import type { RunRecord } from "../run/types";
 
 export type BadgeFrame = "circle" | "shield" | "hexagon" | "star" | "crest";
@@ -49,9 +50,14 @@ export function creditedDigits(run: RunRecord): number {
         : run.digits;
 }
 
-/** Every correct digit ever typed, in any mode, a lesson as one pass. */
+/** A run's XP: its credited digits, with No mercy's multiplier on top. */
+export function xpOfRun(run: RunRecord): number {
+    return run.mode === "noMercy" ? noMercyXp(run.digits) : creditedDigits(run);
+}
+
+/** Every correct digit ever typed, in any mode, a lesson as one pass, No mercy multiplied. */
 export function xpOf(runs: readonly RunRecord[]): number {
-    return runs.reduce((sum, run) => sum + creditedDigits(run), 0);
+    return runs.reduce((sum, run) => sum + xpOfRun(run), 0);
 }
 
 /** XP to go from `level` to the next one. */

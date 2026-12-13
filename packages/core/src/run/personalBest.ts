@@ -1,8 +1,15 @@
 import { updateBestSegments } from "./stats";
-import type { RunRecord } from "./types";
+import type { RunMode, RunRecord } from "./types";
 
-function rankedRuns(runs: RunRecord[]): RunRecord[] {
-    return runs.filter((run) => run.mode === "ranked");
+export type RankedMode = "ranked" | "noMercy";
+
+/** Both ways to play Ranked count for the day's target and the ranked quests. */
+export function countsAsRanked(mode: RunMode): mode is RankedMode {
+    return mode === "ranked" || mode === "noMercy";
+}
+
+function rankedRuns(runs: RunRecord[], mode: RankedMode): RunRecord[] {
+    return runs.filter((run) => run.mode === mode);
 }
 
 function betterThan(a: RunRecord, b: RunRecord): boolean {
@@ -18,10 +25,10 @@ function betterThan(a: RunRecord, b: RunRecord): boolean {
 }
 
 /** Most digits, then most lives left, then the earliest run. */
-export function personalBest(runs: RunRecord[]): RunRecord | null {
+export function personalBest(runs: RunRecord[], mode: RankedMode = "ranked"): RunRecord | null {
     let best: RunRecord | null = null;
 
-    for (const run of rankedRuns(runs)) {
+    for (const run of rankedRuns(runs, mode)) {
         if (best === null || betterThan(run, best)) {
             best = run;
         }
@@ -35,8 +42,8 @@ export function isNewBest(record: RunRecord, bestBefore: RunRecord | null): bool
     return record.digits > 0 && (bestBefore === null || betterThan(record, bestBefore));
 }
 
-export function bestSegments(runs: RunRecord[]): number[] {
-    return rankedRuns(runs)
+export function bestSegments(runs: RunRecord[], mode: RankedMode = "ranked"): number[] {
+    return rankedRuns(runs, mode)
         .sort((a, b) => a.createdAt - b.createdAt)
         .reduce<number[]>((best, run) => updateBestSegments(best, run.splits), []);
 }

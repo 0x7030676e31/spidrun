@@ -18,6 +18,7 @@ const MODES: RunMode[] = [
     "review",
     "legendary",
     "lesson",
+    "noMercy",
 ];
 const INPUT_STYLES: InputStyle[] = ["classic", "runway"];
 const EPOCH_DAY = "2020-01-01";
