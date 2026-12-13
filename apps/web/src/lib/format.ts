@@ -52,3 +52,13 @@ export function formatMonth(month: string): string {
 
     return `${MONTH_NAMES[(index ?? 1) - 1] ?? ""} ${year ?? ""}`;
 }
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+
+/** A day key (YYYY-MM-DD) as "Thursday 10 December". */
+export function formatLongDay(day: string): string {
+    const [year, month, date] = day.split("-").map(Number) as [number, number, number];
+    const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, date)).getUTCDay()] ?? "";
+
+    return `${weekday} ${date} ${MONTH_NAMES[month - 1] ?? ""}`;
+}

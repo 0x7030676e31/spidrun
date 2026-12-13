@@ -90,13 +90,45 @@
 .detail {
     @include card;
 
-    ul {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--s2) var(--s4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+
+    h3 {
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    dl {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+        gap: var(--s3);
         margin: 0;
-        padding: 0;
-        list-style: none;
+    }
+
+    dt {
+        color: var(--text-2);
+        font-size: 0.8125rem;
         font-weight: 700;
+    }
+
+    dd {
+        @include digits;
+
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 800;
+    }
+}
+
+.note {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    color: var(--text-2);
+    font-weight: 700;
+
+    svg {
+        color: var(--gold);
     }
 }

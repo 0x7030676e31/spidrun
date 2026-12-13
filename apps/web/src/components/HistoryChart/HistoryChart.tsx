@@ -9,7 +9,7 @@ interface HistoryChartProps {
     kind: "bars" | "line";
     format(value: number): string;
     /** Shown in the readout while no point is picked. */
-    summary: string;
+    summary: { value: string; caption: string };
     /** Read out for a point without a value. */
     empty: string;
 }
@@ -98,7 +98,7 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
         return lines;
     });
 
-    const readout = (): string => {
+    const readout = (): { value: string; caption: string } => {
         const index = picked();
         const point = index === null ? undefined : p.points[index];
 
@@ -106,17 +106,36 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
             return p.summary;
         }
 
-        const value = point.value === null ? p.empty : p.format(point.value);
         const mode = point.mode === null ? "" : point.mode === "noMercy" ? " · No mercy" : " · Ranked";
 
-        return `${pointLabel(point)} · ${value}${mode}`;
+        return point.value === null
+            ? { value: "–", caption: `${pointLabel(point)} · ${p.empty}` }
+            : { value: p.format(point.value), caption: `${pointLabel(point)}${mode}` };
     };
+
+    // A line can't show a day with no neighbours, and the picked day needs a mark, so both get a dot.
+    const dots = createMemo(() =>
+        p.kind === "line"
+            ? p.points.flatMap((point, index) => {
+                  const lone = p.points[index - 1]?.value == null && p.points[index + 1]?.value == null;
+
+                  return point.value !== null && (lone || picked() === index)
+                      ? [{ index, value: point.value }]
+                      : [];
+              })
+            : [],
+    );
 
     return (
         <div class={styles.chart}>
-            <p class={styles.readout} data-history-readout aria-live="polite">
-                {readout()}
-            </p>
+            <div class={styles.readout} data-history-readout aria-live="polite">
+                <span class={styles.value} data-readout-value>
+                    {readout().value}
+                </span>
+                <span class={styles.caption} data-readout-caption>
+                    {readout().caption}
+                </span>
+            </div>
             <div class={styles.plot}>
                 <div class={styles.axis} aria-hidden="true">
                     <For each={Array.from({ length: GRID_LINES }, (_, i) => GRID_LINES - i)}>
@@ -127,74 +146,88 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                         )}
                     </For>
                 </div>
-                {/* biome-ignore lint/a11y/useSemanticElements: an <svg> can't be a <fieldset>; the group role keeps its points readable */}
-                <svg
-                    ref={svg}
-                    class={styles.svg}
-                    viewBox={`0 0 ${width()} ${HEIGHT}`}
-                    preserveAspectRatio="none"
-                    role="group"
-                    aria-label="History chart"
-                >
-                    <For each={Array.from({ length: GRID_LINES }, (_, i) => i + 1)}>
-                        {(step) => (
-                            <line
-                                class={styles.grid}
-                                x1="0"
-                                x2={width()}
-                                y1={HEIGHT - (HEIGHT * step) / GRID_LINES}
-                                y2={HEIGHT - (HEIGHT * step) / GRID_LINES}
+                <div class={styles.area}>
+                    {/* biome-ignore lint/a11y/useSemanticElements: an <svg> can't be a <fieldset>; the group role keeps its points readable */}
+                    <svg
+                        ref={svg}
+                        class={styles.svg}
+                        viewBox={`0 0 ${width()} ${HEIGHT}`}
+                        preserveAspectRatio="none"
+                        role="group"
+                        aria-label="History chart"
+                    >
+                        <For each={Array.from({ length: GRID_LINES }, (_, i) => i + 1)}>
+                            {(step) => (
+                                <line
+                                    class={styles.grid}
+                                    x1="0"
+                                    x2={width()}
+                                    y1={HEIGHT - (HEIGHT * step) / GRID_LINES}
+                                    y2={HEIGHT - (HEIGHT * step) / GRID_LINES}
+                                />
+                            )}
+                        </For>
+                        <Show when={p.kind === "line"}>
+                            <For each={segments()}>
+                                {(line) => <polyline class={styles.line} data-history-line points={line} />}
+                            </For>
+                        </Show>
+                        <For each={p.points}>
+                            {(point, index) => (
+                                // biome-ignore lint/a11y/useSemanticElements: an SVG point can't be a <button>, so the group takes the role
+                                <g
+                                    class={styles.point}
+                                    data-history-point
+                                    data-start={point.start}
+                                    data-value={point.value ?? ""}
+                                    data-picked={picked() === index() ? "" : undefined}
+                                    data-newest={index() === p.points.length - 1 ? "" : undefined}
+                                    role="button"
+                                    tabindex={index() === tabStop() ? 0 : -1}
+                                    aria-label={`${pointLabel(point)}: ${point.value === null ? p.empty : p.format(point.value)}`}
+                                    onPointerEnter={() => setPicked(index())}
+                                    onPointerLeave={() => setPicked(null)}
+                                    onClick={() => setPicked(index())}
+                                    onFocus={() => {
+                                        setFocusIndex(index());
+                                        setPicked(index());
+                                    }}
+                                    onKeyDown={(event) => onKeyDown(event, index())}
+                                    onBlur={() => setPicked(null)}
+                                >
+                                    <rect
+                                        class={styles.hit}
+                                        x={index() * COLUMN}
+                                        y="0"
+                                        width={COLUMN}
+                                        height={HEIGHT}
+                                    />
+                                    <Show when={p.kind === "bars" && point.value !== null}>
+                                        <rect
+                                            class={styles.bar}
+                                            x={index() * COLUMN + BAR_GAP / 2}
+                                            y={y(point.value ?? 0)}
+                                            width={COLUMN - BAR_GAP}
+                                            height={HEIGHT - y(point.value ?? 0)}
+                                        />
+                                    </Show>
+                                </g>
+                            )}
+                        </For>
+                    </svg>
+                    <For each={dots()}>
+                        {(dot) => (
+                            <span
+                                class={styles.dot}
+                                data-history-dot
+                                style={{
+                                    left: `${(100 * x(dot.index)) / width()}%`,
+                                    top: `${(100 * y(dot.value)) / HEIGHT}%`,
+                                }}
                             />
                         )}
                     </For>
-                    <Show when={p.kind === "line"}>
-                        <For each={segments()}>
-                            {(line) => <polyline class={styles.line} data-history-line points={line} />}
-                        </For>
-                    </Show>
-                    <For each={p.points}>
-                        {(point, index) => (
-                            // biome-ignore lint/a11y/useSemanticElements: an SVG point can't be a <button>, so the group takes the role
-                            <g
-                                class={styles.point}
-                                data-history-point
-                                data-start={point.start}
-                                data-value={point.value ?? ""}
-                                data-picked={picked() === index() ? "" : undefined}
-                                data-newest={index() === p.points.length - 1 ? "" : undefined}
-                                role="button"
-                                tabindex={index() === tabStop() ? 0 : -1}
-                                aria-label={`${pointLabel(point)}: ${point.value === null ? p.empty : p.format(point.value)}`}
-                                onPointerEnter={() => setPicked(index())}
-                                onPointerLeave={() => setPicked(null)}
-                                onClick={() => setPicked(index())}
-                                onFocus={() => {
-                                    setFocusIndex(index());
-                                    setPicked(index());
-                                }}
-                                onKeyDown={(event) => onKeyDown(event, index())}
-                                onBlur={() => setPicked(null)}
-                            >
-                                <rect
-                                    class={styles.hit}
-                                    x={index() * COLUMN}
-                                    y="0"
-                                    width={COLUMN}
-                                    height={HEIGHT}
-                                />
-                                <Show when={p.kind === "bars" && point.value !== null}>
-                                    <rect
-                                        class={styles.bar}
-                                        x={index() * COLUMN + BAR_GAP / 2}
-                                        y={y(point.value ?? 0)}
-                                        width={COLUMN - BAR_GAP}
-                                        height={HEIGHT - y(point.value ?? 0)}
-                                    />
-                                </Show>
-                            </g>
-                        )}
-                    </For>
-                </svg>
+                </div>
             </div>
             <div class={styles.dates} aria-hidden="true">
                 <span>{p.points[0] ? formatDay(p.points[0].start) : ""}</span>

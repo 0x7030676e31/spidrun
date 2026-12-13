@@ -61,16 +61,18 @@ function Marks(p: { cell: CalendarDay }): JSX.Element {
                 {p.cell.date}
             </span>
             <Show when={p.cell.newBest}>
-                <span class={styles.best} aria-hidden="true">
-                    <Icon name="trophy" size={10} stroke={3} />
-                </span>
-            </Show>
-            <Show when={p.cell.challenge}>
-                <span class={styles.challenge} aria-hidden="true" />
+                <span class={styles.best} aria-hidden="true" />
             </Show>
         </>
     );
 }
+
+const KEY: { state: CalendarDay["state"] | "best"; label: string }[] = [
+    { state: "done", label: "Done" },
+    { state: "frozen", label: "Frozen" },
+    { state: "played", label: "Played" },
+    { state: "best", label: "New best" },
+];
 
 /** A month of days, Monday first, with arrows and a swipe to move between months. */
 export default function Calendar(p: CalendarProps): JSX.Element {
@@ -151,6 +153,16 @@ export default function Calendar(p: CalendarProps): JSX.Element {
                     )}
                 </For>
             </div>
+            <ul class={styles.key} data-calendar-key>
+                <For each={KEY}>
+                    {(item) => (
+                        <li>
+                            <span class={styles.swatch} data-key={item.state} aria-hidden="true" />
+                            {item.label}
+                        </li>
+                    )}
+                </For>
+            </ul>
         </div>
     );
 }

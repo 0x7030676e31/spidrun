@@ -123,6 +123,22 @@ describe("Stats", () => {
         expect(points(container)).toHaveLength(30);
     });
 
+    it("leads the chart with the value, captioned underneath", () => {
+        const { container } = renderStats();
+        const readout = container.querySelector("[data-history-readout]");
+
+        expect(readout?.querySelector("[data-readout-value]")?.textContent).toBe("120");
+        expect(readout?.querySelector("[data-readout-caption]")?.textContent).toBe("best in 30 days");
+    });
+
+    it("marks a lone day on a line so it doesn't vanish", () => {
+        const { container } = renderStats();
+
+        fireEvent.click(radio("Pace"));
+
+        expect(container.querySelectorAll("[data-history-dot]").length).toBeGreaterThan(0);
+    });
+
     it("reads out a point's day and value", () => {
         const { container } = renderStats();
         const point = container.querySelector('[data-history-point][data-start="2026-12-10"]');
@@ -207,10 +223,15 @@ describe("Stats calendar", () => {
         const { container } = renderStats();
 
         fireEvent.click(day(container, "2026-12-10") as Element);
-        const detail = container.querySelector("[data-day-detail]")?.textContent ?? "";
+        const detail = container.querySelector("[data-day-detail]");
+        const value = (label: string) =>
+            [...(detail?.querySelectorAll("dt") ?? [])].find((dt) => dt.textContent === label)
+                ?.nextElementSibling?.textContent;
 
-        expect(detail).toContain("120");
-        expect(detail).toContain("1 run");
+        expect(detail?.querySelector("h3")?.textContent).toBe("Thursday 10 December");
+        expect(value("Best Ranked")).toBe("120");
+        expect(value("Runs")).toBe("1");
+        expect(value("Time")).toBe("0 min");
 
         fireEvent.click(day(container, "2026-12-10") as Element);
 
@@ -259,6 +280,15 @@ describe("Stats calendar", () => {
         fireEvent.click(screen.getAllByRole("button", { name: /^Week of/ })[0] as Element);
 
         expect(container.querySelector("[data-calendar-month]")?.textContent).toBe("December 2026");
+    });
+
+    it("explains its day styles in a key", () => {
+        const { container } = renderStats();
+        const key = container.querySelector("[data-calendar-key]")?.textContent ?? "";
+
+        for (const label of ["Done", "Frozen", "Played", "New best"]) {
+            expect(key).toContain(label);
+        }
     });
 
     it("draws the last 52 weeks under the month", () => {

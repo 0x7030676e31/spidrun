@@ -20,10 +20,11 @@ import { createEffect, createMemo, createSignal, For, type JSX, on, Show } from 
 
 import Calendar from "../components/Calendar/Calendar";
 import HistoryChart from "../components/HistoryChart/HistoryChart";
+import Icon from "../components/Icon/Icon";
 import Page from "../components/Page/Page";
 import Rho from "../components/Rho/Rho";
 import YearStrip from "../components/YearStrip/YearStrip";
-import { formatDuration, formatMonth } from "../lib/format";
+import { formatDuration, formatLongDay, formatMonth } from "../lib/format";
 import { readString, writeString } from "../lib/storage";
 import { useAppState } from "../state/AppState";
 import styles from "./Stats.module.scss";
@@ -57,25 +58,37 @@ const SUMMARY_WORDS: Record<StatsMetric, string> = {
 
 function DayPanel(p: { runs: Parameters<typeof dayDetail>[0]; day: DayKey }): JSX.Element {
     const detail = createMemo(() => dayDetail(p.runs, p.day));
+    const items = (): { label: string; value: string }[] => [
+        ...(detail().bestRanked === null
+            ? []
+            : [{ label: "Best Ranked", value: String(detail().bestRanked) }]),
+        ...(detail().bestNoMercy === null
+            ? []
+            : [{ label: "Best No mercy", value: String(detail().bestNoMercy) }]),
+        { label: "Runs", value: String(detail().runs) },
+        { label: "Digits", value: String(detail().digits) },
+        { label: "Time", value: formatDuration(detail().timeMs) },
+    ];
 
     return (
         <div class={styles.detail} data-day-detail>
-            <ul>
-                <Show when={detail().bestRanked !== null}>
-                    <li>Best Ranked {detail().bestRanked}</li>
-                </Show>
-                <Show when={detail().bestNoMercy !== null}>
-                    <li>Best No mercy {detail().bestNoMercy}</li>
-                </Show>
-                <li>
-                    {detail().runs} {detail().runs === 1 ? "run" : "runs"}
-                </li>
-                <li>{detail().digits} digits</li>
-                <li>{formatDuration(detail().timeMs)}</li>
-                <Show when={detail().challengePassed}>
-                    <li>Challenge passed</li>
-                </Show>
-            </ul>
+            <h3>{formatLongDay(p.day)}</h3>
+            <dl>
+                <For each={items()}>
+                    {(item) => (
+                        <div>
+                            <dt>{item.label}</dt>
+                            <dd>{item.value}</dd>
+                        </div>
+                    )}
+                </For>
+            </dl>
+            <Show when={detail().challengePassed}>
+                <p class={styles.note}>
+                    <Icon name="flag" size={16} stroke={2.5} />
+                    Challenge passed
+                </p>
+            </Show>
         </div>
     );
 }
@@ -188,12 +201,13 @@ export default function Stats(): JSX.Element {
 
     const points = createMemo(() => historySeries(app.runs(), metric(), range(), app.today()));
     const summary = createMemo(() => rangeSummary(app.runs(), app.summaries(), range(), app.today()));
-    const chartSummary = (): string => {
+    const chartSummary = (): { value: string; caption: string } => {
         const value = seriesSummary(app.runs(), metric(), range(), app.today());
+        const span = RANGE_NAMES[range()];
 
         return value === null
-            ? "No runs in this range"
-            : `${formatMetric(metric(), value)} ${SUMMARY_WORDS[metric()]}`;
+            ? { value: "–", caption: `No runs in ${span}` }
+            : { value: formatMetric(metric(), value), caption: `${SUMMARY_WORDS[metric()]} in ${span}` };
     };
 
     return (
