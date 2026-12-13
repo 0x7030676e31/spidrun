@@ -41,6 +41,13 @@ interface LessonRunProps {
     onQuit(): void;
 }
 
+function reducedMotion(): boolean {
+    return (
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+}
+
 export default function LessonRun(p: LessonRunProps): JSX.Element {
     const { pi, profile } = p.session;
     const [state, setState] = createSignal<LessonState>(createLesson(lessonSteps(p.session.pieces)));
@@ -112,6 +119,10 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
 
         if (r === null) {
             return shown() === null ? 0 : Number.POSITIVE_INFINITY;
+        }
+
+        if (reducedMotion()) {
+            return previewLength();
         }
 
         return Math.min(previewLength(), Math.floor((now() - previewStart()) / KEY_MS[r.speed]) + 1);

@@ -438,7 +438,12 @@ describe("Lessons", () => {
         expect(screen.queryByRole("button", { name: "Chunk lesson" })).toBeNull();
     });
 
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     it("lights the piece's keys one by one, then takes input", async () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
         const { container, clock } = renderRoute("/chunks/2", { profile: { layouts: layout } });
         fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-110" }));
 
@@ -454,6 +459,13 @@ describe("Lessons", () => {
         expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("101");
     });
 
+    it("shows the whole path at once with reduced motion", async () => {
+        const { container } = renderRoute("/chunks/2", { profile: { layouts: layout } });
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-110" }));
+
+        expect(lit(container)).toBe(3);
+    });
+
     it("moves to the next piece after two clean attempts, and replays after a wrong digit", async () => {
         const { container, clock } = renderRoute("/chunks/2", { profile: { layouts: layout } });
         fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-110" }));
@@ -464,6 +476,7 @@ describe("Lessons", () => {
         expect(screen.getByText("Step 2 of 6")).toBeTruthy();
 
         watchAll(clock);
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
         press((pi.at(104) + 1) % 10);
 
         expect(lit(container)).toBe(1);
