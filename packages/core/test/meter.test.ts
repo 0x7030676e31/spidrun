@@ -10,7 +10,7 @@ import {
     noMercyXp,
 } from "../src/run/meter";
 import type { RunState } from "../src/run/types";
-import { noMercyRunConfig } from "../src/settings/settings";
+import { noMercyRunConfig, practiceRunConfig } from "../src/settings/settings";
 import { pi } from "./helpers";
 
 function typeCorrect(state: RunState, count: number, t: number): RunState {
@@ -101,5 +101,46 @@ describe("the no mercy meter", () => {
 
         expect(s.correctCount).toBe(102);
         expect(meterAt(s, 5000)).toBe(1);
+    });
+
+    test("reads none of the run's past digits to find the meter", () => {
+        let s = createRun(noMercyRunConfig({ inputStyle: "classic" }));
+
+        for (let i = 0; i < 12; i++) {
+            s = typeCorrect(s, 100, i * 2000);
+        }
+
+        let reads = 0;
+        const counted = new Proxy(s.entries, {
+            get(target, key, receiver) {
+                reads++;
+
+                return Reflect.get(target, key, receiver);
+            },
+        });
+        const watched: RunState = { ...s, entries: counted };
+
+        expect(meterAt(watched, 23_000)).toBe(meterAt(s, 23_000));
+        expect(meterEmptiesAt(watched)).toBe(meterEmptiesAt(s));
+        expect(reads).toBe(0);
+    });
+
+    test("follows a backspace that takes back a correct digit", () => {
+        const config = practiceRunConfig({
+            mode: "practice",
+            inputStyle: "classic",
+            startDigit: 1,
+            endDigit: null,
+            chunkTarget: null,
+        });
+        let typed = typeCorrect(createRun(config), 1, 0);
+        typed = typeCorrect(typed, 1, 1000);
+        const twice = typed;
+        typed = typeCorrect(typed, 1, 2000);
+        typed = step(pi, typed, { type: "backspace", t: 2500 });
+
+        expect(typed.correctCount).toBe(2);
+        expect(meterAt(typed, 4000)).toBe(meterAt(twice, 4000));
+        expect(meterEmptiesAt(typed)).toBe(meterEmptiesAt(twice));
     });
 });

@@ -53,6 +53,16 @@ export type RunEvent =
     | { type: "split"; index: number; elapsedMs: number; t: number }
     | { type: "ended"; reason: EndReason; t: number };
 
+/** The No mercy meter as last set: at the first input or a correct digit. */
+export interface MeterPoint {
+    /** 0 to 1. */
+    value: number;
+    /** When `value` was set. */
+    at: number;
+    /** Correct digits up to `at`; sets the drain from there on. */
+    correct: number;
+}
+
 export interface RunState {
     config: RunConfig;
     /** Next position to type. */
@@ -70,6 +80,8 @@ export interface RunState {
     lastInputAt: number | null;
     endedAt: number | null;
     events: RunEvent[];
+    /** Kept up to date on every run so the meter reads in constant time; null before the first input. */
+    meter: MeterPoint | null;
 }
 
 /** A finished run as stored in the log. Digits per second and accuracy are derived, not stored. */

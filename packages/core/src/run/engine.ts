@@ -1,5 +1,5 @@
 import type { PiDigits } from "../pi/digits";
-import { meterEmptiesAt } from "./meter";
+import { advanceMeter, foldMeter, meterEmptiesAt, startMeter } from "./meter";
 import { milestoneTier } from "./milestones";
 import type { EndReason, RunAction, RunConfig, RunEvent, RunState } from "./types";
 
@@ -22,6 +22,7 @@ export function createRun(config: RunConfig): RunState {
         lastInputAt: null,
         endedAt: null,
         events: [],
+        meter: null,
     };
 }
 
@@ -83,7 +84,7 @@ function end(state: RunState, reason: EndReason, endedAt: number, t: number): Ru
 }
 
 function touch(state: RunState, t: number): RunState {
-    return { ...state, startedAt: state.startedAt ?? t, lastInputAt: t };
+    return { ...state, startedAt: state.startedAt ?? t, lastInputAt: t, meter: state.meter ?? startMeter(t) };
 }
 
 function lastDigit(pi: PiDigits, state: RunState): number {
@@ -131,11 +132,14 @@ function onBackspace(state: RunState, t: number): RunState {
         return state.startedAt === null ? state : touch(state, t);
     }
 
+    const entries = state.entries.slice(0, -1);
+
     return {
         ...touch(state, t),
         cursor: state.cursor - 1,
-        entries: state.entries.slice(0, -1),
+        entries,
         correctCount: state.correctCount - (last.correct ? 1 : 0),
+        meter: last.correct ? foldMeter(state.startedAt ?? t, entries) : state.meter,
     };
 }
 
@@ -200,6 +204,7 @@ function commitCorrect(pi: PiDigits, s: RunState, digit: number, t: number): Run
         cursor: pos + 1,
         entries: [...s.entries, { pos, digit, correct: true, t }],
         correctCount,
+        meter: advanceMeter(s.meter ?? startMeter(s.startedAt ?? t), t),
         lastMilestone,
         splits,
         events,

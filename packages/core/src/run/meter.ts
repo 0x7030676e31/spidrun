@@ -1,4 +1,4 @@
-import type { RunState } from "./types";
+import type { Entry, MeterPoint, RunState } from "./types";
 
 /** Share of a full meter each correct digit gives back. */
 export const METER_REFILL = 0.1;
@@ -41,34 +41,27 @@ export function noMercyXp(digits: number): number {
     );
 }
 
-interface MeterPoint {
-    value: number;
-    /** When `value` was last set. */
-    at: number;
-    correct: number;
+export function startMeter(t: number): MeterPoint {
+    return { value: 1, at: t, correct: 0 };
 }
 
-/** The meter right after the last correct digit; null before the first input. */
-function lastPoint(state: RunState): MeterPoint | null {
-    if (state.startedAt === null) {
-        return null;
-    }
+/** The meter right after one more correct digit at `t`. */
+export function advanceMeter(point: MeterPoint, t: number): MeterPoint {
+    const drained = Math.max(0, point.value - (noMercyDrain(point.correct) * (t - point.at)) / MS_PER_SEC);
+    const correct = point.correct + 1;
+    const value = isMeterMilestone(correct) ? 1 : Math.min(1, drained + METER_REFILL);
 
-    let point: MeterPoint = { value: 1, at: state.startedAt, correct: 0 };
+    return { value, at: t, correct };
+}
 
-    for (const entry of state.entries) {
-        if (!entry.correct) {
-            continue;
+/** The meter rebuilt from every correct entry, for when entries are taken back. */
+export function foldMeter(startedAt: number, entries: readonly Entry[]): MeterPoint {
+    let point = startMeter(startedAt);
+
+    for (const entry of entries) {
+        if (entry.correct) {
+            point = advanceMeter(point, entry.t);
         }
-
-        const drained = Math.max(
-            0,
-            point.value - (noMercyDrain(point.correct) * (entry.t - point.at)) / MS_PER_SEC,
-        );
-        const correct = point.correct + 1;
-        const value = isMeterMilestone(correct) ? 1 : Math.min(1, drained + METER_REFILL);
-
-        point = { value, at: entry.t, correct };
     }
 
     return point;
@@ -76,7 +69,7 @@ function lastPoint(state: RunState): MeterPoint | null {
 
 /** 0 to 1; full before the first input. */
 export function meterAt(state: RunState, t: number): number {
-    const point = lastPoint(state);
+    const point = state.meter;
 
     if (point === null) {
         return 1;
@@ -89,7 +82,7 @@ export function meterAt(state: RunState, t: number): number {
 
 /** When the meter reaches 0 if nothing more is typed, to the ms; null before the first input. */
 export function meterEmptiesAt(state: RunState): number | null {
-    const point = lastPoint(state);
+    const point = state.meter;
 
     if (point === null) {
         return null;
