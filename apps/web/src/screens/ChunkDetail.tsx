@@ -62,7 +62,7 @@ function outcomeCopy(record: RunRecord): { title: string; detail: string } {
     switch (outcome.kind) {
         case "passed":
             return {
-                title: "Legendary",
+                title: "Legendary!",
                 detail: `All 100 digits in ${(record.durationMs / 1000).toFixed(1)} s`,
             };
         case "wrong":

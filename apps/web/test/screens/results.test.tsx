@@ -128,13 +128,13 @@ describe("Ranked results", () => {
         expect(screen.getByText("Today's target 30")).toBeTruthy();
     });
 
-    it("plays the fanfare and shows New best for a new best", () => {
+    it("plays the fanfare and shows New best! for a new best", () => {
         stubMotion(false);
         const { feedback } = renderResults(record(), record({ digits: 20, createdAt: 1 }));
 
         vi.advanceTimersByTime(5000);
 
-        expect(screen.getByText("New best")).toBeTruthy();
+        expect(screen.getByText("New best!")).toBeTruthy();
         expect(feedback.fanfare).toHaveBeenCalledTimes(1);
     });
 
