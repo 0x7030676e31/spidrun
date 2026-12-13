@@ -2,15 +2,19 @@ import {
     allTimeBest,
     type BreaksSetting,
     bestSegments,
+    boughtFreezeDays,
     type ChunkDoc,
     computeStreak,
     type DayKey,
     type DaySummary,
     dayKeyAt,
+    decimalsBalance,
     defaultProfile,
     doneThreshold,
     foldChunkProgress,
     legendaryChunks,
+    levelOf,
+    masteryPoints,
     type PiDigits,
     type Profile,
     personalBest,
@@ -18,6 +22,7 @@ import {
     referenceBest,
     type StreakInfo,
     summarizeDay,
+    xpOf,
 } from "@spidrun/core";
 import { onIdTokenChanged, type User } from "firebase/auth";
 import type { Unsubscribe } from "firebase/firestore";
@@ -57,6 +62,10 @@ export interface DerivedState {
     chunks: Accessor<Map<number, ChunkDoc>>;
     /** Chunks with a passed legendary run. */
     legendary: Accessor<Set<number>>;
+    level: Accessor<{ level: number; into: number; needed: number }>;
+    /** Mastery points by chunk. */
+    points: Accessor<Map<number, number>>;
+    decimals: Accessor<number>;
 }
 
 export interface AppUser {
@@ -131,7 +140,9 @@ export function createDerivedState(
         today,
         summaries,
         todaySummary: createMemo(() => summaries().get(today()) ?? summarizeDay(today(), [])),
-        streak: createMemo(() => computeStreak([...summaries().values()], today())),
+        streak: createMemo(() =>
+            computeStreak([...summaries().values()], today(), boughtFreezeDays(profile())),
+        ),
         allTimeBest: createMemo(() => allTimeBest(runs())),
         referenceBest: reference,
         threshold: createMemo(() => doneThreshold(reference())),
@@ -139,6 +150,9 @@ export function createDerivedState(
         bestSegments: createMemo(() => bestSegments(runs())),
         chunks,
         legendary: createMemo(() => legendaryChunks(runs())),
+        level: createMemo(() => levelOf(xpOf(runs()))),
+        points: createMemo(() => masteryPoints(runs())),
+        decimals: createMemo(() => decimalsBalance(runs(), profile())),
     };
 }
 

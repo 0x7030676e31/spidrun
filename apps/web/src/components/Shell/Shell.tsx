@@ -66,6 +66,15 @@ export default function Shell(p: ParentProps): JSX.Element {
                     <span
                         class={styles.stat}
                         role="img"
+                        data-stat="decimals"
+                        aria-label={`${app.decimals()} decimals`}
+                    >
+                        <Icon name="coins" size={22} />
+                        {app.decimals()}
+                    </span>
+                    <span
+                        class={styles.stat}
+                        role="img"
                         data-stat="threshold"
                         aria-label={`Today's threshold ${app.threshold()} digits`}
                     >
@@ -79,7 +88,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                     href="/profile"
                     aria-label={guest() ? "Profile, sign in to sync" : "Profile"}
                 >
-                    <Character size={32} />
+                    <Character size={32} look={app.profile().look} />
                     <Show when={guest()}>
                         <span class={styles.dot} />
                     </Show>
@@ -91,7 +100,7 @@ export default function Shell(p: ParentProps): JSX.Element {
             <Show when={location.pathname !== "/profile"}>
                 <A class={styles.railProfile} data-rail-profile href="/profile">
                     <span class={styles.railWho}>
-                        <Character size={48} />
+                        <Character size={48} look={app.profile().look} />
                         <span>
                             <strong>{displayNameOf(app.user())}</strong>
                             <Show when={guest()}>
@@ -125,7 +134,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                     )}
                 </For>
                 <A class={styles.sideProfile} href="/profile">
-                    <Character size={28} />
+                    <Character size={28} look={app.profile().look} />
                     <span>Profile</span>
                 </A>
                 <SourceLinks class={styles.sideFooter} />

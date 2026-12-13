@@ -104,3 +104,156 @@
 .remaining {
     color: var(--text-2);
 }
+
+.level {
+    @include card;
+
+    display: flex;
+    align-items: center;
+    gap: var(--s5);
+}
+
+.levelText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--s2);
+    min-width: 0;
+}
+
+.levelName {
+    font-size: 1.375rem;
+    font-weight: 900;
+}
+
+.track {
+    height: 12px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--surface-2);
+}
+
+.fill {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--go);
+}
+
+.xp {
+    @include digits;
+
+    color: var(--text-2);
+    font-size: 0.875rem;
+}
+
+.chunks,
+.shop {
+    @include card;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+
+    h2 {
+        font-size: 1.125rem;
+    }
+
+    ol,
+    ul {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s3);
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+}
+
+.chunks li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s3);
+
+    a {
+        flex: 1;
+        color: var(--link);
+        font-weight: 700;
+    }
+}
+
+.tier {
+    color: var(--text-2);
+    font-size: 0.875rem;
+    font-weight: 700;
+
+    &[data-tier="0"] {
+        color: #c98a4b;
+    }
+
+    &[data-tier="1"] {
+        color: var(--tier-20);
+    }
+
+    &[data-tier="2"] {
+        color: var(--gold-ink);
+    }
+
+    &[data-tier="3"] {
+        color: var(--ahead-ink);
+    }
+
+    &[data-tier="4"] {
+        color: var(--legend);
+    }
+}
+
+.points {
+    @include digits;
+
+    min-width: 9ch;
+    color: var(--text-2);
+    font-size: 0.875rem;
+    text-align: right;
+}
+
+.shop li {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 48px;
+
+    > svg {
+        flex: none;
+        width: 36px;
+        color: var(--text-2);
+    }
+
+    button {
+        @include pressable;
+
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: var(--s2);
+        min-width: 88px;
+        min-height: 40px;
+        justify-content: center;
+        padding: 0 var(--s3);
+        margin-bottom: var(--edge-depth);
+    }
+}
+
+.item {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--s1);
+    min-width: 0;
+    font-weight: 700;
+}
+
+.note {
+    color: var(--text-2);
+    font-size: 0.8125rem;
+}

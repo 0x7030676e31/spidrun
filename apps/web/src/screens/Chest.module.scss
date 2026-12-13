@@ -1,0 +1,93 @@
+@use "../styles/mixins" as *;
+
+.stage,
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s4);
+    padding: var(--s5) 0;
+    text-align: center;
+
+    > button[data-variant="primary"] {
+        align-self: stretch;
+    }
+}
+
+.quest,
+.hint {
+    color: var(--text-2);
+    font-weight: 700;
+}
+
+.chest {
+    display: grid;
+    place-items: center;
+    padding: var(--s4);
+    border: 0;
+    border-radius: var(--r-card);
+    background: none;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 3px solid var(--link);
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        cursor: default;
+    }
+}
+
+.art {
+    display: block;
+    animation: jolt 240ms var(--ease);
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes jolt {
+    0% {
+        transform: scale(0.94) rotate(-3deg);
+    }
+
+    60% {
+        transform: scale(1.04) rotate(2deg);
+    }
+
+    100% {
+        transform: none;
+    }
+}
+
+.tier {
+    font-size: 1.25rem;
+    font-weight: 900;
+
+    [data-tier="1"] & {
+        color: var(--text);
+    }
+
+    [data-tier="2"] & {
+        color: var(--gold-ink);
+    }
+
+    [data-tier="3"] & {
+        color: var(--legend);
+    }
+}
+
+.reward {
+    font-size: 1.125rem;
+    font-weight: 700;
+
+    span {
+        @include digits;
+
+        color: var(--gold-ink);
+        font-size: 2rem;
+        font-weight: 800;
+    }
+}

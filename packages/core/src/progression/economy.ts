@@ -104,3 +104,12 @@ export function buyLook(
 export function boughtFreezeDays(profile: Profile): DayKey[] {
     return profile.purchases.filter((p) => p.item === "freeze").map((p) => p.day);
 }
+
+export function chestClaimed(profile: Profile, day: DayKey, slot: number): boolean {
+    return profile.claims.some((claim) => claim.day === day && claim.quest === slot);
+}
+
+/** The profile patch that records an opened chest, or null when it was opened already. */
+export function claimChest(profile: Profile, day: DayKey, slot: number): Pick<Profile, "claims"> | null {
+    return chestClaimed(profile, day, slot) ? null : { claims: [...profile.claims, { day, quest: slot }] };
+}

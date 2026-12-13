@@ -5,6 +5,7 @@ import Shell from "./components/Shell/Shell";
 import type { Feedback } from "./lib/feedback";
 import { installViewTransitions } from "./lib/transitions";
 import Challenge from "./screens/Challenge";
+import Chest from "./screens/Chest";
 import ChunkDetail from "./screens/ChunkDetail";
 import ChunkMap from "./screens/ChunkMap";
 import Home from "./screens/Home";
@@ -58,6 +59,7 @@ export function App(props: AppProps) {
                     path="/chunks/:n"
                     component={() => <ChunkDetail clock={props.clock} feedback={props.feedback} />}
                 />
+                <Route path="/chest/:slot" component={() => <Chest feedback={props.feedback} />} />
                 <Route
                     path="/review"
                     component={() => <Review clock={props.clock} feedback={props.feedback} />}

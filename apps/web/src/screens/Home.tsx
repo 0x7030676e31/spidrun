@@ -2,6 +2,7 @@ import { chunkPercent, newChunkDoc } from "@spidrun/core";
 import type { JSX } from "solid-js";
 
 import ModeCard from "../components/ModeCard/ModeCard";
+import Quests from "../components/Quests/Quests";
 import { useAppState } from "../state/AppState";
 import styles from "./Home.module.scss";
 
@@ -59,6 +60,8 @@ export default function Home(): JSX.Element {
                     figure={`${frontierPercent()}%`}
                 />
             </div>
+
+            <Quests />
         </div>
     );
 }

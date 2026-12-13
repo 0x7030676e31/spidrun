@@ -1,6 +1,14 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
-import { buyFreeze, buyLook, decimalsBalance, freezeOffer, LOOKS } from "../src/progression/economy";
+import {
+    buyFreeze,
+    buyLook,
+    chestClaimed,
+    claimChest,
+    decimalsBalance,
+    freezeOffer,
+    LOOKS,
+} from "../src/progression/economy";
 import { chestDecimals } from "../src/progression/quests";
 import type { RunRecord } from "../src/run/types";
 import { defaultProfile, sanitizeProfile } from "../src/settings/profile";
@@ -115,5 +123,24 @@ describe("profile fields", () => {
         expect(clean.claims).toEqual([{ day: "2026-12-14", quest: 2 }]);
         expect(clean.look).toBe("crown");
         expect(sanitizeProfile({ look: "cape" }).look).toBeNull();
+    });
+});
+
+describe("claimChest", () => {
+    const day = "2026-12-11";
+
+    it("records the claim once", () => {
+        const patch = claimChest(defaultProfile(), day, 1);
+
+        expect(patch).toEqual({ claims: [{ day, quest: 1 }] });
+        expect(chestClaimed({ ...defaultProfile(), ...patch }, day, 1)).toBe(true);
+        expect(claimChest({ ...defaultProfile(), ...patch }, day, 1)).toBeNull();
+    });
+
+    it("keeps days and slots apart", () => {
+        const profile = { ...defaultProfile(), claims: [{ day, quest: 1 }] };
+
+        expect(chestClaimed(profile, day, 0)).toBe(false);
+        expect(chestClaimed(profile, "2026-12-12", 1)).toBe(false);
     });
 });

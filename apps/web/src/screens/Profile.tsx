@@ -1,7 +1,21 @@
 import { useNavigate } from "@solidjs/router";
-import { goalProgress, masteredChunks, normalizeGoal, totalDigits } from "@spidrun/core";
+import {
+    bestChunks,
+    buyFreeze,
+    buyLook,
+    freezeOffer,
+    goalProgress,
+    LOOKS,
+    type LookId,
+    MASTERY_TIERS,
+    masteredChunks,
+    normalizeGoal,
+    ownsLook,
+    totalDigits,
+} from "@spidrun/core";
 import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 
+import Badge from "../components/Badge/Badge";
 import Character from "../components/Character/Character";
 import GoalBar from "../components/GoalBar/GoalBar";
 import Icon from "../components/Icon/Icon";
@@ -13,6 +27,13 @@ import { useAppState } from "../state/AppState";
 import styles from "./Profile.module.scss";
 
 const PROVIDER_NAMES = { google: "Google", github: "GitHub" } as const;
+const LOOK_NAMES: Record<LookId, string> = {
+    cap: "Cap",
+    headphones: "Headphones",
+    glasses: "Glasses",
+    crown: "Crown",
+};
+const BEST_CHUNKS = 3;
 
 export default function Profile(): JSX.Element {
     const app = useAppState();
@@ -26,6 +47,7 @@ export default function Profile(): JSX.Element {
     };
 
     const stats = createMemo(() => [
+        { key: "decimals", label: "Decimals", value: app.decimals() },
         { key: "best", label: "Best", value: app.allTimeBest() },
         { key: "streak", label: "Streak", value: app.streak().current },
         { key: "longest", label: "Longest streak", value: app.streak().longest },
@@ -39,6 +61,79 @@ export default function Profile(): JSX.Element {
 
         return target === null ? null : { target, ...goalProgress(app.allTimeBest(), target, app.chunks()) };
     });
+
+    const best = createMemo(() => bestChunks(app.points(), BEST_CHUNKS));
+
+    const offer = createMemo(() =>
+        freezeOffer({
+            held: app.streak().freezes,
+            balance: app.decimals(),
+            today: app.today(),
+            purchases: app.profile().purchases,
+        }),
+    );
+
+    const freezeNote = (): string | null => {
+        switch (offer().reason) {
+            case "cap":
+                return "You hold the most freezes there are, 7";
+            case "today":
+                return "One a day, more tomorrow";
+            case "funds":
+                return `${offer().price - app.decimals()} more decimals to go`;
+            default:
+                return null;
+        }
+    };
+
+    const buyAFreeze = (): void => {
+        const patch = buyFreeze(app.profile(), {
+            held: app.streak().freezes,
+            balance: app.decimals(),
+            today: app.today(),
+        });
+
+        if (patch !== null) {
+            app.updateProfile(patch);
+        }
+    };
+
+    const lookAction = (id: LookId, price: number): JSX.Element => {
+        const name = LOOK_NAMES[id];
+
+        if (!ownsLook(app.profile(), id)) {
+            return (
+                <button
+                    type="button"
+                    disabled={app.decimals() < price}
+                    aria-label={`Buy ${name} for ${price}`}
+                    onClick={() => {
+                        const patch = buyLook(app.profile(), id, {
+                            balance: app.decimals(),
+                            today: app.today(),
+                        });
+
+                        if (patch !== null) {
+                            app.updateProfile(patch);
+                        }
+                    }}
+                >
+                    <Icon name="coins" size={18} />
+                    {price}
+                </button>
+            );
+        }
+
+        return app.profile().look === id ? (
+            <button type="button" onClick={() => app.updateProfile({ look: null })}>
+                Take off {name}
+            </button>
+        ) : (
+            <button type="button" onClick={() => app.updateProfile({ look: id })}>
+                Wear {name}
+            </button>
+        );
+    };
 
     const [editing, setEditing] = createSignal(false);
     const [goalMessage, setGoalMessage] = createSignal<string | null>(null);
@@ -88,7 +183,7 @@ export default function Profile(): JSX.Element {
     return (
         <div class={styles.profile}>
             <header class={styles.header}>
-                <Character size={96} />
+                <Character size={96} look={app.profile().look} />
                 <div class={styles.who}>
                     <h1>{displayNameOf(app.user())}</h1>
                     <Show
@@ -107,6 +202,22 @@ export default function Profile(): JSX.Element {
                 </a>
             </header>
 
+            <section class={styles.level} aria-label="Level">
+                <Badge level={app.level().level} size={72} />
+                <div class={styles.levelText}>
+                    <p class={styles.levelName}>Level {app.level().level}</p>
+                    <span class={styles.track} aria-hidden="true">
+                        <span
+                            class={styles.fill}
+                            style={{ width: `${(100 * app.level().into) / app.level().needed}%` }}
+                        />
+                    </span>
+                    <p class={styles.xp}>
+                        {app.level().needed - app.level().into} XP to level {app.level().level + 1}
+                    </p>
+                </div>
+            </section>
+
             <dl class={styles.stats}>
                 <For each={stats()}>
                     {(item) => (
@@ -117,6 +228,60 @@ export default function Profile(): JSX.Element {
                     )}
                 </For>
             </dl>
+
+            <Show when={best().length > 0}>
+                <section class={styles.chunks}>
+                    <h2>Best chunks</h2>
+                    <ol>
+                        <For each={best()}>
+                            {(row) => (
+                                <li data-best-chunk={row.chunk}>
+                                    <a href={`/chunks/${row.chunk}`}>Chunk {row.chunk}</a>
+                                    <span class={styles.tier} data-tier={row.tier}>
+                                        {MASTERY_TIERS[row.tier]?.name ?? "No tier yet"}
+                                    </span>
+                                    <span class={styles.points}>{row.points} points</span>
+                                </li>
+                            )}
+                        </For>
+                    </ol>
+                </section>
+            </Show>
+
+            <section class={styles.shop}>
+                <h2>Shop</h2>
+                <ul>
+                    <li>
+                        <Icon name="snowflake" size={22} />
+                        <div class={styles.item}>
+                            <span>Streak freeze</span>
+                            <Show when={freezeNote()}>
+                                {(note) => <span class={styles.note}>{note()}</span>}
+                            </Show>
+                        </div>
+                        <button
+                            type="button"
+                            disabled={!offer().ok}
+                            aria-label={`Buy a streak freeze for ${offer().price}`}
+                            onClick={buyAFreeze}
+                        >
+                            <Icon name="coins" size={18} />
+                            {offer().price}
+                        </button>
+                    </li>
+                    <For each={LOOKS}>
+                        {(look) => (
+                            <li data-look-item={look.id}>
+                                <Character size={36} look={look.id} />
+                                <div class={styles.item}>
+                                    <span>{LOOK_NAMES[look.id]}</span>
+                                </div>
+                                {lookAction(look.id, look.price)}
+                            </li>
+                        )}
+                    </For>
+                </ul>
+            </section>
 
             <section class={styles.goal} ref={goalSection}>
                 <h2>Goal</h2>
