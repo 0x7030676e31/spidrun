@@ -1,6 +1,15 @@
 import { A, useLocation } from "@solidjs/router";
 import { goalProgress } from "@spidrun/core";
-import { createMemo, For, type JSX, type ParentProps, Show } from "solid-js";
+import {
+    createMemo,
+    createSignal,
+    For,
+    type JSX,
+    onCleanup,
+    onMount,
+    type ParentProps,
+    Show,
+} from "solid-js";
 
 import { onAppResume } from "../../lib/appResume";
 import { compactCount } from "../../lib/compact";
@@ -45,6 +54,22 @@ export default function Shell(p: ParentProps): JSX.Element {
 
     const levelFill = (): number => app.level().into / app.level().needed;
 
+    // The rail's profile card sticks just below the stats card, whose height depends on its content and fonts.
+    let topbar: HTMLElement | undefined;
+    const [topbarHeight, setTopbarHeight] = createSignal<number | null>(null);
+
+    onMount(() => {
+        if (topbar === undefined || typeof ResizeObserver === "undefined") {
+            return;
+        }
+
+        const element = topbar;
+        const observer = new ResizeObserver(() => setTopbarHeight(element.offsetHeight));
+
+        observer.observe(element);
+        onCleanup(() => observer.disconnect());
+    });
+
     const goal = createMemo(() => {
         const target = app.profile().goal;
 
@@ -52,8 +77,11 @@ export default function Shell(p: ParentProps): JSX.Element {
     });
 
     return (
-        <div class={styles.shell}>
-            <header class={styles.topbar} data-topbar>
+        <div
+            class={styles.shell}
+            style={{ "--topbar-height": topbarHeight() === null ? undefined : `${topbarHeight()}px` }}
+        >
+            <header ref={topbar} class={styles.topbar} data-topbar>
                 <div class={styles.stats}>
                     <span
                         class={styles.stat}
