@@ -85,6 +85,15 @@
     margin-left: auto;
 }
 
+.multiplier {
+    @include digits;
+
+    margin-left: auto;
+    color: var(--gold-ink);
+    font-size: 1.125rem;
+    font-weight: 800;
+}
+
 .life {
     display: flex;
     color: var(--behind);

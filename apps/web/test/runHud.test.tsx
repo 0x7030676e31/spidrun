@@ -1,5 +1,5 @@
 import { cleanup, render } from "@solidjs/testing-library";
-import { createRun, type RunConfig, type RunState, type SplitRow } from "@spidrun/core";
+import { createRun, noMercyRunConfig, type RunConfig, type RunState, type SplitRow } from "@spidrun/core";
 import { createSignal } from "solid-js";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -25,6 +25,20 @@ function stateWith(patch: Partial<RunState>): RunState {
 }
 
 describe("RunHud", () => {
+    it("shows the No mercy multiplier in place of the hearts", () => {
+        const state: RunState = {
+            ...createRun(noMercyRunConfig({ inputStyle: "classic" })),
+            startedAt: 1000,
+            correctCount: 120,
+        };
+        const { container } = render(() => (
+            <RunHud state={state} now={() => 2000} timer="live" pbSplits={null} goal={null} />
+        ));
+
+        expect(container.querySelector("[data-multiplier]")?.textContent).toBe("×1.5");
+        expect(container.querySelector("[data-life]")).toBeNull();
+    });
+
     it("shows the count in the tier color for about a second after a 500 milestone", () => {
         const [now, setNow] = createSignal(5000);
         const state = stateWith({

@@ -1,6 +1,7 @@
 import {
     goalFraction,
     type MilestoneTier,
+    noMercyMultiplier,
     paceHot,
     RANKED_LIVES,
     type RunState,
@@ -104,7 +105,12 @@ export default function RunHud(p: RunHudProps): JSX.Element {
             >
                 {stats().digits}
             </span>
-            <Show when={p.state.livesLeft !== null}>
+            <Show when={p.state.config.meter === true}>
+                <span class={styles.multiplier} data-multiplier>
+                    ×{noMercyMultiplier(p.state.correctCount)}
+                </span>
+            </Show>
+            <Show when={p.state.livesLeft !== null && p.state.config.meter !== true}>
                 <span class={styles.lives}>
                     <For each={lifeSlots()}>
                         {(slot) => (
