@@ -4,6 +4,9 @@ import { createMemo, For, type JSX, type ParentProps, Show } from "solid-js";
 
 import { compactCount } from "../../lib/compact";
 import { displayNameOf } from "../../lib/displayName";
+import { isNative } from "../../lib/platform";
+import { latestVersion } from "../../lib/updates";
+import { APP_VERSION } from "../../lib/version";
 import { useAppState } from "../../state/AppState";
 import Badge from "../Badge/Badge";
 import Character from "../Character/Character";
@@ -11,6 +14,7 @@ import GoalBar from "../GoalBar/GoalBar";
 import Icon, { type IconName } from "../Icon/Icon";
 import LogoMark from "../Logo/LogoMark";
 import SourceLinks from "../SourceLinks/SourceLinks";
+import UpdateBanner from "../UpdateBanner/UpdateBanner";
 import styles from "./Shell.module.scss";
 
 interface Tab {
@@ -109,7 +113,12 @@ export default function Shell(p: ParentProps): JSX.Element {
                 />
             </header>
 
-            <main class={styles.content}>{p.children}</main>
+            <main class={styles.content}>
+                <Show when={isNative()}>
+                    <UpdateBanner current={APP_VERSION} latest={latestVersion} />
+                </Show>
+                {p.children}
+            </main>
 
             <Show when={location.pathname !== "/profile"}>
                 <A class={styles.railProfile} data-rail-profile href="/profile">

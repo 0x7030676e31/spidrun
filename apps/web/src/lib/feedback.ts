@@ -6,6 +6,8 @@ import {
     typingStreak,
 } from "@spidrun/core";
 
+import { vibrate as playVibration, type VibrationPattern } from "./haptics";
+
 export interface Feedback {
     key(correct: boolean): void;
     lifeLost(): void;
@@ -20,9 +22,6 @@ export interface Feedback {
     /** A new best on the results. */
     fanfare(): void;
 }
-
-/** Durations in ms; arrays alternate vibrate and pause, as navigator.vibrate expects. */
-type VibrationPattern = number | number[];
 
 interface Blip {
     hz: number;
@@ -114,8 +113,8 @@ let audioFailed = false;
 
 export function createWebFeedback(o: { sound: () => boolean; haptics: () => boolean }): Feedback {
     function vibrate(pattern: VibrationPattern): void {
-        if (o.haptics() && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-            navigator.vibrate(pattern);
+        if (o.haptics()) {
+            playVibration(pattern);
         }
     }
 

@@ -1,16 +1,19 @@
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-/** The app's version from the root package.json, and the commit it was built from. */
-export function buildDefines(): Record<string, string> {
+/** The app's version from the root package.json. */
+export function appVersion(): string {
     const pkg: unknown = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
-    const version =
-        typeof pkg === "object" && pkg !== null && "version" in pkg && typeof pkg.version === "string"
-            ? pkg.version
-            : "0.0.0";
 
+    return typeof pkg === "object" && pkg !== null && "version" in pkg && typeof pkg.version === "string"
+        ? pkg.version
+        : "0.0.0";
+}
+
+/** The app's version and the commit it was built from. */
+export function buildDefines(): Record<string, string> {
     return {
-        __APP_VERSION__: JSON.stringify(version),
+        __APP_VERSION__: JSON.stringify(appVersion()),
         __APP_COMMIT__: JSON.stringify(commit()),
     };
 }

@@ -4,6 +4,8 @@ import { createSignal, type JSX, Show } from "solid-js";
 import Page from "../components/Page/Page";
 import { type Provider, signInAsGuest, signInWithProvider } from "../lib/auth";
 import type { FirebaseHandles } from "../lib/firebase";
+import { signInNative } from "../lib/nativeAuth";
+import { isNative } from "../lib/platform";
 import { useAppState } from "../state/AppState";
 import styles from "./SignIn.module.scss";
 
@@ -33,7 +35,8 @@ export default function SignIn(): JSX.Element {
         }
     };
 
-    const provider = (name: Provider) => () => attempt((h) => signInWithProvider(h, name));
+    const provider = (name: Provider) => () =>
+        attempt((h) => (isNative() ? signInNative(h, name) : signInWithProvider(h, name)));
     const disabled = (): boolean => app.handles === null || busy();
 
     return (

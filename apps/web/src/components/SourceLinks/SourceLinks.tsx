@@ -1,5 +1,7 @@
-import type { JSX } from "solid-js";
+import { type JSX, Show } from "solid-js";
 
+import { APK_URL } from "../../lib/download";
+import { isNative } from "../../lib/platform";
 import { APP_COMMIT, APP_VERSION, RELEASE_URL } from "../../lib/version";
 import Icon from "../Icon/Icon";
 import styles from "./SourceLinks.module.scss";
@@ -28,6 +30,12 @@ export default function SourceLinks(p: { class?: string }): JSX.Element {
                 <Icon name="tag" size={18} />
                 <span>v{APP_VERSION}</span>
             </a>
+            <Show when={!isNative()}>
+                <a class={styles.link} href={APK_URL}>
+                    <Icon name="smartphone" size={18} />
+                    <span>Android app</span>
+                </a>
+            </Show>
         </div>
     );
 }

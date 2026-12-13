@@ -1,0 +1,81 @@
+name: Release Android
+
+# Builds the signed APK for a published release and attaches it as spidrun.apk,
+# which the site and the README link to through releases/latest/download.
+on:
+    release:
+        types: [published]
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: Release tag to build, e.g. v0.3.0
+                required: true
+
+permissions:
+    contents: write
+
+concurrency:
+    group: release-android
+    cancel-in-progress: false
+
+jobs:
+    apk:
+        runs-on: ubuntu-latest
+        env:
+            TAG: ${{ github.event.release.tag_name || inputs.tag }}
+            HAS_SECRETS: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' && secrets.GOOGLE_SERVICES_JSON != '' }}
+            HAS_FIREBASE_VARS: ${{ vars.VITE_FIREBASE_PROJECT_ID != '' && vars.VITE_FIREBASE_API_KEY != '' && vars.VITE_FIREBASE_AUTH_DOMAIN != '' && vars.VITE_FIREBASE_APP_ID != '' }}
+        steps:
+            - name: Notice, APK build skipped
+              if: env.HAS_SECRETS != 'true' || env.HAS_FIREBASE_VARS != 'true'
+              run: echo "::notice::Skipping the APK. Set the secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD and GOOGLE_SERVICES_JSON, and the VITE_FIREBASE_* variables."
+
+            - uses: actions/checkout@v5
+              if: env.HAS_SECRETS == 'true' && env.HAS_FIREBASE_VARS == 'true'
+              with:
+                  ref: ${{ env.TAG }}
+
+            - uses: actions/setup-java@v5
+              if: env.HAS_SECRETS == 'true' && env.HAS_FIREBASE_VARS == 'true'
+              with:
+                  distribution: temurin
+                  java-version: "21"
+
+            - uses: oven-sh/setup-bun@v2
+              if: env.HAS_SECRETS == 'true' && env.HAS_FIREBASE_VARS == 'true'
+
+            - name: Build the web app
+              if: env.HAS_SECRETS == 'true' && env.HAS_FIREBASE_VARS == 'true'
+              run: |
+                  bun install --frozen-lockfile
+                  bun run build
+              env:
+                  VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+                  VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+                  VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+                  VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+
+            - name: Build the signed APK
+              if: env.HAS_SECRETS == 'true' && env.HAS_FIREBASE_VARS == 'true'
+              working-directory: apps/web
+              env:
+                  GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+                  ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+                  ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+                  ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+                  ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+              run: |
+                  umask 077
+                  printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+                  printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+                  export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+                  bun run android:sync
+                  (cd android && ./gradlew --no-daemon assembleRelease)
+                  rm -f "$RUNNER_TEMP/release.jks" android/app/google-services.json
+                  cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/spidrun.apk"
+
+            - name: Attach the APK to the release
+              if: env.HAS_SECRETS == 'true' && env.HAS_FIREBASE_VARS == 'true'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh release upload "$TAG" "$RUNNER_TEMP/spidrun.apk" --clobber

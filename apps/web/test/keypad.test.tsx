@@ -176,6 +176,12 @@ describe("useKeyboardInput", () => {
         expect(handlers.quit).toHaveBeenCalledOnce();
     });
 
+    it("marks an Escape it quit on as handled, so the Android back button stops there", () => {
+        setup();
+
+        expect(fireEvent.keyDown(window, { key: "Escape" })).toBe(false);
+    });
+
     it("ignores modified keys, repeats and text fields", () => {
         const { handlers } = setup();
 

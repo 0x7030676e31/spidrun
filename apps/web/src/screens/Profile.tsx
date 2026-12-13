@@ -22,7 +22,9 @@ import Icon from "../components/Icon/Icon";
 import Modal from "../components/Modal/Modal";
 import { signOutUser } from "../lib/auth";
 import { displayNameOf } from "../lib/displayName";
+import { signOutNative } from "../lib/nativeAuth";
 import { saveOptional } from "../lib/optionalNumber";
+import { isNative } from "../lib/platform";
 import { useAppState } from "../state/AppState";
 import styles from "./Profile.module.scss";
 
@@ -167,6 +169,10 @@ export default function Profile(): JSX.Element {
 
         try {
             await signOutUser(h);
+
+            if (isNative()) {
+                await signOutNative();
+            }
             navigate("/signin");
         } catch (cause) {
             setSignOutError(cause instanceof Error ? cause.message : "Sign-out failed");

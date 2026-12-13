@@ -1,6 +1,8 @@
 import { render } from "solid-js/web";
 
 import { App } from "./App";
+import { startNativeShell } from "./lib/nativeShell";
+import { isNative } from "./lib/platform";
 import { AppStateProvider } from "./state/AppState";
 import "./styles/global.scss";
 
@@ -18,3 +20,7 @@ render(
     ),
     root,
 );
+
+if (isNative()) {
+    startNativeShell();
+}

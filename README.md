@@ -2,7 +2,7 @@
 
 A daily trainer for memorizing the digits of pi. Learn them in chunks, drill the ones that slip, and put in one ranked run a day to keep your streak.
 
-**[spidrun.com](https://spidrun.com)**
+**[spidrun.com](https://spidrun.com)** · **[Android app (APK)](https://github.com/0x7030676e31/spidrun/releases/latest/download/spidrun.apk)**
 
 ## What's in it
 
@@ -17,6 +17,10 @@ A daily trainer for memorizing the digits of pi. Learn them in chunks, drill the
 
 Each user's runs are private to them, and there are no leaderboards. You can play as a guest and sign in with Google or GitHub later to sync across devices. Runs work offline and sync when you're back online.
 
+## Android
+
+The Android app is the same game, with native sign-in, vibration on every key and the system back button. It isn't on the Play Store: download [spidrun.apk](https://github.com/0x7030676e31/spidrun/releases/latest/download/spidrun.apk), open it and allow the install when Android asks. The app tells you when a newer version is out. Your runs sync with the website through your account.
+
 ## Source layout
 
 There's no backend code. The app is a static site, and the data lives in Firebase.
@@ -25,6 +29,7 @@ There's no backend code. The app is a static site, and the data lives in Firebas
 |-----------|----------|
 | `packages/core` | Every game rule, in pure TypeScript with no DOM: scoring, streaks, chunks and run records. |
 | `apps/web` | SolidJS, Vite and SCSS modules. Served by Cloudflare Workers as static assets. |
+| `apps/web/android` | The Capacitor project that wraps the web app as the Android APK. |
 | `firebase` | Firestore security rules and their emulator tests. |
 
 The UI calls into `core` and never re-implements a rule, so every client scores runs the same way.

@@ -4,6 +4,7 @@ import type { RunRecord } from "@spidrun/core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../src/App";
+import { APK_URL } from "../src/lib/download";
 import type { AppUser } from "../src/state/AppState";
 import { renderWithAppState } from "./support/testAppState";
 
@@ -145,6 +146,13 @@ describe("Shell", () => {
         expect(author?.textContent).toBe("0x7030676e31");
         expect(author?.querySelector("svg")).not.toBeNull();
         expect(author?.getAttribute("aria-label")).toBe("@0x7030676e31");
+    });
+
+    it("offers the Android app on the website", () => {
+        const { container } = renderAt("/");
+        const nav = container.querySelector("[data-tabbar]");
+
+        expect(nav?.querySelector(`a[href="${APK_URL}"]`)?.textContent).toBe("Android app");
     });
 
     it("shows a profile card in the rail, except on the profile itself", () => {

@@ -167,8 +167,9 @@ export function useKeyboardInput(handlers: KeyboardHandlers, enabled: Accessor<b
             handlers.backspace?.();
         } else if (event.key === "Enter") {
             handlers.submit?.();
-        } else if (event.key === "Escape") {
-            handlers.quit?.();
+        } else if (event.key === "Escape" && handlers.quit !== undefined) {
+            event.preventDefault();
+            handlers.quit();
         }
     };
 

@@ -1,0 +1,30 @@
+.banner {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    margin: var(--s2) var(--s4);
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    font-weight: 700;
+
+    > span {
+        flex: 1;
+    }
+}
+
+.download {
+    color: var(--link);
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.dismiss {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    cursor: pointer;
+}
