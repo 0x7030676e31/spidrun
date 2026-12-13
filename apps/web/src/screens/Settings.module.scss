@@ -68,14 +68,19 @@
 }
 
 // Each swatch shows its own palette's accent, whichever palette is active.
-.swatch {
+// Nested under .palettes so it outranks the global input style.
+.palettes .swatch {
     --swatch: #58cc02;
     --swatch-edge: #3f9a00;
 
     appearance: none;
+    flex: none;
     width: 40px;
+    min-height: 0;
     height: 40px;
     margin: 0;
+    padding: 0;
+    border: 0;
     border-radius: 50%;
     cursor: pointer;
     background: var(--swatch);
