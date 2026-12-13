@@ -528,6 +528,42 @@ describe("Lessons", () => {
         expect(saveRun).not.toHaveBeenCalled();
     });
 
+    it("draws nothing from memory, even after a wrong digit's replay", async () => {
+        const { container, clock } = renderRoute("/chunks/2", {
+            profile: { layouts: { "2": { breaks: [3], sections: [3], changedAt: 0 } } },
+        });
+        const overlay = () => container.querySelector("[data-lesson-overlay]");
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-103" }));
+        watchAll(clock);
+        typeFrom(101, 103);
+        typeFrom(101, 103);
+
+        expect(screen.getByText("From memory")).toBeTruthy();
+        expect(overlay()).toBeNull();
+
+        press((pi.at(101) + 1) % 10);
+
+        expect(overlay()).not.toBeNull();
+
+        watchAll(clock);
+
+        expect(overlay()).toBeNull();
+    });
+
+    it("draws the whole piece again after a stall's replay", async () => {
+        const { container, clock } = renderRoute("/chunks/2", { profile: { layouts: layout } });
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-110" }));
+        watchAll(clock);
+        press(pi.at(101));
+        clock.advance(8100);
+
+        expect(container.querySelector("[data-lesson-overlay]")?.getAttribute("data-from")).toBe("102");
+
+        watchAll(clock);
+
+        expect(container.querySelector("[data-lesson-overlay]")?.getAttribute("data-from")).toBe("101");
+    });
+
     it("quits back to the chunk page", async () => {
         renderRoute("/chunks/2", { profile: { layouts: layout } });
         fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101-110" }));

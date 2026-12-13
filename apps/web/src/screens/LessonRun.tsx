@@ -53,8 +53,6 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
     const [state, setState] = createSignal<LessonState>(createLesson(lessonSteps(p.session.pieces)));
     const [now, setNow] = createSignal(p.clock.now());
     const [previewStart, setPreviewStart] = createSignal(p.clock.now());
-    // The last range shown; it stays drawn while you type it, fading as you go.
-    const [shown, setShown] = createSignal<DigitRange | null>(state().replay);
 
     const apply = (next: LessonState): void => {
         const before = state();
@@ -71,9 +69,6 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
 
         if (next.replay !== null && next.replay !== before.replay) {
             setPreviewStart(p.clock.now());
-            setShown(next.replay);
-        } else if (next.index !== before.index) {
-            setShown(null);
         }
 
         setState(next);
@@ -118,7 +113,7 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
         const r = replay();
 
         if (r === null) {
-            return shown() === null ? 0 : Number.POSITIVE_INFINITY;
+            return Number.POSITIVE_INFINITY;
         }
 
         if (reducedMotion()) {
@@ -161,6 +156,12 @@ export default function LessonRun(p: LessonRunProps): JSX.Element {
             t: 0,
         })),
     );
+    // A replay while it plays; a step with a preview stays drawn while you type it, fading as you go.
+    const shown = (): DigitRange | null => {
+        const current = step();
+
+        return replay() ?? (current?.preview === true ? { from: current.from, to: current.to } : null);
+    };
     const shownTyped = (): number => {
         const range = shown();
 

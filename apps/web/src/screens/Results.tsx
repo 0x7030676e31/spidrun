@@ -1,4 +1,4 @@
-import { compareSplits, gradeRanked, type RunRecord, recordStats, summarizeDay } from "@spidrun/core";
+import { compareSplits, gradeRanked, type RunRecord, recordStats } from "@spidrun/core";
 import { createMemo, type JSX, Show } from "solid-js";
 
 import Icon from "../components/Icon/Icon";
@@ -29,6 +29,17 @@ interface ResultsProps {
     onContinue(): void;
 }
 
+const fill = (value: number, max: number): number =>
+    value <= 0 ? 0 : max <= 0 ? 1 : Math.min(1, value / max);
+
+function bestLabel(best: { before: number; newBest: boolean }): string {
+    if (best.before > 0) {
+        return `Best ${best.before}`;
+    }
+
+    return best.newBest ? "First best" : "No best yet";
+}
+
 function Bar(p: {
     label: string;
     value: number;
@@ -45,7 +56,7 @@ function Bar(p: {
                 aria-valuemin={0}
                 aria-valuemax={p.max}
                 aria-valuenow={Math.min(p.value, p.max)}
-                style={{ "--fill": String(p.max <= 0 ? 1 : Math.min(1, p.value / p.max)) }}
+                style={{ "--fill": String(fill(p.value, p.max)) }}
             />
         </div>
     );
@@ -70,7 +81,6 @@ export default function Results(p: ResultsProps): JSX.Element {
     const grade = createMemo(() =>
         gradeRanked(p.record, { doneBefore: p.doneBefore, pbBefore: p.pbBefore, goal: app.profile().goal }),
     );
-    const todayDone = (): boolean => summarizeDay(app.today(), [...app.runs(), p.record]).done;
     const rows = () => compareSplits(p.record.splits, p.pbBefore?.splits ?? null, p.bestSegmentsBefore);
 
     const parts: Part[] = [
@@ -82,27 +92,29 @@ export default function Results(p: ResultsProps): JSX.Element {
         "continue",
     ];
     const at = (part: Part): number => parts.indexOf(part);
+    // A run with no digits fills nothing, so nothing ticks.
+    const ticks = (n: number): number => (p.record.digits > 0 ? n : 0);
     const stageOf: Record<Part, RevealStage> = {
-        count: { ms: COUNT_MS, ticks: COUNT_TICKS },
+        count: { ms: COUNT_MS, ticks: ticks(COUNT_TICKS) },
         target: {
             ms: BAR_MS,
-            ticks: BAR_TICKS,
+            ticks: ticks(BAR_TICKS),
             onEnd: () => {
-                if (todayDone()) {
+                if (grade().target.reached) {
                     p.feedback.stamp();
                 }
             },
         },
         best: {
             ms: BAR_MS,
-            ticks: BAR_TICKS,
+            ticks: ticks(BAR_TICKS),
             onEnd: () => {
                 if (grade().best.newBest) {
                     p.feedback.fanfare();
                 }
             },
         },
-        goal: { ms: BAR_MS, ticks: BAR_TICKS },
+        goal: { ms: BAR_MS, ticks: ticks(BAR_TICKS) },
         details: { ms: DETAILS_MS },
         continue: { ms: 0 },
     };
@@ -122,7 +134,7 @@ export default function Results(p: ResultsProps): JSX.Element {
                     <span>
                         {p.record.digits} of {grade().target.value} today
                     </span>
-                    <Show when={todayDone()}>
+                    <Show when={grade().target.reached}>
                         <span class={styles.stamp} data-result="today-done">
                             <Show when={grade().target.byThisRun}>
                                 <span class={styles.flame} data-result="streak-lit">
@@ -142,7 +154,7 @@ export default function Results(p: ResultsProps): JSX.Element {
             </Stage>
             <Stage at={at("best")} class={styles.row}>
                 <div class={styles.label}>
-                    <span>{grade().best.before > 0 ? `Best ${grade().best.before}` : "First best"}</span>
+                    <span>{bestLabel(grade().best)}</span>
                     <Show when={grade().best.newBest}>
                         <span class={styles.newBest} data-result="new-pb">
                             New best!

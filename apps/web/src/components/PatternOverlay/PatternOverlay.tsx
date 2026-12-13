@@ -2,6 +2,10 @@ import { createSignal, For, type JSX, onCleanup, onMount } from "solid-js";
 
 import styles from "./PatternOverlay.module.scss";
 
+const POINT_RADIUS = 14;
+/** How much wider each return to a key draws its ring. */
+const REPEAT_RING = 7;
+
 interface PatternOverlayProps {
     /** The digits of the piece, in order. */
     digits: string;
@@ -59,12 +63,18 @@ export default function PatternOverlay(p: PatternOverlayProps): JSX.Element {
         }
     });
 
-    const points = (): (Point & { digit: string; index: number })[] =>
-        [...p.digits].slice(0, Math.max(0, p.lit)).map((digit, index) => ({
-            digit,
-            index,
-            ...(centres().get(digit) ?? { x: 0, y: 0 }),
-        }));
+    /** `repeat` counts the earlier visits to the same key. */
+    const points = (): (Point & { digit: string; index: number; repeat: number })[] => {
+        const visits = new Map<string, number>();
+
+        return [...p.digits].slice(0, Math.max(0, p.lit)).map((digit, index) => {
+            const repeat = visits.get(digit) ?? 0;
+
+            visits.set(digit, repeat + 1);
+
+            return { digit, index, repeat, ...(centres().get(digit) ?? { x: 0, y: 0 }) };
+        });
+    };
 
     return (
         <svg ref={svg} class={styles.overlay} data-lesson-overlay data-from={p.from} aria-hidden="true">
@@ -93,7 +103,8 @@ export default function PatternOverlay(p: PatternOverlayProps): JSX.Element {
                         data-typed={point.index < p.typed ? "" : undefined}
                         cx={point.x}
                         cy={point.y}
-                        r={14}
+                        data-repeat={point.repeat > 0 ? String(point.repeat) : undefined}
+                        r={POINT_RADIUS + point.repeat * REPEAT_RING}
                     />
                 )}
             </For>

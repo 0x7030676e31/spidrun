@@ -48,7 +48,12 @@ function stubMotion(reduce: boolean): void {
     }));
 }
 
-function renderResults(run: RunRecord, pbBefore: RunRecord | null = null, goal: number | null = null) {
+function renderResults(
+    run: RunRecord,
+    pbBefore: RunRecord | null = null,
+    goal: number | null = null,
+    earlier: RunRecord[] = [],
+) {
     const feedback = stubFeedback();
     const onContinue = vi.fn();
     const view = renderWithAppState(
@@ -57,12 +62,12 @@ function renderResults(run: RunRecord, pbBefore: RunRecord | null = null, goal: 
                 record={run}
                 pbBefore={pbBefore}
                 bestSegmentsBefore={[]}
-                doneBefore={false}
+                doneBefore={earlier.length > 0}
                 feedback={feedback}
                 onContinue={onContinue}
             />
         ),
-        { now: NOW, profile: { goal } },
+        { now: NOW, profile: { goal }, runs: earlier },
     );
     const shown = (result: string) =>
         view.container
@@ -162,5 +167,29 @@ describe("Ranked results", () => {
         fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
         expect(onContinue).toHaveBeenCalledTimes(1);
+    });
+
+    it("stamps nothing for a run below the target, even on a day already done", () => {
+        stubMotion(false);
+        const done = record({ digits: 50, createdAt: 1 });
+        const { container, feedback } = renderResults(record({ digits: 10 }), done, null, [done]);
+
+        vi.advanceTimersByTime(5000);
+
+        expect(container.querySelector('[data-result="today-done"]')).toBeNull();
+        expect(feedback.stamp).not.toHaveBeenCalled();
+    });
+
+    it("leaves the bars empty and silent for a run with no digits", () => {
+        stubMotion(false);
+        const { container, feedback } = renderResults(record({ digits: 0, endPos: 0 }));
+
+        vi.advanceTimersByTime(5000);
+
+        const best = container.querySelector<HTMLElement>('[data-result="best"] [role="progressbar"]');
+
+        expect(best?.style.getPropertyValue("--fill")).toBe("0");
+        expect(screen.queryByText("First best")).toBeNull();
+        expect(feedback.tick).not.toHaveBeenCalled();
     });
 });

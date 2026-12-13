@@ -231,7 +231,8 @@ describe("Ranked", () => {
         press(Number(PI[0]));
         fireEvent.click(screen.getByRole("button", { name: "Quit" }));
 
-        expect(container.querySelector('[data-result="today-done"]')).not.toBeNull();
+        // Below today's target on a day already done: no stamp and no flame.
+        expect(container.querySelector('[data-result="today-done"]')).toBeNull();
         expect(container.querySelector('[data-result="streak-lit"]')).toBeNull();
         cleanup();
 

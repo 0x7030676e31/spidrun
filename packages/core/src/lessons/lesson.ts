@@ -158,7 +158,9 @@ export function lessonAction(pi: PiDigits, s: LessonState, action: LessonAction)
 
     switch (action.type) {
         case "previewDone":
-            return s.phase === "watch" ? { ...s, phase: "type", replay: null, lastInputAt: action.t } : s;
+            return s.phase === "watch"
+                ? { ...s, phase: "type", replay: null, lastInputAt: action.t, last: null }
+                : s;
 
         case "tick": {
             if (s.phase !== "type" || s.lastInputAt === null || action.t - s.lastInputAt < LESSON_STALL_MS) {

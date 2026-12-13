@@ -170,4 +170,12 @@ describe("lesson state", () => {
 
         expect([s.phase, s.last]).toEqual(["done", "lessonDone"]);
     });
+
+    test("a preview ending clears the last event, so nothing sounds twice", () => {
+        const s = createLesson(lessonSteps([P1, P2]));
+        const replaying = lessonAction(pi, watched(s), { type: "digit", digit: wrong(s), t: 10 });
+
+        expect(replaying.last).toBe("wrong");
+        expect(watched(replaying, 20).last).toBeNull();
+    });
 });
