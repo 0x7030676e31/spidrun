@@ -45,6 +45,7 @@ import { type FirebaseHandles, initFirebase } from "../lib/firebase";
 import { loadPi } from "../lib/pi";
 import { saveProfile, subscribeProfile } from "../lib/profileDoc";
 import { appendEncoded, appendRun, subscribeRuns } from "../lib/runsLog";
+import { clearSnapshot, loadSnapshot, saveSnapshot } from "../lib/snapshot";
 import { applyPalette, applyTheme } from "../lib/theme";
 import { flushUnsavedRuns, stashUnsavedRun } from "../lib/unsavedRuns";
 
@@ -213,8 +214,10 @@ function logFailure(what: string) {
 export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles }>) {
     const h = props.handles ?? initFirebase();
     const [user, setUser] = createSignal<AppUser | null>(null);
-    const [runs, setRuns] = createSignal<RunRecord[]>([]);
-    const [profile, setProfile] = createSignal<Profile>(defaultProfile());
+    // Last launch's data shows at once; the listeners replace it, or follow() drops it for another user.
+    const cached = loadSnapshot();
+    const [runs, setRuns] = createSignal<RunRecord[]>(cached?.runs ?? []);
+    const [profile, setProfile] = createSignal<Profile>(cached?.profile ?? defaultProfile());
     const load = createLoadTracker();
     const [now, setNow] = createSignal(new Date());
     const [pi] = createResource(() =>
@@ -271,17 +274,22 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
         stopListening();
         followedUid = uid;
 
+        const known = uid === null ? null : loadSnapshot(uid);
+
         batch(() => {
-            setRuns([]);
-            setProfile(defaultProfile());
+            setRuns(known?.runs ?? []);
+            setProfile(known?.profile ?? defaultProfile());
             load.reset();
         });
 
         if (uid === null) {
+            clearSnapshot();
             signInGuestIfNobody();
 
             return;
         }
+
+        const remember = (): void => saveSnapshot(uid, runs(), profile());
 
         listeners = [
             subscribeRuns(
@@ -292,6 +300,7 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
                         setRuns(next);
                         load.runsArrived();
                     });
+                    remember();
                 },
                 (error) => {
                     load.fail();
@@ -306,6 +315,7 @@ export function AppStateProvider(props: ParentProps<{ handles?: FirebaseHandles 
                         setProfile(next);
                         load.profileArrived();
                     });
+                    remember();
                 },
                 (error) => {
                     load.fail();

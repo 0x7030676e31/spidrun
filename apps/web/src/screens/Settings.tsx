@@ -23,6 +23,8 @@ import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import Select from "../components/Select/Select";
 import SourceLinks from "../components/SourceLinks/SourceLinks";
+import { isNative } from "../lib/platform";
+import { setStatusBarHidden, statusBarHidden } from "../lib/statusBar";
 import { useAppState } from "../state/AppState";
 import styles from "./Settings.module.scss";
 
@@ -149,6 +151,7 @@ export default function Settings(): JSX.Element {
     const [dayEnd, setDayEnd] = createSignal(String(profile().rollover.at(-1)?.hour ?? 0));
     const [dayEndMessage, setDayEndMessage] = createSignal<string | null>(null);
     const [rebaseText, setRebaseText] = createSignal<string | null>(null);
+    const [barHidden, setBarHidden] = createSignal(statusBarHidden());
 
     const changeDayEnd = (): void => {
         if (!app.loaded()) {
@@ -211,6 +214,18 @@ export default function Settings(): JSX.Element {
                                 </For>
                             </div>
                         </fieldset>
+                        <Show when={isNative()}>
+                            <Setting hint="Keeps the clock and battery out of the way. Swipe down from the top to see them.">
+                                <Check
+                                    label="Hide the phone's status bar"
+                                    checked={barHidden()}
+                                    onChange={(hidden) => {
+                                        setStatusBarHidden(hidden);
+                                        setBarHidden(hidden);
+                                    }}
+                                />
+                            </Setting>
+                        </Show>
                     </div>
                 </section>
 
