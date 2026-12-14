@@ -161,3 +161,12 @@ describe("filling a page template", () => {
         expect(renderHtml(template, "/other.html", PI)).toBe(template);
     });
 });
+
+describe("the link preview image", () => {
+    it("is the 1200 by 630 PNG the head tags promise", () => {
+        const png = readFileSync(join(__dirname, "../public/og.png"));
+
+        expect(png.readUInt32BE(16)).toBe(1200);
+        expect(png.readUInt32BE(20)).toBe(630);
+    });
+});
