@@ -57,12 +57,12 @@ class StreakWidgetReceiver : SpidrunWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = StreakWidget()
 }
 
-/** The colours of one state of the card: accent with ink once the day is done, else the surface. */
+/** The colours of one state of the card: always the surface, with the theme colour as the accent once the day is done. */
 private class Look(val card: ColorProvider, val text: ColorProvider, val text2: ColorProvider, val flame: ColorProvider)
 
 private fun lookFor(day: WidgetDay, p: WidgetPalette): Look =
     if (day.done) {
-        Look(card = p.go, text = p.ink, text2 = p.ink, flame = p.ink)
+        Look(card = p.surface, text = p.text, text2 = p.text2, flame = p.go)
     } else {
         val flame = when {
             day.frozenToday -> p.frozen
@@ -126,7 +126,7 @@ private fun StreakContent(context: Context, current: Current, palette: WidgetPal
                     if (status != null) {
                         Text(
                             status.first,
-                            style = TextStyle(color = look.text, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            style = TextStyle(color = if (day.done) palette.link else look.text, fontSize = 14.sp, fontWeight = FontWeight.Bold),
                             maxLines = status.second,
                             modifier = GlanceModifier.width(statusWidth),
                         )
@@ -205,7 +205,7 @@ private fun WeekRow(day: WidgetDay, palette: WidgetPalette, look: Look, letters:
     Row(GlanceModifier.fillMaxWidth()) {
         day.week.forEachIndexed { index, cell ->
             Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                WeekDot(cell, day.done, palette)
+                WeekDot(cell, palette)
                 if (letters) {
                     Spacer(GlanceModifier.height(4.dp))
                     Text(
@@ -220,15 +220,15 @@ private fun WeekRow(day: WidgetDay, palette: WidgetPalette, look: Look, letters:
 
 /** One day of the week row: a 30 dp circle, filled with a check when done. */
 @Composable
-private fun WeekDot(cell: WidgetCell, cardDone: Boolean, p: WidgetPalette) {
+private fun WeekDot(cell: WidgetCell, p: WidgetPalette) {
     val base = GlanceModifier.size(DOT_SIZE)
 
     when {
-        cell.state == "done" -> Box(base.dot(if (cardDone) p.ink else p.go), contentAlignment = Alignment.Center) {
+        cell.state == "done" -> Box(base.dot(p.go), contentAlignment = Alignment.Center) {
             Image(
                 provider = ImageProvider(R.drawable.ic_check),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(if (cardDone) p.go else p.ink),
+                colorFilter = ColorFilter.tint(p.ink),
                 modifier = GlanceModifier.size(16.dp),
             )
         }
@@ -249,6 +249,6 @@ private fun WeekDot(cell: WidgetCell, cardDone: Boolean, p: WidgetPalette) {
 
         cell.state == "future" -> Box(base.dot(p.surface2)) {}
 
-        else -> Box(base.dot(if (cardDone) p.ink else p.surface2)) {}
+        else -> Box(base.dot(p.surface2)) {}
     }
 }
