@@ -1,5 +1,6 @@
 import { createSignal, createUniqueId, For, type JSX, onCleanup, Show } from "solid-js";
 
+import { useUiFeedback } from "../../lib/uiFeedback";
 import styles from "./Select.module.scss";
 
 interface SelectProps<T extends string | number> {
@@ -19,6 +20,7 @@ const BOTTOM_CLEARANCE_PX = 80;
 
 /** A listbox-pattern dropdown: the button opens a list that takes focus and is driven by the keyboard. */
 export default function Select<T extends string | number>(p: SelectProps<T>): JSX.Element {
+    const feedback = useUiFeedback();
     const id = createUniqueId();
     const [open, setOpen] = createSignal(false);
     const [active, setActive] = createSignal(0);
@@ -73,6 +75,7 @@ export default function Select<T extends string | number>(p: SelectProps<T>): JS
 
         if (option !== undefined && option !== p.value) {
             p.onChange(option);
+            feedback?.step();
         }
     }
 

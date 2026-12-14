@@ -23,6 +23,12 @@ export interface Feedback {
     stamp(): void;
     /** A new best on the results. */
     fanfare(): void;
+    /** One notch of a slider, or a choice made in a list. */
+    step(): void;
+    /** A section opening (rising) or closing (falling). */
+    toggle(open: boolean): void;
+    /** A tab change. */
+    tab(): void;
 }
 
 interface Blip {
@@ -95,6 +101,19 @@ const TICK_BASE_HZ = 520;
 const TICK_MAX_STEP = 18;
 const TICK_MS = 22;
 const STAMP_VIBRATION = 25;
+const STEP_VIBRATION = 4;
+const STEP_BLIPS: Blip[] = [{ hz: 1200, ms: 10 }];
+const TOGGLE_BLIPS: Record<"open" | "close", Blip[]> = {
+    open: [
+        { hz: 660, ms: 18 },
+        { hz: 880, ms: 22 },
+    ],
+    close: [
+        { hz: 880, ms: 18 },
+        { hz: 660, ms: 22 },
+    ],
+};
+const TAB_BLIPS: Blip[] = [{ hz: 740, ms: 16 }];
 const STAMP_BLIPS: Blip[] = [
     { hz: 196, ms: 60 },
     { hz: 392, ms: 130 },
@@ -219,6 +238,19 @@ export function createWebFeedback(o: FeedbackLevels): Feedback {
         fanfare() {
             vibrate(FANFARE_VIBRATION);
             play(FANFARE_BLIPS);
+        },
+
+        step() {
+            vibrate(STEP_VIBRATION);
+            play(STEP_BLIPS);
+        },
+
+        toggle(open) {
+            play(TOGGLE_BLIPS[open ? "open" : "close"]);
+        },
+
+        tab() {
+            play(TAB_BLIPS);
         },
     };
 }

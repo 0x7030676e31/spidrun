@@ -25,6 +25,7 @@ import Select from "../components/Select/Select";
 import SourceLinks from "../components/SourceLinks/SourceLinks";
 import { isNative } from "../lib/platform";
 import { setStatusBarHidden, statusBarHidden } from "../lib/statusBar";
+import { useUiFeedback } from "../lib/uiFeedback";
 import { useAppState } from "../state/AppState";
 import styles from "./Settings.module.scss";
 
@@ -72,6 +73,7 @@ interface SliderProps {
 
 function Slider(p: SliderProps): JSX.Element {
     const id = createUniqueId();
+    const feedback = useUiFeedback();
 
     return (
         <div class={styles.slider}>
@@ -88,7 +90,10 @@ function Slider(p: SliderProps): JSX.Element {
                 value={p.value}
                 aria-valuetext={p.text}
                 style={{ "--fill": String((p.value - p.min) / (p.max - p.min)) }}
-                onInput={(event) => p.onChange(Number(event.currentTarget.value))}
+                onInput={(event) => {
+                    p.onChange(Number(event.currentTarget.value));
+                    feedback?.step();
+                }}
             />
         </div>
     );

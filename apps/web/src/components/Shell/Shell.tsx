@@ -16,6 +16,7 @@ import { compactCount } from "../../lib/compact";
 import { displayNameOf } from "../../lib/displayName";
 import { APK_URL } from "../../lib/download";
 import { isAndroidBrowser, isNative } from "../../lib/platform";
+import { useUiFeedback } from "../../lib/uiFeedback";
 import { latestVersion } from "../../lib/updates";
 import { APP_VERSION } from "../../lib/version";
 import { useAppState } from "../../state/AppState";
@@ -51,7 +52,10 @@ const TABS: Tab[] = [
 export default function Shell(p: ParentProps): JSX.Element {
     const app = useAppState();
     const location = useLocation();
+    const feedback = useUiFeedback();
     const guest = (): boolean => app.user()?.isAnonymous === true;
+    const onTab = (tab: Tab): boolean =>
+        tab.end ? location.pathname === tab.href : location.pathname.startsWith(tab.href);
 
     // Navigating to the URL already shown does nothing, so scroll ourselves when it's this page.
     const scrollToCalendar = (): void => {
@@ -208,7 +212,16 @@ export default function Shell(p: ParentProps): JSX.Element {
                 </span>
                 <For each={TABS}>
                     {(tab) => (
-                        <A class={styles.tab} href={tab.href} end={tab.end}>
+                        <A
+                            class={styles.tab}
+                            href={tab.href}
+                            end={tab.end}
+                            onClick={() => {
+                                if (!onTab(tab)) {
+                                    feedback?.tab();
+                                }
+                            }}
+                        >
                             <Icon name={tab.icon} size={24} />
                             <span>{tab.label}</span>
                         </A>

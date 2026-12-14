@@ -2,6 +2,7 @@ import { createSignal, createUniqueId, type JSX, type ParentProps, Show } from "
 
 import { flip } from "../../lib/flip";
 import { readString, writeString } from "../../lib/storage";
+import { useUiFeedback } from "../../lib/uiFeedback";
 import Icon from "../Icon/Icon";
 import styles from "./Fold.module.scss";
 
@@ -20,6 +21,7 @@ const keyOf = (id: string): string => `spidrun:fold:${id}`;
 export default function Fold(p: ParentProps<FoldProps>): JSX.Element {
     const [open, setOpen] = createSignal(readString(keyOf(p.id)) === "open");
     const contentId = createUniqueId();
+    const feedback = useUiFeedback();
     let section: HTMLElement | undefined;
 
     const toggle = (): void => {
@@ -29,6 +31,7 @@ export default function Fold(p: ParentProps<FoldProps>): JSX.Element {
         };
 
         writeString(keyOf(p.id), next ? "open" : "closed");
+        feedback?.toggle(next);
 
         if (section?.parentElement) {
             flip(section.parentElement, update);

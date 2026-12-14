@@ -23,6 +23,9 @@ function renderRoute(path: string, overrides: Parameters<typeof renderWithAppSta
         tick: vi.fn(),
         stamp: vi.fn(),
         fanfare: vi.fn(),
+        step: vi.fn(),
+        toggle: vi.fn(),
+        tab: vi.fn(),
     };
 
     return renderWithAppState(

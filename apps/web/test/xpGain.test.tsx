@@ -23,6 +23,9 @@ function stubFeedback(): Feedback {
         tick: vi.fn(),
         stamp: vi.fn(),
         fanfare: vi.fn(),
+        step: vi.fn(),
+        toggle: vi.fn(),
+        tab: vi.fn(),
     };
 }
 
