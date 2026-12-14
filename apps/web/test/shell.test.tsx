@@ -84,6 +84,19 @@ describe("Shell", () => {
         expect(member.container.querySelector("[data-account]")?.getAttribute("aria-label")).toBe("Profile");
     });
 
+    it("keeps the flame grey until today's session is done", () => {
+        const flame = (container: HTMLElement) => container.querySelector('[data-stat="streak"]');
+        const before = renderAt("/", { runs: ["2026-12-09", "2026-12-10"].map(run) });
+
+        expect(stat(before.container, "streak")).toContain("2");
+        expect(flame(before.container)?.hasAttribute("data-lit")).toBe(false);
+
+        cleanup();
+        const after = renderAt("/", { runs: ["2026-12-09", "2026-12-10", "2026-12-11"].map(run) });
+
+        expect(flame(after.container)?.hasAttribute("data-lit")).toBe(true);
+    });
+
     it("opens the calendar from the streak", () => {
         const { container } = renderAt("/");
         const streak = container.querySelector('[data-stat="streak"]');

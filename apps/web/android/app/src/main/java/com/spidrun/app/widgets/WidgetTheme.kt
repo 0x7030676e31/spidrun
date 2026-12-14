@@ -31,7 +31,6 @@ class WidgetPalette(private val theme: String?, palette: String?) {
     val muted = pick { it.muted }
     val gold = pick { it.gold }
     val frozen = pick { it.tier20 }
-    val flame = pick { it.heat2 }
     val edge = pick { it.edge }
     val go = pick { it.accent.go }
     val ink = pick { it.accent.ink }

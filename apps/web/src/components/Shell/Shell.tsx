@@ -100,7 +100,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                         href="/stats#calendar"
                         onClick={scrollToCalendar}
                         data-stat="streak"
-                        data-lit={app.streak().current > 0 ? "" : undefined}
+                        data-lit={app.todaySummary().done ? "" : undefined}
                         aria-label={`Streak ${app.streak().current} days`}
                     >
                         <Icon name="flame" size={22} stroke={2.25} />

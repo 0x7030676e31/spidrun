@@ -60,18 +60,24 @@ class StreakWidgetReceiver : SpidrunWidgetReceiver() {
 /** The colours of one state of the card: always the surface, with the theme colour as the accent once the day is done. */
 private class Look(val card: ColorProvider, val text: ColorProvider, val text2: ColorProvider, val flame: ColorProvider)
 
-private fun lookFor(day: WidgetDay, p: WidgetPalette): Look =
-    if (day.done) {
-        Look(card = p.surface, text = p.text, text2 = p.text2, flame = p.go)
-    } else {
-        val flame = when {
-            day.frozenToday -> p.frozen
-            day.streak.current == 0 -> p.muted
-            else -> p.flame
-        }
+internal enum class FlameTone { DONE, FROZEN, MUTED }
 
-        Look(card = p.surface, text = p.text, text2 = p.text2, flame = flame)
+/** The flame stays grey until today is done, like the app's top bar; a freeze keeping today shows as ice. */
+internal fun flameTone(day: WidgetDay): FlameTone = when {
+    day.done -> FlameTone.DONE
+    day.frozenToday -> FlameTone.FROZEN
+    else -> FlameTone.MUTED
+}
+
+private fun lookFor(day: WidgetDay, p: WidgetPalette): Look {
+    val flame = when (flameTone(day)) {
+        FlameTone.DONE -> p.go
+        FlameTone.FROZEN -> p.frozen
+        FlameTone.MUTED -> p.muted
     }
+
+    return Look(card = p.surface, text = p.text, text2 = p.text2, flame = flame)
+}
 
 /** The flame and count over "day streak", as Count draws them when not compact. */
 private fun countHeight(fit: TextFit): Dp = maxOf(32.dp, fit.height(44f, 700)) + fit.height(14f, 500)
@@ -235,13 +241,13 @@ private fun WeekDot(cell: WidgetCell, p: WidgetPalette) {
 
         cell.state == "frozen" -> Box(base.dot(p.frozen)) {}
 
-        // Today, still to do: an orange ring around the flame.
-        cell.today -> Box(base.dot(p.flame), contentAlignment = Alignment.Center) {
+        // Today, still to do: a grey ring around a grey flame.
+        cell.today -> Box(base.dot(p.muted), contentAlignment = Alignment.Center) {
             Box(GlanceModifier.size(DOT_SIZE - 5.dp).dot(p.surface), contentAlignment = Alignment.Center) {
                 Image(
                     provider = ImageProvider(R.drawable.ic_flame),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(p.flame),
+                    colorFilter = ColorFilter.tint(p.muted),
                     modifier = GlanceModifier.size(14.dp),
                 )
             }
