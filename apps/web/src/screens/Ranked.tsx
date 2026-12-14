@@ -30,6 +30,8 @@ import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import Restartable from "../components/Restartable/Restartable";
 import Rho from "../components/Rho/Rho";
 import RunHud from "../components/RunHud/RunHud";
+import StreakCelebration from "../components/StreakCelebration/StreakCelebration";
+import { type Celebration, celebrationFor } from "../lib/celebration";
 import { createProfileFeedback, type Feedback, streakSounder } from "../lib/feedback";
 import { formatDay } from "../lib/format";
 import { readString, writeString } from "../lib/storage";
@@ -265,6 +267,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
 
     const [running, setRunning] = createSignal<Before | null>(null);
     const [finished, setFinished] = createSignal<Finished | null>(null);
+    const [celebration, setCelebration] = createSignal<Celebration | null>(null);
 
     const start = (mode: RankedMode): void => {
         if (!app.loaded()) {
@@ -292,9 +295,15 @@ export default function Ranked(p: RankedProps): JSX.Element {
         }
 
         const gain = levelGain(app.xp(), xpOfRun(record));
+        const celebrating = left ? null : celebrationFor(app, record, before?.doneBefore ?? false);
+
+        if (celebrating !== null) {
+            feedback.fanfare();
+        }
 
         app.saveRun(record);
         swapView("fade", () => {
+            setCelebration(celebrating);
             setFinished({
                 record,
                 gain,
@@ -309,6 +318,15 @@ export default function Ranked(p: RankedProps): JSX.Element {
 
     return (
         <Switch>
+            <Match when={celebration()}>
+                {(c) => (
+                    <StreakCelebration
+                        streak={c().streak}
+                        week={c().week}
+                        onContinue={() => swapView("fade", () => setCelebration(null))}
+                    />
+                )}
+            </Match>
             <Match when={finished()}>
                 {(result) => (
                     <Results

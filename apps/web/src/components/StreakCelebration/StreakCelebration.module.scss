@@ -1,0 +1,181 @@
+@use "../../styles/mixins" as *;
+
+// Beats: the flame grows in, the count rolls up, then the week fills in day by day.
+$flame-ms: 420ms;
+$roll-at: 380ms;
+$roll-ms: 360ms;
+$fill-at: 700ms;
+$fill-step: 70ms;
+
+.celebration {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s5);
+    box-sizing: border-box;
+    min-height: 100dvh;
+    padding: var(--s6) var(--s5);
+    text-align: center;
+}
+
+.flame {
+    color: var(--heat-3);
+
+    svg {
+        fill: var(--heat-2);
+    }
+}
+
+.count {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s1);
+    margin: 0;
+}
+
+// Two numbers in one line box: the old one leaves upwards as the new one rises in.
+.roll {
+    @include digits;
+
+    display: grid;
+    overflow: hidden;
+    font-size: 4rem;
+    font-weight: 800;
+    line-height: 1.1;
+
+    > span {
+        grid-area: 1 / 1;
+    }
+}
+
+.label {
+    color: var(--text-2);
+    font-size: 1.125rem;
+    font-weight: 800;
+}
+
+.week {
+    display: flex;
+    gap: var(--s2);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s1);
+}
+
+.letter {
+    color: var(--text-2);
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.dot {
+    position: relative;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--go-ink);
+
+    > svg {
+        position: relative;
+    }
+
+    // Done: a theme-coloured disc over the grey one, which grows in when it fills.
+    [data-state="done"] > &::before {
+        position: absolute;
+        border-radius: 50%;
+        background: var(--go);
+        content: "";
+        inset: -2px;
+    }
+
+    [data-state="frozen"] > & {
+        border-color: var(--tier-20);
+        background: var(--tier-20);
+    }
+}
+
+.continue {
+    @include primary;
+
+    align-self: stretch;
+    max-width: 360px;
+    margin-inline: auto;
+    width: 100%;
+}
+
+@keyframes flame-in {
+    from {
+        opacity: 0;
+        transform: scale(0.3);
+    }
+}
+
+@keyframes roll-out {
+    to {
+        opacity: 0;
+        transform: translateY(-100%);
+    }
+}
+
+@keyframes roll-in {
+    from {
+        opacity: 0;
+        transform: translateY(100%);
+    }
+}
+
+@keyframes day-fill {
+    from {
+        opacity: 0;
+        transform: scale(0);
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
+// Reduced motion shows the end state straight away.
+@media (prefers-reduced-motion: no-preference) {
+    .flame {
+        animation: flame-in $flame-ms var(--ease-settle) both;
+    }
+
+    .from {
+        animation: roll-out $roll-ms var(--ease-settle) $roll-at both;
+    }
+
+    .to {
+        animation: roll-in $roll-ms var(--ease-settle) $roll-at both;
+    }
+
+    [data-state="done"] > .dot::before,
+    [data-state="done"] > .dot > svg {
+        animation: day-fill 280ms var(--ease-settle) calc(#{$fill-at} + var(--i) * #{$fill-step}) both;
+    }
+
+    .continue {
+        animation: appear 240ms var(--ease) calc(#{$fill-at} + 7 * #{$fill-step}) both;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .from {
+        visibility: hidden;
+    }
+}

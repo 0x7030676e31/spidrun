@@ -300,6 +300,10 @@ describe("Challenge", () => {
             clock.advance(RANKED_LOCKOUT_MS);
         });
 
+        // Passing makes today done, so the streak celebration comes first.
+        expect(container.querySelector("[data-streak-celebration]")).not.toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
         expect(container.querySelector('[data-result="verdict"]')?.textContent).toBe("Passed");
         expect(container.querySelector("[data-mood]")?.getAttribute("data-mood")).toBe("cheer");
         expect(saveRun).toHaveBeenCalledTimes(1);
