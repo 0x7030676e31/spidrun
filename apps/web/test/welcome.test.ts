@@ -26,6 +26,7 @@ describe("the app behind the welcome", () => {
         afterWelcome(start);
 
         expect(start).toHaveBeenCalledOnce();
+        expect(location.pathname).toBe("/");
         expect(document.getElementById("welcome")).toBeNull();
         expect(localStorage.getItem("spidrun:visited")).not.toBeNull();
     });
@@ -41,6 +42,7 @@ describe("the app behind the welcome", () => {
         document.querySelector<HTMLButtonElement>("[data-welcome-start]")?.click();
 
         expect(start).toHaveBeenCalledOnce();
+        expect(location.pathname).toBe("/");
         expect(document.getElementById("welcome")).toBeNull();
         expect(document.documentElement.dataset.welcome).toBeUndefined();
         expect(localStorage.getItem("spidrun:visited")).not.toBeNull();
@@ -53,6 +55,6 @@ describe("the app behind the welcome", () => {
         afterWelcome(vi.fn());
         document.querySelector<HTMLButtonElement>("[data-welcome-start]")?.click();
 
-        expect(location.pathname + location.search).toBe("/chunks/1");
+        expect(location.pathname + location.search).toBe("/");
     });
 });

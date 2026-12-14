@@ -19,6 +19,7 @@ import { renderWithAppState } from "../support/testAppState";
 
 afterEach(() => {
     cleanup();
+    localStorage.removeItem("spidrun:fold:chunk-layout");
     vi.useRealTimers();
     vi.unstubAllGlobals();
 });
@@ -96,7 +97,6 @@ describe("ChunkMap", () => {
         const { container } = renderRoute("/chunks", {
             now: NOW,
             runs: mastering(),
-            profile: { frontier: 2 },
         });
         const tiles = tilesOf(container);
 
@@ -113,7 +113,7 @@ describe("ChunkMap", () => {
             "10",
         ]);
         expect(tiles[0]?.getAttribute("data-state")).toBe("mastered");
-        expect(tiles[0]?.getAttribute("aria-label")).toBe("Chunk 1, 100%");
+        expect(tiles[0]?.getAttribute("aria-label")).toBe("Chunk 1, complete");
         expect(tiles[0]?.getAttribute("href")).toBe("/chunks/1");
         expect(tiles[1]?.querySelector("[data-percent]")?.getAttribute("data-percent")).toBe("0");
         expect(tiles[1]?.hasAttribute("data-frontier")).toBe(true);
@@ -139,21 +139,27 @@ describe("ChunkMap", () => {
         const { container } = renderRoute("/chunks", { now: NOW, runs: [...mastering(), legendary] });
 
         expect(tilesOf(container)[0]?.getAttribute("data-state")).toBe("legendary");
+        expect(
+            screen.getByRole("link", { name: "Chunk 1, Legendary" }).querySelector("[data-legendary-trophy]"),
+        ).toBeTruthy();
         expect(screen.getByText("1 of 10 mastered")).toBeTruthy();
     });
 
-    it("opens on the frontier's page and locks the page after it", () => {
+    it("keeps a legacy unlocked page available without using it as the frontier", () => {
         const { container } = renderRoute("/chunks", { now: NOW, profile: { frontier: 12 } });
 
+        expect(screen.getByRole("heading", { name: "Digits 1–1,000" })).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Next page" }));
         expect(screen.getByRole("heading", { name: "Digits 1,001–2,000" })).toBeTruthy();
         expect(tilesOf(container)[0]?.getAttribute("data-chunk")).toBe("11");
         expect((screen.getByRole("button", { name: "Next page" }) as HTMLButtonElement).disabled).toBe(true);
-        expect(screen.getByText("Reach 2,001 digits in a ranked run to unlock")).toBeTruthy();
+        expect(screen.getByText(/reach 2,001 digits in Ranked to unlock/)).toBeTruthy();
     });
 
     it("moves back a page and can't go before page 1", () => {
         const { container } = renderRoute("/chunks", { now: NOW, profile: { frontier: 12 } });
 
+        fireEvent.click(screen.getByRole("button", { name: "Next page" }));
         fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
 
         expect(screen.getByRole("heading", { name: "Digits 1–1,000" })).toBeTruthy();
@@ -175,6 +181,7 @@ describe("ChunkMap", () => {
             fireEvent.pointerUp(path, { clientX: 200 + dx, clientY: 300 + dy, pointerType: "touch" });
         };
 
+        swipe(-90);
         swipe(90);
         expect(screen.getByRole("heading", { name: "Digits 1–1,000" })).toBeTruthy();
 
@@ -195,15 +202,30 @@ describe("ChunkMap", () => {
         fireEvent.click(screen.getByRole("button", { name: "Next page" }));
 
         expect(tilesOf(container)[0]?.getAttribute("data-chunk")).toBe("11");
-        expect(screen.getByText("Reach 2,001 digits in a ranked run to unlock")).toBeTruthy();
+        expect(screen.getByText(/reach 2,001 digits in Ranked to unlock/)).toBeTruthy();
     });
 
-    it("sets a chunk as the frontier from its page", () => {
-        const { updateProfile } = renderRoute("/chunks/2");
+    it("derives the frontier from completed chunks and offers no manual control", () => {
+        renderRoute("/chunks/2", { runs: mastering(), profile: { frontier: 9 } });
 
-        fireEvent.click(screen.getByRole("button", { name: "Set as frontier" }));
+        expect(screen.getByText("Current chunk")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Set as frontier" })).toBeNull();
+    });
 
-        expect(updateProfile).toHaveBeenCalledWith({ frontier: 2 });
+    it("opens the next page when the frontier crosses a page boundary", () => {
+        const runs = Array.from({ length: 30 }, (_, i) => {
+            const chunk = Math.floor(i / 3) + 1;
+            return run({
+                chunkTarget: chunk,
+                startDigit: chunk * 100 - 99,
+                endPos: chunk * 100,
+                createdAt: i,
+            });
+        });
+        renderRoute("/chunks", { runs });
+
+        expect(screen.getByRole("heading", { name: "Digits 1,001–2,000" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: /Chunk 11.*Current chunk/ })).toBeTruthy();
     });
 });
 
@@ -216,14 +238,14 @@ describe("ChunkDetail layout", () => {
 
     it("prefills the layout text", async () => {
         renderRoute("/chunks/2");
-        await screen.findByRole("button", { name: "Save layout" });
+        fireEvent.click(await screen.findByRole("button", { name: "Edit group layout" }));
 
         expect(layoutBox().value).toBe(text);
     });
 
     it("shows the error and saves nothing when a digit is added", async () => {
         const { updateProfile } = renderRoute("/chunks/2");
-        await screen.findByRole("button", { name: "Save layout" });
+        fireEvent.click(await screen.findByRole("button", { name: "Edit group layout" }));
         edit(`${text}7`);
         save();
 
@@ -233,7 +255,7 @@ describe("ChunkDetail layout", () => {
 
     it("keeps changedAt when only the sections changed", async () => {
         const { updateProfile } = renderRoute("/chunks/2", { profile: { layouts: { "2": previous } } });
-        await screen.findByRole("button", { name: "Save layout" });
+        fireEvent.click(await screen.findByRole("button", { name: "Edit group layout" }));
         edit(text.replace(" ", "\n"));
         save();
 
@@ -244,7 +266,7 @@ describe("ChunkDetail layout", () => {
 
     it("moves changedAt when the groups changed", async () => {
         const { updateProfile } = renderRoute("/chunks/2", { profile: { layouts: { "2": previous } } });
-        await screen.findByRole("button", { name: "Save layout" });
+        fireEvent.click(await screen.findByRole("button", { name: "Edit group layout" }));
         edit(text.replace(" ", ""));
         save();
 
@@ -257,6 +279,30 @@ describe("ChunkDetail layout", () => {
 });
 
 describe("ChunkDetail drills", () => {
+    it("recommends a short lesson for the first unlearned group", async () => {
+        renderRoute("/chunks/1");
+        fireEvent.click(await screen.findByRole("button", { name: "Learn digits 1–10" }));
+
+        expect(screen.getByText("Digits 1–10")).toBeTruthy();
+        expect(screen.getByText("Step 1 of 2")).toBeTruthy();
+    });
+
+    it("offers the next chunk when a completed drill moves the frontier", async () => {
+        const runs = [0, 1].map((createdAt) => run({ createdAt }));
+        const { saveRun, setRuns } = renderRoute("/chunks/1", { runs });
+        saveRun.mockImplementation((record) => setRuns((previous) => [...previous, record]));
+
+        fireEvent.click(await screen.findByRole("button", { name: "Whole chunk" }));
+        for (let pos = 1; pos <= 100; pos++) {
+            press(pi.at(pos));
+        }
+
+        expect(screen.getByText("Chunk complete")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Go to chunk 2" }));
+        expect(await screen.findByRole("heading", { name: "Chunk 2" })).toBeTruthy();
+        expect(screen.getByText("Current chunk")).toBeTruthy();
+    });
+
     it("titles each section by its range, with its actions beside the heading", async () => {
         renderRoute("/chunks/2", {
             profile: { layouts: { "2": { breaks: [3, 6, 10], sections: [10], changedAt: 0 } } },
@@ -404,7 +450,7 @@ describe("ChunkDetail drills", () => {
 
 describe("ChunkDetail legendary", () => {
     const masteredChunk1 = () => [0, 1, 2].map((i) => run({ createdAt: NOW.getTime() + i }));
-    const legendaryButton = () => screen.queryByRole("button", { name: "Legendary" });
+    const legendaryButton = () => screen.queryByRole("button", { name: "Start Legendary" });
     const typeChunk1 = (to: number) => {
         for (let pos = 1; pos <= to; pos++) {
             press(pi.at(pos));
@@ -420,7 +466,10 @@ describe("ChunkDetail legendary", () => {
         cleanup();
         renderRoute("/chunks/1", { runs: masteredChunk1() });
 
-        expect(await screen.findByRole("button", { name: "Legendary" })).toBeTruthy();
+        expect(await screen.findByRole("button", { name: "Start Legendary" })).toBeTruthy();
+        expect(screen.getByText("Type all 100 digits in 50 seconds with no mistakes.")).toBeTruthy();
+        expect(screen.getByText("300 points · Bronze")).toBeTruthy();
+        expect(screen.getByRole("progressbar", { name: "Progress toward Silver" })).toBeTruthy();
     });
 
     it("stays open for a legendary chunk whose groups changed", async () => {
@@ -430,8 +479,9 @@ describe("ChunkDetail legendary", () => {
             profile: { layouts: { "1": { breaks: [50], sections: [], changedAt: NOW.getTime() + 1 } } },
         });
 
-        expect(await screen.findByRole("button", { name: "Legendary" })).toBeTruthy();
+        expect(await screen.findByRole("button", { name: "Replay Legendary" })).toBeTruthy();
         expect(screen.getByText("Legendary", { selector: "[data-legendary]" })).toBeTruthy();
+        expect(screen.getByText("Trophy earned · Best time 40.0 s")).toBeTruthy();
     });
 
     it("runs the chunk with one life and no hints, and passes on all 100 digits", async () => {
@@ -439,7 +489,7 @@ describe("ChunkDetail legendary", () => {
             runs: masteredChunk1(),
             profile: { hintDelaySec: 1 },
         });
-        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Start Legendary" }));
         press(pi.at(1));
         clock.advance(3000);
 
@@ -464,7 +514,7 @@ describe("ChunkDetail legendary", () => {
 
     it("rings each streak tier once, not over a milestone, and the bright chime on a pass", async () => {
         const { feedback } = renderRoute("/chunks/1", { runs: masteredChunk1() });
-        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Start Legendary" }));
         typeChunk1(100);
 
         // Digit 100 is also a milestone, whose sound plays instead of the streak tone.
@@ -475,7 +525,7 @@ describe("ChunkDetail legendary", () => {
 
     it("ends at the first wrong digit", async () => {
         renderRoute("/chunks/1", { runs: masteredChunk1() });
-        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Start Legendary" }));
         typeChunk1(4);
         press((pi.at(5) + 1) % 10);
 
@@ -487,7 +537,7 @@ describe("ChunkDetail legendary", () => {
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
         vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
         const { feedback } = renderRoute("/chunks/1", { runs: masteredChunk1() });
-        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Start Legendary" }));
         typeChunk1(4);
         press((pi.at(5) + 1) % 10);
 
@@ -501,7 +551,7 @@ describe("ChunkDetail legendary", () => {
 
     it("ends out of time 50 seconds after the first digit", async () => {
         const { clock } = renderRoute("/chunks/1", { runs: masteredChunk1() });
-        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Start Legendary" }));
         typeChunk1(10);
         clock.advance(50_000);
 
@@ -511,7 +561,7 @@ describe("ChunkDetail legendary", () => {
 
     it("tries again from the outcome", async () => {
         const { container } = renderRoute("/chunks/1", { runs: masteredChunk1() });
-        fireEvent.click(await screen.findByRole("button", { name: "Legendary" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Start Legendary" }));
         press((pi.at(1) + 1) % 10);
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 

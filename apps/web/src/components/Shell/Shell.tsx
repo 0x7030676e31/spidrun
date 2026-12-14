@@ -85,7 +85,9 @@ export default function Shell(p: ParentProps): JSX.Element {
     const goal = createMemo(() => {
         const target = app.profile().goal;
 
-        return target === null ? null : { target, ...goalProgress(app.allTimeBest(), target, app.chunks()) };
+        return target === null
+            ? null
+            : { target, ...goalProgress(app.allTimeBest(), target, app.completedChunks()) };
     });
 
     return (
@@ -123,15 +125,6 @@ export default function Shell(p: ParentProps): JSX.Element {
                     >
                         <Icon name="coins" size={22} />
                         {compactCount(app.decimals())}
-                    </span>
-                    <span
-                        class={styles.stat}
-                        role="img"
-                        data-stat="threshold"
-                        aria-label={`Today's threshold ${app.threshold()} digits`}
-                    >
-                        <Icon name="target" size={22} />
-                        {compactCount(app.threshold())}
                     </span>
                 </div>
                 <A

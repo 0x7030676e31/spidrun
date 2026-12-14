@@ -59,18 +59,8 @@ describe("Shell", () => {
 
         expect(stat(container, "streak")).toContain("3");
         expect(stat(container, "freezes")).toContain("0");
-        expect(stat(container, "threshold")).toContain("15");
+        expect(container.querySelector('[data-stat="threshold"]')).toBeNull();
         expect(container.querySelector("[data-account]")?.getAttribute("href")).toBe("/profile");
-    });
-
-    it("shortens big numbers in the top bar but reads them out whole", () => {
-        const { container } = renderAt("/", {
-            runs: [{ ...run("2026-12-10"), endPos: 24_000, digits: 24_000 }],
-        });
-        const threshold = container.querySelector('[data-stat="threshold"]');
-
-        expect(threshold?.textContent).toBe("12k");
-        expect(threshold?.getAttribute("aria-label")).toBe("Today's threshold 12000 digits");
     });
 
     it("hints at signing in on the account link for a guest only", () => {

@@ -2,6 +2,7 @@ import { A } from "@solidjs/router";
 import {
     CHUNKS_PER_PAGE,
     chunkPercent,
+    LAST_CHUNK,
     LAST_PAGE,
     lastUnlockedPage,
     newChunkDoc,
@@ -30,9 +31,12 @@ const grouped = (n: number): string => n.toLocaleString("en-US");
 export default function ChunkMap(): JSX.Element {
     const app = useAppState();
 
-    const lastUnlocked = createMemo(() => lastUnlockedPage(app.allTimeBest(), app.profile().frontier));
+    const frontierPage = () => pageOfChunk(app.frontier() ?? LAST_CHUNK);
+    const lastUnlocked = createMemo(() =>
+        Math.max(frontierPage(), lastUnlockedPage(app.allTimeBest(), app.profile().frontier)),
+    );
     const [chosen, setChosen] = createSignal<number | null>(null);
-    const page = (): number => Math.min(chosen() ?? pageOfChunk(app.profile().frontier), lastUnlocked());
+    const page = (): number => Math.min(chosen() ?? frontierPage(), lastUnlocked());
     const range = () => pageDigitRange(page());
 
     const nodes = createMemo(() =>
@@ -43,7 +47,7 @@ export default function ChunkMap(): JSX.Element {
 
             if (app.legendary().has(n)) {
                 state = "legendary";
-            } else if (percent === 100) {
+            } else if (app.completedChunks().has(n)) {
                 state = "mastered";
             } else if (percent > 0 || doc.lastPracticedAt !== null) {
                 state = "progress";
@@ -51,9 +55,9 @@ export default function ChunkMap(): JSX.Element {
 
             return {
                 n,
-                percent: state === "legendary" ? 100 : percent,
+                percent: state === "legendary" || state === "mastered" ? 100 : percent,
                 state,
-                frontier: n === app.profile().frontier,
+                frontier: n === app.frontier(),
                 offset: WIND[i % WIND.length] ?? 0,
             };
         }),
@@ -103,7 +107,8 @@ export default function ChunkMap(): JSX.Element {
                 </div>
                 <Show when={page() >= lastUnlocked() && page() < LAST_PAGE}>
                     <p class={styles.locked}>
-                        Reach {grouped(unlockDigitsFor(lastUnlocked()))} digits in a ranked run to unlock
+                        Complete the earlier chunks or reach {grouped(unlockDigitsFor(lastUnlocked()))} digits
+                        in Ranked to unlock the next page.
                     </p>
                 </Show>
                 <ol class={styles.path}>
@@ -113,7 +118,7 @@ export default function ChunkMap(): JSX.Element {
                                 <A
                                     class={styles.node}
                                     href={`/chunks/${node.n}`}
-                                    aria-label={`Chunk ${node.n}, ${node.percent}%`}
+                                    aria-label={`Chunk ${node.n}, ${node.state === "legendary" ? "Legendary" : node.state === "mastered" ? "complete" : `${node.percent}%`}${node.frontier ? ", Current chunk" : ""}`}
                                     data-chunk={node.n}
                                     data-state={node.state}
                                     data-frontier={node.frontier ? "" : undefined}
@@ -130,6 +135,11 @@ export default function ChunkMap(): JSX.Element {
                                         />
                                     </svg>
                                     <span class={styles.number}>{node.n}</span>
+                                    <Show when={node.state === "legendary"}>
+                                        <span class={styles.trophy} data-legendary-trophy>
+                                            <Icon name="trophy" size={16} />
+                                        </span>
+                                    </Show>
                                 </A>
                             </li>
                         )}

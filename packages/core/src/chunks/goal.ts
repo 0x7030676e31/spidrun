@@ -6,7 +6,7 @@ export interface GoalProgress {
     remaining: number;
 }
 
-export function goalProgress(best: number, goal: number, chunks: Map<number, ChunkDoc>): GoalProgress {
+export function goalProgress(best: number, goal: number, completed: ReadonlySet<number>): GoalProgress {
     if (goal <= 0) {
         return { bestPct: 0, chunksPct: 0, remaining: 0 };
     }
@@ -14,10 +14,8 @@ export function goalProgress(best: number, goal: number, chunks: Map<number, Chu
     const needed = Math.ceil(goal / CHUNK_SIZE);
     let mastered = 0;
 
-    for (let n = 1; n <= needed; n++) {
-        const doc = chunks.get(n);
-
-        if (doc !== undefined && chunkPercent(doc) === 100) {
+    for (const chunk of completed) {
+        if (chunk <= needed) {
             mastered += 1;
         }
     }

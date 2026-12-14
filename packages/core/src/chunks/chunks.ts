@@ -134,9 +134,17 @@ export function foldChunkProgress(
     runs: RunRecord[],
     settings: Map<number, BreaksSetting>,
 ): Map<number, ChunkDoc> {
+    return summarizeChunkProgress(runs, settings).chunks;
+}
+
+export function summarizeChunkProgress(
+    runs: RunRecord[],
+    settings: Map<number, BreaksSetting>,
+): { chunks: Map<number, ChunkDoc>; completed: Set<number> } {
     const breaksOf = (chunk: number) => settings.get(chunk)?.breaks ?? DEFAULT_BREAKS;
     const sorted = [...runs].sort((a, b) => a.createdAt - b.createdAt);
     const docs = new Map<number, ChunkDoc>();
+    const completed = new Set<number>();
 
     for (const run of sorted) {
         // A legendary run tests the digits, not the groups: it only counts as practice.
@@ -157,8 +165,13 @@ export function foldChunkProgress(
             groups[attempt.group] = applyAttempt(current, attempt.clean);
 
             docs.set(attempt.chunk, { ...doc, groups, lastPracticedAt: run.createdAt });
+
+            // Later slips can reset a group's streak. Completion stands for this layout.
+            if (groups.every((g) => g.mastered)) {
+                completed.add(attempt.chunk);
+            }
         }
     }
 
-    return docs;
+    return { chunks: docs, completed };
 }

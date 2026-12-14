@@ -11,9 +11,9 @@ import {
     decimalsBalance,
     defaultProfile,
     doneThreshold,
-    foldChunkProgress,
     type LevelProgress,
-    legendaryChunks,
+    learningFrontier,
+    legendaryTimes,
     levelOf,
     masteryPoints,
     type PiDigits,
@@ -22,6 +22,7 @@ import {
     type RunRecord,
     referenceBest,
     type StreakInfo,
+    summarizeChunkProgress,
     summarizeDay,
     widgetSnapshot,
     xpOf,
@@ -65,8 +66,10 @@ export interface DerivedState {
     pb: Accessor<RunRecord | null>;
     bestSegments: Accessor<number[]>;
     chunks: Accessor<Map<number, ChunkDoc>>;
-    /** Chunks with a passed legendary run. */
-    legendary: Accessor<Set<number>>;
+    completedChunks: Accessor<ReadonlySet<number>>;
+    frontier: Accessor<number | null>;
+    /** Fastest passing Legendary time by chunk, in milliseconds. */
+    legendary: Accessor<ReadonlyMap<number, number>>;
     /** Every credited digit ever typed. */
     xp: Accessor<number>;
     level: Accessor<LevelProgress>;
@@ -133,14 +136,16 @@ export function createDerivedState(
 
     const reference = createMemo(() => referenceBest(runs(), profile().referenceBest));
 
-    const chunks = createMemo(() => {
+    const chunkProgress = createMemo(() => {
         const settings = new Map<number, BreaksSetting>(
             Object.entries(profile().layouts).map(([chunk, setting]) => [Number(chunk), setting]),
         );
 
-        return foldChunkProgress(runs(), settings);
+        return summarizeChunkProgress(runs(), settings);
     });
 
+    const legendary = createMemo(() => legendaryTimes(runs()));
+    const completedChunks = createMemo(() => new Set([...chunkProgress().completed, ...legendary().keys()]));
     const xp = createMemo(() => xpOf(runs()));
 
     return {
@@ -157,8 +162,10 @@ export function createDerivedState(
         threshold: createMemo(() => doneThreshold(reference())),
         pb: createMemo(() => personalBest(runs())),
         bestSegments: createMemo(() => bestSegments(runs())),
-        chunks,
-        legendary: createMemo(() => legendaryChunks(runs())),
+        chunks: () => chunkProgress().chunks,
+        completedChunks,
+        frontier: createMemo(() => learningFrontier(completedChunks())),
+        legendary,
         xp,
         level: createMemo(() => levelOf(xp())),
         points: createMemo(() => masteryPoints(runs())),

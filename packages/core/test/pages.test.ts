@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import {
     lastUnlockedPage,
+    learningFrontier,
     pageChunks,
     pageDigitRange,
     pageOfChunk,
@@ -9,6 +10,13 @@ import {
 } from "../src/chunks/pages";
 
 describe("learn pages", () => {
+    test("finds the first gap in completed chunks", () => {
+        expect(learningFrontier(new Set())).toBe(1);
+        expect(learningFrontier(new Set([1, 2, 4]))).toBe(3);
+        expect(learningFrontier(new Set([1, 2, 3, 4]))).toBe(5);
+        expect(learningFrontier(new Set(Array.from({ length: 1000 }, (_, i) => i + 1)))).toBeNull();
+    });
+
     test("a page holds ten chunks", () => {
         expect(pageOfChunk(1)).toBe(1);
         expect(pageOfChunk(10)).toBe(1);

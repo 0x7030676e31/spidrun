@@ -76,11 +76,16 @@ describe("Home", () => {
     });
 
     it("continues the frontier chunk with its progress", () => {
-        renderHome({ profile: { frontier: 3 } });
+        renderHome({
+            profile: { frontier: 9 },
+            runs: [1, 2, 3].map((createdAt) =>
+                run({ mode: "learn", chunkTarget: 1, endPos: 100, digits: 100, createdAt }),
+            ),
+        });
 
-        const card = screen.getByRole("link", { name: /Chunk 3/ });
+        const card = screen.getByRole("link", { name: /Chunk 2/ });
 
-        expect(card.getAttribute("href")).toBe("/chunks/3");
+        expect(card.getAttribute("href")).toBe("/chunks/2");
         expect(card.textContent).toContain("0%");
     });
 

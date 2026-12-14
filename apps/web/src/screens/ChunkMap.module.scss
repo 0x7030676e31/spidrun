@@ -141,6 +141,20 @@ $node: 80px;
     }
 }
 
+.trophy {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: -4px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--bg);
+    border-radius: 8px;
+    background: var(--legend);
+    color: var(--legend-ink);
+}
+
 .node:active .number {
     transform: scale(0.94);
 }

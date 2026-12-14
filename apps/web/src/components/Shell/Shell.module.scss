@@ -48,13 +48,9 @@ $tabbar-height: 64px;
     &[data-stat="freezes"] svg {
         color: var(--tier-20);
     }
-
-    &[data-stat="threshold"] svg {
-        color: var(--go);
-    }
 }
 
-// Narrow phones: smaller icons and tighter gaps, so four five-character counts still clear the profile button.
+// Narrow phones: smaller icons and tighter gaps, so larger counts still clear the profile button.
 @media (max-width: 400px) {
     .stats {
         gap: var(--s2);

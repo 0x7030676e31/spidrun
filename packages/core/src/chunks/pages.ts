@@ -2,7 +2,19 @@ import { CHUNK_SIZE, type DigitRange } from "./chunks";
 
 export const CHUNKS_PER_PAGE = 10;
 export const LAST_PAGE = 100;
+export const LAST_CHUNK = LAST_PAGE * CHUNKS_PER_PAGE;
 const DIGITS_PER_PAGE = CHUNKS_PER_PAGE * CHUNK_SIZE;
+
+/** The first unfinished chunk in order, or null once the whole map is complete. */
+export function learningFrontier(completed: ReadonlySet<number>): number | null {
+    for (let chunk = 1; chunk <= LAST_CHUNK; chunk++) {
+        if (!completed.has(chunk)) {
+            return chunk;
+        }
+    }
+
+    return null;
+}
 
 export function pageOfChunk(n: number): number {
     return Math.ceil(n / CHUNKS_PER_PAGE);

@@ -36,6 +36,7 @@ export interface Profile {
     scramble: ScrambleMode;
     goal: number | null;
     /** Chunk number, at least 1. */
+    /** Legacy manual frontier, retained so existing players keep their unlocked map pages. */
     frontier: number;
     /** Sorted ascending by effectiveFrom. */
     rollover: RolloverChange[];

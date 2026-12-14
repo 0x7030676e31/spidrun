@@ -1,5 +1,5 @@
 import { chunkPercent, newChunkDoc } from "@spidrun/core";
-import type { JSX } from "solid-js";
+import { type JSX, Show } from "solid-js";
 
 import ModeCard from "../components/ModeCard/ModeCard";
 import Quests from "../components/Quests/Quests";
@@ -10,10 +10,9 @@ import styles from "./Home.module.scss";
 export default function Home(): JSX.Element {
     const app = useAppState();
     const summary = () => app.todaySummary();
-    const frontier = (): number => app.profile().frontier;
-    const hasLearned = () =>
-        app.chunks().has(frontier()) ||
-        app.runs().some((run) => run.mode === "lesson" && run.chunkTarget === frontier());
+    const hasLearned = (chunk: number) =>
+        app.chunks().has(chunk) ||
+        app.runs().some((run) => run.mode === "lesson" && run.chunkTarget === chunk);
 
     const status = (): string => {
         const best = summary().bestRanked;
@@ -44,7 +43,7 @@ export default function Home(): JSX.Element {
         return attempts === 0 ? undefined : `${attempts} ${attempts === 1 ? "attempt" : "attempts"} today`;
     };
 
-    const frontierPercent = (): number => chunkPercent(app.chunks().get(frontier()) ?? newChunkDoc());
+    const frontierPercent = (chunk: number): number => chunkPercent(app.chunks().get(chunk) ?? newChunkDoc());
 
     return (
         <div class={styles.home}>
@@ -73,13 +72,22 @@ export default function Home(): JSX.Element {
                     title="Daily challenge"
                     detail={challengeDetail()}
                 />
-                <ModeCard
-                    href={`/chunks/${frontier()}`}
-                    icon="map"
-                    title={`Chunk ${frontier()}`}
-                    detail={hasLearned() ? "Continue learning" : "Start learning"}
-                    figure={`${frontierPercent()}%`}
-                />
+                <Show
+                    when={app.frontier()}
+                    fallback={
+                        <ModeCard href="/chunks" icon="map" title="Learn" detail="All chunks complete" />
+                    }
+                >
+                    {(chunk) => (
+                        <ModeCard
+                            href={`/chunks/${chunk()}`}
+                            icon="map"
+                            title={`Chunk ${chunk()}`}
+                            detail={hasLearned(chunk()) ? "Continue learning" : "Start learning"}
+                            figure={`${frontierPercent(chunk())}%`}
+                        />
+                    )}
+                </Show>
             </div>
 
             <Quests />

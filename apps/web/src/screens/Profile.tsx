@@ -8,7 +8,6 @@ import {
     LOOKS,
     type LookId,
     MASTERY_TIERS,
-    masteredChunks,
     normalizeGoal,
     ownsLook,
     totalDigits,
@@ -55,14 +54,16 @@ export default function Profile(): JSX.Element {
         { key: "streak", label: "Streak", value: app.streak().current },
         { key: "longest", label: "Longest streak", value: app.streak().longest },
         { key: "total", label: "Digits typed", value: totalDigits(app.runs()) },
-        { key: "mastered", label: "Chunks mastered", value: masteredChunks(app.chunks()) },
-        { key: "frontier", label: "Learning chunk", value: app.profile().frontier },
+        { key: "mastered", label: "Chunks mastered", value: app.completedChunks().size },
+        { key: "frontier", label: "Learning chunk", value: app.frontier() ?? "Complete" },
     ]);
 
     const goal = createMemo(() => {
         const target = app.profile().goal;
 
-        return target === null ? null : { target, ...goalProgress(app.allTimeBest(), target, app.chunks()) };
+        return target === null
+            ? null
+            : { target, ...goalProgress(app.allTimeBest(), target, app.completedChunks()) };
     });
 
     const best = createMemo(() => bestChunks(app.points(), BEST_CHUNKS));

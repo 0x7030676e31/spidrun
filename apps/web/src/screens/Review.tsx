@@ -1,4 +1,11 @@
-import { chunkRange, errorWeights, pickReviewChunks, practiceRunConfig, type RunRecord } from "@spidrun/core";
+import {
+    chunkRange,
+    errorWeights,
+    LAST_CHUNK,
+    pickReviewChunks,
+    practiceRunConfig,
+    type RunRecord,
+} from "@spidrun/core";
 import { createEffect, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
 import Icon from "../components/Icon/Icon";
@@ -33,11 +40,10 @@ export default function Review(p: ReviewProps): JSX.Element {
             return;
         }
 
-        const frontier = app.profile().frontier;
-        const candidates = frontier <= 1 ? [1] : Array.from({ length: frontier - 1 }, (_, i) => i + 1);
-
         const errors = errorWeights(app.runs(), Date.now());
-        const reviewable = candidates.filter((chunk) => app.chunks().has(chunk) || errors.has(chunk));
+        const reviewable = [...new Set([...app.chunks().keys(), ...errors.keys()])]
+            .filter((chunk) => chunk >= 1 && chunk <= LAST_CHUNK)
+            .sort((a, b) => a - b);
 
         setIndex(0);
         setQueue(

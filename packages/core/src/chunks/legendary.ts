@@ -42,15 +42,21 @@ export function legendaryOutcome(r: RunRecord): LegendaryOutcome {
     return { kind: "quit", digits: r.digits };
 }
 
-/** Chunks with at least one passing legendary run; a pass is never taken back. */
-export function legendaryChunks(runs: RunRecord[]): Set<number> {
-    const chunks = new Set<number>();
+/** Fastest passing time, in milliseconds, for each Legendary trophy. */
+export function legendaryTimes(runs: readonly RunRecord[]): Map<number, number> {
+    const times = new Map<number, number>();
 
     for (const run of runs) {
         if (run.mode === "legendary" && run.chunkTarget !== null && legendaryOutcome(run).kind === "passed") {
-            chunks.add(run.chunkTarget);
+            const previous = times.get(run.chunkTarget);
+            times.set(run.chunkTarget, Math.min(previous ?? run.durationMs, run.durationMs));
         }
     }
 
-    return chunks;
+    return times;
+}
+
+/** Chunks with at least one passing legendary run; a pass is never taken back. */
+export function legendaryChunks(runs: RunRecord[]): Set<number> {
+    return new Set(legendaryTimes(runs).keys());
 }

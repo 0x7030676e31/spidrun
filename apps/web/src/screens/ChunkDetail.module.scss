@@ -8,7 +8,7 @@
 
 .drills {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
     gap: var(--s3);
 }
 
@@ -110,39 +110,96 @@
     @include primary;
 }
 
-.header {
-    margin-top: calc(-1 * var(--s3));
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+.achievements {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     gap: var(--s3);
 }
 
-.setFrontier {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s2);
-    min-height: 40px;
-    padding: 0 var(--s4);
-    font-size: 0.9375rem;
+.overview,
+.legendaryCard {
+    @include card;
+
+    display: grid;
+    gap: var(--s3);
+
+    :is(h2, p) {
+        margin: 0;
+    }
+
+    h2 {
+        font-size: 1.125rem;
+    }
+
+    p {
+        color: var(--text-2);
+    }
 }
 
-// Same height as the button it replaces, so the row doesn't shift.
-.isFrontier {
+.overview progress {
+    width: 100%;
+    height: 8px;
+    accent-color: var(--go);
+}
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s2);
+}
+
+.status,
+.finished {
     display: inline-flex;
     align-items: center;
     gap: var(--s2);
-    min-height: 40px;
     color: var(--link);
-    font-size: 0.9375rem;
     font-weight: 800;
 }
 
-.legendary {
-    color: var(--legend);
-    font-size: 0.9375rem;
-    font-weight: 800;
+.finished {
+    justify-content: center;
+}
+
+.legendaryCard {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+
+    button {
+        grid-column: 1 / -1;
+    }
+
+    &[data-earned] {
+        border-color: var(--legend);
+    }
+}
+
+.legendaryMark {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text-2);
+
+    :is([data-earned], [data-passed]) & {
+        background: var(--legend);
+        color: var(--legend-ink);
+    }
+
+    .outcome & {
+        justify-self: center;
+        width: 72px;
+        border-radius: 18px;
+    }
+}
+
+.editor {
+    display: grid;
+    gap: var(--s3);
 }
 
 .outcome {

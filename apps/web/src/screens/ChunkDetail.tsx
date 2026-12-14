@@ -1,10 +1,9 @@
-import { useParams } from "@solidjs/router";
+import { useNavigate, useParams } from "@solidjs/router";
 import {
     type BreaksSetting,
     CHUNK_SIZE,
     type ChunkLayout,
     chunkLessonPieces,
-    chunkPercent,
     chunkRange,
     cleanPasses,
     creditedDigits,
@@ -13,13 +12,17 @@ import {
     formatChunkLayout,
     groupsOf,
     keypadGrid,
+    LAST_CHUNK,
     LayoutError,
+    LEGENDARY_MAX_DURATION_MS,
     type LegendaryOutcome,
     type LevelGain,
     legendaryOutcome,
     legendaryRunConfig,
     lessonRecord,
     levelGain,
+    MASTERY_TIERS,
+    masteryTier,
     newChunkDoc,
     parseChunkLayout,
     practiceRunConfig,
@@ -31,6 +34,7 @@ import {
 } from "@spidrun/core";
 import { createMemo, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
+import Fold from "../components/Fold/Fold";
 import Icon from "../components/Icon/Icon";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
@@ -83,12 +87,13 @@ function outcomeCopy(record: RunRecord): { title: string; detail: string } {
 export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const app = useAppState();
     const params = useParams();
+    const navigate = useNavigate();
     const clock = p.clock ?? systemClock;
     const feedback = p.feedback ?? createProfileFeedback(app.profile);
 
     const n = createMemo(() => Number(params.n));
     const range = createMemo(() => chunkRange(n()));
-    const valid = () => Number.isInteger(n()) && n() >= 1;
+    const valid = () => Number.isInteger(n()) && n() >= 1 && n() <= LAST_CHUNK;
     const setting = (): BreaksSetting | undefined => app.profile().layouts[String(n())];
     const layout = (): ChunkLayout => ({
         breaks: setting()?.breaks ?? DEFAULT_BREAKS,
@@ -105,12 +110,14 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const [session, setSession] = createSignal<Session | null>(null);
     const [legendaryResult, setLegendaryResult] = createSignal<RunRecord | null>(null);
     /** The drill just finished and the range it covered, while its finish screen shows. */
-    const [drillResult, setDrillResult] = createSignal<{ record: RunRecord; range: DigitRange } | null>(null);
+    const [drillResult, setDrillResult] = createSignal<{
+        record: RunRecord;
+        range: DigitRange;
+        wasFrontier: boolean;
+    } | null>(null);
     let lastDrill: { startDigit: number; endDigit: number; contextFrom: number | null } | null = null;
     const [lesson, setLesson] = createSignal<LessonSession | null>(null);
     const [lessonDone, setLessonDone] = createSignal<DigitRange | null>(null);
-    const newChunk = () =>
-        !app.chunks().has(n()) && !app.runs().some((run) => run.mode === "lesson" && run.chunkTarget === n());
     /** What the run on the finish screen did for the level. */
     const [gain, setGain] = createSignal<LevelGain>(levelGain(0, 0));
 
@@ -120,9 +127,15 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     };
 
     const isLegendary = (): boolean => app.legendary().has(n());
-    // Mastery opens Legendary until the first pass; after that it stays open even if the groups change.
-    const legendaryOpen = (): boolean =>
-        isLegendary() || chunkPercent(app.chunks().get(n()) ?? newChunkDoc()) === 100;
+    const complete = () => app.completedChunks().has(n());
+    const points = () => app.points().get(n()) ?? 0;
+    const tier = () => masteryTier(points());
+    const nextTier = () => MASTERY_TIERS[tier() + 1];
+    const legendaryTime = () => {
+        const time = app.legendary().get(n());
+
+        return time === undefined ? undefined : (time / 1000).toFixed(1);
+    };
 
     const text = (): string => {
         const chunkDigits = digits();
@@ -183,7 +196,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const legendary = (): void => {
         const pi = app.pi();
 
-        if (pi === undefined || !app.loaded()) {
+        if (pi === undefined || !app.loaded() || !complete()) {
             return;
         }
 
@@ -207,6 +220,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     };
 
     const onFinished = (record: RunRecord): void => {
+        const wasFrontier = app.frontier() === n();
         saveRun(record);
 
         const drilled = lastDrill;
@@ -217,20 +231,43 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             if (record.mode === "legendary") {
                 setLegendaryResult(record);
             } else if (drilled !== null) {
-                setDrillResult({ record, range: { from: drilled.startDigit, to: drilled.endDigit } });
+                setDrillResult({
+                    record,
+                    range: { from: drilled.startDigit, to: drilled.endDigit },
+                    wasFrontier,
+                });
             }
         });
     };
 
     const sections = () => sectionsOf(n(), layout());
+    const groups = createMemo(() => groupsOf(n(), layout().breaks));
+    const learnedGroups = () =>
+        app
+            .chunks()
+            .get(n())
+            ?.groups.filter((group) => group.mastered).length ?? 0;
+    const nextGroup = () => groups().find((group) => passesOf(group).passes < passesOf(group).needed);
+    const hasRehearsed = (group: DigitRange): boolean =>
+        passesOf(group).passes > 0 ||
+        app
+            .runs()
+            .some(
+                (run) =>
+                    run.mode === "lesson" &&
+                    run.chunkTarget === n() &&
+                    run.startDigit <= group.from &&
+                    run.endPos >= group.to &&
+                    run.createdAt >= (setting()?.changedAt ?? 0),
+            );
     // Clean passes in a row toward mastery, found by the group's place in the chunk.
     const passesOf = (group: DigitRange) =>
         cleanPasses(
-            app.chunks().get(n()) ?? newChunkDoc(),
-            groupsOf(n(), layout().breaks).findIndex((g) => g.from === group.from),
+            app.chunks().get(n()) ?? newChunkDoc(layout().breaks),
+            groups().findIndex((g) => g.from === group.from),
         );
     const groupsIn = (section: DigitRange) =>
-        groupsOf(n(), layout().breaks).filter((g) => g.from >= section.from && g.to <= section.to);
+        groups().filter((g) => g.from >= section.from && g.to <= section.to);
     const grid = () => keypadGrid(app.profile().keypad, app.profile().zero);
 
     return (
@@ -333,9 +370,28 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                     accuracy
                                 </p>
                                 <XpGain gain={gain()} start feedback={feedback} />
+                                <Show when={result().wasFrontier && complete()}>
+                                    <p class={styles.finished}>
+                                        <Icon name="check" size={20} /> Chunk complete
+                                    </p>
+                                    <Show when={app.frontier()}>
+                                        {(next) => (
+                                            <button
+                                                type="button"
+                                                data-variant="primary"
+                                                onClick={() => {
+                                                    setDrillResult(null);
+                                                    navigate(`/chunks/${next()}`);
+                                                }}
+                                            >
+                                                Go to chunk {next()}
+                                            </button>
+                                        )}
+                                    </Show>
+                                </Show>
                                 <button
                                     type="button"
-                                    data-variant="primary"
+                                    data-variant={result().wasFrontier && complete() ? undefined : "primary"}
                                     onClick={() => {
                                         const again = lastDrill;
 
@@ -378,6 +434,11 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                 </p>
                             </Stage>
                             <Stage at={1} class={styles.outcomePart}>
+                                <Show when={passed(record())}>
+                                    <div class={styles.legendaryMark}>
+                                        <Icon name="trophy" size={42} />
+                                    </div>
+                                </Show>
                                 <h2>{outcomeCopy(record()).title}</h2>
                                 <p>{outcomeCopy(record()).detail}</p>
                                 <StagedXpGain gain={gain()} at={1} feedback={feedback} />
@@ -397,40 +458,55 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             </Match>
             <Match when={true}>
                 <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
-                    <div class={styles.header}>
-                        <p class={styles.range}>Digits {rangeLabel(range())}</p>
-                        <Show when={isLegendary()}>
-                            <span class={styles.legendary} data-legendary>
-                                Legendary
-                            </span>
-                        </Show>
-                        <Show
-                            when={app.profile().frontier !== n()}
-                            fallback={
-                                <span class={styles.isFrontier}>
-                                    <Icon name="flag" size={16} />
-                                    Your frontier
-                                </span>
-                            }
-                        >
-                            <button
-                                type="button"
-                                class={styles.setFrontier}
-                                onClick={() => app.updateProfile({ frontier: n() })}
+                    <section class={styles.overview} aria-label="Chunk progress">
+                        <div class={styles.header}>
+                            <p class={styles.range}>Digits {rangeLabel(range())}</p>
+                            <Show
+                                when={complete()}
+                                fallback={
+                                    <Show when={app.frontier() === n()}>
+                                        <span class={styles.status}>
+                                            <Icon name="flag" size={16} /> Current chunk
+                                        </span>
+                                    </Show>
+                                }
                             >
-                                <Icon name="flag" size={16} />
-                                Set as frontier
-                            </button>
+                                <span class={styles.status}>
+                                    <Icon name="check" size={16} /> Complete
+                                </span>
+                            </Show>
+                        </div>
+                        <p>
+                            {learnedGroups()} of {groups().length} groups learned
+                        </p>
+                        <progress aria-label="Groups learned" value={learnedGroups()} max={groups().length} />
+                        <Show when={!complete() && nextGroup()}>
+                            {(group) => (
+                                <button
+                                    type="button"
+                                    data-variant="primary"
+                                    disabled={!app.loaded() || app.pi() === undefined}
+                                    onClick={() => {
+                                        const current = group();
+                                        if (hasRehearsed(current)) {
+                                            drill(current.from, current.to);
+                                        } else {
+                                            startLesson([current]);
+                                        }
+                                    }}
+                                >
+                                    {hasRehearsed(group()) ? "Drill" : "Learn"} digits {rangeLabel(group())}
+                                </button>
+                            )}
                         </Show>
-                    </div>
+                    </section>
                     <Show when={app.pi() === undefined}>
                         <p>Loading pi...</p>
                     </Show>
                     <LoadStatus />
-                    <div class={styles.drills}>
+                    <section class={styles.drills} aria-label="Whole-chunk practice">
                         <button
                             type="button"
-                            data-variant={newChunk() ? undefined : "primary"}
                             disabled={!app.loaded()}
                             onClick={() => drill(range().from, range().to)}
                         >
@@ -458,16 +534,61 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                 Chunk lesson
                             </button>
                         </Show>
-                        <Show when={legendaryOpen()}>
-                            <button
-                                type="button"
-                                data-variant="legend"
-                                disabled={!app.loaded()}
-                                onClick={legendary}
-                            >
-                                Legendary
-                            </button>
-                        </Show>
+                    </section>
+                    <div class={styles.achievements}>
+                        <section class={styles.overview} aria-labelledby="chunk-mastery">
+                            <h2 id="chunk-mastery">Mastery points</h2>
+                            <p>
+                                {points().toLocaleString("en-US")} {points() === 1 ? "point" : "points"} ·{" "}
+                                {MASTERY_TIERS[tier()]?.name ?? "No tier yet"}
+                            </p>
+                            <Show when={nextTier()}>
+                                {(next) => (
+                                    <>
+                                        <progress
+                                            aria-label={`Progress toward ${next().name}`}
+                                            value={points()}
+                                            max={next().points}
+                                        />
+                                        <p>
+                                            {(next().points - points()).toLocaleString("en-US")} points to{" "}
+                                            {next().name}
+                                        </p>
+                                    </>
+                                )}
+                            </Show>
+                        </section>
+                        <section class={styles.legendaryCard} data-earned={isLegendary() ? "" : undefined}>
+                            <div class={styles.legendaryMark}>
+                                <Icon name={isLegendary() || complete() ? "trophy" : "lock"} size={26} />
+                            </div>
+                            <div class={styles.legendaryInfo}>
+                                <h2 data-legendary={isLegendary() ? "" : undefined}>Legendary</h2>
+                                <Show
+                                    when={complete()}
+                                    fallback={<p>Learn every group to unlock Legendary.</p>}
+                                >
+                                    <p>
+                                        Type all {CHUNK_SIZE} digits in {LEGENDARY_MAX_DURATION_MS / 1000}{" "}
+                                        seconds with no mistakes.
+                                    </p>
+                                </Show>
+                                <Show when={legendaryTime()}>
+                                    {(time) => <p>Trophy earned · Best time {time()} s</p>}
+                                </Show>
+                            </div>
+                            <Show when={complete()}>
+                                <button
+                                    type="button"
+                                    data-variant="legend"
+                                    disabled={!app.loaded()}
+                                    onClick={legendary}
+                                    aria-label={isLegendary() ? "Replay Legendary" : undefined}
+                                >
+                                    {isLegendary() ? "Replay" : "Start Legendary"}
+                                </button>
+                            </Show>
+                        </section>
                     </div>
                     <For each={sections()}>
                         {(section, index) => (
@@ -478,7 +599,6 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                         <button
                                             type="button"
                                             class={styles.action}
-                                            data-variant={newChunk() && index() === 0 ? "primary" : undefined}
                                             aria-label={`Lesson for digits ${rangeSpeech(section)}`}
                                             disabled={!app.loaded()}
                                             onClick={() =>
@@ -542,18 +662,26 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                             </section>
                         )}
                     </For>
-                    <label class={styles.layout}>
-                        Layout (a space starts a group, a new line starts a section)
-                        <textarea
-                            rows={Math.ceil(CHUNK_SIZE / 10) + 2}
-                            value={text()}
-                            onInput={(event) => setDraft(event.currentTarget.value)}
-                        />
-                    </label>
-                    <Show when={error()}>{(message) => <p role="alert">{message()}</p>}</Show>
-                    <button type="button" class={styles.save} onClick={save}>
-                        Save layout
-                    </button>
+                    <Fold id="chunk-layout" title="Edit group layout" summary={null}>
+                        <div class={styles.editor}>
+                            <p>
+                                Changing group boundaries resets this chunk’s clean passes. Mastery points and
+                                Legendary trophies carry over.
+                            </p>
+                            <label class={styles.layout}>
+                                Layout (a space starts a group, a new line starts a section)
+                                <textarea
+                                    rows={Math.ceil(CHUNK_SIZE / 10) + 2}
+                                    value={text()}
+                                    onInput={(event) => setDraft(event.currentTarget.value)}
+                                />
+                            </label>
+                            <Show when={error()}>{(message) => <p role="alert">{message()}</p>}</Show>
+                            <button type="button" class={styles.save} onClick={save}>
+                                Save layout
+                            </button>
+                        </div>
+                    </Fold>
                 </Page>
             </Match>
         </Switch>

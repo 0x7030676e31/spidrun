@@ -12,6 +12,7 @@ import {
     groupAttemptsFromRun,
     groupsOf,
     newChunkDoc,
+    summarizeChunkProgress,
     validBreaks,
 } from "../src/chunks/chunks";
 import { goalProgress, masteredChunks } from "../src/chunks/goal";
@@ -46,6 +47,19 @@ function masteredDoc(): ChunkDoc {
 
     return { ...doc, groups: doc.groups.map(() => ({ cleanStreak: 3, mastered: true })) };
 }
+
+test("a completed chunk stays complete after a slip, until its groups change", () => {
+    const clean = [1, 2, 3].map((createdAt) => run({ mode: "learn", chunkTarget: 1, createdAt }));
+    const wrong = run({ mode: "learn", chunkTarget: 1, createdAt: 4, mistakes: [1] });
+    const progress = summarizeChunkProgress([...clean, wrong], new Map());
+
+    expect(progress.completed).toEqual(new Set([1]));
+    expect(progress.chunks.get(1)?.groups[0]?.cleanStreak).toBe(0);
+    expect(
+        summarizeChunkProgress([...clean, wrong], new Map([[1, { breaks: [], sections: [], changedAt: 5 }]]))
+            .completed.size,
+    ).toBe(0);
+});
 
 describe("chunk math", () => {
     test("chunk index and range", () => {
@@ -243,24 +257,21 @@ describe("review", () => {
 
 describe("goalProgress", () => {
     test("best and chunk percentages toward the goal", () => {
-        const chunks = new Map<number, ChunkDoc>();
+        const completed = new Set([1, 2, 3, 4, 5, 6, 7, 40]);
 
-        for (let n = 1; n <= 7; n++) {
-            chunks.set(n, masteredDoc());
-        }
-
-        chunks.set(8, newChunkDoc());
-        chunks.set(40, masteredDoc());
-
-        expect(goalProgress(3200, 3500, chunks)).toEqual({ bestPct: 91, chunksPct: 20, remaining: 300 });
+        expect(goalProgress(3200, 3500, completed)).toEqual({
+            bestPct: 91,
+            chunksPct: 20,
+            remaining: 300,
+        });
     });
 
     test("past the goal caps at 100 with nothing remaining", () => {
-        expect(goalProgress(3600, 3500, new Map())).toMatchObject({ bestPct: 100, remaining: 0 });
+        expect(goalProgress(3600, 3500, new Set())).toMatchObject({ bestPct: 100, remaining: 0 });
     });
 
     test("a goal of 0 yields zeros instead of dividing by zero", () => {
-        expect(goalProgress(100, 0, new Map())).toEqual({ bestPct: 0, chunksPct: 0, remaining: 0 });
+        expect(goalProgress(100, 0, new Set())).toEqual({ bestPct: 0, chunksPct: 0, remaining: 0 });
     });
 });
 
