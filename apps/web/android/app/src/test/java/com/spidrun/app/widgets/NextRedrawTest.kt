@@ -38,4 +38,11 @@ class NextRedrawTest {
     fun exactlyOnAMoodHourWaitsForTheNextOne() {
         assertEquals(at(14, 20), nextRedraw(at(14, 14), 0, hours))
     }
+
+    @Test
+    fun aRolloverChangeDatedTomorrowMovesThatNightsRedraw() {
+        val rolloverOn = { date: java.time.LocalDate -> if (date.dayOfMonth >= 15) 3 else 0 }
+
+        assertEquals(at(15, 3), nextRedraw(at(14, 22, 30), rolloverOn, hours))
+    }
 }

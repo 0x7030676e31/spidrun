@@ -2,6 +2,7 @@ package com.spidrun.app.widgets
 
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -18,11 +19,15 @@ class PinCallbackReceiver : BroadcastReceiver() {
             return
         }
 
+        val history = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider ==
+            ComponentName(context, HistoryWidgetReceiver::class.java)
+
         val pending = goAsync()
 
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                if (WidgetSettings(context).claimPending(id) != null) {
+                // Only a History widget takes the slot; any other kind leaves it alone.
+                if (history && WidgetSettings(context).claimPending(id) != null) {
                     redraw(context, HistoryWidget(), GlanceAppWidgetManager(context).getGlanceIdBy(id))
                 }
                 RedrawScheduler.arm(context)

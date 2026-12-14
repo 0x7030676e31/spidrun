@@ -41,8 +41,8 @@ class HistoryConfigureActivity : Activity() {
 
         val settings = WidgetSettings(this)
 
-        // Pinned from the app: the app already asked.
-        if (settings.claimPending(widgetId) != null) {
+        // Pinned from the app: the app already asked, whether this screen or the pin callback claims.
+        if (settings.claimPending(widgetId) != null || settings.justClaimed(widgetId)) {
             redrawAndFinish()
             return
         }

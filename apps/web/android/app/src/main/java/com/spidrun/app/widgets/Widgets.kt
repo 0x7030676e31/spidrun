@@ -1,5 +1,6 @@
 package com.spidrun.app.widgets
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -7,6 +8,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -38,6 +40,22 @@ abstract class SpidrunWidget : GlanceAppWidget() {
 
     @Composable
     abstract fun Content(context: Context, appWidgetId: Int)
+}
+
+/**
+ * The base of every widget receiver. A widget added from the launcher's picker plans the redraws
+ * itself, as the app may not open again before midnight.
+ */
+abstract class SpidrunWidgetReceiver : GlanceAppWidgetReceiver() {
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        RedrawScheduler.arm(context)
+    }
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        RedrawScheduler.arm(context)
+    }
 }
 
 /** Every widget the app offers. */

@@ -146,6 +146,17 @@ describe("widgetSnapshot", () => {
         expect(snapshot.rollover).toBe(3);
     });
 
+    test("carries a rollover change dated tomorrow, for the nights before the app opens again", () => {
+        const tomorrow = addDays(TODAY, 1);
+        const profile: Profile = { ...defaultProfile(), rollover: [{ effectiveFrom: tomorrow, hour: 3 }] };
+        const snapshot = widgetSnapshot(input([run({})], profile), NOW);
+
+        expect(snapshot.rollovers[TODAY]).toBe(0);
+        expect(snapshot.rollovers[tomorrow]).toBe(3);
+        // One calendar day past the last entry, whose small hours still belong to it.
+        expect(Object.keys(snapshot.rollovers)).toHaveLength(WIDGET_DAYS + 1);
+    });
+
     test("statsRangeFor picks the smallest Stats range that covers", () => {
         expect([7, 14, 30, 60].map((r) => statsRangeFor(r as 7 | 14 | 30 | 60))).toEqual([7, 30, 30, 90]);
     });

@@ -1,5 +1,7 @@
 package com.spidrun.app.widgets
 
+import java.time.LocalDate
+import java.time.LocalDateTime
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -15,8 +17,14 @@ data class Snapshot(
     /** Measure → day key → value; null where the day has none. */
     val history: Map<String, Map<String, Double?>>,
     val level: Level,
+    /** Calendar day → its rollover hour, from the day written on; `rollover` past them. */
+    val rollovers: Map<String, Int> = emptyMap(),
 ) {
     fun entryFor(dayKey: String): WidgetDay? = days.firstOrNull { it.day == dayKey }
+
+    fun rolloverOn(date: LocalDate): Int = rollovers[date.toString()] ?: rollover
+
+    fun dayKeyAt(now: LocalDateTime): String = dayKeyAt(now, ::rolloverOn)
 }
 
 data class MoodHours(val thinking: Int, val sleepy: Int, val oops: Int)
@@ -84,6 +92,7 @@ private fun readSnapshot(root: JSONObject): Snapshot {
                 if (values.isNull(day)) null else values.getDouble(day)
             }
         },
+        rollovers = root.optJSONObject("rollovers")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } }.orEmpty(),
         level = Level(
             level = level.getInt("level"),
             into = level.getInt("into"),

@@ -1,7 +1,9 @@
 package com.spidrun.app.widgets
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PendingSettingsTest {
@@ -53,5 +55,26 @@ class PendingSettingsTest {
         now += 10 * 60 * 1000
 
         assertNull(settings.claimPending(7))
+    }
+
+    @Test
+    fun aPinOfAnotherKindClearsALeftoverHistorySlot() {
+        settings.setPending(digits60)
+        settings.clearPending()
+
+        assertNull(settings.claimPending(7))
+    }
+
+    @Test
+    fun aWidgetClaimedMomentsAgoIsNotConfigured() {
+        settings.setPending(digits60)
+        settings.claimPending(7)
+
+        // The configure screen opens after the pin callback already claimed the slot.
+        assertTrue(settings.justClaimed(7))
+        assertFalse(settings.justClaimed(8))
+
+        now += 2 * 60 * 1000
+        assertFalse(settings.justClaimed(7))
     }
 }

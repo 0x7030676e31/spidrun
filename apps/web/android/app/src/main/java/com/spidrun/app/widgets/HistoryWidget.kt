@@ -11,7 +11,6 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -48,7 +47,7 @@ class HistoryWidget : SpidrunWidget() {
     }
 }
 
-class HistoryWidgetReceiver : GlanceAppWidgetReceiver() {
+class HistoryWidgetReceiver : SpidrunWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = HistoryWidget()
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -62,7 +61,7 @@ class HistoryWidgetReceiver : GlanceAppWidgetReceiver() {
 @Composable
 private fun HistoryContent(context: Context, snapshot: Snapshot, settings: HistorySettings, p: WidgetPalette) {
     val size = LocalSize.current
-    val today = dayKeyAt(LocalDateTime.now(), snapshot.rollover)
+    val today = snapshot.dayKeyAt(LocalDateTime.now())
     val window = historyWindow(snapshot.history[settings.measure].orEmpty(), today, settings.range)
     val header = headerValue(window, today)
     val statsRange = WidgetConstants.STATS_RANGE_FOR[settings.range] ?: settings.range

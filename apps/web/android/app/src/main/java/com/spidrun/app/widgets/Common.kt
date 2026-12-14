@@ -32,15 +32,15 @@ import com.spidrun.app.R
 import java.time.LocalDateTime
 
 /** The snapshot and its entry for the app's current day, or null when there is none to show. */
-class Current(val snapshot: Snapshot, val day: WidgetDay, val hour: Int) {
-    val mood: Mood get() = moodFor(day, hour, snapshot.rollover, snapshot.moodHours)
+class Current(val snapshot: Snapshot, val day: WidgetDay, private val now: LocalDateTime) {
+    val mood: Mood get() = moodFor(day, now.hour, snapshot.rolloverOn(now.toLocalDate()), snapshot.moodHours)
 }
 
 fun currentEntry(context: Context, now: LocalDateTime = LocalDateTime.now()): Current? {
     val snapshot = SnapshotStore.read(context) ?: return null
-    val day = snapshot.entryFor(dayKeyAt(now, snapshot.rollover)) ?: return null
+    val day = snapshot.entryFor(snapshot.dayKeyAt(now)) ?: return null
 
-    return Current(snapshot, day, now.hour)
+    return Current(snapshot, day, now)
 }
 
 val WIDGET_PADDING = 16.dp

@@ -11,7 +11,6 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -54,7 +53,7 @@ class CalendarWidget : SpidrunWidget() {
     }
 }
 
-class CalendarWidgetReceiver : GlanceAppWidgetReceiver() {
+class CalendarWidgetReceiver : SpidrunWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = CalendarWidget()
 }
 

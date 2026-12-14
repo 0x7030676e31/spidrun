@@ -32,6 +32,8 @@ class PrefsStore(context: Context) : SettingsStore {
 // A pin the person cancels in the launcher leaves its slot behind; it goes stale after this.
 private const val PENDING_LIFETIME_MS = 5 * 60 * 1000L
 private const val PENDING = "pending"
+// A configure screen that opens this soon after its widget claimed the slot closes at once.
+private const val JUST_CLAIMED_MS = 60 * 1000L
 
 /**
  * Each History widget's measure and range, by app widget id. A pin from the app parks its settings
@@ -48,6 +50,7 @@ class WidgetSettings(private val store: SettingsStore, private val clock: () -> 
 
     fun remove(id: Int) {
         store.remove(key(id))
+        store.remove(claimedKey(id))
     }
 
     /** The widget's settings, or Best run · 30 days when it has none. */
@@ -56,6 +59,17 @@ class WidgetSettings(private val store: SettingsStore, private val clock: () -> 
 
     fun setPending(settings: HistorySettings) {
         store.put(PENDING, "${clock()}|${encode(settings)}")
+    }
+
+    fun clearPending() {
+        store.remove(PENDING)
+    }
+
+    /** Whether widget `id` took the pending slot within the last minute, whoever claimed it. */
+    fun justClaimed(id: Int): Boolean {
+        val at = store.get(claimedKey(id))?.toLongOrNull() ?: return false
+
+        return clock() - at <= JUST_CLAIMED_MS
     }
 
     /** Gives a fresh pending slot to widget `id` and clears it; null when there is none. */
@@ -71,10 +85,13 @@ class WidgetSettings(private val store: SettingsStore, private val clock: () -> 
         }
 
         put(id, settings)
+        store.put(claimedKey(id), clock().toString())
         return settings
     }
 
     private fun key(id: Int) = "history-$id"
+
+    private fun claimedKey(id: Int) = "claimed-$id"
 
     // Stored as "measure:range".
     private fun encode(settings: HistorySettings) = "${settings.measure}:${settings.range}"

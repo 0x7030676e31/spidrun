@@ -55,6 +55,11 @@ export interface WidgetSnapshot {
     writtenAt: string;
     /** The rollover hour in force today, 0-4. */
     rollover: number;
+    /**
+     * The rollover hour on each calendar day from today to one past the last entry, so a change
+     * dated tomorrow applies on time while the app stays closed.
+     */
+    rollovers: Record<DayKey, number>;
     theme: Theme;
     palette: Palette;
     moodHours: typeof RHO_HOURS;
@@ -140,6 +145,13 @@ export function widgetSnapshot(input: WidgetInput, now: Date): WidgetSnapshot {
         version: 1,
         writtenAt: now.toISOString(),
         rollover: rolloverHourOn(profile.rollover, today),
+        rollovers: Object.fromEntries(
+            Array.from({ length: WIDGET_DAYS + 1 }, (_, i) => {
+                const day = addDays(today, i);
+
+                return [day, rolloverHourOn(profile.rollover, day)];
+            }),
+        ),
         theme: profile.theme,
         palette: profile.palette,
         moodHours: RHO_HOURS,

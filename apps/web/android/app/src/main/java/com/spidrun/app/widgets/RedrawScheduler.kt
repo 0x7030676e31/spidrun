@@ -9,6 +9,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 
@@ -19,13 +20,15 @@ private const val WORK_NAME = "widget-redraw"
 private const val LATE_SECONDS = 5L
 
 /** The next moment a widget changes on its own: a mood hour or the app's day boundary. */
-fun nextRedraw(now: LocalDateTime, rollover: Int, hours: MoodHours): LocalDateTime {
-    val today = now.toLocalDate()
-    val candidates = listOf(rollover, hours.thinking, hours.sleepy, hours.oops)
-        .flatMap { hour -> listOf(today.atTime(hour, 0), today.plusDays(1).atTime(hour, 0)) }
+fun nextRedraw(now: LocalDateTime, rolloverOn: (LocalDate) -> Int, hours: MoodHours): LocalDateTime {
+    val candidates = listOf(now.toLocalDate(), now.toLocalDate().plusDays(1)).flatMap { date ->
+        listOf(rolloverOn(date), hours.thinking, hours.sleepy, hours.oops).map { date.atTime(it, 0) }
+    }
 
     return candidates.filter { it.isAfter(now) }.min()
 }
+
+fun nextRedraw(now: LocalDateTime, rollover: Int, hours: MoodHours): LocalDateTime = nextRedraw(now, { rollover }, hours)
 
 object RedrawScheduler {
     /** Plans the next redraw, replacing any planned one; nothing when no widget is placed. */
@@ -39,7 +42,7 @@ object RedrawScheduler {
 
         val snapshot = SnapshotStore.read(context)
         val now = LocalDateTime.now()
-        val next = nextRedraw(now, snapshot?.rollover ?: 0, snapshot?.moodHours ?: DEFAULT_HOURS)
+        val next = nextRedraw(now, { snapshot?.rolloverOn(it) ?: 0 }, snapshot?.moodHours ?: DEFAULT_HOURS)
         val delay = Duration.between(now, next).seconds + LATE_SECONDS
         val request = OneTimeWorkRequestBuilder<RedrawWorker>().setInitialDelay(delay, TimeUnit.SECONDS).build()
 

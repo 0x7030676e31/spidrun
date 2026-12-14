@@ -12,7 +12,6 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -48,7 +47,7 @@ class LevelWidget : SpidrunWidget() {
     }
 }
 
-class LevelWidgetReceiver : GlanceAppWidgetReceiver() {
+class LevelWidgetReceiver : SpidrunWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = LevelWidget()
 }
 

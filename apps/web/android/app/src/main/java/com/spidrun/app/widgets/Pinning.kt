@@ -30,6 +30,9 @@ fun requestPinWidget(context: Context, kind: String, settings: HistorySettings):
     if (receiver == HistoryWidgetReceiver::class.java) {
         require(settings.valid) { "unknown measure or range" }
         WidgetSettings(context).setPending(settings)
+    } else {
+        // A History pin the person cancelled must not pass its settings to this widget.
+        WidgetSettings(context).clearPending()
     }
 
     // Mutable, so the launcher can add the new widget's id.
