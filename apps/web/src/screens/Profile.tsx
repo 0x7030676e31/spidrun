@@ -17,10 +17,11 @@ import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 
 import Badge from "../components/Badge/Badge";
 import Character from "../components/Character/Character";
+import Fold from "../components/Fold/Fold";
 import GoalBar from "../components/GoalBar/GoalBar";
 import Icon from "../components/Icon/Icon";
 import Modal from "../components/Modal/Modal";
-import WidgetsSection from "../components/WidgetsSection/WidgetsSection";
+import WidgetsSection, { WIDGET_COUNT } from "../components/WidgetsSection/WidgetsSection";
 import { signOutUser } from "../lib/auth";
 import { displayNameOf } from "../lib/displayName";
 import { signOutNative } from "../lib/nativeAuth";
@@ -141,7 +142,7 @@ export default function Profile(): JSX.Element {
     const [goalMessage, setGoalMessage] = createSignal<string | null>(null);
     const [signOutError, setSignOutError] = createSignal<string | null>(null);
     let goalInput: HTMLInputElement | undefined;
-    let goalSection: HTMLElement | undefined;
+    let goalSection: HTMLDivElement | undefined;
 
     const saveGoal = (): void => {
         if (goalInput === undefined) {
@@ -179,6 +180,31 @@ export default function Profile(): JSX.Element {
             setSignOutError(cause instanceof Error ? cause.message : "Sign-out failed");
         }
     };
+
+    const goalSummary = (): string => {
+        const g = goal();
+
+        if (g === null) {
+            return "No goal yet";
+        }
+
+        return g.remaining > 0 ? `${g.remaining} digits to go` : "Goal reached";
+    };
+
+    const chunksSummary = (): string => {
+        const top = best()[0];
+
+        return top === undefined
+            ? ""
+            : `Chunk ${top.chunk} · ${MASTERY_TIERS[top.tier]?.name ?? "No tier yet"}`;
+    };
+
+    const balance = (): JSX.Element => (
+        <span class={styles.balance} data-stat="decimals">
+            <Icon name="coins" size={18} />
+            {app.decimals()} decimals
+        </span>
+    );
 
     const prompt = (label: string): JSX.Element => (
         <button type="button" class={styles.prompt} onClick={() => setEditing(true)}>
@@ -235,9 +261,29 @@ export default function Profile(): JSX.Element {
                 </For>
             </dl>
 
+            <Fold id="goal" title="Goal" summary={goalSummary()}>
+                <div class={styles.goal} ref={goalSection}>
+                    <Show when={goal()} fallback={prompt("Set a goal")}>
+                        {(g) => (
+                            <>
+                                <p class={styles.target}>{g().target} digits</p>
+                                <GoalBar label="Best" percent={g().bestPct} />
+                                <GoalBar label="Chunks mastered" percent={g().chunksPct} />
+                                <Show
+                                    when={g().remaining > 0}
+                                    fallback={prompt("Goal reached, set a new one")}
+                                >
+                                    <p class={styles.remaining}>{g().remaining} digits to go</p>
+                                    {prompt("Change goal")}
+                                </Show>
+                            </>
+                        )}
+                    </Show>
+                </div>
+            </Fold>
+
             <Show when={best().length > 0}>
-                <section class={styles.chunks}>
-                    <h2>Best chunks</h2>
+                <Fold id="chunks" title="Best chunks" summary={chunksSummary()} class={styles.chunks}>
                     <ol>
                         <For each={best()}>
                             {(row) => (
@@ -251,17 +297,11 @@ export default function Profile(): JSX.Element {
                             )}
                         </For>
                     </ol>
-                </section>
+                </Fold>
             </Show>
 
-            <section class={styles.shop}>
-                <div class={styles.shopHead}>
-                    <h2>Shop</h2>
-                    <span class={styles.balance} data-stat="decimals">
-                        <Icon name="coins" size={18} />
-                        {app.decimals()} decimals
-                    </span>
-                </div>
+            <Fold id="shop" title="Shop" summary={balance()} class={styles.shop}>
+                {balance()}
                 <ul>
                     <li>
                         <Icon name="snowflake" size={22} />
@@ -302,24 +342,7 @@ export default function Profile(): JSX.Element {
                         )}
                     </For>
                 </ul>
-            </section>
-
-            <section class={styles.goal} ref={goalSection}>
-                <h2>Goal</h2>
-                <Show when={goal()} fallback={prompt("Set a goal")}>
-                    {(g) => (
-                        <>
-                            <p class={styles.target}>{g().target} digits</p>
-                            <GoalBar label="Best" percent={g().bestPct} />
-                            <GoalBar label="Chunks mastered" percent={g().chunksPct} />
-                            <Show when={g().remaining > 0} fallback={prompt("Goal reached, set a new one")}>
-                                <p class={styles.remaining}>{g().remaining} digits to go</p>
-                                {prompt("Change goal")}
-                            </Show>
-                        </>
-                    )}
-                </Show>
-            </section>
+            </Fold>
 
             <Modal
                 title="Goal"
@@ -356,11 +379,13 @@ export default function Profile(): JSX.Element {
             </Modal>
 
             <Show when={isNative()}>
-                <WidgetsSection />
+                <Fold id="widgets" title="Widgets" summary={`${WIDGET_COUNT} for your home screen`}>
+                    <WidgetsSection />
+                </Fold>
             </Show>
 
             <Show when={!guest()}>
-                <section class={styles.account}>
+                <section class={styles.account} data-flip>
                     <button type="button" disabled={app.handles === null} onClick={signOut}>
                         Sign out
                     </button>

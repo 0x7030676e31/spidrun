@@ -36,6 +36,8 @@ const RANGE_NAMES = Object.fromEntries(WIDGET_RANGES.map((range) => [range, `${r
     string
 >;
 
+export const WIDGET_COUNT = WIDGET_LIST.length;
+
 /** Profile's list of home-screen widgets, each added through the launcher's pin sheet. Native only. */
 export default function WidgetsSection(p: WidgetsSectionProps): JSX.Element {
     const plugin = (): Pick<WidgetsPlugin, "requestPin"> => p.plugin ?? Widgets;
@@ -43,7 +45,7 @@ export default function WidgetsSection(p: WidgetsSectionProps): JSX.Element {
     const [asking, setAsking] = createSignal(false);
     const [measure, setMeasure] = createSignal<StatsMetric>("best");
     const [range, setRange] = createSignal<WidgetRange>(30);
-    let section: HTMLElement | undefined;
+    let section: HTMLDivElement | undefined;
     const pin = async (options: Parameters<WidgetsPlugin["requestPin"]>[0]): Promise<void> => {
         let supported: boolean;
 
@@ -67,8 +69,7 @@ export default function WidgetsSection(p: WidgetsSectionProps): JSX.Element {
     };
 
     return (
-        <section class={styles.widgets} ref={section}>
-            <h2>Widgets</h2>
+        <div class={styles.widgets} ref={section}>
             <ul class={styles.list}>
                 <For each={WIDGET_LIST}>
                     {(widget) => (
@@ -138,6 +139,6 @@ export default function WidgetsSection(p: WidgetsSectionProps): JSX.Element {
                     </div>
                 </form>
             </Modal>
-        </section>
+        </div>
     );
 }

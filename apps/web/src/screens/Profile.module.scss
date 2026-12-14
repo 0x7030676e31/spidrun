@@ -54,12 +54,9 @@
 }
 
 .goal {
-    @include card;
-
     display: flex;
     flex-direction: column;
     gap: var(--s3);
-    padding: var(--s4);
 }
 
 .target {
@@ -149,16 +146,6 @@
 
 .chunks,
 .shop {
-    @include card;
-
-    display: flex;
-    flex-direction: column;
-    gap: var(--s3);
-
-    h2 {
-        font-size: 1.125rem;
-    }
-
     ol,
     ul {
         display: flex;
@@ -256,13 +243,6 @@
 .note {
     color: var(--text-2);
     font-size: 0.8125rem;
-}
-
-.shopHead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s3);
 }
 
 .balance {
