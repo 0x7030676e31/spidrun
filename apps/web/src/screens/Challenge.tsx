@@ -1,18 +1,23 @@
 import {
+    addDays,
     challengeConfig,
+    challengeWindow,
     creditedDigits,
     dailyChallengePrompts,
     type LevelGain,
     levelGain,
     type PiDigits,
+    passesNeeded,
     type RunRecord,
     type SequenceConfig,
     type SequenceResult,
 } from "@spidrun/core";
-import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
+import { createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
+import Icon from "../components/Icon/Icon";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
+import Rho from "../components/Rho/Rho";
 import StreakCelebration from "../components/StreakCelebration/StreakCelebration";
 import { type Celebration, celebrationFor } from "../lib/celebration";
 import { createProfileFeedback, type Feedback } from "../lib/feedback";
@@ -108,30 +113,101 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
                     <p class={styles.status}>Sign in to take today's challenge</p>
                 </Page>
             </Match>
-            <Match when={true}>
-                <Page title="Daily challenge">
-                    <div class={styles.pre}>
-                        <p class={styles.status} data-status>
-                            {app.todaySummary().challengePassed ? "Passed today" : "Not passed yet"}
-                        </p>
-                        <p class={styles.attempts} data-attempts>
-                            Attempts today: {attempts()}
-                        </p>
-                        <Show when={app.pi() === undefined}>
-                            <p>Loading pi...</p>
-                        </Show>
-                        <LoadStatus />
-                        <button
-                            type="button"
-                            data-variant="primary"
-                            disabled={app.pi() === undefined || !app.loaded()}
-                            onClick={start}
-                        >
-                            Start
-                        </button>
-                    </div>
-                </Page>
+            <Match when={app.user()}>
+                {(user) => <ChallengeStart uid={user().uid} attempts={attempts()} onStart={start} />}
             </Match>
         </Switch>
+    );
+}
+
+const WEEKDAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
+
+/** Before a run: what today's challenge asks, and how the last week of them went. */
+function ChallengeStart(p: { uid: string; attempts: number; onStart(): void }): JSX.Element {
+    const app = useAppState();
+    const prompts = () => dailyChallengePrompts(app.today(), p.uid, app.referenceBest());
+    const length = (from: number, to: number): number => to - from + 1;
+    const shown = () => {
+        const first = prompts()[0];
+
+        return first === undefined ? 0 : length(first.shownFrom, first.shownTo);
+    };
+    const answer = () => {
+        const first = prompts()[0];
+
+        return first === undefined ? 0 : length(first.answerFrom, first.answerTo);
+    };
+    const week = () =>
+        Array.from({ length: 7 }, (_, i) => {
+            const day = addDays(app.today(), i - 6);
+
+            return {
+                day,
+                letter: WEEKDAY_LETTERS[new Date(`${day}T00:00:00Z`).getUTCDay()],
+                passed: app.summaries().get(day)?.challengePassed === true,
+            };
+        });
+    const passedToday = () => app.todaySummary().challengePassed;
+
+    return (
+        <Page title="Daily challenge" aside={<Rho mood={passedToday() ? "proud" : "thinking"} size={56} />}>
+            <p class={styles.lead}>
+                You see {shown()} digits of pi and type the {answer()} that come next. There is a new set each
+                day.
+            </p>
+            <dl class={styles.facts} data-challenge-facts>
+                <div>
+                    <dt>Prompts</dt>
+                    <dd>{prompts().length}</dd>
+                </div>
+                <div>
+                    <dt>To pass</dt>
+                    <dd>{passesNeeded(prompts().length)}</dd>
+                </div>
+                <div>
+                    <dt>From digits</dt>
+                    <dd>1–{challengeWindow(app.referenceBest())}</dd>
+                </div>
+            </dl>
+            <section class={styles.card} aria-labelledby="challenge-week">
+                <h2 id="challenge-week">Last 7 days</h2>
+                <ol class={styles.week}>
+                    <For each={week()}>
+                        {(d) => (
+                            <li
+                                data-challenge-day={d.day}
+                                data-passed={d.passed ? "" : undefined}
+                                data-today={d.day === app.today() ? "" : undefined}
+                                aria-label={`${d.day}: ${d.passed ? "passed" : "not passed"}`}
+                            >
+                                <span>
+                                    <Show when={d.passed}>
+                                        <Icon name="check" size={16} stroke={3} />
+                                    </Show>
+                                </span>
+                                {d.letter}
+                            </li>
+                        )}
+                    </For>
+                </ol>
+                <p class={styles.today}>
+                    <strong data-status>{passedToday() ? "Passed today" : "Not passed yet"}</strong>
+                    <span data-attempts>Attempts today: {p.attempts}</span>
+                </p>
+            </section>
+            <Show when={app.pi() === undefined}>
+                <p>Loading pi...</p>
+            </Show>
+            <LoadStatus />
+            <button
+                type="button"
+                class={styles.start}
+                data-variant="primary"
+                disabled={app.pi() === undefined || !app.loaded()}
+                onClick={p.onStart}
+            >
+                Start
+            </button>
+        </Page>
     );
 }

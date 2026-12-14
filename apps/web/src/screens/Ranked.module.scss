@@ -92,56 +92,6 @@
     }
 }
 
-// The No Mercy meter in miniature: it runs down, and a few typed digits push it back up.
-.drain {
-    @include bar-track(4px);
-
-    margin-top: auto;
-
-    &::after {
-        content: "";
-        display: block;
-        height: 100%;
-        border-radius: inherit;
-        background: var(--muted);
-        transform-origin: left;
-    }
-
-    [data-selected] &::after {
-        background: var(--heat-3);
-
-        @media (prefers-reduced-motion: no-preference) {
-            animation: drain 3.2s linear infinite;
-        }
-    }
-}
-
-@keyframes drain {
-    0% {
-        transform: scaleX(1);
-    }
-
-    45% {
-        transform: scaleX(0.3);
-    }
-
-    52% {
-        transform: scaleX(0.55);
-    }
-
-    70% {
-        transform: scaleX(0.18);
-    }
-
-    78% {
-        transform: scaleX(0.5);
-    }
-
-    100% {
-        transform: scaleX(1);
-    }
-}
-
 .stats {
     @include card;
 

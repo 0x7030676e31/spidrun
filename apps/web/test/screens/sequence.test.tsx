@@ -252,6 +252,16 @@ describe("Challenge", () => {
         expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
     });
 
+    it("says what today's challenge asks before it starts", () => {
+        const { container } = renderChallenge();
+        const prompts = todayPrompts();
+        const facts = container.querySelector("[data-challenge-facts]")?.textContent ?? "";
+
+        expect(facts).toContain(`Prompts${prompts.length}`);
+        expect(facts).toContain(`To pass${Math.ceil(prompts.length * 0.8)}`);
+        expect(container.querySelectorAll("[data-challenge-day]")).toHaveLength(7);
+    });
+
     it("shows today's status and attempts", () => {
         const day = dayKeyAt(NOW, defaultProfile().rollover);
         const passed = { mode: "challenge", localDay: day, challengePassed: true } as RunRecord;

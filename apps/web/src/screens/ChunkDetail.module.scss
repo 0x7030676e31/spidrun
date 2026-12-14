@@ -6,10 +6,15 @@
     font-weight: 700;
 }
 
+// A wrapped last button stretches across, so there is never an empty slot.
 .drills {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--s3);
+
+    > button {
+        flex: 1 1 130px;
+    }
 }
 
 .section {

@@ -5,6 +5,7 @@ import {
     createSequence,
     makePrompts,
     type Prompt,
+    passesNeeded,
     type SequenceAction,
     type SequenceConfig,
     type SequenceState,
@@ -241,6 +242,11 @@ describe("sequence session", () => {
 });
 
 describe("daily challenge", () => {
+    test("needs four prompts in five, rounded up", () => {
+        expect(passesNeeded(20)).toBe(16);
+        expect(passesNeeded(11)).toBe(9);
+    });
+
     test("deterministic per day+uid and differs across days", () => {
         expect(dailyChallengePrompts("2026-12-11", "u1", 3200)).toEqual(
             dailyChallengePrompts("2026-12-11", "u1", 3200),

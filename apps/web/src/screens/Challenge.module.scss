@@ -1,15 +1,101 @@
 @use "../styles/mixins" as *;
 
-.pre {
-    @include form-card;
-}
-
+// The signed-out message.
 .status {
     font-size: 1.25rem;
     font-weight: 900;
 }
 
-.attempts {
+.lead {
     color: var(--text-2);
-    font-weight: 700;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s3);
+
+    > div {
+        @include card;
+
+        padding: var(--s3);
+    }
+
+    dt {
+        color: var(--text-2);
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+
+    dd {
+        @include digits;
+
+        margin: 0;
+        font-size: clamp(1.125rem, 5vw, 1.5rem);
+        font-weight: 800;
+    }
+}
+
+.card {
+    @include card;
+
+    display: grid;
+    gap: var(--s3);
+    padding: var(--s4);
+}
+
+.week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: grid;
+        justify-items: center;
+        gap: var(--s1);
+        color: var(--text-2);
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+
+    span {
+        display: grid;
+        width: 32px;
+        height: 32px;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--surface-2);
+    }
+
+    [data-passed] span {
+        background: var(--go);
+        color: var(--go-ink);
+    }
+
+    [data-today] {
+        color: var(--text);
+
+        span {
+            outline: 2px solid var(--link);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.today {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+    color: var(--text-2);
+    font-size: 0.875rem;
+
+    strong {
+        color: var(--text);
+    }
+}
+
+.start {
+    width: 100%;
 }

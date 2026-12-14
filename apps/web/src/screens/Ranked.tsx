@@ -439,9 +439,6 @@ function RankedStart(p: { onStart(mode: RankedMode): void }): JSX.Element {
                                 {choice.title}
                             </span>
                             <span class={styles.modeRule}>{choice.rule(app.threshold())}</span>
-                            <Show when={choice.mode === "noMercy"}>
-                                <span class={styles.drain} aria-hidden="true" />
-                            </Show>
                         </label>
                     )}
                 </For>

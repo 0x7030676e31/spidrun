@@ -55,6 +55,11 @@ export interface SequenceSetup {
 }
 
 const CHALLENGE_PASS_RATE = 0.8;
+/** How many of a challenge's prompts must pass for it to count. */
+export function passesNeeded(total: number): number {
+    return Math.ceil(total * CHALLENGE_PASS_RATE);
+}
+
 const MIN_SETUP_VALUE = 1;
 const MAX_SETUP_VALUE = 50;
 
@@ -218,7 +223,7 @@ export function sequenceResult(s: SequenceState): SequenceResult {
     const total = s.config.prompts.length;
     const passRate = total > 0 ? passed / total : 0;
 
-    return { passed, total, passRate, challengePassed: passRate >= CHALLENGE_PASS_RATE };
+    return { passed, total, passRate, challengePassed: total > 0 && passed >= passesNeeded(total) };
 }
 
 export function sequenceToRunRecord(
