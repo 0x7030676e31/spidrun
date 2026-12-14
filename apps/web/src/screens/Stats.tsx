@@ -34,6 +34,7 @@ import Icon from "../components/Icon/Icon";
 import Page from "../components/Page/Page";
 import Rho from "../components/Rho/Rho";
 import YearStrip from "../components/YearStrip/YearStrip";
+import { flip } from "../lib/flip";
 import { formatDuration, formatLongDay, formatMonth } from "../lib/format";
 import { readString, writeString } from "../lib/storage";
 import { useAppState } from "../state/AppState";
@@ -234,10 +235,25 @@ export default function Stats(): JSX.Element {
 
     const earliest = (): MonthKey => firstMonth(app.runs(), app.today());
 
+    let calendar: HTMLElement | undefined;
+
+    // Opening a day or a month of a different height moves everything below it: let it glide.
+    const relayout = (update: () => void): void => {
+        const page = calendar?.parentElement;
+
+        if (page) {
+            flip(page, update);
+        } else {
+            update();
+        }
+    };
+
     // Months before the first run hold nothing, so the view never goes there.
     const showMonth = (next: MonthKey): void => {
-        setMonth(next < earliest() ? earliest() : next);
-        setSelected(null);
+        relayout(() => {
+            setMonth(next < earliest() ? earliest() : next);
+            setSelected(null);
+        });
     };
 
     // A screen left open past midnight on the last day follows the new month.
@@ -256,7 +272,7 @@ export default function Stats(): JSX.Element {
 
     return (
         <Page title="Stats" tab>
-            <section id="calendar" class={styles.section} aria-labelledby="stats-calendar">
+            <section id="calendar" class={styles.section} aria-labelledby="stats-calendar" ref={calendar}>
                 <h2 id="stats-calendar">Calendar</h2>
                 <Calendar
                     weeks={weeks()}
@@ -265,23 +281,27 @@ export default function Stats(): JSX.Element {
                     canNext={month() < thisMonth()}
                     onMove={(step) => showMonth(addMonths(month(), step))}
                     selected={selected()}
-                    onSelect={(day) => setSelected((current) => (current === day ? null : day))}
+                    onSelect={(day) =>
+                        relayout(() => setSelected((current) => (current === day ? null : day)))
+                    }
                 />
                 <Show when={selected()} keyed>
                     {(day) => <DayPanel runs={app.runs()} day={day} />}
                 </Show>
-                <YearStrip weeks={year()} onPickWeek={(monday) => showMonth(monday.slice(0, 7))} />
+                <div data-flip>
+                    <YearStrip weeks={year()} onPickWeek={(monday) => showMonth(monday.slice(0, 7))} />
+                </div>
             </section>
             <Show
                 when={app.runs().length > 0}
                 fallback={
-                    <div class={styles.empty}>
+                    <div class={styles.empty} data-flip>
                         <Rho mood="thinking" size={72} />
                         <p>Play a run and your days start filling in.</p>
                     </div>
                 }
             >
-                <section id="history" class={styles.section} aria-labelledby="stats-history">
+                <section id="history" class={styles.section} aria-labelledby="stats-history" data-flip>
                     <h2 id="stats-history">History</h2>
                     <Choice
                         legend="Metric"

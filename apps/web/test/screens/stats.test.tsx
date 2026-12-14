@@ -278,6 +278,34 @@ describe("Stats calendar", () => {
         expect(container.querySelector("[data-calendar-month]")?.textContent).toBe("November 2026");
     });
 
+    it("glides the year strip and history down as a day's details open", () => {
+        const animate = vi.fn();
+        const rect = Element.prototype.getBoundingClientRect;
+        Element.prototype.animate = animate;
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+        Element.prototype.getBoundingClientRect = function (this: Element) {
+            const pushed =
+                this.hasAttribute("data-flip") && document.querySelector("[data-day-detail]") !== null;
+
+            return { top: pushed ? 200 : 0 } as DOMRect;
+        };
+
+        try {
+            const { container } = renderStats();
+
+            fireEvent.click(day(container, "2026-12-10") as Element);
+
+            const moved = animate.mock.contexts as Element[];
+
+            expect(moved.some((element) => element.querySelector("[data-year-day]") !== null)).toBe(true);
+            expect(moved.some((element) => element.id === "history")).toBe(true);
+        } finally {
+            Element.prototype.getBoundingClientRect = rect;
+            Reflect.deleteProperty(Element.prototype, "animate");
+            vi.unstubAllGlobals();
+        }
+    });
+
     it("opens a day's details and closes them on a second tap", () => {
         const { container } = renderStats();
 
