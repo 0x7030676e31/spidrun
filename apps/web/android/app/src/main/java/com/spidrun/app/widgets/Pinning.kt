@@ -5,6 +5,9 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
+import android.widget.RemoteViews
+import com.spidrun.app.R
 
 private val PIN_RECEIVERS: Map<String, Class<*>> = mapOf(
     "streak" to StreakWidgetReceiver::class.java,
@@ -13,6 +16,27 @@ private val PIN_RECEIVERS: Map<String, Class<*>> = mapOf(
     "calendar" to CalendarWidgetReceiver::class.java,
     "level" to LevelWidgetReceiver::class.java,
 )
+
+private val PREVIEW_LAYOUTS: Map<String, Int> = mapOf(
+    "streak" to R.layout.widget_preview_streak,
+    "today" to R.layout.widget_preview_today,
+    "history" to R.layout.widget_preview_history,
+    "calendar" to R.layout.widget_preview_calendar,
+    "level" to R.layout.widget_preview_level,
+)
+
+/** Hears each widget the launcher placed for the app, by kind; set while the app's plugin is loaded. */
+object PlacedWidgets {
+    @Volatile
+    var listener: ((String) -> Unit)? = null
+}
+
+/** The kind of the placed widget `id`, or null when it isn't one of the app's. */
+fun widgetKindOf(context: Context, id: Int): String? {
+    val provider = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider ?: return null
+
+    return PIN_RECEIVERS.entries.firstOrNull { ComponentName(context, it.value) == provider }?.key
+}
 
 /**
  * Asks the launcher to place a widget of `kind`; false when it can't pin. A History widget's
@@ -43,5 +67,13 @@ fun requestPinWidget(context: Context, kind: String, settings: HistorySettings):
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
     )
 
-    return manager.requestPinAppWidget(ComponentName(context, receiver), null, callback)
+    // Some launchers draw an empty sheet from the provider's own preview; this one is handed over directly.
+    val extras = Bundle().apply {
+        putParcelable(
+            AppWidgetManager.EXTRA_APPWIDGET_PREVIEW,
+            RemoteViews(context.packageName, PREVIEW_LAYOUTS.getValue(kind)),
+        )
+    }
+
+    return manager.requestPinAppWidget(ComponentName(context, receiver), extras, callback)
 }

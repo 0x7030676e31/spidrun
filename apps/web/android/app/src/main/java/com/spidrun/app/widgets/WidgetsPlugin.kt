@@ -23,6 +23,13 @@ class WidgetsPlugin : Plugin() {
     override fun load() {
         launchRoute = activity.intent?.getStringExtra(ROUTE_EXTRA)
         activity.intent?.removeExtra(ROUTE_EXTRA)
+
+        PlacedWidgets.listener = { kind -> notifyListeners("widgetPlaced", JSObject().put("kind", kind)) }
+    }
+
+    override fun handleOnDestroy() {
+        PlacedWidgets.listener = null
+        super.handleOnDestroy()
     }
 
     override fun handleOnNewIntent(intent: Intent) {
