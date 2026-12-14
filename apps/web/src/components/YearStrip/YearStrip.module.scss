@@ -96,6 +96,11 @@
     font-size: 0.6875rem;
     font-weight: 700;
 
+    // Days with no colour of their own take a shade towards the text in every other month, in either theme.
+    &[data-month-alt]:is([data-state="empty"], [data-state="future"]) {
+        background: color-mix(in srgb, var(--line), var(--text) 5%);
+    }
+
     &[data-state="done"] {
         background: var(--go);
         color: var(--go-ink);

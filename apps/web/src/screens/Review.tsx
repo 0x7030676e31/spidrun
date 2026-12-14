@@ -5,6 +5,7 @@ import Icon from "../components/Icon/Icon";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
 import { createProfileFeedback, type Feedback } from "../lib/feedback";
+import { swapView } from "../lib/transitions";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import PracticeRun, { profileSession, type Session } from "./PracticeRun";
@@ -59,25 +60,29 @@ export default function Review(p: ReviewProps): JSX.Element {
         const profile = app.profile();
         const { from, to } = chunkRange(chunk);
 
-        setSession(
-            profileSession(
-                pi,
-                profile,
-                practiceRunConfig({
-                    mode: "review",
-                    inputStyle: profile.inputStyle,
-                    startDigit: from,
-                    endDigit: to,
-                    chunkTarget: chunk,
-                }),
+        swapView("forward", () =>
+            setSession(
+                profileSession(
+                    pi,
+                    profile,
+                    practiceRunConfig({
+                        mode: "review",
+                        inputStyle: profile.inputStyle,
+                        startDigit: from,
+                        endDigit: to,
+                        chunkTarget: chunk,
+                    }),
+                ),
             ),
         );
     };
 
     const onFinished = (record: RunRecord): void => {
         app.saveRun(record);
-        setSession(null);
-        setIndex(index() + 1);
+        swapView("fade", () => {
+            setSession(null);
+            setIndex(index() + 1);
+        });
     };
 
     return (
@@ -89,7 +94,7 @@ export default function Review(p: ReviewProps): JSX.Element {
                         clock={clock}
                         feedback={feedback}
                         onFinished={onFinished}
-                        onAbandoned={() => setSession(null)}
+                        onAbandoned={() => swapView("back", () => setSession(null))}
                     />
                 )}
             </Match>

@@ -1,4 +1,4 @@
-import type { RunEvent } from "@spidrun/core";
+import type { RunEvent, VibrationLevel } from "@spidrun/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createWebFeedback, type Feedback, streakSounder } from "../src/lib/feedback";
@@ -124,6 +124,44 @@ describe("createWebFeedback", () => {
 
         expect(audio.oscillator).toHaveBeenCalledTimes(played);
     });
+
+    it("sounds the interface's steps, folds and tabs, and nothing with sound off", async () => {
+        const audio = stubAudioContext();
+        const { createWebFeedback: fresh } = await import("../src/lib/feedback");
+        let volume = 50;
+        const feedback = fresh({ volume: () => volume, vibration: () => 0 });
+
+        feedback.step();
+        feedback.toggle(true);
+        feedback.toggle(false);
+        feedback.tab();
+
+        const played = audio.oscillator.mock.calls.length;
+
+        expect(played).toBeGreaterThanOrEqual(4);
+
+        volume = 0;
+        feedback.step();
+        feedback.toggle(true);
+        feedback.tab();
+
+        expect(audio.oscillator).toHaveBeenCalledTimes(played);
+    });
+
+    it("buzzes a slider step only when vibration is on", async () => {
+        const vibrate = vi.fn();
+        vi.stubGlobal("navigator", { vibrate });
+        const { createWebFeedback: fresh } = await import("../src/lib/feedback");
+        let vibration: VibrationLevel = 2;
+        const feedback = fresh({ volume: () => 0, vibration: () => vibration });
+
+        feedback.step();
+        expect(vibrate).toHaveBeenCalledTimes(1);
+
+        vibration = 0;
+        feedback.step();
+        expect(vibrate).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe("streakSounder", () => {
@@ -138,6 +176,9 @@ describe("streakSounder", () => {
         tick: vi.fn(),
         stamp: vi.fn(),
         fanfare: vi.fn(),
+        step: vi.fn(),
+        toggle: vi.fn(),
+        tab: vi.fn(),
     });
 
     it("sounds a tier once, when it is reached", () => {

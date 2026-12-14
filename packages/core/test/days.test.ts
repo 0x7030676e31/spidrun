@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { computeStreak, type DaySummary, doneThreshold, summarizeDay } from "../src/days/days";
+import {
+    computeStreak,
+    type DaySummary,
+    doneThreshold,
+    streakCelebration,
+    summarizeDay,
+} from "../src/days/days";
 import type { RunRecord } from "../src/run/types";
 import { addDays, dayKeyFor, localDayKey } from "../src/util/day";
 
@@ -170,5 +176,43 @@ describe("computeStreak", () => {
             freezes: 0,
             frozenDays: [],
         });
+    });
+});
+
+describe("streakCelebration", () => {
+    const today = "2026-12-14";
+    const hit = run({ localDay: today, digits: 40, threshold: 30 });
+    const short = run({ localDay: today, digits: 20, threshold: 30 });
+
+    test("celebrates the run that makes today done", () => {
+        expect(streakCelebration({ doneBefore: false, run: hit, today, celebrated: "2026-12-13" })).toBe(
+            true,
+        );
+    });
+
+    test("celebrates a passed daily challenge the same way", () => {
+        const challenge = run({ mode: "challenge", localDay: today, challengePassed: true });
+
+        expect(streakCelebration({ doneBefore: false, run: challenge, today, celebrated: null })).toBe(true);
+    });
+
+    test("stays quiet for a second run on a day already done", () => {
+        expect(streakCelebration({ doneBefore: true, run: hit, today, celebrated: "2026-12-13" })).toBe(
+            false,
+        );
+    });
+
+    test("stays quiet for a run that falls short of the target", () => {
+        expect(streakCelebration({ doneBefore: false, run: short, today, celebrated: null })).toBe(false);
+    });
+
+    test("stays quiet for practice, which never makes a day done", () => {
+        const practice = run({ mode: "practice", localDay: today, digits: 500 });
+
+        expect(streakCelebration({ doneBefore: false, run: practice, today, celebrated: null })).toBe(false);
+    });
+
+    test("celebrates once a day, even if today's done state comes and goes", () => {
+        expect(streakCelebration({ doneBefore: false, run: hit, today, celebrated: today })).toBe(false);
     });
 });

@@ -13,7 +13,10 @@ import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
+import StreakCelebration from "../components/StreakCelebration/StreakCelebration";
+import { type Celebration, celebrationFor } from "../lib/celebration";
 import { createProfileFeedback, type Feedback } from "../lib/feedback";
+import { swapView } from "../lib/transitions";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./Challenge.module.scss";
@@ -31,6 +34,7 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
 
     const [run, setRun] = createSignal<{ pi: PiDigits; config: SequenceConfig } | null>(null);
     const [result, setResult] = createSignal<{ outcome: SequenceResult; gain: LevelGain } | null>(null);
+    const [celebration, setCelebration] = createSignal<Celebration | null>(null);
 
     const attempts = (): number =>
         app.runs().filter((r) => r.mode === "challenge" && r.localDay === app.today()).length;
@@ -43,22 +47,38 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
             return;
         }
 
-        setResult(null);
         const prompts = dailyChallengePrompts(app.today(), user.uid, app.referenceBest());
 
-        setRun({ pi, config: challengeConfig(prompts, app.profile().inputStyle) });
+        swapView("forward", () => {
+            setResult(null);
+            setRun({ pi, config: challengeConfig(prompts, app.profile().inputStyle) });
+        });
     };
 
     const onFinished = (record: RunRecord, outcome: SequenceResult): void => {
         const gain = levelGain(app.xp(), creditedDigits(record));
+        // The run has already sounded its pass, which carries the celebration too.
+        const celebrating = celebrationFor(app, record, app.todaySummary().done);
 
         app.saveRun(record);
-        setResult({ outcome, gain });
-        setRun(null);
+        swapView("fade", () => {
+            setCelebration(celebrating);
+            setResult({ outcome, gain });
+            setRun(null);
+        });
     };
 
     return (
         <Switch>
+            <Match when={celebration()}>
+                {(c) => (
+                    <StreakCelebration
+                        streak={c().streak}
+                        week={c().week}
+                        onContinue={() => swapView("fade", () => setCelebration(null))}
+                    />
+                )}
+            </Match>
             <Match when={result()}>
                 {(finished) => (
                     <SequenceSummary
@@ -66,7 +86,7 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
                         gain={finished().gain}
                         challenge
                         feedback={feedback}
-                        onAgain={() => setResult(null)}
+                        onAgain={() => swapView("back", () => setResult(null))}
                     />
                 )}
             </Match>
@@ -79,7 +99,7 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
                         clock={clock}
                         feedback={feedback}
                         onFinished={onFinished}
-                        onAbandoned={() => setRun(null)}
+                        onAbandoned={() => swapView("back", () => setRun(null))}
                     />
                 )}
             </Match>

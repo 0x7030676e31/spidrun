@@ -21,15 +21,33 @@ export function transitionKind(from: string, to: string): TransitionKind {
 const COMMIT_POLL_MS = 10;
 const COMMIT_MAX_POLLS = 30;
 
-async function waitForCommit(to: string): Promise<void> {
-    const target = to.split(/[?#]/)[0] ?? to;
-
+async function waitFor(done: () => boolean): Promise<void> {
     for (let i = 0; i < COMMIT_MAX_POLLS; i++) {
         await new Promise((resolve) => setTimeout(resolve, i === 0 ? 0 : COMMIT_POLL_MS));
 
-        if (window.location.pathname === target) {
+        if (done()) {
             return;
         }
+    }
+}
+
+function waitForCommit(to: string): Promise<void> {
+    const target = to.split(/[?#]/)[0] ?? to;
+
+    return waitFor(() => window.location.pathname === target);
+}
+
+// True while a page change commits inside its transition. A screen it tears down may still swap its view;
+// that swap must not start a transition of its own, which would cut the page's slide short.
+let pageChanging = false;
+
+async function changePage(commit: () => Promise<void>): Promise<void> {
+    pageChanging = true;
+
+    try {
+        await commit();
+    } finally {
+        pageChanging = false;
     }
 }
 
@@ -55,9 +73,43 @@ export function installViewTransitions(): void {
 
         e.preventDefault();
         document.documentElement.dataset.nav = kind;
-        document.startViewTransition(async () => {
-            e.retry(true);
-            await waitForCommit(to);
-        });
+        document.startViewTransition(() =>
+            changePage(async () => {
+                e.retry(true);
+                await waitForCommit(to);
+            }),
+        );
     });
+}
+
+/**
+ * A view change inside one page, such as set-up to run or run to results, animated like a navigation.
+ * `update` must change the view synchronously; it runs at once when motion is off.
+ */
+export function swapView(kind: TransitionKind, update: () => void): void {
+    if (!animationsAllowed() || pageChanging) {
+        update();
+        return;
+    }
+
+    document.documentElement.dataset.nav = kind;
+    document.startViewTransition(update);
+}
+
+/** Goes back a page with the back slide; Android's back button uses it, since history moves don't animate. */
+export function animatedBack(): void {
+    if (!animationsAllowed()) {
+        window.history.back();
+        return;
+    }
+
+    const from = window.location.href;
+
+    document.documentElement.dataset.nav = "back";
+    document.startViewTransition(() =>
+        changePage(async () => {
+            window.history.back();
+            await waitFor(() => window.location.href !== from);
+        }),
+    );
 }

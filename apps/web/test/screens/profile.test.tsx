@@ -1,13 +1,24 @@
 import { createMemoryHistory, MemoryRouter } from "@solidjs/router";
 import { cleanup, fireEvent, screen, within } from "@solidjs/testing-library";
 import type { RunRecord } from "@spidrun/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "../../src/App";
 import type { AppUser } from "../../src/state/AppState";
 import { renderWithAppState } from "../support/testAppState";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    localStorage.clear();
+});
+
+const FOLDS = ["goal", "chunks", "shop", "widgets"];
+
+function openFolds(): void {
+    for (const id of FOLDS) {
+        localStorage.setItem(`spidrun:fold:${id}`, "open");
+    }
+}
 
 const NOW = new Date(2026, 11, 11, 12);
 
@@ -45,7 +56,41 @@ function renderProfile(overrides: Parameters<typeof renderWithAppState>[1] = {})
 const stat = (container: HTMLElement, name: string): string =>
     container.querySelector(`[data-stat="${name}"]`)?.textContent ?? "";
 
+describe("Profile folds", () => {
+    it("starts every section closed, with Goal first", () => {
+        const { container } = renderProfile({ user: github, runs: [ranked("2026-12-11", 350)] });
+        const folds = [...container.querySelectorAll("[data-fold]")];
+
+        expect(folds.map((fold) => fold.getAttribute("data-fold"))).toEqual(["goal", "chunks", "shop"]);
+        expect(folds.every((fold) => !fold.hasAttribute("data-open"))).toBe(true);
+    });
+
+    it("sums up each closed section in its header", () => {
+        const { container } = renderProfile({
+            user: github,
+            runs: [ranked("2026-12-11", 350)],
+            profile: { goal: 3500 },
+        });
+        const summary = (id: string) =>
+            container.querySelector(`[data-fold="${id}"] [data-fold-summary]`)?.textContent;
+
+        expect(summary("goal")).toBe("3150 digits to go");
+        expect(container.querySelector("[data-goal-bar]")).toBeNull();
+        expect(summary("shop")).toMatch(/^\d+ decimals$/);
+    });
+
+    it("says when there is no goal yet", () => {
+        const { container } = renderProfile({ user: github });
+
+        expect(container.querySelector('[data-fold="goal"] [data-fold-summary]')?.textContent).toBe(
+            "No goal yet",
+        );
+    });
+});
+
 describe("Profile", () => {
+    beforeEach(openFolds);
+
     it("names the player and how they signed in", () => {
         renderProfile({ user: github });
 

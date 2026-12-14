@@ -6,6 +6,7 @@ import {
     chunkIndexOf,
     chunkPercent,
     chunkRange,
+    cleanPasses,
     DEFAULT_BREAKS,
     foldChunkProgress,
     groupAttemptsFromRun,
@@ -273,5 +274,22 @@ describe("masteredChunks", () => {
 
         expect(masteredChunks(chunks)).toBe(2);
         expect(masteredChunks(new Map())).toBe(0);
+    });
+});
+
+describe("cleanPasses", () => {
+    const doc = (groups: ChunkDoc["groups"]): ChunkDoc => ({ ...newChunkDoc(), groups });
+
+    test("counts a group's clean passes in a row toward the three that master it", () => {
+        expect(cleanPasses(doc([{ cleanStreak: 2, mastered: false }]), 0)).toEqual({ passes: 2, needed: 3 });
+    });
+
+    test("shows a mastered group as full, however long its run of passes", () => {
+        expect(cleanPasses(doc([{ cleanStreak: 5, mastered: true }]), 0)).toEqual({ passes: 3, needed: 3 });
+        expect(cleanPasses(doc([{ cleanStreak: 0, mastered: true }]), 0)).toEqual({ passes: 3, needed: 3 });
+    });
+
+    test("reads a group the doc has no progress for as none", () => {
+        expect(cleanPasses(doc([]), 4)).toEqual({ passes: 0, needed: 3 });
     });
 });

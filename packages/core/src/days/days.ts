@@ -109,3 +109,21 @@ export function computeStreak(summaries: DaySummary[], today: DayKey, bought: Da
 
     return info;
 }
+
+export interface CelebrationCheck {
+    /** Whether today was done before this run. */
+    doneBefore: boolean;
+    /** The run that just finished. */
+    run: RunRecord;
+    today: DayKey;
+    /** The last day the celebration played on this device. */
+    celebrated: DayKey | null;
+}
+
+/**
+ * Whether a finished run plays the streak celebration: it made today done, which extends or starts the streak,
+ * and the celebration hasn't played today. Today is never freeze-kept, since freezes only cover past days.
+ */
+export function streakCelebration(c: CelebrationCheck): boolean {
+    return !c.doneBefore && c.celebrated !== c.today && summarizeDay(c.today, [c.run]).done;
+}

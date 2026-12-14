@@ -46,10 +46,12 @@
         opacity: 0.45;
     }
 
+    // Pressed: the face sinks onto its edge, shrinks a touch and darkens a step.
     &:active:not(:disabled),
     &[data-pressed] {
         box-shadow: 0 0 0 var(--face-edge, var(--edge));
-        transform: translateY(var(--edge-depth));
+        filter: brightness(0.92);
+        transform: translateY(var(--edge-depth)) scale(0.97);
         transition-duration: var(--t-press);
         transition-timing-function: var(--ease);
     }

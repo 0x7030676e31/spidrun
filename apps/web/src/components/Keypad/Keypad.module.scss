@@ -73,6 +73,7 @@
 .key:active:not(:disabled, [data-pressed]) {
     box-shadow: 0 var(--edge-depth) 0 var(--face-edge, var(--edge));
     transform: none;
+    filter: none;
 }
 
 .key[data-action] {

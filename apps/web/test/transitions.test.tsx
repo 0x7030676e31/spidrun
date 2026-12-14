@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../src/App";
-import { transitionKind } from "../src/lib/transitions";
+import { animatedBack, swapView, transitionKind } from "../src/lib/transitions";
 import { renderWithAppState } from "./support/testAppState";
 
 type UpdateCallback = () => Promise<void> | void;
@@ -115,4 +115,87 @@ describe("navigation transitions", () => {
 
         expect(history.get()).toBe("/train");
     }, 2000);
+});
+
+describe("swapView", () => {
+    it("applies a view change inside a transition of its kind", async () => {
+        const update = vi.fn();
+
+        swapView("forward", update);
+
+        expect(update).not.toHaveBeenCalled();
+        expect(document.documentElement.dataset.nav).toBe("forward");
+
+        await flush();
+
+        expect(update).toHaveBeenCalledTimes(1);
+    });
+
+    it("applies it at once while a page change is under way, so a screen torn down by it doesn't cut the slide", async () => {
+        window.history.pushState(null, "", "/first");
+        window.history.pushState(null, "", "/ranked");
+        const update = vi.fn();
+        vi.spyOn(window.history, "back").mockImplementation(() => {
+            window.history.replaceState(null, "", "/first");
+            // The run screen unmounts as the page changes and reports its finish.
+            swapView("fade", update);
+        });
+
+        animatedBack();
+        await flush();
+
+        expect(update).toHaveBeenCalledTimes(1);
+        expect(startViewTransition).toHaveBeenCalledTimes(1);
+        expect(document.documentElement.dataset.nav).toBe("back");
+    });
+
+    it("applies it at once under reduced motion", () => {
+        reducedMotion(true);
+        const update = vi.fn();
+
+        swapView("fade", update);
+
+        expect(update).toHaveBeenCalledTimes(1);
+        expect(startViewTransition).not.toHaveBeenCalled();
+    });
+
+    it("applies it at once without the View Transitions API", () => {
+        Reflect.deleteProperty(document, "startViewTransition");
+        const update = vi.fn();
+
+        swapView("back", update);
+
+        expect(update).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("animatedBack", () => {
+    it("goes back inside a back transition and waits for the page to change", async () => {
+        window.history.pushState(null, "", "/first");
+        window.history.pushState(null, "", "/second");
+        const back = vi.spyOn(window.history, "back").mockImplementation(() => {
+            window.history.replaceState(null, "", "/first");
+        });
+
+        animatedBack();
+
+        expect(document.documentElement.dataset.nav).toBe("back");
+
+        await flush();
+
+        expect(back).toHaveBeenCalledTimes(1);
+        expect(window.location.pathname).toBe("/first");
+        back.mockRestore();
+    });
+
+    it("goes back at once under reduced motion", () => {
+        reducedMotion(true);
+        const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+
+        animatedBack();
+
+        expect(back).toHaveBeenCalledTimes(1);
+        expect(startViewTransition).not.toHaveBeenCalled();
+        back.mockRestore();
+    });
 });

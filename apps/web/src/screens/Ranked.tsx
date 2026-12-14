@@ -30,9 +30,12 @@ import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import Restartable from "../components/Restartable/Restartable";
 import Rho from "../components/Rho/Rho";
 import RunHud from "../components/RunHud/RunHud";
+import StreakCelebration from "../components/StreakCelebration/StreakCelebration";
+import { type Celebration, celebrationFor } from "../lib/celebration";
 import { createProfileFeedback, type Feedback, streakSounder } from "../lib/feedback";
 import { formatDay } from "../lib/format";
 import { readString, writeString } from "../lib/storage";
+import { swapView } from "../lib/transitions";
 import { useAppState } from "../state/AppState";
 import { type Clock, createRunController, systemClock } from "../state/runController";
 import styles from "./Ranked.module.scss";
@@ -264,19 +267,22 @@ export default function Ranked(p: RankedProps): JSX.Element {
 
     const [running, setRunning] = createSignal<Before | null>(null);
     const [finished, setFinished] = createSignal<Finished | null>(null);
+    const [celebration, setCelebration] = createSignal<Celebration | null>(null);
 
     const start = (mode: RankedMode): void => {
         if (!app.loaded()) {
             return;
         }
 
-        setFinished(null);
-        setRunning({
-            mode,
-            threshold: app.threshold(),
-            pbBefore: personalBest(app.runs(), mode),
-            bestSegmentsBefore: bestSegments(app.runs(), mode),
-            doneBefore: app.todaySummary().done,
+        swapView("forward", () => {
+            setFinished(null);
+            setRunning({
+                mode,
+                threshold: app.threshold(),
+                pbBefore: personalBest(app.runs(), mode),
+                bestSegmentsBefore: bestSegments(app.runs(), mode),
+                doneBefore: app.todaySummary().done,
+            });
         });
     };
 
@@ -284,26 +290,43 @@ export default function Ranked(p: RankedProps): JSX.Element {
         const before = running();
         const pbBefore = before?.pbBefore ?? null;
 
-        if (!left) {
+        const celebrating = left ? null : celebrationFor(app, record, before?.doneBefore ?? false);
+
+        // The celebration's fanfare replaces the end chime, so the two don't sound at once.
+        if (celebrating !== null) {
+            feedback.fanfare();
+        } else if (!left) {
             feedback.runEnded(isNewBest(record, pbBefore) ? "best" : "done");
         }
 
         const gain = levelGain(app.xp(), xpOfRun(record));
 
         app.saveRun(record);
-        setFinished({
-            record,
-            gain,
-            pbBefore,
-            bestSegmentsBefore: before?.bestSegmentsBefore ?? [],
-            doneBefore: before?.doneBefore ?? false,
-            reason,
+        swapView("fade", () => {
+            setCelebration(celebrating);
+            setFinished({
+                record,
+                gain,
+                pbBefore,
+                bestSegmentsBefore: before?.bestSegmentsBefore ?? [],
+                doneBefore: before?.doneBefore ?? false,
+                reason,
+            });
+            setRunning(null);
         });
-        setRunning(null);
     };
 
     return (
         <Switch>
+            <Match when={celebration()}>
+                {(c) => (
+                    <StreakCelebration
+                        streak={c().streak}
+                        week={c().week}
+                        onContinue={() => swapView("fade", () => setCelebration(null))}
+                    />
+                )}
+            </Match>
             <Match when={finished()}>
                 {(result) => (
                     <Results
@@ -314,7 +337,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
                         gain={result().gain}
                         endReason={result().reason}
                         feedback={feedback}
-                        onContinue={() => setFinished(null)}
+                        onContinue={() => swapView("back", () => setFinished(null))}
                     />
                 )}
             </Match>
@@ -329,7 +352,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
                                 threshold={run().threshold}
                                 pbSplits={run().pbBefore?.splits ?? null}
                                 onFinished={onFinished}
-                                onAbandoned={() => setRunning(null)}
+                                onAbandoned={() => swapView("back", () => setRunning(null))}
                                 onRestart={restart}
                             />
                         )}

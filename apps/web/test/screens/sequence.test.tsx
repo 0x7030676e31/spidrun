@@ -38,6 +38,9 @@ function stubFeedback(): Feedback {
         tick: vi.fn(),
         stamp: vi.fn(),
         fanfare: vi.fn(),
+        step: vi.fn(),
+        toggle: vi.fn(),
+        tab: vi.fn(),
     };
 }
 
@@ -69,10 +72,12 @@ function renderSequence(overrides: Parameters<typeof renderWithAppState>[1] = {}
 
 function renderChallenge(overrides: Parameters<typeof renderWithAppState>[1] = {}) {
     const clock = createFakeClock(NOW.getTime());
+    const feedback = stubFeedback();
 
     return {
         clock,
-        ...renderWithAppState(() => <Challenge clock={clock} feedback={stubFeedback()} />, {
+        feedback,
+        ...renderWithAppState(() => <Challenge clock={clock} feedback={feedback} />, {
             now: NOW,
             ...overrides,
         }),
@@ -279,7 +284,7 @@ describe("Challenge", () => {
     });
 
     it("shows Passed and saves challengePassed when 16 of 20 prompts pass", () => {
-        const { clock, container, saveRun } = renderChallenge();
+        const { clock, container, saveRun, feedback } = renderChallenge();
         start();
 
         todayPrompts().forEach((prompt, i) => {
@@ -296,6 +301,13 @@ describe("Challenge", () => {
             // Each finished prompt locks input for the challenge's lockout.
             clock.advance(RANKED_LOCKOUT_MS);
         });
+
+        // Passing makes today done, so the streak celebration comes first.
+        expect(container.querySelector("[data-streak-celebration]")).not.toBeNull();
+        // The run's own pass chime is the moment's sound; no fanfare on top of it.
+        expect(feedback.runEnded).toHaveBeenCalledTimes(1);
+        expect(feedback.fanfare).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
         expect(container.querySelector('[data-result="verdict"]')?.textContent).toBe("Passed");
         expect(container.querySelector("[data-mood]")?.getAttribute("data-mood")).toBe("cheer");

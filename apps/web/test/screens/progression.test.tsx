@@ -9,7 +9,7 @@ import {
     type Quest,
     type RunRecord,
 } from "@spidrun/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../src/App";
 import { questLabel } from "../../src/components/Quests/Quests";
@@ -19,6 +19,7 @@ import { renderWithAppState } from "../support/testAppState";
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    localStorage.clear();
 });
 
 const NOW = new Date(2026, 11, 11, 12);
@@ -73,6 +74,9 @@ function stubFeedback(): Feedback {
         tick: vi.fn(),
         stamp: vi.fn(),
         fanfare: vi.fn(),
+        step: vi.fn(),
+        toggle: vi.fn(),
+        tab: vi.fn(),
     };
 }
 
@@ -183,6 +187,13 @@ describe("Chest", () => {
 });
 
 describe("Progress on the profile", () => {
+    // Profile's sections start folded; these tests look inside them.
+    beforeEach(() => {
+        for (const id of ["chunks", "shop"]) {
+            localStorage.setItem(`spidrun:fold:${id}`, "open");
+        }
+    });
+
     const rich = [run({ endPos: 3000, digits: 3000, localDay: "2026-12-10" })];
 
     it("shows the level, its badge, the XP to the next level and the decimals", () => {

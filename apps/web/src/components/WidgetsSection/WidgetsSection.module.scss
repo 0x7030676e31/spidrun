@@ -1,13 +1,10 @@
 @use "../../styles/mixins" as *;
 
-// A card with its heading inside, like Goal and Shop above it.
+// Sits inside Profile's Widgets fold, which draws the card.
 .widgets {
-    @include card;
-
     display: flex;
     flex-direction: column;
     gap: var(--s1);
-    padding: var(--s4);
 }
 
 .list {

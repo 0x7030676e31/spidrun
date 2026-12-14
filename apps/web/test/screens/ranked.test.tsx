@@ -27,6 +27,9 @@ function stubFeedback(): Feedback {
         tick: vi.fn(),
         stamp: vi.fn(),
         fanfare: vi.fn(),
+        step: vi.fn(),
+        toggle: vi.fn(),
+        tab: vi.fn(),
     };
 }
 
@@ -300,8 +303,36 @@ describe("Ranked", () => {
         const first = startRun({ now });
         press(Number(PI[0]));
         quitRun();
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
         expect(first.container.querySelector('[data-result="streak-lit"]')).not.toBeNull();
+    });
+
+    it("celebrates the streak before the results, once a day", () => {
+        const now = new Date(2026, 11, 11, 12);
+        const first = startRun({ now });
+        press(Number(PI[0]));
+        quitRun();
+
+        expect(first.container.querySelector("[data-streak-celebration]")).not.toBeNull();
+        expect(first.container.querySelector('[data-result="digits"]')).toBeNull();
+        // One sound for the moment: the fanfare, not the end chime on top of it.
+        expect(first.feedback.fanfare).toHaveBeenCalledTimes(1);
+        expect(first.feedback.runEnded).not.toHaveBeenCalled();
+        expect(screen.getByRole("heading", { name: "1 day streak" })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+        expect(first.container.querySelector("[data-streak-celebration]")).toBeNull();
+        expect(first.container.querySelector('[data-result="digits"]')?.textContent).toBe("1");
+        cleanup();
+
+        // Today's done state can be lost, e.g. by a rebase; the celebration still played today.
+        const again = startRun({ now });
+        press(Number(PI[0]));
+        quitRun();
+
+        expect(again.container.querySelector("[data-streak-celebration]")).toBeNull();
     });
 
     it("does not save a run that never started when the screen unmounts", () => {

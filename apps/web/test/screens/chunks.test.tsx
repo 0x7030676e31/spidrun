@@ -62,6 +62,9 @@ function stubFeedback(): Feedback {
         tick: vi.fn(),
         stamp: vi.fn(),
         fanfare: vi.fn(),
+        step: vi.fn(),
+        toggle: vi.fn(),
+        tab: vi.fn(),
     };
 }
 
@@ -265,15 +268,45 @@ describe("ChunkDetail drills", () => {
 
     it("makes each group a tile with its pattern and range", async () => {
         renderRoute("/chunks/2");
-        const tile = await screen.findByRole("button", { name: "Drill group 111 to 120" });
+        const tile = await screen.findByRole("button", { name: /^Drill group 111 to 120,/ });
 
         expect(tile.querySelector("svg")).not.toBeNull();
         expect(tile.textContent).toContain("111–120");
     });
 
+    it("shows each group's clean passes toward mastery", async () => {
+        const drill = (createdAt: number): RunRecord => ({
+            mode: "learn",
+            inputStyle: "classic",
+            startDigit: 111,
+            endPos: 120,
+            digits: 10,
+            livesLeft: 3,
+            durationMs: 10_000,
+            splits: [],
+            mistakes: [],
+            chunkTarget: 2,
+            threshold: 1,
+            challengePassed: null,
+            localDay: "2026-12-11",
+            createdAt,
+        });
+        renderRoute("/chunks/2", { runs: [drill(1), drill(2)] });
+
+        const passes = (name: string) =>
+            screen
+                .getByRole("button", { name: new RegExp(`^Drill group ${name}`) })
+                .querySelector("[data-passes]");
+
+        expect(
+            (await screen.findByRole("button", { name: /^Drill group 111 to 120/ })).textContent,
+        ).toContain("2 of 3");
+        expect(passes("121 to 130")?.textContent).toBe("0 of 3");
+    });
+
     it("starts a group drill at the group's first digit for this chunk", async () => {
         const { saveRun, container } = renderRoute("/chunks/2");
-        fireEvent.click(await screen.findByRole("button", { name: "Drill group 111 to 120" }));
+        fireEvent.click(await screen.findByRole("button", { name: /^Drill group 111 to 120,/ }));
         press(pi.at(111));
 
         expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("111");

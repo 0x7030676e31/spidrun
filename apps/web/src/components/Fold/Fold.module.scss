@@ -1,0 +1,92 @@
+@use "../../styles/mixins" as *;
+
+.fold {
+    @include card;
+
+    display: flex;
+    flex-direction: column;
+}
+
+.heading {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+// The whole header row opens and closes the card.
+.toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+
+    // Not a raised button: no lift on hover, no press-in.
+    @include hover {
+        &:not(:disabled) {
+            box-shadow: none;
+            filter: none;
+            transform: none;
+        }
+    }
+
+    &:active:not(:disabled) {
+        box-shadow: none;
+        transform: none;
+    }
+
+    > svg {
+        flex: none;
+        color: var(--text-2);
+        transition: transform var(--t-ui) var(--ease);
+    }
+}
+
+.fold[data-open] .toggle > svg {
+    transform: rotate(180deg);
+}
+
+.title {
+    flex: 1;
+}
+
+.summary {
+    @include digits;
+
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    padding-top: var(--s3);
+    animation: fold-in 240ms var(--ease-settle) both;
+}
+
+@keyframes fold-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .content {
+        animation: none;
+    }
+
+    .toggle > svg {
+        transition: none;
+    }
+}
