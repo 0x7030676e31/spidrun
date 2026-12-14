@@ -1,3 +1,5 @@
+import { swapView } from "./transitions";
+
 const VISITED = "spidrun:visited";
 
 /**
@@ -11,6 +13,10 @@ export function afterWelcome(start: () => void): void {
     const begin = (): void => {
         welcome?.remove();
         delete root.dataset.welcome;
+
+        if (location.search.includes("welcome")) {
+            history.replaceState(history.state, "", "/");
+        }
 
         try {
             localStorage.setItem(VISITED, "1");
@@ -26,5 +32,7 @@ export function afterWelcome(start: () => void): void {
         return;
     }
 
-    welcome?.querySelector("[data-welcome-start]")?.addEventListener("click", begin, { once: true });
+    welcome
+        ?.querySelector("[data-welcome-start]")
+        ?.addEventListener("click", () => swapView("forward", begin), { once: true });
 }

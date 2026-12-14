@@ -149,6 +149,7 @@ describe("Shell", () => {
         const wordmark = nav?.querySelector("[data-wordmark]");
 
         expect(wordmark?.getAttribute("aria-label")).toBe("Spidrun");
+        expect(wordmark?.getAttribute("href")).toBe("/?welcome");
         expect(wordmark?.textContent).toBe("spidrun");
         expect(wordmark?.querySelector("svg")).not.toBeNull();
         expect(wordmark?.querySelector("[data-pi]")?.textContent).toBe("pi");

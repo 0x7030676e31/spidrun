@@ -3,6 +3,8 @@ export interface WelcomeCheck {
     /** The app has run in this browser before. */
     visited: boolean;
     native: boolean;
+    /** The address carries ?welcome, as the logo's link does. */
+    asked: boolean;
 }
 
 /**
@@ -10,5 +12,5 @@ export interface WelcomeCheck {
  * It runs inline in index.html before the first paint, so it must stay self-contained.
  */
 export function showWelcome(c: WelcomeCheck): boolean {
-    return !c.native && !c.visited && c.path === "/";
+    return !c.native && (c.asked || !c.visited) && c.path === "/";
 }

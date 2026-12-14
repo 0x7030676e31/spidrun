@@ -200,7 +200,14 @@ export default function Shell(p: ParentProps): JSX.Element {
             </Show>
 
             <nav class={styles.tabbar} data-tabbar aria-label="Main">
-                <span class={styles.wordmark} data-wordmark role="img" aria-label="Spidrun">
+                <a
+                    class={styles.wordmark}
+                    data-wordmark
+                    href={isNative() ? undefined : "/?welcome"}
+                    // A full page load: the welcome is decided in index.html, before the app starts.
+                    rel="external"
+                    aria-label="Spidrun"
+                >
                     <LogoMark size={34} />
                     <span>
                         s
@@ -209,7 +216,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                         </span>
                         drun
                     </span>
-                </span>
+                </a>
                 <For each={TABS}>
                     {(tab) => (
                         <A

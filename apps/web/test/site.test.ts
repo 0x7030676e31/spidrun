@@ -93,13 +93,17 @@ describe("crawler files", () => {
 
 describe("the welcome page", () => {
     it("greets a first visit to the home page", () => {
-        expect(showWelcome({ path: "/", visited: false, native: false })).toBe(true);
+        expect(showWelcome({ path: "/", visited: false, native: false, asked: false })).toBe(true);
+    });
+
+    it("shows again to a player who asks for it from the logo", () => {
+        expect(showWelcome({ path: "/", visited: true, native: false, asked: true })).toBe(true);
     });
 
     it("stays out of the way of players, other pages and the Android app", () => {
-        expect(showWelcome({ path: "/", visited: true, native: false })).toBe(false);
-        expect(showWelcome({ path: "/stats", visited: false, native: false })).toBe(false);
-        expect(showWelcome({ path: "/", visited: false, native: true })).toBe(false);
+        expect(showWelcome({ path: "/", visited: true, native: false, asked: false })).toBe(false);
+        expect(showWelcome({ path: "/stats", visited: false, native: false, asked: false })).toBe(false);
+        expect(showWelcome({ path: "/", visited: false, native: true, asked: true })).toBe(false);
     });
 });
 
@@ -198,7 +202,7 @@ describe("review fixes", () => {
     it("says a group, not a chunk, is learned after three clean passes", () => {
         const home = pageBody("home", PI);
 
-        expect(home).toContain("A group is learned after three clean passes in a row");
+        expect(home).toContain("Three clean passes in a row and the group is learned");
         expect(home).not.toContain("sets the next target");
     });
 });

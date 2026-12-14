@@ -36,7 +36,7 @@ function welcome(pi: string): string {
 
     return `<section class="hero">
     <h1>Learn the digits of pi, a few each day</h1>
-    <p class="lead">Spidrun teaches pi ten digits at a time. Learn a group, see it as a shape on the keypad and practise it until it sticks. Then recall from 3.14 onward and go a little further each day.</p>
+    <p class="lead">Spidrun is a free trainer for memorizing pi. You learn ten digits at a time, practise them until you can type them without a mistake, then recite from the start to see how far you get.</p>
     <p class="sample" aria-hidden="true"><span class="three">3.</span>${groups}</p>
     <div class="actions">
         <button type="button" data-variant="primary" data-welcome-start>Start learning</button>
@@ -45,46 +45,46 @@ function welcome(pi: string): string {
 </section>
 <section class="points">
     <div>
-        <h2>Learn in small pieces</h2>
-        <p>Pi comes in chunks of a hundred digits, split into groups of ten. Each group is drawn as a path on the keypad, so you remember a shape as well as a number. A group is learned after three clean passes in a row, and a chunk once all its groups are.</p>
+        <h2>Learning</h2>
+        <p>Pi is split into chunks of 100 digits and groups of 10. While you learn a group, Spidrun shows the path its digits trace on the keypad. Three clean passes in a row and the group is learned. Once every group in a chunk is, so is the chunk.</p>
     </div>
     <div>
-        <h2>Test yourself from the start</h2>
-        <p>In a ranked run you type pi from the first digit with three lives. Your best run sets each day's target, so you always know how far to aim.</p>
+        <h2>Ranked runs</h2>
+        <p>Type pi from the first digit with three lives. Half your best run is the day's target, and reaching it keeps your streak going.</p>
     </div>
     <div>
-        <h2>Come back each day</h2>
-        <p>A daily challenge, a streak and a goal keep the habit going. On Android, home screen widgets show your streak and today's progress.</p>
+        <h2>Every day</h2>
+        <p>There's a daily challenge and a few quests. On Android, home screen widgets show your streak and today's progress.</p>
     </div>
 </section>
-<p class="more">New to it? Read <a href="${PAGES.guide.path}">how to memorize pi</a>, or look up <a href="${PAGES.digits.path}">the first 10,000 digits</a>.</p>`;
+<p class="more">Also on this site: <a href="${PAGES.digits.path}">the first 10,000 digits of pi</a> and <a href="${PAGES.guide.path}">a guide to memorizing pi</a>.</p>`;
 }
 
 const GUIDE = `<article class="prose">
     <h1>How to memorize pi</h1>
-    <p class="lead">People who know pi to hundreds of digits rarely have a special talent. They learned it in small pieces, went over those pieces often and recalled from the start. Here's a method that works, and how Spidrun puts each step into practice.</p>
+    <p class="lead">You don't need an unusual memory to learn hundreds of digits of pi. What works is learning small pieces, checking them strictly and reciting from the beginning often. This guide describes that method. Spidrun is built around it.</p>
 
-    <h2>Break it into chunks and groups</h2>
-    <p>Split pi into chunks of a hundred digits, and each chunk into ten groups of ten. Ten digits is about as much as you can hold at once, and a hundred is a size you can master in a few sessions. Learn one group, then the next, then join them.</p>
+    <h2>Split the digits into groups and chunks</h2>
+    <p>Split the digits into groups of 10 and the groups into chunks of 100. Ten digits is short enough to hold in your head while you repeat it. Learn one group, then the next, and practise the two together before you add a third.</p>
 
-    <h2>See each group as a shape</h2>
-    <p>Type a group on a keypad and your finger traces a path. Every group draws a different one. Remembering the shape alongside the digits gives you a second way back in when one of them fails. Spidrun draws this path for every group as you learn it.</p>
+    <h2>Use the shape on the keypad</h2>
+    <p>Typing a group on a keypad moves your finger along a path, and different groups make different paths. When a digit slips, the shape of the path often brings it back. Spidrun draws this path for each group while you learn it.</p>
 
-    <h2>Pass it clean three times</h2>
-    <p>Getting a group right once isn't knowing it. Type it without a mistake three times in a row before you move on, and start the count again when you slip. It feels slow, and it's what makes the digits stay.</p>
+    <h2>Three clean passes</h2>
+    <p>Don't count a group as learned the first time you get it right. Type it three times in a row without a mistake. A mistake resets the count to zero.</p>
 
-    <h2>Recall from the start</h2>
-    <p>Digits you can only produce in the middle of a drill aren't much use. Recite from 3.14 up to where you are, every day. When you add a new group, run into it from the one before, so the seam between them holds.</p>
+    <h2>Recite from the start</h2>
+    <p>You'll need every group in order, so practising them one at a time isn't enough. Recite from 3.14 to the end of what you know at least once a day. When you add a group, start a few digits before it, so you also practise the join.</p>
 
-    <h2>Go back to what slips</h2>
-    <p>Notice where you hesitate or make mistakes, and practise those groups on their own before the next full run. A few minutes on the weak spots saves a lot of restarting.</p>
+    <h2>Practise the weak spots</h2>
+    <p>Note the groups where you make mistakes or hesitate, and practise them on their own before your next full recital.</p>
 
-    <h2>A little every day</h2>
-    <p>Ten minutes a day beats an hour once a week. Memory fades on a schedule, and short daily recall catches digits just before they go. Learn one new group a day and you'll know a thousand digits in about three months.</p>
+    <h2>Keep sessions short and daily</h2>
+    <p>Ten minutes every day works better than an hour once a week, because you review the digits before you forget them. At one new group a day, you'd reach 1,000 digits in about 100 days.</p>
 
     <h2>Other methods</h2>
-    <p>A pi-em is a sentence where the length of each word is a digit. “How I want a drink, alcoholic of course, after the heavy lectures involving quantum mechanics” gives 3.14159265358979. It's a fun start and hard to stretch much further.</p>
-    <p>The Major system turns each digit into a consonant sound, so a run of digits becomes a word you can picture. A memory palace places those pictures along a route through somewhere you know well, and you walk the route to recall them. Record holders combine the two to reach tens of thousands of digits.</p>
+    <p>A pi-em is a sentence in which each word's length is a digit. “How I want a drink, alcoholic of course, after the heavy lectures involving quantum mechanics” gives 3.14159265358979. It's hard to extend much further than that.</p>
+    <p>The Major system turns each digit into a consonant sound, so a run of digits becomes a word you can picture. A memory palace places those pictures along a route through a place you know well, and you walk the route to recall them. Memory competitors combine the two to learn tens of thousands of digits.</p>
 
     <p class="next"><a href="/">Start learning in Spidrun</a> or read <a href="${PAGES.digits.path}">the first 10,000 digits</a>.</p>
 </article>`;

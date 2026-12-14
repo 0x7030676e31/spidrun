@@ -18,6 +18,13 @@
     src: url("/fonts/jetbrains-mono-latin-wght.woff2") format("woff2-variations");
 }
 
+// Moving between the app and the site pages, which are separate documents, cross-fades.
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
 *,
 *::before,
 *::after {

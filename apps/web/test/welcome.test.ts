@@ -42,4 +42,14 @@ describe("the app behind the welcome", () => {
         expect(document.documentElement.dataset.welcome).toBeUndefined();
         expect(localStorage.getItem("spidrun:visited")).not.toBeNull();
     });
+
+    it("drops the request for the welcome from the address once the app starts", () => {
+        page(true);
+        history.replaceState(null, "", "/?welcome");
+
+        afterWelcome(vi.fn());
+        document.querySelector<HTMLButtonElement>("[data-welcome-start]")?.click();
+
+        expect(location.pathname + location.search).toBe("/");
+    });
 });
