@@ -5,7 +5,6 @@ import {
     followWidgetRoutes,
     startWidgetSync,
     WIDGET_WRITE_DEBOUNCE_MS,
-    type WidgetEvents,
     type WidgetsPlugin,
 } from "../src/lib/widgets";
 
@@ -20,8 +19,8 @@ function fakePlugin(launchRoute: string | null = null) {
             return { route: r };
         }),
         requestPin: vi.fn(async () => ({ supported: true })),
-        addListener: vi.fn(async <E extends keyof WidgetEvents>(_e: E, f: (d: WidgetEvents[E]) => void) => {
-            listener = f as (d: WidgetEvents["openRoute"]) => void;
+        addListener: vi.fn(async (_e: "openRoute", f: (d: { route: string }) => void) => {
+            listener = f;
             return { remove: () => {} };
         }),
     } satisfies WidgetsPlugin;

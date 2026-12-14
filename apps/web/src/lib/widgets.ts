@@ -5,12 +5,6 @@ import { createEffect, on, onCleanup } from "solid-js";
 
 export type WidgetKind = "streak" | "today" | "history" | "calendar" | "level";
 
-/** What each plugin event carries. `widgetPlaced`: the person confirmed a widget the app asked to pin. */
-export interface WidgetEvents {
-    openRoute: { route: string };
-    widgetPlaced: { kind: WidgetKind };
-}
-
 /** The app's own Android plugin; see android/app/src/main/java/com/spidrun/app/widgets. */
 export interface WidgetsPlugin {
     save(o: { json: string }): Promise<void>;
@@ -21,23 +15,9 @@ export interface WidgetsPlugin {
         range?: WidgetRange;
     }): Promise<{ supported: boolean }>;
     addListener(event: "openRoute", listener: (d: { route: string }) => void): Promise<{ remove(): void }>;
-    /** The person confirmed a widget the app asked to pin. */
-    addListener(
-        event: "widgetPlaced",
-        listener: (d: { kind: WidgetKind }) => void,
-    ): Promise<{ remove(): void }>;
 }
 
 export const Widgets = registerPlugin<WidgetsPlugin>("Widgets");
-
-/** Native only. Calls `listener` with each widget the launcher placed for the app; returns the unsubscribe. */
-export function onWidgetPlaced(listener: (kind: WidgetKind) => void): () => void {
-    const handle = Widgets.addListener("widgetPlaced", (d) => listener(d.kind));
-
-    return () => {
-        void handle.then((h) => h.remove());
-    };
-}
 
 export const WIDGET_WRITE_DEBOUNCE_MS = 1000;
 

@@ -1,15 +1,13 @@
 import { STATS_METRICS, type StatsMetric, WIDGET_RANGES, type WidgetRange } from "@spidrun/core";
-import { createSignal, For, type JSX, onCleanup, Show } from "solid-js";
+import { createSignal, For, type JSX, Show } from "solid-js";
 
-import { onWidgetPlaced, type WidgetKind, Widgets, type WidgetsPlugin } from "../../lib/widgets";
+import { type WidgetKind, Widgets, type WidgetsPlugin } from "../../lib/widgets";
 import Modal from "../Modal/Modal";
 import Select from "../Select/Select";
 import styles from "./WidgetsSection.module.scss";
 
 interface WidgetsSectionProps {
     plugin?: Pick<WidgetsPlugin, "requestPin">;
-    /** Subscribes to widgets the launcher placed; returns the unsubscribe. */
-    onPlaced?: (listener: (kind: WidgetKind) => void) => () => void;
 }
 
 interface WidgetInfo {
@@ -38,32 +36,14 @@ const RANGE_NAMES = Object.fromEntries(WIDGET_RANGES.map((range) => [range, `${r
     string
 >;
 
-/** How long "Added to your home screen" stays up. */
-const ADDED_NOTE_MS = 4000;
-
 /** Profile's list of home-screen widgets, each added through the launcher's pin sheet. Native only. */
 export default function WidgetsSection(p: WidgetsSectionProps): JSX.Element {
     const plugin = (): Pick<WidgetsPlugin, "requestPin"> => p.plugin ?? Widgets;
     const [manual, setManual] = createSignal<ReadonlySet<WidgetKind>>(new Set());
-    const [added, setAdded] = createSignal<WidgetKind | null>(null);
     const [asking, setAsking] = createSignal(false);
     const [measure, setMeasure] = createSignal<StatsMetric>("best");
     const [range, setRange] = createSignal<WidgetRange>(30);
     let section: HTMLElement | undefined;
-    let noteTimer: ReturnType<typeof setTimeout> | undefined;
-
-    // Only the launcher knows whether the person confirmed, so the note waits for its word.
-    const stopListening = (p.onPlaced ?? onWidgetPlaced)((kind) => {
-        clearTimeout(noteTimer);
-        setAdded(kind);
-        noteTimer = setTimeout(() => setAdded(null), ADDED_NOTE_MS);
-    });
-
-    onCleanup(() => {
-        stopListening();
-        clearTimeout(noteTimer);
-    });
-
     const pin = async (options: Parameters<WidgetsPlugin["requestPin"]>[0]): Promise<void> => {
         let supported: boolean;
 
@@ -97,9 +77,6 @@ export default function WidgetsSection(p: WidgetsSectionProps): JSX.Element {
                             <div class={styles.text}>
                                 <h3>{widget.name}</h3>
                                 <p>{widget.about}</p>
-                                <Show when={added() === widget.kind}>
-                                    <p class={styles.note}>Added to your home screen</p>
-                                </Show>
                             </div>
                             <Show
                                 when={!manual().has(widget.kind)}

@@ -25,12 +25,6 @@ private val PREVIEW_LAYOUTS: Map<String, Int> = mapOf(
     "level" to R.layout.widget_preview_level,
 )
 
-/** Hears each widget the launcher placed for the app, by kind; set while the app's plugin is loaded. */
-object PlacedWidgets {
-    @Volatile
-    var listener: ((String) -> Unit)? = null
-}
-
 /** The kind of the placed widget `id`, or null when it isn't one of the app's. */
 fun widgetKindOf(context: Context, id: Int): String? {
     val provider = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider ?: return null

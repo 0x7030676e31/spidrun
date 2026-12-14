@@ -9,7 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** The launcher placed a widget the app asked to pin: the app hears of it, and a History widget takes the pending settings. */
+/** The launcher placed a widget the app asked to pin: a History widget takes the pending settings. */
 class PinCallbackReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
@@ -18,10 +18,7 @@ class PinCallbackReceiver : BroadcastReceiver() {
             return
         }
 
-        val kind = widgetKindOf(context, id) ?: return
-        val history = kind == "history"
-
-        PlacedWidgets.listener?.invoke(kind)
+        val history = widgetKindOf(context, id) == "history"
 
         val pending = goAsync()
 
