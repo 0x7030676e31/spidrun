@@ -1,0 +1,203 @@
+@use "../src/styles/mixins" as *;
+
+// The welcome and the static pages: a header, one readable column and a footer.
+.site {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s6);
+    max-width: 760px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: var(--s4) var(--s5) var(--s6);
+
+    .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s3) var(--s5);
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--s2) var(--s5);
+        }
+
+        nav a {
+            color: var(--text-2);
+        }
+
+        nav a[aria-current="page"] {
+            color: var(--text);
+        }
+    }
+
+    .wordmark {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--wordmark);
+        font-size: 1.5rem;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        text-decoration: none;
+
+        .pi {
+            color: var(--wordmark-pi);
+        }
+    }
+
+    .page {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: var(--s7);
+    }
+
+    h1 {
+        font-size: clamp(2rem, 6vw, 2.75rem);
+        text-wrap: balance;
+    }
+
+    .lead {
+        max-width: 60ch;
+        color: var(--text-2);
+        font-size: 1.125rem;
+        line-height: 1.55;
+    }
+
+    .foot {
+        padding-top: var(--s5);
+        border-top: 2px solid var(--line);
+        color: var(--muted);
+        font-size: 0.9375rem;
+    }
+}
+
+.hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+    padding-top: var(--s6);
+}
+
+// The first thirty digits, the one bright thing on the welcome.
+.sample {
+    @include digits;
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s4);
+    padding: var(--s5);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: 0 var(--edge-depth) 0 var(--edge);
+    color: var(--text);
+    font-size: clamp(1.25rem, 4.5vw, 1.75rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+
+    .three {
+        color: var(--wordmark);
+    }
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s4) var(--s5);
+}
+
+.points {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--s5);
+
+    p {
+        margin-top: var(--s2);
+        color: var(--text-2);
+        line-height: 1.55;
+    }
+}
+
+.more,
+.next {
+    color: var(--text-2);
+}
+
+.prose {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+    max-width: 64ch;
+
+    h2 {
+        margin-top: var(--s5);
+        font-size: 1.25rem;
+    }
+
+    p {
+        line-height: 1.6;
+    }
+
+    .next {
+        margin-top: var(--s5);
+    }
+}
+
+.digits {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+
+    .jumps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s2) var(--s4);
+    }
+
+    .three {
+        @include digits;
+
+        color: var(--wordmark);
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+
+    section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s3);
+        scroll-margin-top: var(--s4);
+    }
+
+    .rows {
+        @include digits;
+
+        display: flex;
+        flex-direction: column;
+        gap: var(--s2);
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: grid;
+        grid-template-columns: 5ch 1fr;
+        gap: var(--s3);
+    }
+
+    .pos {
+        color: var(--muted);
+        text-align: right;
+    }
+
+    // Five groups to a line, so a row of a hundred reads as two even halves.
+    .groups {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1ch;
+        max-width: 54ch;
+    }
+}

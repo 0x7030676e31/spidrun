@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { pageBody } from "../site/content";
 import { digitsBody } from "../site/digits";
 import { headTags, PAGES, robotsTxt, sitemapXml } from "../site/pages";
+import { renderHtml } from "../site/render";
 import { APP_ROUTES, headersFile, redirectsFile } from "../site/routes";
 import { showWelcome } from "../site/welcomeGate";
 import { APK_URL } from "../src/lib/download";
@@ -133,5 +134,30 @@ describe("page bodies", () => {
 
         expect(`${lengths[0]}.${lengths.slice(1).join("")}`).toBe(`3.${PI.slice(0, lengths.length - 1)}`);
         expect(lengths.length).toBeGreaterThan(10);
+    });
+});
+
+describe("filling a page template", () => {
+    const template = "<head><!--site:head--><!--site:gate--></head><body><!--site:body--></body>";
+
+    it("puts each page's head tags and body into its template", () => {
+        const html = renderHtml(template, "/pi-digits.html", PI);
+
+        expect(html).toContain(`<title>${PAGES.digits.title}</title>`);
+        expect(html).toContain('id="from-9001"');
+        expect(html).not.toContain("<!--site:");
+    });
+
+    it("decides on the home page, before it paints, whether to show the welcome", () => {
+        const html = renderHtml(template, "/index.html", PI);
+        const gate = html.match(/<script>([^<]+)<\/script>/)?.[1] ?? "";
+
+        expect(gate).toContain("spidrun:visited");
+        expect(html).toContain("html[data-welcome] #root");
+        expect(() => new Function(gate)).not.toThrow();
+    });
+
+    it("leaves files that aren't site pages alone", () => {
+        expect(renderHtml(template, "/other.html", PI)).toBe(template);
     });
 });
