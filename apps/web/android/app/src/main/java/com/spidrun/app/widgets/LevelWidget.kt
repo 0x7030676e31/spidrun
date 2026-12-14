@@ -33,6 +33,9 @@ private val SMALL_BADGE_SIZE = 44.dp
 private val BAR_HEIGHT = 10.dp
 // Below this height the widget is 2×1: the badge and the bar.
 private val TALL = 110.dp
+// One line of 13 sp text, and the gap above it.
+private val LINE = 18.dp
+private val GAP = 8.dp
 
 class LevelWidget : SpidrunWidget() {
     @Composable
@@ -73,8 +76,12 @@ private fun LevelContent(context: Context, current: Current, p: WidgetPalette) {
         return
     }
 
-    // The badge gives way on a narrow 2×2, so "+N" keeps its room beside it.
-    val badgeSize = minOf(BADGE_SIZE, size.width * 0.36f)
+    // The badge gives way on a narrow 2×2, so "+N" keeps its room beside it, and on a short one,
+    // so the bar and the line under it keep theirs; the line goes first when even that is too tight.
+    val inner = size.height - WIDGET_PADDING * 2
+    val showRemaining = inner - BAR_HEIGHT - GAP * 2 - LINE >= SMALL_BADGE_SIZE
+    val badgeRoom = inner - BAR_HEIGHT - GAP - if (showRemaining) GAP + LINE else 0.dp
+    val badgeSize = minOf(BADGE_SIZE, size.width * 0.36f, badgeRoom)
     val xp = "+${current.day.xpToday}"
 
     Column(modifier) {
@@ -92,12 +99,14 @@ private fun LevelContent(context: Context, current: Current, p: WidgetPalette) {
         }
         Spacer(GlanceModifier.defaultWeight())
         XpBar(level, size.width - WIDGET_PADDING * 2, p)
-        Spacer(GlanceModifier.height(8.dp))
-        Text(
-            "${level.needed - level.into} XP to level ${level.level + 1}",
-            style = TextStyle(color = p.text2, fontSize = 13.sp, fontWeight = FontWeight.Medium),
-            maxLines = 1,
-        )
+        if (showRemaining) {
+            Spacer(GlanceModifier.height(GAP))
+            Text(
+                "${level.needed - level.into} XP to level ${level.level + 1}",
+                style = TextStyle(color = p.text2, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                maxLines = 1,
+            )
+        }
     }
 }
 

@@ -35,6 +35,12 @@ private val WIDE = DpSize(250.dp, 110.dp)
 private val PEEK_SIZE = 112.dp
 private val LABELLED = 170.dp
 private val DOT_SIZE = 30.dp
+private val RHO_SIZE = 84.dp
+private val MIN_RHO_SIZE = 44.dp
+// The flame, the count and "day streak" stacked; one line of the 14 sp status; the week row.
+private val COUNT_HEIGHT = 72.dp
+private val STATUS_LINE = 19.dp
+private val WEEK_HEIGHT = 52.dp
 private val WEEKDAYS = listOf("M", "T", "W", "T", "F", "S", "S")
 
 class StreakWidget : SpidrunWidget() {
@@ -70,12 +76,13 @@ private fun lookFor(day: WidgetDay, p: WidgetPalette): Look =
         Look(card = p.surface, text = p.text, text2 = p.text2, flame = flame)
     }
 
-private fun statusLine(day: WidgetDay): String =
+/** The status under the count; `short` when it has a single line. */
+private fun statusLine(day: WidgetDay, short: Boolean): String =
     when {
-        day.done && day.newRecord -> "Streak record!"
-        day.done -> "Done today"
-        day.streak.current == 0 -> "Start a streak today"
-        else -> "Not done yet"
+        day.done && day.newRecord -> if (short) "Record!" else "Streak record!"
+        day.done -> if (short) "Done" else "Done today"
+        day.streak.current == 0 -> if (short) "Start today" else "Start a streak today"
+        else -> if (short) "Not done" else "Not done yet"
     }
 
 @Composable
@@ -97,6 +104,7 @@ private fun StreakContent(context: Context, current: Current, palette: WidgetPal
         size.width < WIDE.width -> {
             // Rho takes under half the card, so the status line beside him never runs into him.
             val peek = minOf(PEEK_SIZE, size.width * 0.46f)
+            val lines = ((size.height - WIDGET_PADDING * 2 - COUNT_HEIGHT) / STATUS_LINE).toInt().coerceIn(0, 3)
 
             Box(modifier) {
                 Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
@@ -109,28 +117,39 @@ private fun StreakContent(context: Context, current: Current, palette: WidgetPal
                 Column(GlanceModifier.fillMaxSize().padding(WIDGET_PADDING)) {
                     Count(day, look, compact = false)
                     Spacer(GlanceModifier.defaultWeight())
-                    Text(
-                        statusLine(day),
-                        style = TextStyle(color = look.text, fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                        maxLines = 3,
-                        modifier = GlanceModifier.width(size.width - peek - WIDGET_PADDING),
-                    )
+                    if (lines > 0) {
+                        Text(
+                            statusLine(day, short = lines == 1),
+                            style = TextStyle(color = look.text, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            maxLines = lines,
+                            modifier = GlanceModifier.width(size.width - peek - WIDGET_PADDING),
+                        )
+                    }
                 }
             }
         }
 
-        // The week row says whether today is done, so there's no status line.
-        else -> Column(modifier.padding(WIDGET_PADDING)) {
-            Row(GlanceModifier.fillMaxWidth()) {
-                Box(GlanceModifier.defaultWeight()) { Count(day, look, compact = false) }
-                Image(
-                    provider = ImageProvider(current.mood.drawable),
-                    contentDescription = null,
-                    modifier = GlanceModifier.size(84.dp),
-                )
+        // The week row says whether today is done, so there's no status line. On a short card the
+        // count sits on one line and Rho shrinks, so the week row keeps its room.
+        else -> {
+            val above = size.height - WIDGET_PADDING * 2 - WEEK_HEIGHT
+            val compact = above < COUNT_HEIGHT
+            val rho = minOf(RHO_SIZE, above)
+
+            Column(modifier.padding(WIDGET_PADDING)) {
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(GlanceModifier.defaultWeight()) { Count(day, look, compact = compact) }
+                    if (rho >= MIN_RHO_SIZE) {
+                        Image(
+                            provider = ImageProvider(current.mood.drawable),
+                            contentDescription = null,
+                            modifier = GlanceModifier.size(rho),
+                        )
+                    }
+                }
+                Spacer(GlanceModifier.defaultWeight())
+                WeekRow(day, palette, look)
             }
-            Spacer(GlanceModifier.defaultWeight())
-            WeekRow(day, palette, look)
         }
     }
 }

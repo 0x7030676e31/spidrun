@@ -47,6 +47,23 @@ class WidgetPreviewActivity : Activity() {
         CalendarWidgetReceiver::class.java to SizeF(250f, 250f),
     )
 
+    // A real phone's cells (moto g86, about 94 × 66 dp each): `--ez phone true`.
+    private val phone = listOf(
+        StreakWidgetReceiver::class.java to SizeF(181f, 66f),
+        StreakWidgetReceiver::class.java to SizeF(181f, 133f),
+        StreakWidgetReceiver::class.java to SizeF(375f, 133f),
+        TodayWidgetReceiver::class.java to SizeF(181f, 66f),
+        TodayWidgetReceiver::class.java to SizeF(375f, 66f),
+        TodayWidgetReceiver::class.java to SizeF(281f, 133f),
+        LevelWidgetReceiver::class.java to SizeF(181f, 66f),
+        LevelWidgetReceiver::class.java to SizeF(181f, 133f),
+        LevelWidgetReceiver::class.java to SizeF(281f, 133f),
+        HistoryWidgetReceiver::class.java to SizeF(281f, 133f),
+        HistoryWidgetReceiver::class.java to SizeF(375f, 133f),
+        CalendarWidgetReceiver::class.java to SizeF(281f, 200f),
+        CalendarWidgetReceiver::class.java to SizeF(375f, 270f),
+    )
+
     private val all = listOf(
         StreakWidgetReceiver::class.java to SizeF(180f, 80f),
         StreakWidgetReceiver::class.java to SizeF(180f, 180f),
@@ -80,6 +97,7 @@ class WidgetPreviewActivity : Activity() {
         val previews = when {
             intent.getBooleanExtra("defaults", false) -> defaults
             intent.getBooleanExtra("smallest", false) -> smallest
+            intent.getBooleanExtra("phone", false) -> phone
             else -> all
         }
 
