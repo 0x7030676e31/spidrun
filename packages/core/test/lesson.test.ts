@@ -95,10 +95,18 @@ describe("lesson state", () => {
         expect(watched(s).phase).toBe("type");
     });
 
-    test("ignores digits while a preview plays", () => {
+    test("a digit typed while a preview plays ends it and counts", () => {
         const s = createLesson(lessonSteps([P1]));
+        const next = lessonAction(pi, s, { type: "digit", digit: pi.at(1), t: 0 });
 
-        expect(lessonAction(pi, s, { type: "digit", digit: pi.at(1), t: 0 })).toBe(s);
+        expect([next.phase, next.typed, next.last]).toEqual(["type", 1, "correct"]);
+    });
+
+    test("a wrong digit typed while a preview plays replays it", () => {
+        const s = createLesson(lessonSteps([P1]));
+        const next = lessonAction(pi, s, { type: "digit", digit: wrong(s), t: 0 });
+
+        expect([next.phase, next.typed, next.last]).toEqual(["watch", 0, "wrong"]);
     });
 
     test("moves on after the piece is typed clean twice", () => {

@@ -190,8 +190,9 @@ export function lessonAction(pi: PiDigits, s: LessonState, action: LessonAction)
         }
 
         case "digit": {
-            if (s.phase !== "type") {
-                return s;
+            // Typing during a preview skips the rest of it, and the digit counts.
+            if (s.phase === "watch") {
+                return lessonAction(pi, lessonAction(pi, s, { type: "previewDone", t: action.t }), action);
             }
 
             const pos = step.from + s.typed;

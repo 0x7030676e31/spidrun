@@ -136,10 +136,6 @@ function Attempt(p: LessonRunProps & { onRestart(): void }): JSX.Element {
     };
 
     const digit = (d: number): void => {
-        if (state().phase === "watch") {
-            return;
-        }
-
         keyPressed = true;
         queueMicrotask(() => {
             keyPressed = false;
