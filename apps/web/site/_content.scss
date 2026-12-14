@@ -36,7 +36,7 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        color: var(--wordmark);
+        color: var(--link);
         font-size: 1.5rem;
         font-weight: 900;
         letter-spacing: -0.02em;
@@ -69,7 +69,7 @@
     .foot {
         padding-top: var(--s5);
         border-top: 2px solid var(--line);
-        color: var(--muted);
+        color: var(--text-2);
         font-size: 0.9375rem;
     }
 }
@@ -98,7 +98,7 @@
     letter-spacing: 0.04em;
 
     .three {
-        color: var(--wordmark);
+        color: var(--link);
     }
 }
 
@@ -160,7 +160,7 @@
     .three {
         @include digits;
 
-        color: var(--wordmark);
+        color: var(--link);
         font-size: 1.5rem;
         font-weight: 800;
     }
@@ -189,7 +189,7 @@
     }
 
     .pos {
-        color: var(--muted);
+        color: var(--text-2);
         text-align: right;
     }
 
