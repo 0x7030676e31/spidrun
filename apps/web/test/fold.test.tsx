@@ -1,11 +1,13 @@
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import Fold from "../src/components/Fold/Fold";
 
 afterEach(() => {
     cleanup();
     localStorage.clear();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(Element.prototype, "animate");
 });
 
 function renderGoal() {
@@ -55,5 +57,40 @@ describe("Fold", () => {
         renderGoal();
 
         expect(screen.getByRole("heading", { name: /Goal/ })).toBeTruthy();
+    });
+
+    it("only points at its content while the content is there", () => {
+        renderGoal();
+
+        expect(toggle().hasAttribute("aria-controls")).toBe(false);
+
+        fireEvent.click(toggle());
+
+        const id = toggle().getAttribute("aria-controls") ?? "";
+        expect(document.getElementById(id)?.textContent).toBe("Goal details");
+    });
+
+    it("fades its content out before closing", async () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+        let finish = (): void => {};
+        const animate = vi.fn(() => ({ finished: new Promise<void>((resolve) => (finish = resolve)) }));
+        Element.prototype.animate = animate as unknown as Element["animate"];
+        localStorage.setItem("spidrun:fold:goal", "open");
+        renderGoal();
+
+        fireEvent.click(toggle());
+
+        expect(toggle().getAttribute("aria-expanded")).toBe("false");
+        expect(screen.getByText("Goal details")).toBeTruthy();
+        expect(animate).toHaveBeenCalledWith(
+            [{ opacity: 1 }, { opacity: 0, transform: "translateY(-6px)" }],
+            expect.objectContaining({ duration: expect.any(Number) }),
+        );
+
+        finish();
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(screen.queryByText("Goal details")).toBeNull();
     });
 });

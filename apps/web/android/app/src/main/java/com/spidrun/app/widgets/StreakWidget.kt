@@ -60,19 +60,14 @@ class StreakWidgetReceiver : SpidrunWidgetReceiver() {
 /** The colours of one state of the card: always the surface, with the theme colour as the accent once the day is done. */
 private class Look(val card: ColorProvider, val text: ColorProvider, val text2: ColorProvider, val flame: ColorProvider)
 
-internal enum class FlameTone { DONE, FROZEN, MUTED }
+internal enum class FlameTone { DONE, MUTED }
 
-/** The flame stays grey until today is done, like the app's top bar; a freeze keeping today shows as ice. */
-internal fun flameTone(day: WidgetDay): FlameTone = when {
-    day.done -> FlameTone.DONE
-    day.frozenToday -> FlameTone.FROZEN
-    else -> FlameTone.MUTED
-}
+/** The flame stays grey until today is done, like the app's top bar. A freeze never covers today itself. */
+internal fun flameTone(day: WidgetDay): FlameTone = if (day.done) FlameTone.DONE else FlameTone.MUTED
 
 private fun lookFor(day: WidgetDay, p: WidgetPalette): Look {
     val flame = when (flameTone(day)) {
         FlameTone.DONE -> p.go
-        FlameTone.FROZEN -> p.frozen
         FlameTone.MUTED -> p.muted
     }
 
