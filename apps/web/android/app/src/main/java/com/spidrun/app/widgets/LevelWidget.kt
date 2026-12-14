@@ -33,8 +33,6 @@ private val SMALL_BADGE_SIZE = 44.dp
 private val BAR_HEIGHT = 10.dp
 // Below this height the widget is 2×1: the badge and the bar.
 private val TALL = 110.dp
-// One line of 13 sp text, and the gap above it.
-private val LINE = 18.dp
 private val GAP = 8.dp
 
 class LevelWidget : SpidrunWidget() {
@@ -78,11 +76,15 @@ private fun LevelContent(context: Context, current: Current, p: WidgetPalette) {
 
     // The badge gives way on a narrow 2×2, so "+N" keeps its room beside it, and on a short one,
     // so the bar and the line under it keep theirs; the line goes first when even that is too tight.
-    val inner = size.height - WIDGET_PADDING * 2
-    val showRemaining = inner - BAR_HEIGHT - GAP * 2 - LINE >= SMALL_BADGE_SIZE
-    val badgeRoom = inner - BAR_HEIGHT - GAP - if (showRemaining) GAP + LINE else 0.dp
-    val badgeSize = minOf(BADGE_SIZE, size.width * 0.36f, badgeRoom)
     val xp = "+${current.day.xpToday}"
+    val xpSize = if (xp.length <= 4) 24f else 20f
+    val fit = TextFit(context)
+    val line = fit.height(13f, 500)
+    val beside = fit.height(xpSize, 700) + line
+    val inner = size.height - WIDGET_PADDING * 2
+    val showRemaining = inner - BAR_HEIGHT - GAP * 2 - line >= maxOf(SMALL_BADGE_SIZE, beside)
+    val badgeRoom = inner - BAR_HEIGHT - GAP - if (showRemaining) GAP + line else 0.dp
+    val badgeSize = minOf(BADGE_SIZE, size.width * 0.36f, badgeRoom)
 
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -91,7 +93,7 @@ private fun LevelContent(context: Context, current: Current, p: WidgetPalette) {
             Column {
                 Text(
                     xp,
-                    style = TextStyle(color = p.link, fontSize = if (xp.length <= 4) 24.sp else 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace),
+                    style = TextStyle(color = p.link, fontSize = xpSize.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace),
                     maxLines = 1,
                 )
                 Text("XP today", style = TextStyle(color = p.text2, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1)

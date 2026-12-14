@@ -3,6 +3,7 @@ package com.spidrun.app.widgets
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -37,10 +38,6 @@ private val LABELLED = 170.dp
 private val DOT_SIZE = 30.dp
 private val RHO_SIZE = 84.dp
 private val MIN_RHO_SIZE = 44.dp
-// The flame, the count and "day streak" stacked; one line of the 14 sp status; the week row.
-private val COUNT_HEIGHT = 72.dp
-private val STATUS_LINE = 19.dp
-private val WEEK_HEIGHT = 52.dp
 private val WEEKDAYS = listOf("M", "T", "W", "T", "F", "S", "S")
 
 class StreakWidget : SpidrunWidget() {
@@ -76,6 +73,9 @@ private fun lookFor(day: WidgetDay, p: WidgetPalette): Look =
         Look(card = p.surface, text = p.text, text2 = p.text2, flame = flame)
     }
 
+/** The flame and count over "day streak", as Count draws them when not compact. */
+private fun countHeight(fit: TextFit): Dp = maxOf(32.dp, fit.height(44f, 700)) + fit.height(14f, 500)
+
 /** The status under the count; `short` when it has a single line. */
 private fun statusLine(day: WidgetDay, short: Boolean): String =
     when {
@@ -104,7 +104,13 @@ private fun StreakContent(context: Context, current: Current, palette: WidgetPal
         size.width < WIDE.width -> {
             // Rho takes under half the card, so the status line beside him never runs into him.
             val peek = minOf(PEEK_SIZE, size.width * 0.46f)
-            val lines = ((size.height - WIDGET_PADDING * 2 - COUNT_HEIGHT) / STATUS_LINE).toInt().coerceIn(0, 3)
+            val fit = TextFit(context)
+            val statusWidth = size.width - peek - WIDGET_PADDING
+            val room = size.height - WIDGET_PADDING * 2 - countHeight(fit)
+            // The full status if it fits, else the short one, else none: never a line cut in half.
+            val status = listOf(statusLine(day, short = false), statusLine(day, short = true))
+                .map { it to fit.lines(it, 14f, 700, statusWidth) }
+                .firstOrNull { (_, lines) -> fit.height(14f, 700, lines) <= room }
 
             Box(modifier) {
                 Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
@@ -117,12 +123,12 @@ private fun StreakContent(context: Context, current: Current, palette: WidgetPal
                 Column(GlanceModifier.fillMaxSize().padding(WIDGET_PADDING)) {
                     Count(day, look, compact = false)
                     Spacer(GlanceModifier.defaultWeight())
-                    if (lines > 0) {
+                    if (status != null) {
                         Text(
-                            statusLine(day, short = lines == 1),
+                            status.first,
                             style = TextStyle(color = look.text, fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                            maxLines = lines,
-                            modifier = GlanceModifier.width(size.width - peek - WIDGET_PADDING),
+                            maxLines = status.second,
+                            modifier = GlanceModifier.width(statusWidth),
                         )
                     }
                 }
@@ -132,8 +138,12 @@ private fun StreakContent(context: Context, current: Current, palette: WidgetPal
         // The week row says whether today is done, so there's no status line. On a short card the
         // count sits on one line and Rho shrinks, so the week row keeps its room.
         else -> {
-            val above = size.height - WIDGET_PADDING * 2 - WEEK_HEIGHT
-            val compact = above < COUNT_HEIGHT
+            val fit = TextFit(context)
+            val letterHeight = 4.dp + fit.height(12f, 500)
+            // The weekday letters go when even the one-line count would leave them no room.
+            val letters = size.height - WIDGET_PADDING * 2 - DOT_SIZE - letterHeight >= fit.height(28f, 700)
+            val above = size.height - WIDGET_PADDING * 2 - DOT_SIZE - if (letters) letterHeight else 0.dp
+            val compact = above < countHeight(fit)
             val rho = minOf(RHO_SIZE, above)
 
             Column(modifier.padding(WIDGET_PADDING)) {
@@ -148,7 +158,7 @@ private fun StreakContent(context: Context, current: Current, palette: WidgetPal
                     }
                 }
                 Spacer(GlanceModifier.defaultWeight())
-                WeekRow(day, palette, look)
+                WeekRow(day, palette, look, letters)
             }
         }
     }
@@ -191,16 +201,18 @@ private fun Count(day: WidgetDay, look: Look, compact: Boolean, label: Boolean =
 }
 
 @Composable
-private fun WeekRow(day: WidgetDay, palette: WidgetPalette, look: Look) {
+private fun WeekRow(day: WidgetDay, palette: WidgetPalette, look: Look, letters: Boolean) {
     Row(GlanceModifier.fillMaxWidth()) {
         day.week.forEachIndexed { index, cell ->
             Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 WeekDot(cell, day.done, palette)
-                Spacer(GlanceModifier.height(4.dp))
-                Text(
-                    WEEKDAYS[index],
-                    style = TextStyle(color = look.text2, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
-                )
+                if (letters) {
+                    Spacer(GlanceModifier.height(4.dp))
+                    Text(
+                        WEEKDAYS[index],
+                        style = TextStyle(color = look.text2, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
+                    )
+                }
             }
         }
     }
