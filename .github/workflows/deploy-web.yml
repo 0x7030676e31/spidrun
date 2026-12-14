@@ -4,6 +4,8 @@ on:
     workflow_run:
         workflows: [CI]
         types: [completed]
+        # CI also runs for tags and other branches; only main deploys, so the rest needn't start a run.
+        branches: [main]
     workflow_dispatch:
 
 permissions:
