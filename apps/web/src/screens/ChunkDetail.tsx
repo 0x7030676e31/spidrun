@@ -6,6 +6,7 @@ import {
     chunkLessonPieces,
     chunkPercent,
     chunkRange,
+    cleanPasses,
     creditedDigits,
     DEFAULT_BREAKS,
     type DigitRange,
@@ -220,6 +221,12 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     };
 
     const sections = () => sectionsOf(n(), layout());
+    // Clean passes in a row toward mastery, found by the group's place in the chunk.
+    const passesOf = (group: DigitRange) =>
+        cleanPasses(
+            app.chunks().get(n()) ?? newChunkDoc(),
+            groupsOf(n(), layout().breaks).findIndex((g) => g.from === group.from),
+        );
     const groupsIn = (section: DigitRange) =>
         groupsOf(n(), layout().breaks).filter((g) => g.from >= section.from && g.to <= section.to);
     const grid = () => keypadGrid(app.profile().keypad, app.profile().zero);
@@ -493,7 +500,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                                 <button
                                                     type="button"
                                                     class={styles.group}
-                                                    aria-label={`Drill group ${rangeSpeech(group)}`}
+                                                    aria-label={`Drill group ${rangeSpeech(group)}, ${passesOf(group).passes} of ${passesOf(group).needed} clean passes`}
                                                     disabled={!app.loaded()}
                                                     onClick={() => drill(group.from, group.to)}
                                                 >
@@ -506,6 +513,18 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                                         )}
                                                     </Show>
                                                     <span class={styles.groupRange}>{rangeLabel(group)}</span>
+                                                    <span
+                                                        class={styles.passes}
+                                                        data-passes
+                                                        data-mastered={
+                                                            passesOf(group).passes === passesOf(group).needed
+                                                                ? ""
+                                                                : undefined
+                                                        }
+                                                        aria-hidden="true"
+                                                    >
+                                                        {passesOf(group).passes} of {passesOf(group).needed}
+                                                    </span>
                                                 </button>
                                             </li>
                                         )}

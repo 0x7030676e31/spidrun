@@ -14,6 +14,9 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 // A month name needs this many week columns to fit before the next one starts.
 const LABEL_WEEKS = 3;
 
+/** Every other month, counted from the date, so neighbouring months read apart. */
+const monthAlt = (day: DayKey): boolean => Number(day.slice(5, 7)) % 2 === 0;
+
 interface MonthLabel {
     week: number;
     text: string;
@@ -74,6 +77,7 @@ export default function YearStrip(p: YearStripProps): JSX.Element {
                                         data-year-day={cell.day}
                                         data-state={cell.state}
                                         data-today={cell.today ? "" : undefined}
+                                        data-month-alt={monthAlt(cell.day) ? "" : undefined}
                                     >
                                         <span class={styles.date}>{cell.date}</span>
                                         <Show when={cell.newBest}>

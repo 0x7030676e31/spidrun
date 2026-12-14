@@ -49,6 +49,14 @@ export function validBreaks(breaks: number[]): boolean {
     );
 }
 
+/** A group's clean passes in a row toward mastery, out of the passes needed; group is the 0-based index. */
+export function cleanPasses(doc: ChunkDoc, group: number): { passes: number; needed: number } {
+    const progress = doc.groups[group];
+    const passes = progress?.mastered === true ? CLEAN_PASSES_TO_MASTER : (progress?.cleanStreak ?? 0);
+
+    return { passes: Math.min(passes, CLEAN_PASSES_TO_MASTER), needed: CLEAN_PASSES_TO_MASTER };
+}
+
 export function groupsOf(n: number, breaks: number[]): DigitRange[] {
     const { from } = chunkRange(n);
     const edges = [0, ...breaks, CHUNK_SIZE];
