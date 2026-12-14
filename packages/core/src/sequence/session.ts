@@ -87,6 +87,7 @@ export function makePrompts(
     answerLen: number,
     count: number,
     rng: () => number,
+    distinct = false,
 ): Prompt[] {
     const maxStart = range.to - shownLen - answerLen + 1;
 
@@ -94,8 +95,21 @@ export function makePrompts(
         throw new RangeError(`range ${range.from}..${range.to} is too small for ${shownLen}+${answerLen}`);
     }
 
-    return Array.from({ length: count }, () => {
-        const shownFrom = range.from + Math.floor(rng() * (maxStart - range.from + 1));
+    const available = maxStart - range.from + 1;
+    const swapped = new Map<number, number>();
+
+    return Array.from({ length: distinct ? Math.min(count, available) : count }, (_, i) => {
+        let offset = Math.floor(rng() * (available - (distinct ? i : 0)));
+
+        if (distinct) {
+            // Sample without replacement by swapping each pick with the last unused offset.
+            const last = available - i - 1;
+            const picked = swapped.get(offset) ?? offset;
+            swapped.set(offset, swapped.get(last) ?? last);
+            offset = picked;
+        }
+
+        const shownFrom = range.from + offset;
         const shownTo = shownFrom + shownLen - 1;
 
         return { shownFrom, shownTo, answerFrom: shownTo + 1, answerTo: shownTo + answerLen };

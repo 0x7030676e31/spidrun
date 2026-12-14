@@ -250,6 +250,14 @@ describe("daily challenge", () => {
         );
     });
 
+    test("gives a fresh player several distinct, short prompts", () => {
+        const prompts = dailyChallengePrompts("2026-12-11", "u1", 0);
+
+        expect(prompts).toHaveLength(11);
+        expect(new Set(prompts.map((p) => p.shownFrom)).size).toBe(prompts.length);
+        expect(prompts.every((p) => p.answerTo <= 20 && p.answerTo - p.answerFrom === 4)).toBe(true);
+    });
+
     test("window: 1..floor(best/2) for a large best; 20 prompts of 10/10; small bests stay within 100", () => {
         const big = dailyChallengePrompts("2026-12-11", "u1", 3200);
 

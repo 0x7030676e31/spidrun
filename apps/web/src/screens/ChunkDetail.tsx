@@ -108,8 +108,9 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const [drillResult, setDrillResult] = createSignal<{ record: RunRecord; range: DigitRange } | null>(null);
     let lastDrill: { startDigit: number; endDigit: number; contextFrom: number | null } | null = null;
     const [lesson, setLesson] = createSignal<LessonSession | null>(null);
-    /** Pieces the finished lesson taught, while its finish screen shows. */
-    const [lessonDone, setLessonDone] = createSignal<number | null>(null);
+    const [lessonDone, setLessonDone] = createSignal<DigitRange | null>(null);
+    const newChunk = () =>
+        !app.chunks().has(n()) && !app.runs().some((run) => run.mode === "lesson" && run.chunkTarget === n());
     /** What the run on the finish screen did for the level. */
     const [gain, setGain] = createSignal<LevelGain>(levelGain(0, 0));
 
@@ -174,6 +175,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
 
         swapView("forward", () => {
             setDrillResult(null);
+            setLessonDone(null);
             setSession({ ...profileSession(pi, profile, config), contextFrom });
         });
     };
@@ -194,14 +196,14 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
         });
     };
 
-    const startLesson = (pieces: DigitRange[], title: string): void => {
+    const startLesson = (pieces: DigitRange[]): void => {
         const pi = app.pi();
 
         if (pi === undefined || !app.loaded()) {
             return;
         }
 
-        swapView("forward", () => setLesson({ pi, profile: app.profile(), pieces, title }));
+        swapView("forward", () => setLesson({ pi, profile: app.profile(), pieces }));
     };
 
     const onFinished = (record: RunRecord): void => {
@@ -254,19 +256,16 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         clock={clock}
                         feedback={feedback}
                         onDone={(finished) => {
-                            saveRun(
-                                lessonRecord(finished, {
-                                    chunk: n(),
-                                    localDay: app.today(),
-                                    inputStyle: app.profile().inputStyle,
-                                }),
-                            );
-
-                            const pieces = current().pieces.length;
+                            const record = lessonRecord(finished, {
+                                chunk: n(),
+                                localDay: app.today(),
+                                inputStyle: app.profile().inputStyle,
+                            });
+                            saveRun(record);
 
                             swapView("fade", () => {
                                 setLesson(null);
-                                setLessonDone(pieces);
+                                setLessonDone({ from: record.startDigit, to: record.endPos });
                             });
                         }}
                         onQuit={() => swapView("back", () => setLesson(null))}
@@ -274,31 +273,43 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                 )}
             </Match>
             <Match when={lessonDone()}>
-                {(pieces) => (
-                    <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
-                        <Reveal class={styles.outcome} stages={[COUNT_STAGE, LAST_STAGE]}>
-                            <Stage at={0} class={styles.outcomePart}>
-                                <h2>Lesson complete</h2>
-                                <p class={styles.count}>
-                                    <span data-result="pieces">
-                                        <CountUp value={pieces()} />
-                                    </span>{" "}
-                                    {pieces() === 1 ? "piece" : "pieces"} learned
-                                </p>
-                            </Stage>
-                            <Stage at={1} class={styles.outcomePart}>
-                                <StagedXpGain gain={gain()} at={1} feedback={feedback} />
-                                <button
-                                    type="button"
-                                    data-variant="primary"
-                                    onClick={() => swapView("back", () => setLessonDone(null))}
-                                >
-                                    Continue
-                                </button>
-                            </Stage>
-                        </Reveal>
-                    </Page>
-                )}
+                {(practiced) => {
+                    const groups = groupsOf(n(), layout().breaks).filter(
+                        (group) => group.from >= practiced().from && group.to <= practiced().to,
+                    );
+                    const next =
+                        groups.find((group) => passesOf(group).passes < passesOf(group).needed) ??
+                        groups[0] ??
+                        practiced();
+
+                    return (
+                        <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
+                            <Reveal class={styles.outcome} stages={[COUNT_STAGE, LAST_STAGE]}>
+                                <Stage at={0} class={styles.outcomePart}>
+                                    <h2>Lesson complete</h2>
+                                    <p class={styles.count}>Practiced digits {rangeLabel(practiced())}</p>
+                                </Stage>
+                                <Stage at={1} class={styles.outcomePart}>
+                                    <StagedXpGain gain={gain()} at={1} feedback={feedback} />
+                                    <button
+                                        type="button"
+                                        data-variant="primary"
+                                        aria-label={`Drill digits ${rangeSpeech(next)}`}
+                                        onClick={() => drill(next.from, next.to)}
+                                    >
+                                        Drill digits {rangeLabel(next)}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => swapView("back", () => setLessonDone(null))}
+                                    >
+                                        Continue
+                                    </button>
+                                </Stage>
+                            </Reveal>
+                        </Page>
+                    );
+                }}
             </Match>
             <Match when={drillResult()}>
                 {(result) => (
@@ -419,7 +430,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                     <div class={styles.drills}>
                         <button
                             type="button"
-                            data-variant="primary"
+                            data-variant={newChunk() ? undefined : "primary"}
                             disabled={!app.loaded()}
                             onClick={() => drill(range().from, range().to)}
                         >
@@ -442,7 +453,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                             <button
                                 type="button"
                                 disabled={!app.loaded()}
-                                onClick={() => startLesson(chunkLessonPieces(n(), layout()), `Chunk ${n()}`)}
+                                onClick={() => startLesson(chunkLessonPieces(n(), layout()))}
                             >
                                 Chunk lesson
                             </button>
@@ -467,13 +478,11 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                         <button
                                             type="button"
                                             class={styles.action}
+                                            data-variant={newChunk() && index() === 0 ? "primary" : undefined}
                                             aria-label={`Lesson for digits ${rangeSpeech(section)}`}
                                             disabled={!app.loaded()}
                                             onClick={() =>
-                                                startLesson(
-                                                    sectionLessonPieces(n(), layout(), index()),
-                                                    `Digits ${rangeLabel(section)}`,
-                                                )
+                                                startLesson(sectionLessonPieces(n(), layout(), index()))
                                             }
                                         >
                                             <Icon name="graduation-cap" size={16} />

@@ -149,6 +149,9 @@ export default function Reference(p: ReferenceProps): JSX.Element {
                 </span>
                 <div
                     class={styles.viewport}
+                    role="region"
+                    aria-label="Digits of pi"
+                    tabIndex={0}
                     ref={measure}
                     onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
                 >

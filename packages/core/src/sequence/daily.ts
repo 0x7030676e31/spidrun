@@ -14,5 +14,16 @@ export function dailyChallengePrompts(dayKey: string, uid: string, referenceBest
     const windowEnd = Math.max(Math.floor(referenceBest / 2), early);
     const rng = mulberry32(fnv1a(`${dayKey}:${uid}`));
 
-    return makePrompts({ from: 1, to: windowEnd }, SHOWN_LENGTH, ANSWER_LENGTH, PROMPT_COUNT, rng);
+    // Shorten both halves for early players so they get varied prompts within the same window.
+    const shortBy = Math.max(0, Math.ceil((MIN_WINDOW_END + PROMPT_COUNT - 1 - windowEnd) / 2));
+    const reduction = Math.min(5, shortBy);
+
+    return makePrompts(
+        { from: 1, to: windowEnd },
+        SHOWN_LENGTH - reduction,
+        ANSWER_LENGTH - reduction,
+        PROMPT_COUNT,
+        rng,
+        true,
+    );
 }

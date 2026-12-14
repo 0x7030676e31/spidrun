@@ -535,33 +535,30 @@ describe("Review", () => {
         const { saveRun, container } = renderReview({ runs: [mistakes], profile: { frontier: 4 } });
 
         expect(screen.queryByRole("button", { name: /^Strategy/ })).toBeNull();
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-            "Chunk 1",
-            "Chunk 3",
-            "Chunk 2",
-        ]);
+        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Chunk 2", "Chunk 3"]);
 
         fireEvent.click(screen.getByRole("button", { name: "Go" }));
-        press(pi.at(1));
+        press(pi.at(101));
 
-        expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("1");
+        expect(container.querySelector("[data-pos]")?.getAttribute("data-pos")).toBe("101");
 
-        for (let pos = 2; pos <= 100; pos++) {
+        for (let pos = 102; pos <= 200; pos++) {
             press(pi.at(pos));
         }
 
-        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "review", chunkTarget: 1, startDigit: 1 });
+        expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "review", chunkTarget: 2, startDigit: 101 });
         expect(screen.getByRole("button", { name: "Go" })).toBeTruthy();
         expect([...container.querySelectorAll("li[data-done]")].map((li) => li.textContent)).toEqual([
-            "Chunk 1, done",
+            "Chunk 2, done",
         ]);
         expect(container.querySelector('li[aria-current="step"]')?.textContent).toBe("Chunk 3");
     });
 
-    it("reviews chunk 1 when the frontier is 1", () => {
+    it("points a fresh player to Learn until there is review material", () => {
         renderReview();
 
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Chunk 1"]);
+        expect(screen.getByRole("link", { name: "Learn" }).getAttribute("href")).toBe("/chunks");
+        expect(screen.queryByRole("button", { name: "Go" })).toBeNull();
     });
 });
 
@@ -616,6 +613,20 @@ describe("Lessons", () => {
         expect(lesson?.children[0]?.textContent).toContain("Watch the pattern");
     });
 
+    it("names the active range, exposes the preview and shows the first clean pass", async () => {
+        const { clock } = renderRoute("/chunks/2", { profile: { layouts: layout } });
+        fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101 to 110" }));
+
+        expect(screen.getByText("Digits 101–103")).toBeTruthy();
+        expect(screen.getByText(`Preview: ${pi.slice(101, 103).split("").join(" ")}`)).toBeTruthy();
+
+        watchAll(clock);
+        typeFrom(101, 103);
+
+        expect(screen.getByText("1 of 2 clean passes")).toBeTruthy();
+        expect(screen.queryByText(/^Preview:/)).toBeNull();
+    });
+
     it("asks before leaving a lesson", async () => {
         renderRoute("/chunks/2", { profile: { layouts: layout } });
         fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101 to 110" }));
@@ -668,7 +679,7 @@ describe("Lessons", () => {
     });
 
     it("finishes, saves a lesson record and goes back to the chunk", async () => {
-        const { container, clock, saveRun } = renderRoute("/chunks/2", {
+        const { clock, saveRun } = renderRoute("/chunks/2", {
             profile: { layouts: { "2": { breaks: [3], sections: [3], changedAt: 0 } } },
         });
         fireEvent.click(await screen.findByRole("button", { name: "Lesson for digits 101 to 103" }));
@@ -679,7 +690,8 @@ describe("Lessons", () => {
         typeFrom(101, 103);
 
         expect(screen.getByRole("heading", { name: "Lesson complete" })).toBeTruthy();
-        expect(container.querySelector('[data-result="pieces"]')?.textContent).toBe("1");
+        expect(screen.getByText("Practiced digits 101–103")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Drill digits 101 to 103" })).toBeTruthy();
         // A lesson counts as one pass over its digits.
         expect(screen.getByText("+3 XP")).toBeTruthy();
 

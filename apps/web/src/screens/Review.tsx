@@ -36,12 +36,15 @@ export default function Review(p: ReviewProps): JSX.Element {
         const frontier = app.profile().frontier;
         const candidates = frontier <= 1 ? [1] : Array.from({ length: frontier - 1 }, (_, i) => i + 1);
 
+        const errors = errorWeights(app.runs(), Date.now());
+        const reviewable = candidates.filter((chunk) => app.chunks().has(chunk) || errors.has(chunk));
+
         setIndex(0);
         setQueue(
             pickReviewChunks({
-                candidates,
+                candidates: reviewable,
                 chunks: app.chunks(),
-                errors: errorWeights(app.runs(), Date.now()),
+                errors,
                 strategy: "mixed",
                 count: REVIEW_COUNT,
             }),
@@ -102,7 +105,14 @@ export default function Review(p: ReviewProps): JSX.Element {
                 {(picked) => (
                     <Page title="Review" back={TRAIN}>
                         <div class={styles.setup}>
-                            <Show when={picked().length > 0} fallback={<p>Nothing to review yet</p>}>
+                            <Show
+                                when={picked().length > 0}
+                                fallback={
+                                    <p>
+                                        Practice a chunk in <a href="/chunks">Learn</a> to start reviewing.
+                                    </p>
+                                }
+                            >
                                 <ol>
                                     <For each={picked()}>
                                         {(chunk, i) => (
@@ -128,7 +138,14 @@ export default function Review(p: ReviewProps): JSX.Element {
                                     </For>
                                 </ol>
                             </Show>
-                            <Show when={next()} fallback={<p>Review finished</p>}>
+                            <Show
+                                when={next()}
+                                fallback={
+                                    <Show when={picked().length > 0}>
+                                        <p>Review finished</p>
+                                    </Show>
+                                }
+                            >
                                 {(chunk) => (
                                     <button
                                         type="button"

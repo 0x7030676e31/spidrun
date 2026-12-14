@@ -20,7 +20,7 @@ data class Colors(
 
 object WidgetColors {
     private val DARK = Colors(bg = 0xFF11171B.toInt(), surface = 0xFF1B242A.toInt(), surface2 = 0xFF243038.toInt(), text = 0xFFEEF3F6.toInt(), text2 = 0xFFA7B4BB.toInt(), muted = 0xFF6F7F88.toInt(), line = 0x17EEF3F6.toInt(), gold = 0xFFFFC21A.toInt(), tier20 = 0xFF8CB4C5.toInt(), heat2 = 0xFFFF9F1C.toInt(), edge = 0xFF0A0F12.toInt(), accent = Accent(0, 0, 0))
-    private val LIGHT = Colors(bg = 0xFFF4F6F7.toInt(), surface = 0xFFFFFFFF.toInt(), surface2 = 0xFFEAEEF0.toInt(), text = 0xFF1A2328.toInt(), text2 = 0xFF4B5960.toInt(), muted = 0xFF7B888F.toInt(), line = 0x1A1A2328.toInt(), gold = 0xFFFFC21A.toInt(), tier20 = 0xFF7FA9BB.toInt(), heat2 = 0xFFFF9F1C.toInt(), edge = 0xFFCDD5DA.toInt(), accent = Accent(0, 0, 0))
+    private val LIGHT = Colors(bg = 0xFFF4F6F7.toInt(), surface = 0xFFFFFFFF.toInt(), surface2 = 0xFFEAEEF0.toInt(), text = 0xFF1A2328.toInt(), text2 = 0xFF4B5960.toInt(), muted = 0xFF5E6D75.toInt(), line = 0x1A1A2328.toInt(), gold = 0xFFFFC21A.toInt(), tier20 = 0xFF7FA9BB.toInt(), heat2 = 0xFFFF9F1C.toInt(), edge = 0xFFCDD5DA.toInt(), accent = Accent(0, 0, 0))
 
     private fun accent(palette: String, dark: Boolean): Accent =
         if (dark) {

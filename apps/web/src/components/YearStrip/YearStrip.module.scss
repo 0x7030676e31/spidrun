@@ -116,13 +116,14 @@
         color: var(--text);
     }
 
-    &[data-state="future"] {
-        opacity: 0.35;
+    &[data-state="future"] .date {
+        color: var(--text-2);
+        outline: 1px dashed var(--edge);
     }
 
     // Today is a soft disc behind the number, in the number's own color, so it suits every day style.
     &[data-today] .date {
-        background: color-mix(in srgb, currentcolor 22%, transparent);
+        background: color-mix(in srgb, currentcolor 7%, transparent);
         font-weight: 800;
     }
 }

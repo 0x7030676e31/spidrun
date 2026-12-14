@@ -11,11 +11,16 @@ export default function Home(): JSX.Element {
     const app = useAppState();
     const summary = () => app.todaySummary();
     const frontier = (): number => app.profile().frontier;
+    const hasLearned = () =>
+        app.chunks().has(frontier()) ||
+        app.runs().some((run) => run.mode === "lesson" && run.chunkTarget === frontier());
 
     const status = (): string => {
         const best = summary().bestRanked;
 
-        return best ? `Best today: ${best.digits} digits` : "No ranked run today";
+        return best
+            ? `Best today: ${best.digits} ${best.digits === 1 ? "digit" : "digits"}`
+            : "No ranked run today";
     };
 
     const mood = (): RhoMood => {
@@ -72,7 +77,7 @@ export default function Home(): JSX.Element {
                     href={`/chunks/${frontier()}`}
                     icon="map"
                     title={`Chunk ${frontier()}`}
-                    detail="Continue learning"
+                    detail={hasLearned() ? "Continue learning" : "Start learning"}
                     figure={`${frontierPercent()}%`}
                 />
             </div>

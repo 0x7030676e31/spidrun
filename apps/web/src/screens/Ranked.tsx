@@ -369,7 +369,11 @@ export default function Ranked(p: RankedProps): JSX.Element {
 const RECENT_RUNS = 5;
 
 const MODE_CHOICES: { mode: RankedMode; title: string; rule: (threshold: number) => string }[] = [
-    { mode: "ranked", title: "Ranked", rule: (threshold) => `3 lives. Beat today's ${threshold}.` },
+    {
+        mode: "ranked",
+        title: "Ranked",
+        rule: (threshold) => `3 lives. Reach ${threshold} ${threshold === 1 ? "digit" : "digits"} today.`,
+    },
     { mode: "noMercy", title: "No mercy", rule: () => "1 mistake ends it. Keep the bar up." },
 ];
 

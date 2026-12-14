@@ -10,11 +10,13 @@ export function afterWelcome(start: () => void): void {
     const root = document.documentElement;
     const welcome = document.getElementById("welcome");
 
-    const begin = (): void => {
+    const begin = (learn = false): void => {
         welcome?.remove();
         delete root.dataset.welcome;
 
-        if (location.search.includes("welcome")) {
+        if (learn) {
+            history.replaceState(history.state, "", "/chunks/1");
+        } else if (location.search.includes("welcome")) {
             history.replaceState(history.state, "", "/");
         }
 
@@ -34,5 +36,5 @@ export function afterWelcome(start: () => void): void {
 
     welcome
         ?.querySelector("[data-welcome-start]")
-        ?.addEventListener("click", () => swapView("forward", begin), { once: true });
+        ?.addEventListener("click", () => swapView("forward", () => begin(true)), { once: true });
 }

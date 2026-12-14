@@ -460,7 +460,7 @@ describe("Ranked", () => {
 
             expect(ranked.checked).toBe(true);
             expect(noMercy.checked).toBe(false);
-            expect(screen.getByText("3 lives. Beat today's 1.")).toBeTruthy();
+            expect(screen.getByText("3 lives. Reach 1 digit today.")).toBeTruthy();
             expect(screen.getByText("1 mistake ends it. Keep the bar up.")).toBeTruthy();
         });
 

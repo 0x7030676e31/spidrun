@@ -133,7 +133,7 @@ export default function Calendar(p: CalendarProps): JSX.Element {
                                             <Show
                                                 when={day().hasRuns}
                                                 fallback={
-                                                    <span {...cellAttrs(day(), p.selected)}>
+                                                    <span role="img" {...cellAttrs(day(), p.selected)}>
                                                         <Marks cell={day()} />
                                                     </span>
                                                 }

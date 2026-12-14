@@ -283,17 +283,20 @@ describe("Challenge", () => {
         expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
     });
 
-    it("shows Passed and saves challengePassed when 16 of 20 prompts pass", () => {
+    it("shows Passed and saves challengePassed when at least 80% of prompts pass", () => {
         const { clock, container, saveRun, feedback } = renderChallenge();
         start();
 
-        todayPrompts().forEach((prompt, i) => {
+        const prompts = todayPrompts();
+        const minimum = Math.ceil(prompts.length * 0.8);
+
+        prompts.forEach((prompt, i) => {
             for (let pos = prompt.answerFrom; pos <= prompt.answerTo; pos++) {
                 const right = pi.at(pos);
 
-                press(i < 16 ? right : (right + WRONG_DIGIT_OFFSET) % 10);
+                press(i < minimum ? right : (right + WRONG_DIGIT_OFFSET) % 10);
 
-                if (i >= 16) {
+                if (i >= minimum) {
                     break;
                 }
             }
@@ -315,17 +318,20 @@ describe("Challenge", () => {
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "challenge", challengePassed: true });
     });
 
-    it("shows Not passed when fewer than 16 pass", () => {
+    it("shows Not passed when fewer than 80% of prompts pass", () => {
         const { clock, container, saveRun } = renderChallenge();
         start();
 
-        todayPrompts().forEach((prompt, i) => {
+        const prompts = todayPrompts();
+        const minimum = Math.ceil(prompts.length * 0.8);
+
+        prompts.forEach((prompt, i) => {
             for (let pos = prompt.answerFrom; pos <= prompt.answerTo; pos++) {
                 const right = pi.at(pos);
 
-                press(i < 15 ? right : (right + WRONG_DIGIT_OFFSET) % 10);
+                press(i < minimum - 1 ? right : (right + WRONG_DIGIT_OFFSET) % 10);
 
-                if (i >= 15) {
+                if (i >= minimum - 1) {
                     break;
                 }
             }

@@ -126,7 +126,8 @@
     }
 
     &[data-state="future"] {
-        opacity: 0.35;
+        border: 1px dashed var(--edge);
+        color: var(--muted);
     }
 
     // A streak reads as one band: joined sides lose their corners and the gap between.

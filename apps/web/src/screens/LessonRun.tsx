@@ -32,7 +32,6 @@ export interface LessonSession {
     pi: PiDigits;
     profile: Profile;
     pieces: DigitRange[];
-    title: string;
 }
 
 interface LessonRunProps {
@@ -173,7 +172,9 @@ function Attempt(p: LessonRunProps & { onRestart(): void }): JSX.Element {
         <div class={styles.lesson} onPointerDown={skipPreview} data-lesson-run>
             <div class={styles.top}>
                 <div class={styles.title}>
-                    <span>{p.session.title}</span>
+                    <span>
+                        Digits {step()?.from}–{step()?.to}
+                    </span>
                     <span class={styles.step}>
                         Step {state().index + 1} of {state().steps.length}
                         <span class={styles.hint} aria-live="polite">
@@ -183,6 +184,18 @@ function Attempt(p: LessonRunProps & { onRestart(): void }): JSX.Element {
                                   ? "Your turn"
                                   : "From memory"}
                         </span>
+                    </span>
+                    <Show when={step()}>
+                        {(current) => (
+                            <span class={styles.step} aria-live="polite">
+                                {state().cleanCount} of {current().repeats} clean passes
+                            </span>
+                        )}
+                    </Show>
+                    <span class={styles.previewText} aria-live="polite">
+                        <Show when={replay()}>
+                            {(range) => `Preview: ${pi.slice(range().from, range().to).split("").join(" ")}`}
+                        </Show>
                     </span>
                 </div>
                 <button type="button" class={styles.quit} onClick={() => setAsking(true)} aria-label="Quit">
