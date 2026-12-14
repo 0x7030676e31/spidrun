@@ -290,16 +290,16 @@ export default function Ranked(p: RankedProps): JSX.Element {
         const before = running();
         const pbBefore = before?.pbBefore ?? null;
 
-        if (!left) {
+        const celebrating = left ? null : celebrationFor(app, record, before?.doneBefore ?? false);
+
+        // The celebration's fanfare replaces the end chime, so the two don't sound at once.
+        if (celebrating !== null) {
+            feedback.fanfare();
+        } else if (!left) {
             feedback.runEnded(isNewBest(record, pbBefore) ? "best" : "done");
         }
 
         const gain = levelGain(app.xp(), xpOfRun(record));
-        const celebrating = left ? null : celebrationFor(app, record, before?.doneBefore ?? false);
-
-        if (celebrating !== null) {
-            feedback.fanfare();
-        }
 
         app.saveRun(record);
         swapView("fade", () => {

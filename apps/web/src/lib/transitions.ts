@@ -37,6 +37,20 @@ function waitForCommit(to: string): Promise<void> {
     return waitFor(() => window.location.pathname === target);
 }
 
+// True while a page change commits inside its transition. A screen it tears down may still swap its view;
+// that swap must not start a transition of its own, which would cut the page's slide short.
+let pageChanging = false;
+
+async function changePage(commit: () => Promise<void>): Promise<void> {
+    pageChanging = true;
+
+    try {
+        await commit();
+    } finally {
+        pageChanging = false;
+    }
+}
+
 function animationsAllowed(): boolean {
     return (
         typeof document.startViewTransition === "function" &&
@@ -59,10 +73,12 @@ export function installViewTransitions(): void {
 
         e.preventDefault();
         document.documentElement.dataset.nav = kind;
-        document.startViewTransition(async () => {
-            e.retry(true);
-            await waitForCommit(to);
-        });
+        document.startViewTransition(() =>
+            changePage(async () => {
+                e.retry(true);
+                await waitForCommit(to);
+            }),
+        );
     });
 }
 
@@ -71,7 +87,7 @@ export function installViewTransitions(): void {
  * `update` must change the view synchronously; it runs at once when motion is off.
  */
 export function swapView(kind: TransitionKind, update: () => void): void {
-    if (!animationsAllowed()) {
+    if (!animationsAllowed() || pageChanging) {
         update();
         return;
     }
@@ -90,8 +106,10 @@ export function animatedBack(): void {
     const from = window.location.href;
 
     document.documentElement.dataset.nav = "back";
-    document.startViewTransition(async () => {
-        window.history.back();
-        await waitFor(() => window.location.href !== from);
-    });
+    document.startViewTransition(() =>
+        changePage(async () => {
+            window.history.back();
+            await waitFor(() => window.location.href !== from);
+        }),
+    );
 }

@@ -316,6 +316,9 @@ describe("Ranked", () => {
 
         expect(first.container.querySelector("[data-streak-celebration]")).not.toBeNull();
         expect(first.container.querySelector('[data-result="digits"]')).toBeNull();
+        // One sound for the moment: the fanfare, not the end chime on top of it.
+        expect(first.feedback.fanfare).toHaveBeenCalledTimes(1);
+        expect(first.feedback.runEnded).not.toHaveBeenCalled();
         expect(screen.getByRole("heading", { name: "1 day streak" })).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: "Continue" }));

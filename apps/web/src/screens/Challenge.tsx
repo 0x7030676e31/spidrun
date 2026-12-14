@@ -57,11 +57,8 @@ export default function Challenge(p: ChallengeProps): JSX.Element {
 
     const onFinished = (record: RunRecord, outcome: SequenceResult): void => {
         const gain = levelGain(app.xp(), creditedDigits(record));
+        // The run has already sounded its pass, which carries the celebration too.
         const celebrating = celebrationFor(app, record, app.todaySummary().done);
-
-        if (celebrating !== null) {
-            feedback.fanfare();
-        }
 
         app.saveRun(record);
         swapView("fade", () => {

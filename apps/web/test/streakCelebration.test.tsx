@@ -62,6 +62,17 @@ describe("StreakCelebration", () => {
         expect(onContinue).toHaveBeenCalledTimes(1);
     });
 
+    it("continues on Escape, which Android's back button sends, and keeps the page", () => {
+        const onContinue = vi.fn();
+        render(() => <StreakCelebration streak={1} week={WEEK} onContinue={onContinue} />);
+        const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
+        document.body.dispatchEvent(key);
+
+        expect(onContinue).toHaveBeenCalledTimes(1);
+        expect(key.defaultPrevented).toBe(true);
+    });
+
     it("reads out the new streak in one go", () => {
         render(() => <StreakCelebration streak={12} week={WEEK} onContinue={vi.fn()} />);
 

@@ -131,6 +131,24 @@ describe("swapView", () => {
         expect(update).toHaveBeenCalledTimes(1);
     });
 
+    it("applies it at once while a page change is under way, so a screen torn down by it doesn't cut the slide", async () => {
+        window.history.pushState(null, "", "/first");
+        window.history.pushState(null, "", "/ranked");
+        const update = vi.fn();
+        vi.spyOn(window.history, "back").mockImplementation(() => {
+            window.history.replaceState(null, "", "/first");
+            // The run screen unmounts as the page changes and reports its finish.
+            swapView("fade", update);
+        });
+
+        animatedBack();
+        await flush();
+
+        expect(update).toHaveBeenCalledTimes(1);
+        expect(startViewTransition).toHaveBeenCalledTimes(1);
+        expect(document.documentElement.dataset.nav).toBe("back");
+    });
+
     it("applies it at once under reduced motion", () => {
         reducedMotion(true);
         const update = vi.fn();

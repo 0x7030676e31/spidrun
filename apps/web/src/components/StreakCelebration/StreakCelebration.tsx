@@ -1,5 +1,5 @@
 import type { CalendarDay } from "@spidrun/core";
-import { For, type JSX } from "solid-js";
+import { For, type JSX, onCleanup, onMount } from "solid-js";
 
 import Icon from "../Icon/Icon";
 import styles from "./StreakCelebration.module.scss";
@@ -17,6 +17,17 @@ const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 /** The full-screen moment after the run that makes today done: the flame grows, the count rolls up, the week fills in. */
 export default function StreakCelebration(p: StreakCelebrationProps): JSX.Element {
     const stateOf = (cell: CalendarDay): CalendarDay["state"] => (cell.today ? "done" : cell.state);
+
+    // Escape, and so Android's back button, moves on to the results instead of leaving the page.
+    const onKey = (event: KeyboardEvent): void => {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            p.onContinue();
+        }
+    };
+
+    onMount(() => document.addEventListener("keydown", onKey));
+    onCleanup(() => document.removeEventListener("keydown", onKey));
 
     return (
         <div class={styles.celebration} data-streak-celebration>
