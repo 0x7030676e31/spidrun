@@ -1,0 +1,14 @@
+export interface WelcomeCheck {
+    path: string;
+    /** The app has run in this browser before. */
+    visited: boolean;
+    native: boolean;
+}
+
+/**
+ * Whether the home page shows the welcome instead of the app: only for a first visit on the website.
+ * It runs inline in index.html before the first paint, so it must stay self-contained.
+ */
+export function showWelcome(c: WelcomeCheck): boolean {
+    return !c.native && !c.visited && c.path === "/";
+}

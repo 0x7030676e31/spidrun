@@ -1,0 +1,3 @@
+// The stylesheet of the static pages; the welcome on / gets the same rules through the app's bundle.
+@use "../src/styles/global";
+@use "content";

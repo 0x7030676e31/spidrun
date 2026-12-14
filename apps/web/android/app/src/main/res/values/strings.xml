@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">spidrun</string>
-    <string name="title_activity_main">spidrun</string>
+    <string name="app_name">Spidrun</string>
+    <string name="title_activity_main">Spidrun</string>
     <string name="package_name">com.spidrun.app</string>
     <string name="custom_url_scheme">com.spidrun.app</string>
     <string name="widget_streak_label">Streak</string>

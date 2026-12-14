@@ -28,7 +28,7 @@ describe("UpdateBanner", () => {
     it("offers the download when the site has a newer version", async () => {
         render(() => <UpdateBanner current="0.3.0" latest={async () => "0.3.1"} />);
 
-        expect(await screen.findByText("spidrun 0.3.1 is out")).toBeTruthy();
+        expect(await screen.findByText("Spidrun 0.3.1 is out")).toBeTruthy();
         expect(screen.getByRole("link", { name: "Download" }).getAttribute("href")).toBe(APK_URL);
     });
 
@@ -65,7 +65,7 @@ describe("UpdateBanner", () => {
         latest = "0.3.1";
         resume();
 
-        expect(await screen.findByText("spidrun 0.3.1 is out")).toBeTruthy();
+        expect(await screen.findByText("Spidrun 0.3.1 is out")).toBeTruthy();
         expect(asked).toEqual([false, true]);
     });
 

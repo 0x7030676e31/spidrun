@@ -16,7 +16,7 @@ describe("app icons", () => {
     it("lists 192 and 512 px icons in the manifest", () => {
         const manifest = JSON.parse(readFileSync(resolve(web, "public/manifest.webmanifest"), "utf8"));
 
-        expect(manifest.name).toBe("spidrun");
+        expect(manifest.name).toBe("Spidrun");
         expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(
             expect.arrayContaining(["192x192", "512x512"]),
         );

@@ -148,7 +148,7 @@ describe("Shell", () => {
         // The π tile sits before the name, and the "pi" inside it is picked out.
         const wordmark = nav?.querySelector("[data-wordmark]");
 
-        expect(wordmark?.getAttribute("aria-label")).toBe("spidrun");
+        expect(wordmark?.getAttribute("aria-label")).toBe("Spidrun");
         expect(wordmark?.textContent).toBe("spidrun");
         expect(wordmark?.querySelector("svg")).not.toBeNull();
         expect(wordmark?.querySelector("[data-pi]")?.textContent).toBe("pi");

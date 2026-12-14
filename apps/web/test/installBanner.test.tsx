@@ -29,7 +29,7 @@ describe("InstallBanner", () => {
     it("offers the APK", () => {
         render(() => <InstallBanner />);
 
-        expect(screen.getByText("Get spidrun for Android")).toBeTruthy();
+        expect(screen.getByText("Get Spidrun for Android")).toBeTruthy();
         expect(screen.getByRole("link", { name: "Download" }).getAttribute("href")).toBe(APK_URL);
     });
 
@@ -37,11 +37,11 @@ describe("InstallBanner", () => {
         render(() => <InstallBanner />);
         fireEvent.click(screen.getByRole("button", { name: "Not now" }));
 
-        expect(screen.queryByText("Get spidrun for Android")).toBeNull();
+        expect(screen.queryByText("Get Spidrun for Android")).toBeNull();
 
         cleanup();
         render(() => <InstallBanner />);
 
-        expect(screen.queryByText("Get spidrun for Android")).toBeNull();
+        expect(screen.queryByText("Get Spidrun for Android")).toBeNull();
     });
 });

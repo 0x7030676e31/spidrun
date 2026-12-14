@@ -16,7 +16,7 @@ export default function InstallBanner(): JSX.Element {
 
     return (
         <Show when={open()}>
-            <Banner text="Get spidrun for Android" onDismiss={dismiss} />
+            <Banner text="Get Spidrun for Android" onDismiss={dismiss} />
         </Show>
     );
 }
