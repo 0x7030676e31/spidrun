@@ -39,13 +39,13 @@ export default function Reference(p: ReferenceProps): JSX.Element {
     const [jump, setJump] = createSignal("");
     const [highlight, setHighlight] = createSignal<number | null>(null);
     const [error, setError] = createSignal<string | null>(null);
-    let viewport: HTMLDivElement | undefined;
+    let viewport: HTMLElement | undefined;
     let probe: HTMLSpanElement | undefined;
 
     const rowLength = (): number => p.rowLength ?? measured();
 
     // The list renders only once the digits have loaded, so measuring starts from its ref, not from mount.
-    const measure = (target: HTMLDivElement): void => {
+    const measure = (target: HTMLElement): void => {
         viewport = target;
 
         if (typeof ResizeObserver === "undefined") {
@@ -147,10 +147,10 @@ export default function Reference(p: ReferenceProps): JSX.Element {
                 <span class={styles.probe} ref={probe} aria-hidden="true">
                     0000000000
                 </span>
-                <div
+                <section
                     class={styles.viewport}
-                    role="region"
                     aria-label="Digits of pi"
+                    // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to scroll the virtual list.
                     tabIndex={0}
                     ref={measure}
                     onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
@@ -197,7 +197,7 @@ export default function Reference(p: ReferenceProps): JSX.Element {
                             )}
                         </For>
                     </div>
-                </div>
+                </section>
             </Show>
         </Page>
     );
