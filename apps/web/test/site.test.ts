@@ -1,0 +1,137 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { pageBody } from "../site/content";
+import { digitsBody } from "../site/digits";
+import { headTags, PAGES, robotsTxt, sitemapXml } from "../site/pages";
+import { APP_ROUTES, headersFile, redirectsFile } from "../site/routes";
+import { showWelcome } from "../site/welcomeGate";
+import { APK_URL } from "../src/lib/download";
+
+const PI = readFileSync(join(__dirname, "../../../packages/core/data/pi-100k.txt"), "utf8").trim();
+
+describe("app routes", () => {
+    it("match every route the app declares, so none of them 404 on the website", () => {
+        const app = readFileSync(join(__dirname, "../src/App.tsx"), "utf8");
+        const declared = [...app.matchAll(/path="([^"*]+)"/g)].map((m) => m[1]).sort();
+
+        expect([...APP_ROUTES].sort()).toEqual(declared);
+    });
+
+    it("serve the app for each route and keep app screens out of search results", () => {
+        expect(redirectsFile()).toContain("/chunks/:n / 200");
+        expect(redirectsFile()).not.toMatch(/^\/ \/ 200$/m);
+        expect(headersFile()).toContain("/stats\n  X-Robots-Tag: noindex");
+        expect(headersFile()).not.toMatch(/^\/\n/m);
+    });
+});
+
+describe("the digits page", () => {
+    const body = digitsBody(PI, 10_000);
+    const groups = [...body.matchAll(/>(\d{10})</g)].map((m) => m[1]);
+
+    it("lists 10,000 digits after 3., in groups of ten", () => {
+        expect(body).toContain("3.");
+        expect(groups).toHaveLength(1_000);
+        expect(groups[0]).toBe("1415926535");
+        expect(groups.join("")).toBe(PI.slice(0, 10_000));
+    });
+
+    it("gives each thousand an anchor and each row its first position", () => {
+        expect([...body.matchAll(/id="from-(\d+)"/g)].map((m) => m[1])).toEqual(
+            Array.from({ length: 10 }, (_, i) => String(i * 1000 + 1)),
+        );
+        expect(body).toContain('data-pos="9901"');
+    });
+});
+
+describe("head tags", () => {
+    it("give each page its title, description and canonical address", () => {
+        const head = headTags(PAGES.digits);
+
+        expect(head).toContain(`<title>${PAGES.digits.title}</title>`);
+        expect(head).toContain('<link rel="canonical" href="https://spidrun.com/pi-digits" />');
+        expect(head).toContain('<meta property="og:image" content="https://spidrun.com/og.png" />');
+        expect(head).toContain('name="description"');
+    });
+
+    it("describe the app as structured data on the home page", () => {
+        const json =
+            /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(headTags(PAGES.home))?.[1] ?? "";
+        const data = JSON.parse(json) as { "@graph": { "@type": string; name: string }[] };
+
+        expect(data["@graph"].map((item) => item["@type"])).toEqual(["WebSite", "WebApplication"]);
+        expect(data["@graph"].every((item) => item.name === "Spidrun")).toBe(true);
+    });
+
+    it("keep the 404 page out of the index", () => {
+        expect(headTags(PAGES.notFound)).toContain('<meta name="robots" content="noindex" />');
+        expect(headTags(PAGES.notFound)).not.toContain("canonical");
+    });
+
+    it("escape text that would break the markup", () => {
+        expect(headTags({ ...PAGES.home, title: 'A "quoted" <title>' })).toContain(
+            "<title>A &quot;quoted&quot; &lt;title&gt;</title>",
+        );
+    });
+});
+
+describe("crawler files", () => {
+    it("list the public pages in the sitemap and point robots at it", () => {
+        const urls = [...sitemapXml().matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+
+        expect(urls).toEqual([
+            "https://spidrun.com/",
+            "https://spidrun.com/pi-digits",
+            "https://spidrun.com/how-to-memorize-pi",
+        ]);
+        expect(robotsTxt()).toContain("Sitemap: https://spidrun.com/sitemap.xml");
+    });
+});
+
+describe("the welcome page", () => {
+    it("greets a first visit to the home page", () => {
+        expect(showWelcome({ path: "/", visited: false, native: false })).toBe(true);
+    });
+
+    it("stays out of the way of players, other pages and the Android app", () => {
+        expect(showWelcome({ path: "/", visited: true, native: false })).toBe(false);
+        expect(showWelcome({ path: "/stats", visited: false, native: false })).toBe(false);
+        expect(showWelcome({ path: "/", visited: false, native: true })).toBe(false);
+    });
+});
+
+describe("page bodies", () => {
+    const names = ["home", "digits", "guide", "notFound"] as const;
+
+    it("give each page one main heading inside the shared header and footer", () => {
+        for (const name of names) {
+            const body = pageBody(name, PI);
+
+            expect(body.match(/<h1[ >]/g)).toHaveLength(1);
+            expect(body).toContain('<a class="wordmark" href="/"');
+            expect(body).toContain("https://github.com/0x7030676e31/spidrun");
+        }
+    });
+
+    it("mark the page you're on in the header", () => {
+        expect(pageBody("guide", PI)).toContain('<a href="/how-to-memorize-pi" aria-current="page">');
+        expect(pageBody("digits", PI)).toContain('<a href="/pi-digits" aria-current="page">');
+    });
+
+    it("let a first visitor start the app or get the Android app from the welcome", () => {
+        const home = pageBody("home", PI);
+
+        expect(home).toContain("data-welcome-start");
+        expect(home).toContain(`href="${APK_URL}"`);
+    });
+
+    it("spell the pi-em so its word lengths give the digits of pi", () => {
+        const sentence = pageBody("guide", PI).match(/“([^”]+)”/)?.[1] ?? "";
+        const lengths = sentence.split(/\s+/).map((word) => word.replace(/[^a-z]/gi, "").length);
+
+        expect(`${lengths[0]}.${lengths.slice(1).join("")}`).toBe(`3.${PI.slice(0, lengths.length - 1)}`);
+        expect(lengths.length).toBeGreaterThan(10);
+    });
+});
