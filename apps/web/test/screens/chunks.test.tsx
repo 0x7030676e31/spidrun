@@ -604,6 +604,22 @@ describe("Review", () => {
         expect(container.querySelector('li[aria-current="step"]')?.textContent).toBe("Chunk 3");
     });
 
+    it("celebrates a badge earned in Review before returning to the queue", () => {
+        renderReview({
+            runs: [run({ mode: "practice", chunkTarget: null, digits: 1330, endPos: 1330, mistakes: [150] })],
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Go" }));
+
+        for (let pos = 101; pos <= 200; pos++) {
+            press(pi.at(pos));
+        }
+
+        expect(screen.getByText("Rank up!")).toBeTruthy();
+        expect(screen.getByRole("img", { name: "Level 10 badge" })).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+        expect(screen.getByText("Review finished")).toBeTruthy();
+    });
+
     it("points a fresh player to Learn until there is review material", () => {
         renderReview();
 

@@ -2,15 +2,19 @@ import {
     chunkRange,
     errorWeights,
     LAST_CHUNK,
+    type LevelGain,
+    levelGain,
     pickReviewChunks,
     practiceRunConfig,
     type RunRecord,
+    xpOfRun,
 } from "@spidrun/core";
 import { createEffect, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
 import Icon from "../components/Icon/Icon";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
+import XpGain from "../components/XpGain/XpGain";
 import { createProfileFeedback, type Feedback } from "../lib/feedback";
 import { swapView } from "../lib/transitions";
 import { useAppState } from "../state/AppState";
@@ -33,6 +37,7 @@ export default function Review(p: ReviewProps): JSX.Element {
     const [queue, setQueue] = createSignal<number[] | null>(null);
     const [index, setIndex] = createSignal(0);
     const [session, setSession] = createSignal<Session | null>(null);
+    const [rankGain, setRankGain] = createSignal<LevelGain | null>(null);
 
     // Picked once, as soon as the runs have loaded, so finishing a chunk doesn't reshuffle the list.
     createEffect(() => {
@@ -87,10 +92,12 @@ export default function Review(p: ReviewProps): JSX.Element {
     };
 
     const onFinished = (record: RunRecord): void => {
+        const gain = levelGain(app.xp(), xpOfRun(record));
         app.saveRun(record);
         swapView("fade", () => {
             setSession(null);
             setIndex(index() + 1);
+            setRankGain(gain.rankUp ? gain : null);
         });
     };
 
@@ -105,6 +112,20 @@ export default function Review(p: ReviewProps): JSX.Element {
                         onFinished={onFinished}
                         onAbandoned={() => swapView("back", () => setSession(null))}
                     />
+                )}
+            </Match>
+            <Match when={rankGain()}>
+                {(gain) => (
+                    <Page title="Review" back={TRAIN}>
+                        <XpGain gain={gain()} start feedback={feedback} />
+                        <button
+                            type="button"
+                            data-variant="primary"
+                            onClick={() => swapView("forward", () => setRankGain(null))}
+                        >
+                            Continue
+                        </button>
+                    </Page>
                 )}
             </Match>
             <Match when={queue()}>

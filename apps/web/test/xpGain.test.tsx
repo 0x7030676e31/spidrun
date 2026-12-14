@@ -98,6 +98,16 @@ describe("XpGain", () => {
         expect(feedback.stamp).toHaveBeenCalledTimes(3);
     });
 
+    it("uses the cut animation when a run crosses a hundred", () => {
+        stubMotion(false);
+        const before = Array.from({ length: 99 }, (_, i) => 100 + 12 * i).reduce((a, b) => a + b, 0) - 1;
+        const { container } = render(() => <XpGain gain={levelGain(before, 2)} start />);
+
+        vi.advanceTimersByTime(600);
+
+        expect(container.querySelector("[data-badge-up]")?.getAttribute("data-badge-up")).toBe("cut");
+    });
+
     it("cheers a rank up with the new badge", () => {
         stubMotion(false);
         const feedback = stubFeedback();

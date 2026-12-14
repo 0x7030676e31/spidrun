@@ -1,6 +1,14 @@
 import { describe, expect, test } from "vitest";
 
-import { badgeFor, levelGain, levelOf, levelUpDecimals, xpForLevel, xpOf } from "../src/progression/level";
+import {
+    badgeChange,
+    badgeFor,
+    levelGain,
+    levelOf,
+    levelUpDecimals,
+    xpForLevel,
+    xpOf,
+} from "../src/progression/level";
 import {
     bestChunks,
     MASTERY_TIERS,
@@ -103,19 +111,22 @@ describe("levels", () => {
 });
 
 describe("badges", () => {
-    test("a new badge every ten levels: the band moves on and gems build up within the hundred", () => {
-        expect(badgeFor(1)).toEqual({ tier: 0, frame: "circle", band: 0, gems: 0, rings: 0 });
-        expect(badgeFor(19)).toMatchObject({ tier: 1, band: 1, gems: 0 });
-        expect(badgeFor(35)).toMatchObject({ tier: 3, band: 3, gems: 1 });
-        expect(badgeFor(99)).toMatchObject({ tier: 9, frame: "circle", band: 9, gems: 3 });
+    test("changes color every ten levels and changes the cut at a hundred", () => {
+        expect(badgeFor(1)).toMatchObject({ cut: 0, band: 0, opal: false });
+        expect(badgeFor(99)).toMatchObject({ cut: 0, band: 9, opal: false });
+        expect(badgeFor(100)).toMatchObject({ cut: 1, band: 0, opal: false });
+        expect(badgeFor(990)).toMatchObject({ cut: 9, band: 9, opal: false });
+        expect(badgeFor(1000)).toMatchObject({ cut: 10, band: 0, opal: true });
+        expect(badgeFor(1010)).toMatchObject({ cut: 10, band: 1, opal: true });
+        expect(badgeFor(1100)).toMatchObject({ cut: 8, band: 0, opal: true });
     });
 
-    test("the frame changes every hundred levels, and past the last one it gains rings", () => {
-        expect(badgeFor(100)).toMatchObject({ frame: "shield", band: 0, gems: 0 });
-        expect(badgeFor(250).frame).toBe("hexagon");
-        expect(badgeFor(399).frame).toBe("star");
-        expect(badgeFor(400)).toMatchObject({ frame: "crest", rings: 0 });
-        expect(badgeFor(3000)).toMatchObject({ frame: "crest", rings: 26, tier: 300 });
+    test("distinguishes a new color from a new cut", () => {
+        expect(badgeChange(18, 19)).toBeNull();
+        expect(badgeChange(19, 20)).toBe("color");
+        expect(badgeChange(99, 101)).toBe("cut");
+        expect(badgeChange(990, 1000)).toBe("cut");
+        expect(badgeChange(1000, 990)).toBeNull();
     });
 });
 

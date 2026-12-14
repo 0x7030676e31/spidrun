@@ -1,6 +1,23 @@
-import { statsRangeFor, WIDGET_RANGES } from "@spidrun/core";
+import {
+    BADGE_FINAL_CUT,
+    BADGE_PRESTIGE_START,
+    LEVELS_PER_BADGE_COLOR,
+    LEVELS_PER_BADGE_CUT,
+    RHO_HOURS,
+    RHO_WARNING_LEADS,
+    statsRangeFor,
+    WIDGET_RANGES,
+} from "@spidrun/core";
 
-import { BANDS, FRAMES, GEM_X } from "../src/components/Badge/badgeArt";
+import {
+    BANDS,
+    CUT_POINTS,
+    ENGRAVING,
+    GEM_FINISHES,
+    gemColors,
+    gemFinish,
+    gemGeometry,
+} from "../src/components/Badge/badgeArt";
 
 // Kotlin for the Android widgets, generated from the web app's own sources so the two never drift.
 // Pure: takes file contents, returns file contents. scripts/writeWidgetArt.art.tsx writes them.
@@ -148,23 +165,69 @@ ${accents("light")}
 }
 
 export function renderBadgeArtKt(): string {
-    const frames = Object.entries(FRAMES)
-        .map(([name, path]) => `        "${name}" to "${path}",`)
-        .join("\n");
+    const cut = (index: number, opal: boolean) => {
+        const paths = gemGeometry(index, opal)
+            .map(({ path, paint }) => `Layer("${path}", "${paint}")`)
+            .join(", ");
+        return `        Cut("${gemFinish(index, opal)}", listOf(${paths})),`;
+    };
+    const palettes = GEM_FINISHES.map((finish) => {
+        const colors = BANDS.map((_, band) => {
+            const values = Object.entries(gemColors(band, finish))
+                .map(([name, value]) => `"${name}" to ${argb(value)}`)
+                .join(", ");
+            return `            mapOf(${values}),`;
+        }).join("\n");
+
+        return `        "${finish}" to listOf(\n${colors}\n        ),`;
+    }).join("\n");
 
     return `${HEADER}
 ${PACKAGE}
 
-/** The badge's silhouettes in a 64-unit box and its band colours, as in Badge.tsx. */
-object BadgeArt {
-    val FRAMES: Map<String, String> = mapOf(
-${frames}
+internal object BadgeArt {
+    data class PaintedPath(val path: String, val color: Int)
+    private data class Layer(val path: String, val paint: String)
+    private data class Cut(val finish: String, val layers: List<Layer>)
+
+    val INK = ${argb(ENGRAVING.ink)}
+    val LIP = ${argb(ENGRAVING.lip)}
+    const val TEXT_MAX = ${ENGRAVING.maxSize}f
+    const val TEXT_WIDTH = ${ENGRAVING.width}f
+    const val TEXT_DEPTH = ${ENGRAVING.depth}f
+
+    private const val CUT_STEP = ${LEVELS_PER_BADGE_CUT}
+    private const val COLOR_STEP = ${LEVELS_PER_BADGE_COLOR}
+    private const val FINAL_CUT = ${BADGE_FINAL_CUT}
+    private const val PRESTIGE_START = ${BADGE_PRESTIGE_START}
+
+    private val colors = mapOf(
+${palettes}
+    )
+    private val cuts = listOf(
+${CUT_POINTS.map((_, index) => cut(index, false)).join("\n")}
+    )
+    private val prestigeCuts = listOf(
+${CUT_POINTS.slice(BADGE_PRESTIGE_START)
+    .map((_, index) => cut(index + BADGE_PRESTIGE_START, true))
+    .join("\n")}
     )
 
-    val BANDS: List<Int> = listOf(${BANDS.map(argb).join(", ")})
+    fun cutAt(level: Int): Int {
+        val century = level.coerceAtLeast(0) / CUT_STEP
 
-    /** Gem spots on the rim, under the level number. */
-    val GEM_X: List<Int> = listOf(${GEM_X.join(", ")})
+        return if (century < FINAL_CUT) century else
+            PRESTIGE_START + (century - PRESTIGE_START) % prestigeCuts.size
+    }
+
+    fun layersAt(level: Int): List<PaintedPath> {
+        val index = cutAt(level)
+        val cut = if (level / CUT_STEP < FINAL_CUT) cuts[index] else prestigeCuts[index - PRESTIGE_START]
+        val band = (level.coerceAtLeast(0) % CUT_STEP) / COLOR_STEP
+        val palette = colors.getValue(cut.finish)[band]
+
+        return cut.layers.map { PaintedPath(it.path, palette.getValue(it.paint)) }
+    }
 }
 `;
 }
@@ -181,6 +244,9 @@ object WidgetConstants {
     val RANGES: List<Int> = listOf(${WIDGET_RANGES.join(", ")})
     const val DEFAULT_MEASURE = "best"
     const val DEFAULT_RANGE = 30
+    const val RHO_THINKING_HOUR = ${RHO_HOURS.thinking}
+    const val RHO_WORRIED_LEAD = ${RHO_WARNING_LEADS.worried}
+    const val RHO_ANGRY_LEAD = ${RHO_WARNING_LEADS.angry}
 }
 `;
 }

@@ -82,13 +82,9 @@
         animation: jump 420ms var(--ease);
     }
 
-    .badge,
+    .badge:not([data-rank]),
     .levelUp {
         animation: stamp 420ms var(--ease) both;
-    }
-
-    .badge[data-rank] {
-        animation-duration: 640ms;
     }
 }
 

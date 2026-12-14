@@ -33,7 +33,7 @@ import java.time.LocalDateTime
 
 /** The snapshot and its entry for the app's current day, or null when there is none to show. */
 class Current(val snapshot: Snapshot, val day: WidgetDay, private val now: LocalDateTime) {
-    val mood: Mood get() = moodFor(day, now.hour, snapshot.rolloverOn(now.toLocalDate()), snapshot.moodHours)
+    val mood: Mood get() = moodFor(day, now, snapshot::rolloverOn, snapshot.moodHours)
 }
 
 fun currentEntry(context: Context, now: LocalDateTime = LocalDateTime.now()): Current? {

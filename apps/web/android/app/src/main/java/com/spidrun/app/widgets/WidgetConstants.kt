@@ -7,4 +7,7 @@ object WidgetConstants {
     val RANGES: List<Int> = listOf(7, 14, 30, 60)
     const val DEFAULT_MEASURE = "best"
     const val DEFAULT_RANGE = 30
+    const val RHO_THINKING_HOUR = 14
+    const val RHO_WORRIED_LEAD = 4
+    const val RHO_ANGRY_LEAD = 2
 }

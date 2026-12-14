@@ -8,9 +8,28 @@ const COLS = 3;
 const ROWS = 4;
 const POINT_RADIUS = 11;
 const KEY_INSET = 3;
-/** Width per character of a key's label, and the pill's padding, for keys holding several numbers. */
-const LABEL_CHAR = 6.5;
-const PILL_PAD = 8;
+const MARKER_WIDTH = 34;
+
+function orderLines(orders: readonly number[]): string[] {
+    const first = orders[0];
+    const last = orders.at(-1);
+
+    if (first === undefined || last === undefined) {
+        return [];
+    }
+
+    if (orders.length > 2 && last - first === orders.length - 1) {
+        return [`${first}–${last}`];
+    }
+
+    if (orders.length > 4) {
+        return [`${first}…${last}`];
+    }
+
+    const label = orders.join(",");
+
+    return label.length <= 5 ? [label] : [`${orders.slice(0, 2).join(",")},`, orders.slice(2).join(",")];
+}
 
 interface PatternViewProps {
     digits: string;
@@ -18,8 +37,8 @@ interface PatternViewProps {
 }
 
 /**
- * The shape a run of digits draws on the keypad. Each key gets one marker carrying every number typed on it, so
- * a repeated key never hides an earlier number; a dashed ring marks a key used more than once.
+ * The shape a run of digits draws on the keypad. A dashed marker marks a repeated key.
+ * Long lists of visits are abbreviated so they stay inside their keypad cell.
  */
 export default function PatternView(p: PatternViewProps): JSX.Element {
     const points = createMemo(() =>
@@ -44,7 +63,7 @@ export default function PatternView(p: PatternViewProps): JSX.Element {
             }
         });
 
-        return [...byKey.values()].map((key) => ({ ...key, label: key.orders.join(",") }));
+        return [...byKey.values()].map((key) => ({ ...key, lines: orderLines(key.orders) }));
     });
 
     return (
@@ -80,12 +99,12 @@ export default function PatternView(p: PatternViewProps): JSX.Element {
             />
             <For each={keys()}>
                 {(key) => {
-                    const width = Math.max(2 * POINT_RADIUS, key.label.length * LABEL_CHAR + PILL_PAD);
+                    const repeat = key.orders.length > 1;
 
                     return (
                         <g>
                             <Show
-                                when={key.orders.length > 1}
+                                when={repeat}
                                 fallback={
                                     <circle
                                         class={styles.point}
@@ -100,15 +119,24 @@ export default function PatternView(p: PatternViewProps): JSX.Element {
                                     class={styles.point}
                                     data-point=""
                                     data-repeat=""
-                                    x={key.x - width / 2}
+                                    x={key.x - MARKER_WIDTH / 2}
                                     y={key.y - POINT_RADIUS}
-                                    width={width}
+                                    width={MARKER_WIDTH}
                                     height={2 * POINT_RADIUS}
                                     rx={POINT_RADIUS}
                                 />
                             </Show>
-                            <text class={styles.order} x={key.x} y={key.y}>
-                                {key.label}
+                            <text class={styles.order} data-repeat={repeat ? "" : undefined}>
+                                <For each={key.lines}>
+                                    {(line, index) => (
+                                        <tspan
+                                            x={key.x}
+                                            y={key.y + (index() - (key.lines.length - 1) / 2) * 9}
+                                        >
+                                            {line}
+                                        </tspan>
+                                    )}
+                                </For>
                             </text>
                         </g>
                     );

@@ -65,16 +65,22 @@
     min-height: 0;
     padding: var(--s2);
     border-radius: var(--r-control);
+    border: 2px solid transparent;
     background: transparent;
     box-shadow: none;
+    transition:
+        background-color var(--t-ui) var(--ease),
+        border-color var(--t-ui) var(--ease);
 
     svg {
         width: 96px;
         height: 128px;
+        pointer-events: none;
     }
 
     @include hover {
         &:not(:disabled) {
+            border-color: var(--line);
             background: var(--surface-2);
             box-shadow: none;
             filter: none;
@@ -83,8 +89,10 @@
     }
 
     &:active:not(:disabled) {
+        background: var(--surface-2);
         box-shadow: none;
-        transform: scale(0.97);
+        filter: none;
+        transform: none;
     }
 }
 
@@ -134,12 +142,6 @@
     p {
         color: var(--text-2);
     }
-}
-
-.overview progress {
-    width: 100%;
-    height: 8px;
-    accent-color: var(--go);
 }
 
 .header {

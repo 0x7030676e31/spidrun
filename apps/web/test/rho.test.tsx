@@ -15,6 +15,34 @@ describe("Rho", () => {
         expect(svg?.getAttribute("width")).toBe("64");
     });
 
+    it("gives the runner a lean and keeps the motion marks behind him", () => {
+        const { container } = render(() => <Rho mood="running" size={40} />);
+        const svg = container.querySelector("svg");
+        const motion = svg?.querySelector("[data-rho-motion]");
+        const pose = svg?.querySelector("[data-rho-pose]");
+
+        expect(pose?.getAttribute("transform")).toContain("rotate");
+        expect(motion?.nextElementSibling).toBe(pose);
+        expect(svg?.querySelector("[data-rho-band-knot]")).toBeTruthy();
+    });
+
+    it("clips each pi glyph to its own headband", () => {
+        const { container } = render(() => (
+            <>
+                <Rho mood="worried" size={40} />
+                <Rho mood="angry" size={40} />
+            </>
+        ));
+        const glyphs = [...container.querySelectorAll("[data-rho-pi]")];
+        const clips = [...container.querySelectorAll("clipPath")];
+
+        expect(glyphs).toHaveLength(2);
+        expect(clips[0]?.id).not.toBe(clips[1]?.id);
+        expect(glyphs.map((glyph) => glyph.getAttribute("clip-path"))).toEqual(
+            clips.map((clip) => `url(#${clip.id})`),
+        );
+    });
+
     it("throws confetti only when celebrating", () => {
         const cheer = render(() => <Rho mood="cheer" size={64} />);
 

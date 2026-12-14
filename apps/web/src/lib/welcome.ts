@@ -1,3 +1,4 @@
+import { storedTheme, syncThemeColor } from "./theme";
 import { swapView } from "./transitions";
 
 const VISITED = "spidrun:visited";
@@ -13,6 +14,7 @@ export function afterWelcome(start: () => void): void {
     const begin = (): void => {
         welcome?.remove();
         delete root.dataset.welcome;
+        syncThemeColor(storedTheme());
 
         if (location.search.includes("welcome")) {
             history.replaceState(history.state, "", "/");

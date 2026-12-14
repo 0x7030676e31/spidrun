@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NextRedrawTest {
-    private val hours = MoodHours(thinking = 14, sleepy = 20, oops = 22)
+    private val hours = MoodHours(thinking = 14, worriedLead = 4, angryLead = 2)
 
     private fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, day, hour, minute)
 
@@ -15,7 +15,7 @@ class NextRedrawTest {
     }
 
     @Test
-    fun theEveningWaitsForOops() {
+    fun theEveningWaitsForTheAngryPose() {
         assertEquals(at(14, 22), nextRedraw(at(14, 21), 0, hours))
     }
 
@@ -25,12 +25,13 @@ class NextRedrawTest {
     }
 
     @Test
-    fun lateAtNightWaitsForALaterRollover() {
-        assertEquals(at(15, 3), nextRedraw(at(14, 22, 30), 3, hours))
+    fun aLaterRolloverMovesTheWorriedPoseToEleven() {
+        assertEquals(at(14, 23), nextRedraw(at(14, 22, 30), 3, hours))
     }
 
     @Test
-    fun afterMidnightWaitsForTheRolloverThatMorning() {
+    fun afterMidnightRedrawsForTheAngryPoseThenRollover() {
+        assertEquals(at(14, 1), nextRedraw(at(14, 0, 30), 3, hours))
         assertEquals(at(14, 3), nextRedraw(at(14, 1), 3, hours))
     }
 
@@ -43,6 +44,6 @@ class NextRedrawTest {
     fun aRolloverChangeDatedTomorrowMovesThatNightsRedraw() {
         val rolloverOn = { date: java.time.LocalDate -> if (date.dayOfMonth >= 15) 3 else 0 }
 
-        assertEquals(at(15, 3), nextRedraw(at(14, 22, 30), rolloverOn, hours))
+        assertEquals(at(14, 23), nextRedraw(at(14, 22, 30), rolloverOn, hours))
     }
 }

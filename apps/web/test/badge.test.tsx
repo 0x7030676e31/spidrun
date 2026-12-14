@@ -1,4 +1,4 @@
-import { cleanup, render } from "@solidjs/testing-library";
+import { cleanup, render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it } from "vitest";
 
 import Badge from "../src/components/Badge/Badge";
@@ -6,15 +6,18 @@ import Badge from "../src/components/Badge/Badge";
 afterEach(cleanup);
 
 describe("Badge", () => {
-    it("draws nothing under the number before the first gem", () => {
-        const { container } = render(() => <Badge level={1} size={64} />);
+    it("engraves the exact level in a high-rank gem at widget size", () => {
+        const { container } = render(() => <Badge level={1000} size={44} />);
+        const gem = screen.getByRole("img", { name: "Level 1000 badge" });
 
-        expect(container.querySelectorAll("[data-badge] > path")).toHaveLength(3);
+        expect(gem.getAttribute("data-cut")).toBe("10");
+        expect(container.querySelector("[data-engraved-level]")?.textContent).toBe("1000");
+        expect(container.querySelector("[data-engraving-edge]")?.textContent).toBe("1000");
     });
 
-    it("draws one gem per gem the level has earned", () => {
-        const { container } = render(() => <Badge level={40} size={64} />);
+    it("marks the type of celebration when one is requested", () => {
+        const { container } = render(() => <Badge level={1100} size={40} celebrate="cut" />);
 
-        expect(container.querySelectorAll("[data-badge] > path")).toHaveLength(4);
+        expect(container.querySelector("[data-badge-up]")?.getAttribute("data-badge-up")).toBe("cut");
     });
 });

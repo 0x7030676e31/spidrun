@@ -1,19 +1,17 @@
 import { noMercyXp } from "../run/meter";
 import type { RunRecord } from "../run/types";
 
-export type BadgeFrame = "circle" | "shield" | "hexagon" | "star" | "crest";
+export const LEVELS_PER_BADGE_CUT = 100;
+export const LEVELS_PER_BADGE_COLOR = 10;
+export const BADGE_FINAL_CUT = 10;
+export const BADGE_PRESTIGE_START = 8;
 
-/** A rank badge's layers; a new badge (tier) every ten levels. */
+export type BadgeChange = "color" | "cut";
+
 export interface Badge {
-    tier: number;
-    /** The silhouette, one per hundred levels. */
-    frame: BadgeFrame;
-    /** The colour band, 0-9: one per ten levels within the hundred. */
+    cut: number;
     band: number;
-    /** 0-3 gems, building up across the hundred. */
-    gems: number;
-    /** Extra rings on the last frame, one per hundred past it. */
-    rings: number;
+    opal: boolean;
 }
 
 /** Where XP stands: the level, the XP into it and the XP the next level needs. */
@@ -30,7 +28,7 @@ export interface LevelGain {
     after: LevelProgress;
     /** Paid by the levels reached. */
     decimals: number;
-    /** A new badge: a tenth level was reached. */
+    /** A new badge colour or shape was reached. */
     rankUp: boolean;
 }
 
@@ -38,7 +36,6 @@ const FIRST_LEVEL_XP = 100;
 const XP_STEP = 12;
 const LEVEL_DECIMALS = 10;
 const BADGE_LEVEL_DECIMALS = 100;
-const FRAMES: readonly BadgeFrame[] = ["circle", "shield", "hexagon", "star", "crest"];
 
 /**
  * The digits a run is credited with. A lesson has its pieces typed back many times with the answer just shown,
@@ -99,20 +96,33 @@ export function levelGain(xpBefore: number, xp: number): LevelGain {
         before,
         after,
         decimals: levelUpDecimals(after.level) - levelUpDecimals(before.level),
-        rankUp: badgeFor(after.level).tier > badgeFor(before.level).tier,
+        rankUp: badgeChange(before.level, after.level) !== null,
     };
 }
 
+export function badgeChange(before: number, after: number): BadgeChange | null {
+    if (after <= before) {
+        return null;
+    }
+
+    if (Math.floor(after / LEVELS_PER_BADGE_CUT) > Math.floor(before / LEVELS_PER_BADGE_CUT)) {
+        return "cut";
+    }
+
+    return Math.floor(after / LEVELS_PER_BADGE_COLOR) > Math.floor(before / LEVELS_PER_BADGE_COLOR)
+        ? "color"
+        : null;
+}
+
 export function badgeFor(level: number): Badge {
-    const tier = Math.floor(level / 10);
-    const hundred = Math.floor(level / 100);
-    const band = tier % 10;
+    const n = Math.max(0, Math.floor(level));
+    const century = Math.floor(n / LEVELS_PER_BADGE_CUT);
+    const opal = century >= BADGE_FINAL_CUT;
+    const prestigeCuts = BADGE_FINAL_CUT - BADGE_PRESTIGE_START + 1;
 
     return {
-        tier,
-        frame: FRAMES[Math.min(hundred, FRAMES.length - 1)] ?? "circle",
-        band,
-        gems: Math.floor(band / 3),
-        rings: Math.max(0, hundred - (FRAMES.length - 1)),
+        cut: opal ? BADGE_PRESTIGE_START + ((century - BADGE_PRESTIGE_START) % prestigeCuts) : century,
+        band: Math.floor((n % LEVELS_PER_BADGE_CUT) / LEVELS_PER_BADGE_COLOR),
+        opal,
     };
 }

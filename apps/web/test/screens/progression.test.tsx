@@ -201,7 +201,7 @@ describe("Progress on the profile", () => {
         const balance = decimalsBalance(rich, defaultProfile());
 
         expect(screen.getByText("Level 16")).toBeTruthy();
-        expect(container.querySelector("[data-badge]")?.getAttribute("data-frame")).toBe("circle");
+        expect(container.querySelector("[data-badge]")?.getAttribute("data-cut")).toBe("0");
         expect(container.querySelector('[data-stat="decimals"]')?.textContent).toContain(String(balance));
     });
 

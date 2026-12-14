@@ -36,4 +36,8 @@
     font-weight: 700;
     text-anchor: middle;
     dominant-baseline: central;
+
+    &[data-repeat] {
+        font-size: 8.5px;
+    }
 }

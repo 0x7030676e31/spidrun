@@ -39,6 +39,7 @@ import Icon from "../components/Icon/Icon";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import PatternView from "../components/PatternView/PatternView";
+import ProgressTrack from "../components/ProgressTrack/ProgressTrack";
 import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import XpGain, { StagedXpGain } from "../components/XpGain/XpGain";
@@ -479,7 +480,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         <p>
                             {learnedGroups()} of {groups().length} groups learned
                         </p>
-                        <progress aria-label="Groups learned" value={learnedGroups()} max={groups().length} />
+                        <ProgressTrack label="Groups learned" value={learnedGroups()} max={groups().length} />
                         <Show when={!complete() && nextGroup()}>
                             {(group) => (
                                 <button
@@ -545,8 +546,8 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                             <Show when={nextTier()}>
                                 {(next) => (
                                     <>
-                                        <progress
-                                            aria-label={`Progress toward ${next().name}`}
+                                        <ProgressTrack
+                                            label={`Progress toward ${next().name}`}
                                             value={points()}
                                             max={next().points}
                                         />

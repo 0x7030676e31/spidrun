@@ -14,16 +14,21 @@ import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 
 /** As core's RHO_HOURS, for before the app has written a snapshot. */
-private val DEFAULT_HOURS = MoodHours(thinking = 14, sleepy = 20, oops = 22)
+private val DEFAULT_HOURS = MoodHours(
+    thinking = WidgetConstants.RHO_THINKING_HOUR,
+    worriedLead = WidgetConstants.RHO_WORRIED_LEAD,
+    angryLead = WidgetConstants.RHO_ANGRY_LEAD,
+)
 private const val WORK_NAME = "widget-redraw"
 // Lands just past the hour, so the day key and mood have already turned.
 private const val LATE_SECONDS = 5L
 
 /** The next moment a widget changes on its own: a mood hour or the app's day boundary. */
 fun nextRedraw(now: LocalDateTime, rolloverOn: (LocalDate) -> Int, hours: MoodHours): LocalDateTime {
-    val candidates = listOf(now.toLocalDate(), now.toLocalDate().plusDays(1)).flatMap { date ->
-        listOf(rolloverOn(date), hours.thinking, hours.sleepy, hours.oops).map { date.atTime(it, 0) }
-    }
+    val deadline = nextDayBoundary(now, rolloverOn)
+    val warnings = warningTimes(deadline, hours)
+    val thinking = now.toLocalDate().atTime(hours.thinking, 0)
+    val candidates = listOf(deadline, thinking, warnings.worried, warnings.angry)
 
     return candidates.filter { it.isAfter(now) }.min()
 }

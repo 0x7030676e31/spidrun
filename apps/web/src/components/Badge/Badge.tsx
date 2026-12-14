@@ -1,63 +1,46 @@
-import { badgeFor } from "@spidrun/core";
-import { For, type JSX } from "solid-js";
+import { type BadgeChange, badgeFor } from "@spidrun/core";
+import { createMemo, For, type JSX } from "solid-js";
 
-import { BANDS, FRAMES, GEM_X } from "./badgeArt";
+import styles from "./Badge.module.scss";
+import { ENGRAVING, paintBadge } from "./badgeArt";
 
 interface BadgeProps {
     level: number;
     size: number;
+    celebrate?: BadgeChange | null;
 }
 
-/** The rank badge for a level: frame, colour band, gems and rings, drawn as layers. */
 export default function Badge(p: BadgeProps): JSX.Element {
-    const badge = () => badgeFor(p.level);
-    const colour = () => BANDS[badge().band] ?? BANDS[0];
+    const badge = createMemo(() => badgeFor(p.level));
+    const layers = createMemo(() => paintBadge(badge()));
+    const textSize = () => Math.min(ENGRAVING.maxSize, ENGRAVING.width / String(p.level).length);
 
     return (
         <svg
+            class={styles.gem}
             width={p.size}
             height={p.size}
             viewBox="0 0 64 64"
             role="img"
-            aria-label={`Rank badge for level ${p.level}`}
+            aria-label={`Level ${p.level} badge`}
             data-badge
-            data-frame={badge().frame}
+            data-cut={badge().cut}
             data-band={badge().band}
-            style={{ display: "block", overflow: "visible" }}
+            data-badge-up={p.celebrate ?? undefined}
         >
-            <For each={Array.from({ length: badge().rings }, (_, i) => i)}>
-                {(i) => (
-                    <circle
-                        cx="32"
-                        cy="32"
-                        r={32 + 3 * (i + 1)}
-                        fill="none"
-                        stroke={colour()}
-                        stroke-width="1.5"
-                    />
-                )}
-            </For>
-            <path d={FRAMES[badge().frame]} fill="var(--edge)" transform="translate(0 3)" />
-            <path d={FRAMES[badge().frame]} fill={colour()} />
-            <path
-                d={FRAMES[badge().frame]}
-                fill="var(--surface)"
-                transform="translate(32 32) scale(0.72) translate(-32 -32)"
-            />
-            <text
-                x="32"
-                y="40"
-                text-anchor="middle"
-                fill="var(--text)"
-                font-family="var(--font-digits)"
-                font-size={p.level >= 100 ? "18" : "24"}
-                font-weight="800"
-            >
-                {p.level}
-            </text>
-            <For each={GEM_X.slice(0, badge().gems)}>
-                {(x) => <path d={`M${x} 47l3 3-3 3-3-3z`} fill={colour()} />}
-            </For>
+            <For each={layers()}>{(layer) => <path d={layer.path} fill={layer.color} />}</For>
+            <g class={styles.engraving} font-size={String(textSize())}>
+                <text x="32" y={String(31 + ENGRAVING.depth)} fill={ENGRAVING.lip} data-engraving-edge>
+                    {p.level}
+                </text>
+                <text x="32" y="31" fill={ENGRAVING.ink} data-engraved-level>
+                    {p.level}
+                </text>
+            </g>
+            <g class={styles.glints}>
+                <path d="M56 2l1.5 4.5L62 8l-4.5 1.5L56 14l-1.5-4.5L50 8l4.5-1.5z" />
+                <path d="M6 48l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" />
+            </g>
         </svg>
     );
 }

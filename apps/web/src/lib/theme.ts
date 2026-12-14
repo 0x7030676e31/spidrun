@@ -22,10 +22,13 @@ export function storedTheme(): Theme {
 export function applyTheme(theme: Theme): void {
     document.documentElement.dataset.theme = theme;
     writeString(THEME_KEY, theme);
+    syncThemeColor(theme);
+}
 
+export function syncThemeColor(theme: Theme): void {
     // "system" keeps both media-scoped metas; a fixed theme points both at its own colour.
     for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-        const scheme = meta.media.includes("light") ? "light" : "dark";
+        const scheme = meta.getAttribute("media")?.includes("light") ? "light" : "dark";
 
         meta.content = BACKGROUND[theme === "system" ? scheme : theme];
     }

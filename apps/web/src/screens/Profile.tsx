@@ -15,6 +15,7 @@ import {
 import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 
 import Badge from "../components/Badge/Badge";
+import { createBadgeUp } from "../components/Badge/createBadgeUp";
 import Character from "../components/Character/Character";
 import Fold from "../components/Fold/Fold";
 import GoalBar from "../components/GoalBar/GoalBar";
@@ -40,6 +41,7 @@ const BEST_CHUNKS = 5;
 
 export default function Profile(): JSX.Element {
     const app = useAppState();
+    const badgeUp = createBadgeUp(app);
     const navigate = useNavigate();
     const guest = (): boolean => app.user()?.isAnonymous !== false;
 
@@ -236,7 +238,7 @@ export default function Profile(): JSX.Element {
             </header>
 
             <section class={styles.level} aria-label="Level">
-                <Badge level={app.level().level} size={72} />
+                <Badge level={app.level().level} size={72} celebrate={badgeUp()?.change} />
                 <div class={styles.levelText}>
                     <p class={styles.levelName}>Level {app.level().level}</p>
                     <span class={styles.track} aria-hidden="true">

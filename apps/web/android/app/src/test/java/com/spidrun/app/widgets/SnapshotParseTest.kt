@@ -35,6 +35,20 @@ class SnapshotParseTest {
     }
 
     @Test
+    fun readsWarningLeadsFromExistingSnapshots() {
+        assertEquals(MoodHours(thinking = 14, worriedLead = 4, angryLead = 2), parseSnapshot(json)?.moodHours)
+    }
+
+    @Test
+    fun levelArtUsesTheLevelInBothSnapshotFormats() {
+        val current = json.replace(Regex(""",\s*"badge":\{[^}]+}"""), "")
+        val legacyLevel = parseSnapshot(json)?.level
+
+        assertEquals(14, legacyLevel?.level)
+        assertEquals(legacyLevel, parseSnapshot(current)?.level)
+    }
+
+    @Test
     fun hasNoEntryPastTheLastDay() {
         assertNull(parseSnapshot(json)?.entryFor("2026-12-21"))
     }

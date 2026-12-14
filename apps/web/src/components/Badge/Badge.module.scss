@@ -1,0 +1,75 @@
+.gem {
+    display: block;
+    overflow: visible;
+    flex: none;
+    transform-origin: center;
+
+    @media (prefers-reduced-motion: no-preference) {
+        &[data-badge-up="color"] {
+            animation: color-up 520ms var(--ease-settle) both;
+        }
+
+        &[data-badge-up="cut"] {
+            animation: cut-up 900ms var(--ease-settle) both;
+        }
+
+        &[data-badge-up="cut"] .glints {
+            animation: glint 740ms 100ms var(--ease) both;
+        }
+    }
+}
+
+.engraving {
+    font-family: var(--font-ui);
+    font-weight: 900;
+    text-anchor: middle;
+    dominant-baseline: central;
+    font-variant-numeric: tabular-nums;
+}
+
+.glints {
+    fill: var(--gold);
+    opacity: 0;
+    transform-origin: center;
+}
+
+@keyframes color-up {
+    0% {
+        transform: scale(0.82);
+    }
+    52% {
+        transform: scale(1.13);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes cut-up {
+    0% {
+        opacity: 0;
+        transform: translateY(3px) scale(0.68) rotate(-8deg);
+    }
+    55% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.2) rotate(3deg);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(0);
+    }
+}
+
+@keyframes glint {
+    0% {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+    42% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.3);
+    }
+}

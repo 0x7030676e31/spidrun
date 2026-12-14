@@ -48,6 +48,25 @@ describe("the app behind the welcome", () => {
         expect(localStorage.getItem("spidrun:visited")).not.toBeNull();
     });
 
+    it("switches the browser chrome back to the stored theme when entering the app", () => {
+        page(true);
+        localStorage.setItem("spidrun:theme", "dark");
+        const meta = document.createElement("meta");
+        meta.name = "theme-color";
+        meta.content = "#f4f6f7";
+        document.head.append(meta);
+
+        try {
+            afterWelcome(vi.fn());
+            expect(meta.content).toBe("#f4f6f7");
+            document.querySelector<HTMLButtonElement>("[data-welcome-start]")?.click();
+            expect(meta.content).toBe("#11171b");
+            expect(localStorage.getItem("spidrun:theme")).toBe("dark");
+        } finally {
+            meta.remove();
+        }
+    });
+
     it("drops the request for the welcome from the address once the app starts", () => {
         page(true);
         history.replaceState(null, "", "/?welcome");

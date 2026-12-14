@@ -1,6 +1,6 @@
 import { computeStreak, type DaySummary, doneThreshold } from "../days/days";
 import { boughtFreezeDays } from "../progression/economy";
-import { type Badge, badgeFor, type LevelProgress, levelOf, xpOf, xpOfRun } from "../progression/level";
+import { type LevelProgress, levelOf, xpOf, xpOfRun } from "../progression/level";
 import type { RunRecord } from "../run/types";
 import type { Palette, Profile, Theme } from "../settings/profile";
 import { rolloverHourOn } from "../settings/settings";
@@ -20,8 +20,13 @@ export type WidgetRange = 7 | 14 | 30 | 60;
 export const WIDGET_RANGES: readonly WidgetRange[] = [7, 14, 30, 60];
 export const WIDGET_DAYS = 7;
 export const WIDGET_HISTORY_DAYS = 60;
-/** When Rho's mood moves on through a day that isn't done yet, in local hours. */
-export const RHO_HOURS = { thinking: 14, sleepy: 20, oops: 22 } as const;
+export const RHO_WARNING_LEADS = { worried: 4, angry: 2 } as const;
+/** Legacy snapshot keys give the warning hours for a midnight deadline. */
+export const RHO_HOURS = {
+    thinking: 14,
+    sleepy: 24 - RHO_WARNING_LEADS.worried,
+    oops: 24 - RHO_WARNING_LEADS.angry,
+} as const;
 
 export interface WidgetCell {
     day: DayKey;
@@ -67,7 +72,7 @@ export interface WidgetSnapshot {
     days: WidgetDay[];
     /** The last WIDGET_HISTORY_DAYS days up to today, for each measure. */
     history: Record<StatsMetric, Record<DayKey, number | null>>;
-    level: LevelProgress & { badge: Badge };
+    level: LevelProgress;
 }
 
 export interface WidgetInput {
@@ -157,6 +162,6 @@ export function widgetSnapshot(input: WidgetInput, now: Date): WidgetSnapshot {
         moodHours: RHO_HOURS,
         days,
         history,
-        level: { ...level, badge: badgeFor(level.level) },
+        level,
     };
 }

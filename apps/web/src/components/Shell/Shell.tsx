@@ -21,6 +21,7 @@ import { latestVersion } from "../../lib/updates";
 import { APP_VERSION } from "../../lib/version";
 import { useAppState } from "../../state/AppState";
 import Badge from "../Badge/Badge";
+import { createBadgeUp } from "../Badge/createBadgeUp";
 import Character from "../Character/Character";
 import GoalBar from "../GoalBar/GoalBar";
 import Icon, { type IconName } from "../Icon/Icon";
@@ -51,6 +52,7 @@ const TABS: Tab[] = [
  */
 export default function Shell(p: ParentProps): JSX.Element {
     const app = useAppState();
+    const badgeUp = createBadgeUp(app);
     const location = useLocation();
     const feedback = useUiFeedback();
     const guest = (): boolean => app.user()?.isAnonymous === true;
@@ -147,6 +149,13 @@ export default function Shell(p: ParentProps): JSX.Element {
                     <span class={styles.levelNumber} data-level-number>
                         {app.level().level}
                     </span>
+                    <Show when={badgeUp()} keyed>
+                        {(award) => (
+                            <span class={styles.badgeAward} aria-hidden="true">
+                                <Badge level={award.level} size={42} celebrate={award.change} />
+                            </span>
+                        )}
+                    </Show>
                     <Show when={guest()}>
                         <span class={styles.dot} />
                     </Show>
@@ -175,7 +184,7 @@ export default function Shell(p: ParentProps): JSX.Element {
                         </span>
                     </span>
                     <span class={styles.railLevel} data-rail-level>
-                        <Badge level={app.level().level} size={40} />
+                        <Badge celebrate={badgeUp()?.change} level={app.level().level} size={40} />
                         <span class={styles.railLevelText}>
                             <span>
                                 <strong>Level {app.level().level}</strong>

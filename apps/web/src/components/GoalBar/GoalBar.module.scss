@@ -17,17 +17,3 @@
         @include digits;
     }
 }
-
-.track {
-    height: 12px;
-    overflow: hidden;
-    border-radius: 6px;
-    background: var(--surface-2);
-}
-
-.fill {
-    display: block;
-    height: 100%;
-    border-radius: 6px;
-    background: var(--go);
-}

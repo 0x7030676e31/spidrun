@@ -11,7 +11,7 @@ export const PAGE_FILES: Record<string, PageName> = {
 };
 
 // Runs in the page's head, before first paint. A saved snapshot marks a player from before the welcome existed. Inside the Android app the page is served from https://localhost.
-const GATE = `<script>try{if((${showWelcome.toString()})({path:location.pathname,visited:localStorage.getItem("spidrun:visited")!==null||localStorage.getItem("spidrun:snapshot")!==null,asked:new URLSearchParams(location.search).has("welcome"),native:(location.protocol==="https:"&&location.hostname==="localhost")||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}))document.documentElement.dataset.welcome=""}catch{}</script>
+const GATE = `<script>try{if((${showWelcome.toString()})({path:location.pathname,visited:localStorage.getItem("spidrun:visited")!==null||localStorage.getItem("spidrun:snapshot")!==null,asked:new URLSearchParams(location.search).has("welcome"),native:(location.protocol==="https:"&&location.hostname==="localhost")||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())})){document.documentElement.dataset.welcome="";for(const meta of document.querySelectorAll('meta[name="theme-color"]'))meta.content="#f4f6f7"}}catch{}</script>
         <style>html[data-welcome] #root,html:not([data-welcome]) #welcome{display:none}</style>`;
 
 /** Fills a site page's placeholders; returns `html` unchanged for any other file. `pi` holds the digits after the decimal point. */

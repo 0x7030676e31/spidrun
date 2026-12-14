@@ -26,6 +26,7 @@ import Keypad, { keypadLook, useKeyboardInput } from "../components/Keypad/Keypa
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import MeterBar from "../components/MeterBar/MeterBar";
 import Page from "../components/Page/Page";
+import ProgressTrack from "../components/ProgressTrack/ProgressTrack";
 import QuitConfirm from "../components/QuitConfirm/QuitConfirm";
 import Restartable from "../components/Restartable/Restartable";
 import Rho from "../components/Rho/Rho";
@@ -374,7 +375,7 @@ const MODE_CHOICES: { mode: RankedMode; title: string; rule: (threshold: number)
         title: "Ranked",
         rule: (threshold) => `3 lives. Reach ${threshold} ${threshold === 1 ? "digit" : "digits"} today.`,
     },
-    { mode: "noMercy", title: "No mercy", rule: () => "1 mistake ends it. Keep the bar up." },
+    { mode: "noMercy", title: "No Mercy", rule: () => "1 mistake ends it. Keep the bar up." },
 ];
 
 /** Before a run: pick the mode, see how it has gone, start. */
@@ -396,58 +397,107 @@ function RankedStart(p: { onStart(mode: RankedMode): void }): JSX.Element {
     // Ranked's today is the day's target, which No mercy runs count toward too.
     const countsToday = (run: RunRecord): boolean =>
         mode() === "ranked" ? countsAsRanked(run.mode) : run.mode === mode();
-    const today = (): number =>
-        Math.max(
-            0,
-            ...app
-                .runs()
-                .filter((run) => run.localDay === app.today() && countsToday(run))
-                .map((run) => run.digits),
-        );
+    const today = createMemo(() => {
+        let best: number | null = null;
+
+        for (const run of app.runs()) {
+            if (run.localDay === app.today() && countsToday(run)) {
+                best = Math.max(best ?? 0, run.digits);
+            }
+        }
+
+        return best;
+    });
+    const noMercy = () => mode() === "noMercy";
+    const score = (value: number | null) => value?.toLocaleString("en-US") ?? "—";
 
     return (
-        <Page title="Ranked" aside={<Rho mood={mode() === "noMercy" ? "thinking" : "running"} size={56} />}>
+        <Page
+            title="Ranked"
+            aside={
+                <Show when={noMercy()} fallback={<Rho mood="running" size={56} />}>
+                    <span class={styles.mercyMark}>
+                        <Icon name="timer" size={28} stroke={2.25} />
+                    </span>
+                </Show>
+            }
+        >
             <fieldset class={styles.modes}>
                 <legend class={styles.visuallyHidden}>Mode</legend>
                 <For each={MODE_CHOICES}>
                     {(choice) => (
-                        <label class={styles.mode} data-selected={mode() === choice.mode ? "" : undefined}>
+                        <label
+                            class={styles.mode}
+                            data-mode={choice.mode}
+                            data-selected={mode() === choice.mode ? "" : undefined}
+                        >
                             <input
                                 type="radio"
                                 name="ranked-mode"
                                 checked={mode() === choice.mode}
                                 onChange={() => choose(choice.mode)}
                             />
-                            <span class={styles.modeTitle}>{choice.title}</span>
+                            <span class={styles.modeTitle}>
+                                <Icon name={choice.mode === "noMercy" ? "timer" : "trophy"} size={18} />
+                                {choice.title}
+                            </span>
                             <span class={styles.modeRule}>{choice.rule(app.threshold())}</span>
                         </label>
                     )}
                 </For>
             </fieldset>
 
-            <Show
-                when={runs().length > 0}
-                fallback={
-                    <p class={styles.stats} data-ranked-stats>
-                        No runs yet
-                    </p>
-                }
-            >
-                <dl class={styles.stats} data-ranked-stats>
+            <Show when={noMercy()}>
+                <section class={styles.mercyRules} aria-label="No Mercy rules">
+                    <div class={styles.mercyHeader}>
+                        <span>
+                            <Icon name="heart" size={17} /> One life
+                        </span>
+                        <span class={styles.mercySegments} aria-hidden="true">
+                            <i />
+                            <i />
+                            <i />
+                            <i />
+                        </span>
+                    </div>
+                    <p>Correct digits refill the meter. An empty meter ends the run.</p>
+                </section>
+            </Show>
+            <section class={styles.stats} data-ranked-stats data-mode={mode()} aria-label="Run records">
+                <dl>
                     <div>
-                        <dt>Best</dt>
-                        <dd>{best() ?? 0}</dd>
+                        <dt>Personal best</dt>
+                        <dd>{score(best())}</dd>
                     </div>
                     <div>
                         <dt>Today</dt>
                         <dd>
-                            {today()}
-                            <Show when={mode() === "ranked" && app.todaySummary().done}>
+                            {score(today())}
+                            <Show when={!noMercy() && app.todaySummary().done}>
                                 <Icon name="check" size={18} stroke={3} />
                             </Show>
                         </dd>
                     </div>
                 </dl>
+                <Show
+                    when={!noMercy()}
+                    fallback={
+                        <Show when={runs().length === 0}>
+                            <p>No runs yet</p>
+                        </Show>
+                    }
+                >
+                    <div class={styles.dailyTarget}>
+                        <span>Daily target</span>
+                        <strong>
+                            {app.threshold().toLocaleString("en-US")}{" "}
+                            {app.threshold() === 1 ? "digit" : "digits"}
+                        </strong>
+                    </div>
+                    <ProgressTrack label="Daily ranked target" value={today() ?? 0} max={app.threshold()} />
+                </Show>
+            </section>
+            <Show when={runs().length > 0}>
                 <section class={styles.recent} data-ranked-recent aria-labelledby="ranked-recent">
                     <h2 id="ranked-recent">Recent</h2>
                     <ul>
@@ -471,11 +521,12 @@ function RankedStart(p: { onStart(mode: RankedMode): void }): JSX.Element {
             <div class={styles.go}>
                 <button
                     type="button"
-                    data-variant="primary"
+                    class={noMercy() ? styles.mercyStart : undefined}
+                    data-variant={noMercy() ? undefined : "primary"}
                     disabled={app.pi() === undefined || !app.loaded()}
                     onClick={() => p.onStart(mode())}
                 >
-                    Start
+                    {noMercy() ? "Start No Mercy" : "Start"}
                 </button>
                 <p class={styles.input}>
                     <span>{app.profile().inputStyle === "runway" ? "Runway" : "Classic"} input</span> ·{" "}

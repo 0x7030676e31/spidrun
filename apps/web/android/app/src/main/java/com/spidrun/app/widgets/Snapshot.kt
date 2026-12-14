@@ -27,7 +27,7 @@ data class Snapshot(
     fun dayKeyAt(now: LocalDateTime): String = dayKeyAt(now, ::rolloverOn)
 }
 
-data class MoodHours(val thinking: Int, val sleepy: Int, val oops: Int)
+data class MoodHours(val thinking: Int, val worriedLead: Int, val angryLead: Int)
 
 data class Streak(val current: Int, val longest: Int, val freezes: Int)
 
@@ -56,9 +56,7 @@ data class WidgetDay(
     val week: List<WidgetCell>,
 )
 
-data class Badge(val tier: Int, val frame: String, val band: Int, val gems: Int, val rings: Int)
-
-data class Level(val level: Int, val into: Int, val needed: Int, val badge: Badge)
+data class Level(val level: Int, val into: Int, val needed: Int)
 
 private const val VERSION = 1
 
@@ -76,14 +74,14 @@ private fun readSnapshot(root: JSONObject): Snapshot {
     val hours = root.getJSONObject("moodHours")
     val history = root.getJSONObject("history")
     val level = root.getJSONObject("level")
-    val badge = level.getJSONObject("badge")
 
     return Snapshot(
         writtenAt = root.getString("writtenAt"),
         rollover = root.getInt("rollover"),
         theme = root.getString("theme"),
         palette = root.getString("palette"),
-        moodHours = MoodHours(hours.getInt("thinking"), hours.getInt("sleepy"), hours.getInt("oops")),
+        // These keys store the original midnight-based schedule.
+        moodHours = MoodHours(hours.getInt("thinking"), 24 - hours.getInt("sleepy"), 24 - hours.getInt("oops")),
         days = root.getJSONArray("days").objects().map(::readDay),
         history = history.keys().asSequence().associateWith { measure ->
             val values = history.getJSONObject(measure)
@@ -97,13 +95,6 @@ private fun readSnapshot(root: JSONObject): Snapshot {
             level = level.getInt("level"),
             into = level.getInt("into"),
             needed = level.getInt("needed"),
-            badge = Badge(
-                tier = badge.getInt("tier"),
-                frame = badge.getString("frame"),
-                band = badge.getInt("band"),
-                gems = badge.getInt("gems"),
-                rings = badge.getInt("rings"),
-            ),
         ),
     )
 }

@@ -38,7 +38,7 @@ function startRun(overrides: Parameters<typeof renderWithAppState>[1] = {}) {
     const feedback = stubFeedback();
     const view = renderWithAppState(() => <Ranked clock={clock} feedback={feedback} />, overrides);
 
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Start(?: No Mercy)?$/ }));
 
     return { ...view, clock, feedback };
 }
@@ -57,7 +57,7 @@ describe("Ranked", () => {
 
         expect(screen.getByText("Runway input")).toBeTruthy();
         expect(screen.getByRole("link", { name: "Change" }).getAttribute("href")).toBe("/settings");
-        expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: /^Start(?: No Mercy)?$/ })).toBeTruthy();
     });
 
     it("disables Start while pi is loading", () => {
@@ -65,7 +65,9 @@ describe("Ranked", () => {
             pi: undefined,
         });
 
-        expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
+        expect(
+            (screen.getByRole("button", { name: /^Start(?: No Mercy)?$/ }) as HTMLButtonElement).disabled,
+        ).toBe(true);
     });
 
     it("counts the first five correct digits in the HUD", () => {
@@ -181,7 +183,7 @@ describe("Ranked", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
-        expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: /^Start(?: No Mercy)?$/ })).toBeTruthy();
     });
 
     it("asks before ending a started run, while the clock keeps going", () => {
@@ -405,8 +407,8 @@ describe("Ranked", () => {
             const clock = createFakeClock(new Date(2026, 11, 11, 12).getTime());
             const { saveRun } = renderWithAppState(() => <Ranked clock={clock} feedback={stubFeedback()} />);
 
-            fireEvent.click(screen.getByRole("radio", { name: /^No mercy/ }));
-            fireEvent.click(screen.getByRole("button", { name: "Start" }));
+            fireEvent.click(screen.getByRole("radio", { name: /^No mercy/i }));
+            fireEvent.click(screen.getByRole("button", { name: /^Start(?: No Mercy)?$/ }));
             press(Number(PI[0]));
             press(WRONG_DIGIT);
             vi.restoreAllMocks();
@@ -456,12 +458,22 @@ describe("Ranked", () => {
         it("offers both modes, Ranked first, with each one's rule", () => {
             renderPage();
             const ranked = screen.getByRole("radio", { name: /^Ranked/ }) as HTMLInputElement;
-            const noMercy = screen.getByRole("radio", { name: /^No mercy/ }) as HTMLInputElement;
+            const noMercy = screen.getByRole("radio", { name: /^No mercy/i }) as HTMLInputElement;
 
             expect(ranked.checked).toBe(true);
             expect(noMercy.checked).toBe(false);
             expect(screen.getByText("3 lives. Reach 1 digit today.")).toBeTruthy();
             expect(screen.getByText("1 mistake ends it. Keep the bar up.")).toBeTruthy();
+        });
+
+        it("shows the drain rules and a mode-specific start action for No Mercy", () => {
+            renderPage();
+            fireEvent.click(screen.getByRole("radio", { name: /^No mercy/i }));
+
+            expect(
+                screen.getByText("Correct digits refill the meter. An empty meter ends the run."),
+            ).toBeTruthy();
+            expect(screen.getByRole("button", { name: "Start No Mercy" })).toBeTruthy();
         });
 
         it("shows the chosen mode's best and remembers the choice", () => {
@@ -472,7 +484,7 @@ describe("Ranked", () => {
 
             expect(stats(container)).toContain("234");
 
-            fireEvent.click(screen.getByRole("radio", { name: /^No mercy/ }));
+            fireEvent.click(screen.getByRole("radio", { name: /^No mercy/i }));
 
             expect(stats(container)).toContain("120");
             expect(stats(container)).not.toContain("234");
@@ -498,9 +510,9 @@ describe("Ranked", () => {
         it("says so when a mode has no runs yet", () => {
             const { container } = renderPage([record({ digits: 234, endPos: 234 })]);
 
-            fireEvent.click(screen.getByRole("radio", { name: /^No mercy/ }));
+            fireEvent.click(screen.getByRole("radio", { name: /^No mercy/i }));
 
-            expect(stats(container)).toBe("No runs yet");
+            expect(stats(container)).toContain("No runs yet");
             expect(container.querySelector("[data-ranked-recent]")).toBeNull();
         });
 

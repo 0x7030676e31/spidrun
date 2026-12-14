@@ -1,32 +1,25 @@
 package com.spidrun.app.widgets
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class BadgeBitmapTest {
-    // As core's badgeFor gives them.
-    private val level14 = Badge(tier = 1, frame = "circle", band = 1, gems = 0, rings = 0)
-    private val level120 = Badge(tier = 12, frame = "shield", band = 2, gems = 0, rings = 0)
-
     @Test
-    fun aTwoDigitLevelTakesItsBandAndTheLargeText() {
-        val layers = badgeLayers(14, level14)
-
-        assertEquals("circle", layers.frame)
-        assertEquals(BadgeArt.BANDS[1], layers.colour)
-        assertEquals(24f, layers.textSize)
+    fun switchesCutAtHundredsAndKeepsTheOpalEdge() {
+        assertEquals(0, BadgeArt.cutAt(99))
+        assertEquals(1, BadgeArt.cutAt(100))
+        assertEquals(9, BadgeArt.cutAt(990))
+        assertEquals(10, BadgeArt.cutAt(1000))
+        assertEquals(10, BadgeArt.cutAt(1010))
+        assertEquals(8, BadgeArt.cutAt(1100))
+        assertNotEquals(BadgeArt.layersAt(800), BadgeArt.layersAt(1100))
     }
 
     @Test
-    fun aThreeDigitLevelTakesTheSmallText() {
-        assertEquals(18f, badgeLayers(120, level120).textSize)
-    }
-
-    @Test
-    fun ringsAndGemsFollowTheBadge() {
-        val layers = badgeLayers(350, Badge(tier = 35, frame = "star", band = 4, gems = 2, rings = 1))
-
-        assertEquals(1, layers.rings)
-        assertEquals(listOf(24, 32), layers.gemX)
+    fun changesColorAtTensAndSizesTheEngravingForTheFace() {
+        assertNotEquals(BadgeArt.layersAt(1000), BadgeArt.layersAt(1010))
+        assertEquals(26f, badgeTextSize(21))
+        assertEquals(16.25f, badgeTextSize(1000))
     }
 }

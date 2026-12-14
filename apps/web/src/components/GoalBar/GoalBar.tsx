@@ -1,5 +1,6 @@
 import type { JSX } from "solid-js";
 
+import ProgressTrack from "../ProgressTrack/ProgressTrack";
 import styles from "./GoalBar.module.scss";
 
 interface GoalBarProps {
@@ -15,9 +16,7 @@ export default function GoalBar(p: GoalBarProps): JSX.Element {
                 {p.label}
                 <span>{p.percent}%</span>
             </span>
-            <span class={styles.track}>
-                <span class={styles.fill} style={{ width: `${p.percent}%` }} />
-            </span>
+            <ProgressTrack label={p.label} value={p.percent} max={100} />
         </div>
     );
 }

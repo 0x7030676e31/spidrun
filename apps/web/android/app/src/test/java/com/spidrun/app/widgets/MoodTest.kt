@@ -1,10 +1,11 @@
 package com.spidrun.app.widgets
 
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MoodTest {
-    private val hours = MoodHours(thinking = 14, sleepy = 20, oops = 22)
+    private val hours = MoodHours(thinking = 14, worriedLead = 4, angryLead = 2)
 
     private fun day(done: Boolean = false, newRecord: Boolean = false) = WidgetDay(
         day = "2026-12-14",
@@ -20,27 +21,37 @@ class MoodTest {
         week = emptyList(),
     )
 
-    private fun mood(hour: Int, done: Boolean = false, newRecord: Boolean = false, rollover: Int = 0) =
-        moodFor(day(done, newRecord), hour, rollover, hours)
+    private fun mood(
+        hour: Int,
+        minute: Int = 0,
+        date: Int = 14,
+        rollover: Int = 0,
+        done: Boolean = false,
+        newRecord: Boolean = false,
+    ) = moodFor(day(done, newRecord), LocalDateTime.of(2026, 12, date, hour, minute), { rollover }, hours)
 
     @Test
     fun climbsThroughTheDayWhileNotDone() {
         assertEquals(Mood.WAVING, mood(13))
         assertEquals(Mood.THINKING, mood(14))
-        assertEquals(Mood.THINKING, mood(19))
-        assertEquals(Mood.SLEEPY, mood(20))
-        assertEquals(Mood.OOPS, mood(22))
+        assertEquals(Mood.THINKING, mood(19, 59))
+        assertEquals(Mood.WORRIED, mood(20))
+        assertEquals(Mood.WORRIED, mood(21, 59))
+        assertEquals(Mood.ANGRY, mood(22))
     }
 
     @Test
-    fun afterMidnightBeforeTheRolloverIsStillLate() {
-        assertEquals(Mood.OOPS, mood(1, rollover = 3))
-        assertEquals(Mood.WAVING, mood(3, rollover = 3))
+    fun warningsFollowTheRolloverAcrossMidnight() {
+        assertEquals(Mood.THINKING, mood(22, 59, rollover = 3))
+        assertEquals(Mood.WORRIED, mood(23, rollover = 3))
+        assertEquals(Mood.WORRIED, mood(0, 59, date = 15, rollover = 3))
+        assertEquals(Mood.ANGRY, mood(1, date = 15, rollover = 3))
+        assertEquals(Mood.WAVING, mood(3, date = 15, rollover = 3))
     }
 
     @Test
     fun isProudWhenDoneAndCheersARecord() {
-        assertEquals(Mood.PROUD, mood(21, done = true))
-        assertEquals(Mood.CHEER, mood(9, done = true, newRecord = true))
+        assertEquals(Mood.PROUD, mood(22, done = true))
+        assertEquals(Mood.CHEER, mood(22, done = true, newRecord = true))
     }
 }

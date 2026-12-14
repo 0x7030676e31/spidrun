@@ -67,9 +67,10 @@ describe("theme", () => {
     it("applies the light tokens by choice, or by the OS when following the system", () => {
         const tokens = readFileSync(resolve(import.meta.dirname, "../src/styles/tokens.scss"), "utf8");
 
-        expect(tokens).toContain(':root[data-theme="light"]');
         expect(tokens).toMatch(
-            /@media \(prefers-color-scheme: light\)[^{]*\{\s*:root\[data-theme="system"\]/,
+            /:root:where\(:not\(\[data-welcome\], \[data-public-site\]\)\)\[data-theme="light"\]/,
         );
+        expect(tokens).toMatch(/@media \(prefers-color-scheme: light\)[\s\S]*\[data-theme="system"\]/);
+        expect(tokens).toContain(":root:is([data-welcome], [data-public-site])");
     });
 });

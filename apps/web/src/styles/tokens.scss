@@ -80,7 +80,7 @@
 // Accent palettes. Lime is the default above; each palette swaps the accent and keeps the rest.
 @each $name, $p in $palettes {
     @if $name != lime {
-        :root[data-palette="#{$name}"] {
+        :root:where(:not([data-welcome], [data-public-site]))[data-palette="#{$name}"] {
             --go: #{map.get($p, go)};
             --go-edge: #{map.get($p, edge)};
             --go-ink: #{map.get($p, ink)};
@@ -122,7 +122,7 @@
     // Accent palettes in light: a deeper edge and link for contrast on the light surfaces.
     @each $name, $p in $palettes {
         @if $name != lime {
-            &[data-palette="#{$name}"] {
+            &:where(:not([data-welcome], [data-public-site]))[data-palette="#{$name}"] {
                 --go-edge: #{map.get($p, light-edge)};
                 --wordmark: #{map.get($p, light-edge)};
                 --link: #{map.get($p, light-link)};
@@ -131,13 +131,14 @@
     }
 }
 
-:root[data-theme="light"] {
+:root:where(:not([data-welcome], [data-public-site]))[data-theme="light"],
+:root:is([data-welcome], [data-public-site]) {
     @include light;
 }
 
 @media (prefers-color-scheme: light) {
-    :root[data-theme="system"],
-    :root:not([data-theme]) {
+    :root:where(:not([data-welcome], [data-public-site]))[data-theme="system"],
+    :root:where(:not([data-welcome], [data-public-site])):not([data-theme]) {
         @include light;
     }
 }

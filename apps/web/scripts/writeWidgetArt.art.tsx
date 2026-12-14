@@ -11,7 +11,7 @@ const ANDROID = `${resolve(import.meta.dirname, "../android/app/src/main")}/`;
 const KOTLIN = `${ANDROID}java/com/spidrun/app/widgets/`;
 const tokens = readFileSync(resolve(import.meta.dirname, "../src/styles/tokens.scss"), "utf8");
 const palettes = readFileSync(resolve(import.meta.dirname, "../src/styles/_palettes.scss"), "utf8");
-const MOODS: RhoMood[] = ["waving", "thinking", "sleepy", "oops", "proud", "cheer"];
+const MOODS: RhoMood[] = ["waving", "thinking", "sleepy", "oops", "worried", "angry", "proud", "cheer"];
 // 112 dp at xxxhdpi.
 const PX = 448;
 // Rho's few theme colours, fixed for art that sits on any widget.
@@ -36,5 +36,5 @@ test("writes the widget Kotlin and Rho art", () => {
         expect(png.length).toBeGreaterThan(0);
         unmount();
     }
-    // A cold run renders six PNGs past the default 5 s.
+    // A cold run renders eight PNGs past the default 5 s.
 }, 60_000);

@@ -1,4 +1,4 @@
-import { type LevelGain, type LevelProgress, xpForLevel } from "@spidrun/core";
+import { badgeChange, type LevelGain, type LevelProgress, xpForLevel } from "@spidrun/core";
 import { createEffect, createSignal, type JSX, on, onCleanup, Show } from "solid-js";
 
 import type { Feedback } from "../../lib/feedback";
@@ -100,7 +100,13 @@ export default function XpGain(p: XpGainProps): JSX.Element {
                 <Show when={shown().level} keyed>
                     {(level) => (
                         <span class={styles.badge} data-rank={shown().rankUp ? "" : undefined}>
-                            <Badge level={level} size={40} />
+                            <Badge
+                                level={level}
+                                size={40}
+                                celebrate={
+                                    animate && shown().rankUp ? badgeChange(p.gain.before.level, level) : null
+                                }
+                            />
                         </span>
                     )}
                 </Show>
