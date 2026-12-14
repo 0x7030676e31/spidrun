@@ -46,17 +46,13 @@
 }
 
 .track {
-    height: 10px;
-    overflow: hidden;
-    border-radius: 5px;
-    background: var(--surface-2);
+    @include bar-track;
 }
 
 .fill {
+    @include bar-fill(var(--gold));
+
     display: block;
-    height: 100%;
-    border-radius: 5px;
-    background: var(--gold);
 }
 
 .chest {

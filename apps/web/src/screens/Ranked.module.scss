@@ -32,7 +32,9 @@
     gap: var(--s2);
     padding: var(--s4);
     cursor: pointer;
-    transition: border-color 150ms ease;
+    transition:
+        border-color var(--t-hover) var(--ease),
+        background-color var(--t-hover) var(--ease);
 
     &[data-selected] {
         border-color: var(--link);
@@ -74,64 +76,69 @@
     font-size: 0.875rem;
 }
 
-.mercyMark {
-    display: grid;
-    width: 52px;
-    height: 48px;
-    place-items: center;
-    border-radius: var(--r-control);
-    background: var(--heat-3);
-    box-shadow: 0 var(--edge-depth) color-mix(in srgb, var(--heat-3) 65%, black);
-    color: #28120d;
-}
+// No Mercy's red light from the top of the screen.
+.glow {
+    position: fixed;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: 55dvh;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--heat-3) 22%, transparent), transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 500ms var(--ease);
 
-.mercyRules {
-    @include card;
-
-    display: grid;
-    gap: var(--s2);
-    padding: var(--s4);
-    border-inline-start: 4px solid var(--heat-3);
-
-    p {
-        color: var(--text-2);
-        font-size: 0.875rem;
+    &[data-on] {
+        opacity: 1;
     }
 }
 
-.mercyHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s3);
-    font-weight: 900;
+// The No Mercy meter in miniature: it runs down, and a few typed digits push it back up.
+.drain {
+    @include bar-track(4px);
 
-    > span:first-child {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--s2);
-        color: var(--behind-ink);
-    }
-}
+    margin-top: auto;
 
-.mercySegments {
-    display: grid;
-    width: min(112px, 42%);
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--s1);
-
-    i {
-        height: 8px;
-        border-radius: 3px;
-        background: var(--surface-2);
+    &::after {
+        content: "";
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--muted);
+        transform-origin: left;
     }
 
-    i:first-child {
+    [data-selected] &::after {
         background: var(--heat-3);
+
+        @media (prefers-reduced-motion: no-preference) {
+            animation: drain 3.2s linear infinite;
+        }
+    }
+}
+
+@keyframes drain {
+    0% {
+        transform: scaleX(1);
     }
 
-    i:nth-child(2) {
-        background: var(--heat-2);
+    45% {
+        transform: scaleX(0.3);
+    }
+
+    52% {
+        transform: scaleX(0.55);
+    }
+
+    70% {
+        transform: scaleX(0.18);
+    }
+
+    78% {
+        transform: scaleX(0.5);
+    }
+
+    100% {
+        transform: scaleX(1);
     }
 }
 
@@ -174,6 +181,10 @@
         flex: none;
         color: var(--link);
     }
+
+    &[data-mode="noMercy"] dd {
+        color: var(--behind-ink);
+    }
 }
 
 .dailyTarget {
@@ -188,6 +199,19 @@
     --face: var(--heat-3);
     --face-edge: color-mix(in srgb, var(--heat-3) 65%, black);
     --face-ink: #28120d;
+
+    // A slow red pulse under the button, so starting feels like a dare.
+    @media (prefers-reduced-motion: no-preference) {
+        animation: dare 2.4s var(--ease) infinite;
+    }
+}
+
+@keyframes dare {
+    50% {
+        box-shadow:
+            0 var(--edge-depth) 0 var(--face-edge),
+            0 0 24px color-mix(in srgb, var(--heat-3) 55%, transparent);
+    }
 }
 
 .recent {

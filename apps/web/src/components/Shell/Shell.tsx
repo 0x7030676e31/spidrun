@@ -128,6 +128,15 @@ export default function Shell(p: ParentProps): JSX.Element {
                         <Icon name="coins" size={22} />
                         {compactCount(app.decimals())}
                     </span>
+                    <A
+                        class={styles.stat}
+                        href="/stats"
+                        data-stat="best"
+                        aria-label={`Best ranked run ${app.allTimeBest()} digits`}
+                    >
+                        <Icon name="trophy" size={22} />
+                        {compactCount(app.allTimeBest())}
+                    </A>
                 </div>
                 <A
                     class={styles.account}

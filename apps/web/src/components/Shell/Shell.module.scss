@@ -48,6 +48,10 @@ $tabbar-height: 64px;
     &[data-stat="freezes"] svg {
         color: var(--tier-20);
     }
+
+    &[data-stat="best"] svg {
+        color: var(--gold);
+    }
 }
 
 // Narrow phones: smaller icons and tighter gaps, so larger counts still clear the profile button.
@@ -248,20 +252,8 @@ $tabbar-height: 64px;
 }
 
 .railLevelTrack {
-    position: relative;
-    height: 6px;
-    overflow: hidden;
-    border-radius: 3px;
-    background: var(--surface-2);
-
-    &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: var(--go);
-        transform: scaleX(var(--fill));
-        transform-origin: left;
-    }
+    @include bar-track;
+    @include bar-after;
 }
 
 // Desktop: the tab bar becomes a sidebar, the top bar a slim bar over the content.

@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 .xp {
     display: flex;
     flex-direction: column;
@@ -27,21 +29,12 @@
 }
 
 .track {
-    position: relative;
-    height: 12px;
-    overflow: hidden;
-    border-radius: 6px;
-    background: var(--surface-2);
+    @include bar-track;
+    @include bar-after;
 
     &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: var(--go);
-        transform: scaleX(var(--fill));
-        transform-origin: left;
         // Matches FILL_MS.
-        transition: transform 500ms var(--ease);
+        transition: clip-path 500ms var(--ease);
     }
 
     &[data-snap]::after {

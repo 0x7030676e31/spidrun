@@ -375,7 +375,7 @@ const MODE_CHOICES: { mode: RankedMode; title: string; rule: (threshold: number)
         title: "Ranked",
         rule: (threshold) => `3 lives. Reach ${threshold} ${threshold === 1 ? "digit" : "digits"} today.`,
     },
-    { mode: "noMercy", title: "No Mercy", rule: () => "1 mistake ends it. Keep the bar up." },
+    { mode: "noMercy", title: "No Mercy", rule: () => "1 mistake ends it. Digits refill the meter." },
 ];
 
 /** Before a run: pick the mode, see how it has gone, start. */
@@ -383,7 +383,7 @@ function RankedStart(p: { onStart(mode: RankedMode): void }): JSX.Element {
     const app = useAppState();
     const [mode, setMode] = createSignal<RankedMode>(storedRankedMode());
     const choose = (next: RankedMode): void => {
-        setMode(next);
+        swapView("fade", () => setMode(next));
         writeString(RANKED_MODE_KEY, next);
     };
 
@@ -412,16 +412,13 @@ function RankedStart(p: { onStart(mode: RankedMode): void }): JSX.Element {
     const score = (value: number | null) => value?.toLocaleString("en-US") ?? "—";
 
     return (
-        <Page
-            title="Ranked"
-            aside={
-                <Show when={noMercy()} fallback={<Rho mood="running" size={56} />}>
-                    <span class={styles.mercyMark}>
-                        <Icon name="timer" size={28} stroke={2.25} />
-                    </span>
-                </Show>
-            }
-        >
+        <Page title="Ranked" aside={<Rho mood="running" size={56} />}>
+            <div
+                class={styles.glow}
+                data-mercy-glow
+                data-on={noMercy() ? "" : undefined}
+                aria-hidden="true"
+            />
             <fieldset class={styles.modes}>
                 <legend class={styles.visuallyHidden}>Mode</legend>
                 <For each={MODE_CHOICES}>
@@ -442,27 +439,14 @@ function RankedStart(p: { onStart(mode: RankedMode): void }): JSX.Element {
                                 {choice.title}
                             </span>
                             <span class={styles.modeRule}>{choice.rule(app.threshold())}</span>
+                            <Show when={choice.mode === "noMercy"}>
+                                <span class={styles.drain} aria-hidden="true" />
+                            </Show>
                         </label>
                     )}
                 </For>
             </fieldset>
 
-            <Show when={noMercy()}>
-                <section class={styles.mercyRules} aria-label="No Mercy rules">
-                    <div class={styles.mercyHeader}>
-                        <span>
-                            <Icon name="heart" size={17} /> One life
-                        </span>
-                        <span class={styles.mercySegments} aria-hidden="true">
-                            <i />
-                            <i />
-                            <i />
-                            <i />
-                        </span>
-                    </div>
-                    <p>Correct digits refill the meter. An empty meter ends the run.</p>
-                </section>
-            </Show>
             <section class={styles.stats} data-ranked-stats data-mode={mode()} aria-label="Run records">
                 <dl>
                     <div>

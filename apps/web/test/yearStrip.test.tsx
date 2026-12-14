@@ -17,4 +17,14 @@ describe("YearStrip", () => {
         expect(shaded("2026-12-01")).toBe(shaded("2026-12-14"));
         expect(shaded("2026-10-31")).toBe(shaded("2026-12-01"));
     });
+
+    it("draws nothing for the days of this week still to come", () => {
+        // 2026-12-15 is a Tuesday.
+        const weeks = yearWeeks(new Map(), [], new Set(), "2026-12-15");
+        const { container } = render(() => <YearStrip weeks={weeks} onPickWeek={vi.fn()} />);
+
+        expect(container.querySelector('[data-year-day="2026-12-15"]')).not.toBeNull();
+        expect(container.querySelector('[data-year-day="2026-12-16"]')).toBeNull();
+        expect(container.querySelector('[data-year-day="2026-12-20"]')).toBeNull();
+    });
 });

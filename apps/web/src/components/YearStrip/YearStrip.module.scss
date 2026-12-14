@@ -97,7 +97,7 @@
     font-weight: 700;
 
     // Days with no colour of their own take a shade towards the text in every other month, in either theme.
-    &[data-month-alt]:is([data-state="empty"], [data-state="future"]) {
+    &[data-month-alt][data-state="empty"] {
         background: color-mix(in srgb, var(--line), var(--text) 5%);
     }
 
@@ -114,11 +114,6 @@
     &[data-state="played"] {
         background: color-mix(in srgb, var(--go) 35%, var(--line));
         color: var(--text);
-    }
-
-    &[data-state="future"] .date {
-        color: var(--text-2);
-        outline: 1px dashed var(--edge);
     }
 
     // Today is a soft disc behind the number, in the number's own color, so it suits every day style.

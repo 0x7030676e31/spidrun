@@ -60,6 +60,8 @@ describe("Shell", () => {
         expect(stat(container, "streak")).toContain("3");
         expect(stat(container, "freezes")).toContain("0");
         expect(container.querySelector('[data-stat="threshold"]')).toBeNull();
+        // Each run() here reaches 100 digits, the best one so far.
+        expect(stat(container, "best")).toContain(String(runs[0]?.digits));
         expect(container.querySelector("[data-account]")?.getAttribute("href")).toBe("/profile");
     });
 

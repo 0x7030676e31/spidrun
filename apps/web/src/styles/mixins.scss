@@ -235,3 +235,30 @@
         margin-top: var(--s2);
     }
 }
+
+// A progress bar: a thin flat track with a rounded fill.
+@mixin bar-track($height: 6px) {
+    height: $height;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+@mixin bar-fill($color: var(--go)) {
+    height: 100%;
+    border-radius: inherit;
+    background: $color;
+}
+
+// The fill for a track that takes its amount from --fill (0 to 1).
+@mixin bar-after($color: var(--go)) {
+    position: relative;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: $color;
+        clip-path: inset(0 calc((1 - var(--fill)) * 100%) 0 0 round 999px);
+    }
+}

@@ -463,16 +463,17 @@ describe("Ranked", () => {
             expect(ranked.checked).toBe(true);
             expect(noMercy.checked).toBe(false);
             expect(screen.getByText("3 lives. Reach 1 digit today.")).toBeTruthy();
-            expect(screen.getByText("1 mistake ends it. Keep the bar up.")).toBeTruthy();
+            expect(screen.getByText("1 mistake ends it. Digits refill the meter.")).toBeTruthy();
         });
 
-        it("shows the drain rules and a mode-specific start action for No Mercy", () => {
-            renderPage();
+        it("turns the page red and changes the start action for No Mercy", () => {
+            const { container } = renderPage();
+            const glow = () => container.querySelector("[data-mercy-glow]");
+            expect(glow()?.hasAttribute("data-on")).toBe(false);
+
             fireEvent.click(screen.getByRole("radio", { name: /^No mercy/i }));
 
-            expect(
-                screen.getByText("Correct digits refill the meter. An empty meter ends the run."),
-            ).toBeTruthy();
+            expect(glow()?.hasAttribute("data-on")).toBe(true);
             expect(screen.getByRole("button", { name: "Start No Mercy" })).toBeTruthy();
         });
 

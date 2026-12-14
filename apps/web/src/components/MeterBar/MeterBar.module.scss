@@ -1,17 +1,10 @@
+@use "../../styles/mixins" as *;
+
 .bar {
-    position: relative;
-    height: 8px;
-    overflow: hidden;
-    border-radius: 4px;
-    background: var(--surface-2);
+    @include bar-track(8px);
+    @include bar-after;
 
     &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: var(--go);
-        transform: scaleX(var(--fill));
-        transform-origin: left;
         transition: background-color var(--t-ui) var(--ease);
     }
 

@@ -70,7 +70,7 @@ export default function YearStrip(p: YearStripProps): JSX.Element {
                             aria-label={`Week of ${formatDay(week[0]?.day ?? "")}`}
                             onClick={() => p.onPickWeek(week[0]?.day ?? "")}
                         >
-                            <For each={week}>
+                            <For each={week.filter((cell) => cell.state !== "future")}>
                                 {(cell) => (
                                     <span
                                         class={styles.day}
