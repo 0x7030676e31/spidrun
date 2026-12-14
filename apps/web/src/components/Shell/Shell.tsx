@@ -200,7 +200,7 @@ export default function Shell(p: ParentProps): JSX.Element {
             </Show>
 
             <nav class={styles.tabbar} data-tabbar aria-label="Main">
-                <span class={styles.wordmark} data-wordmark role="img" aria-label="spidrun">
+                <span class={styles.wordmark} data-wordmark role="img" aria-label="Spidrun">
                     <LogoMark size={34} />
                     <span>
                         s

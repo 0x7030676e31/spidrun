@@ -43,7 +43,7 @@ export default function UpdateBanner(p: UpdateBannerProps): JSX.Element {
     return (
         <Show when={offer()}>
             {(version) => (
-                <Banner text={`spidrun ${version()} is out`} onDismiss={() => dismiss(version())} />
+                <Banner text={`Spidrun ${version()} is out`} onDismiss={() => dismiss(version())} />
             )}
         </Show>
     );

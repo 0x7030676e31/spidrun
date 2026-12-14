@@ -1,6 +1,6 @@
 {
-    "name": "spidrun",
-    "short_name": "spidrun",
+    "name": "Spidrun",
+    "short_name": "Spidrun",
     "description": "A daily trainer for memorizing the digits of pi.",
     "start_url": "/",
     "display": "standalone",

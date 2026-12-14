@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
     appId: "com.spidrun.app",
-    appName: "spidrun",
+    appName: "Spidrun",
     webDir: "dist",
     // Local builds against the Firebase emulators talk plain HTTP to them; release builds never do.
     ...(process.env.VITE_USE_EMULATORS === "true" ? { server: { cleartext: true } } : {}),
