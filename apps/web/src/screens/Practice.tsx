@@ -20,6 +20,7 @@ import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import Select from "../components/Select/Select";
 import { StagedXpGain } from "../components/XpGain/XpGain";
 import { createProfileFeedback, type Feedback } from "../lib/feedback";
+import { swapView } from "../lib/transitions";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./Practice.module.scss";
@@ -75,20 +76,22 @@ export default function Practice(p: PracticeProps): JSX.Element {
         const options = setup();
         const profile = app.profile();
 
-        setFinished(null);
-        setSession({
-            pi,
-            profile,
-            scramble: scramble(),
-            hintDelaySec: options.hintDelaySec,
-            timer: timer(),
-            config: practiceRunConfig({
-                mode: "practice",
-                inputStyle: profile.inputStyle,
-                startDigit: options.startDigit,
-                endDigit: options.endDigit,
-                chunkTarget: null,
-            }),
+        swapView("forward", () => {
+            setFinished(null);
+            setSession({
+                pi,
+                profile,
+                scramble: scramble(),
+                hintDelaySec: options.hintDelaySec,
+                timer: timer(),
+                config: practiceRunConfig({
+                    mode: "practice",
+                    inputStyle: profile.inputStyle,
+                    startDigit: options.startDigit,
+                    endDigit: options.endDigit,
+                    chunkTarget: null,
+                }),
+            });
         });
     };
 
@@ -96,8 +99,10 @@ export default function Practice(p: PracticeProps): JSX.Element {
         const gain = levelGain(app.xp(), creditedDigits(record));
 
         app.saveRun(record);
-        setFinished({ record, gain });
-        setSession(null);
+        swapView("fade", () => {
+            setFinished({ record, gain });
+            setSession(null);
+        });
     };
 
     return (
@@ -123,7 +128,11 @@ export default function Practice(p: PracticeProps): JSX.Element {
                                 accuracy
                             </p>
                             <StagedXpGain gain={result().gain} at={1} feedback={feedback} />
-                            <button type="button" data-variant="primary" onClick={() => setFinished(null)}>
+                            <button
+                                type="button"
+                                data-variant="primary"
+                                onClick={() => swapView("back", () => setFinished(null))}
+                            >
                                 Again
                             </button>
                         </Stage>
@@ -137,7 +146,7 @@ export default function Practice(p: PracticeProps): JSX.Element {
                         clock={clock}
                         feedback={feedback}
                         onFinished={onFinished}
-                        onAbandoned={() => setSession(null)}
+                        onAbandoned={() => swapView("back", () => setSession(null))}
                     />
                 )}
             </Match>

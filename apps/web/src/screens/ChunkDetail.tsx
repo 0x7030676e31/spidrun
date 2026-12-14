@@ -38,6 +38,7 @@ import CountUp from "../components/Reveal/CountUp";
 import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import XpGain, { StagedXpGain } from "../components/XpGain/XpGain";
 import { createProfileFeedback, type Feedback } from "../lib/feedback";
+import { swapView } from "../lib/transitions";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./ChunkDetail.module.scss";
@@ -161,7 +162,6 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
         const profile = app.profile();
 
         lastDrill = { startDigit, endDigit, contextFrom };
-        setDrillResult(null);
 
         const config = practiceRunConfig({
             mode: "learn",
@@ -171,7 +171,10 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             chunkTarget: n(),
         });
 
-        setSession({ ...profileSession(pi, profile, config), contextFrom });
+        swapView("forward", () => {
+            setDrillResult(null);
+            setSession({ ...profileSession(pi, profile, config), contextFrom });
+        });
     };
 
     const legendary = (): void => {
@@ -184,8 +187,10 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
         const profile = app.profile();
         const config = legendaryRunConfig({ chunk: n(), inputStyle: profile.inputStyle });
 
-        setLegendaryResult(null);
-        setSession({ ...profileSession(pi, profile, config), hintDelaySec: null });
+        swapView("forward", () => {
+            setLegendaryResult(null);
+            setSession({ ...profileSession(pi, profile, config), hintDelaySec: null });
+        });
     };
 
     const startLesson = (pieces: DigitRange[], title: string): void => {
@@ -195,18 +200,23 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             return;
         }
 
-        setLesson({ pi, profile: app.profile(), pieces, title });
+        swapView("forward", () => setLesson({ pi, profile: app.profile(), pieces, title }));
     };
 
     const onFinished = (record: RunRecord): void => {
         saveRun(record);
-        setSession(null);
 
-        if (record.mode === "legendary") {
-            setLegendaryResult(record);
-        } else if (lastDrill !== null) {
-            setDrillResult({ record, range: { from: lastDrill.startDigit, to: lastDrill.endDigit } });
-        }
+        const drilled = lastDrill;
+
+        swapView("fade", () => {
+            setSession(null);
+
+            if (record.mode === "legendary") {
+                setLegendaryResult(record);
+            } else if (drilled !== null) {
+                setDrillResult({ record, range: { from: drilled.startDigit, to: drilled.endDigit } });
+            }
+        });
     };
 
     const sections = () => sectionsOf(n(), layout());
@@ -226,7 +236,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                         clock={clock}
                         feedback={feedback}
                         onFinished={onFinished}
-                        onAbandoned={() => setSession(null)}
+                        onAbandoned={() => swapView("back", () => setSession(null))}
                     />
                 )}
             </Match>
@@ -247,10 +257,12 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
 
                             const pieces = current().pieces.length;
 
-                            setLesson(null);
-                            setLessonDone(pieces);
+                            swapView("fade", () => {
+                                setLesson(null);
+                                setLessonDone(pieces);
+                            });
                         }}
-                        onQuit={() => setLesson(null)}
+                        onQuit={() => swapView("back", () => setLesson(null))}
                     />
                 )}
             </Match>
@@ -272,7 +284,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                 <button
                                     type="button"
                                     data-variant="primary"
-                                    onClick={() => setLessonDone(null)}
+                                    onClick={() => swapView("back", () => setLessonDone(null))}
                                 >
                                     Continue
                                 </button>
@@ -316,7 +328,10 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                 >
                                     Again
                                 </button>
-                                <button type="button" onClick={() => setDrillResult(null)}>
+                                <button
+                                    type="button"
+                                    onClick={() => swapView("back", () => setDrillResult(null))}
+                                >
                                     Continue
                                 </button>
                             </div>
@@ -351,7 +366,10 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                 <button type="button" data-variant="legend" onClick={legendary}>
                                     Try again
                                 </button>
-                                <button type="button" onClick={() => setLegendaryResult(null)}>
+                                <button
+                                    type="button"
+                                    onClick={() => swapView("back", () => setLegendaryResult(null))}
+                                >
                                     Back to chunk
                                 </button>
                             </Stage>

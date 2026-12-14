@@ -1,5 +1,7 @@
 import { App } from "@capacitor/app";
 
+import { animatedBack } from "./transitions";
+
 export type BackAction = "none" | "back" | "exit";
 
 /** What the Android back button does, once the screen has had its chance to handle it as Escape. */
@@ -23,7 +25,7 @@ export function listenForBackButton(): void {
 
         switch (backAction({ handled, path: window.location.pathname, canGoBack })) {
             case "back":
-                window.history.back();
+                animatedBack();
                 break;
             case "exit":
                 void App.exitApp();

@@ -17,6 +17,7 @@ import { createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
 import { createProfileFeedback, type Feedback } from "../lib/feedback";
+import { swapView } from "../lib/transitions";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./Sequence.module.scss";
@@ -89,7 +90,6 @@ export default function Sequence(p: SequenceProps): JSX.Element {
 
         const rng = mulberry32(clock.now());
 
-        setResult(null);
         const prompts = makePrompts(
             { from: setup.from, to: setup.to },
             setup.shownLen,
@@ -98,15 +98,20 @@ export default function Sequence(p: SequenceProps): JSX.Element {
             rng,
         );
 
-        setRun({ pi, config: sequenceConfig(prompts, app.profile().inputStyle) });
+        swapView("forward", () => {
+            setResult(null);
+            setRun({ pi, config: sequenceConfig(prompts, app.profile().inputStyle) });
+        });
     };
 
     const onFinished = (record: RunRecord, outcome: SequenceResult): void => {
         const gain = levelGain(app.xp(), creditedDigits(record));
 
         app.saveRun(record);
-        setResult({ outcome, gain });
-        setRun(null);
+        swapView("fade", () => {
+            setResult({ outcome, gain });
+            setRun(null);
+        });
     };
 
     return (
@@ -118,7 +123,7 @@ export default function Sequence(p: SequenceProps): JSX.Element {
                         gain={finished().gain}
                         challenge={false}
                         feedback={feedback}
-                        onAgain={() => setResult(null)}
+                        onAgain={() => swapView("back", () => setResult(null))}
                     />
                 )}
             </Match>
@@ -131,7 +136,7 @@ export default function Sequence(p: SequenceProps): JSX.Element {
                         clock={clock}
                         feedback={feedback}
                         onFinished={onFinished}
-                        onAbandoned={() => setRun(null)}
+                        onAbandoned={() => swapView("back", () => setRun(null))}
                     />
                 )}
             </Match>
