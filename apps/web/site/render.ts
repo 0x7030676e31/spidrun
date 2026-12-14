@@ -10,8 +10,8 @@ export const PAGE_FILES: Record<string, PageName> = {
     "/404.html": "notFound",
 };
 
-// Runs in the page's head, before first paint. Inside the Android app the page is served from https://localhost.
-const GATE = `<script>try{if((${showWelcome.toString()})({path:location.pathname,visited:localStorage.getItem("spidrun:visited")!==null,native:(location.protocol==="https:"&&location.hostname==="localhost")||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}))document.documentElement.dataset.welcome=""}catch{}</script>
+// Runs in the page's head, before first paint. A saved snapshot marks a player from before the welcome existed. Inside the Android app the page is served from https://localhost.
+const GATE = `<script>try{if((${showWelcome.toString()})({path:location.pathname,visited:localStorage.getItem("spidrun:visited")!==null||localStorage.getItem("spidrun:snapshot")!==null,native:(location.protocol==="https:"&&location.hostname==="localhost")||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}))document.documentElement.dataset.welcome=""}catch{}</script>
         <style>html[data-welcome] #root,html:not([data-welcome]) #welcome{display:none}</style>`;
 
 /** Fills a site page's placeholders; returns `html` unchanged for any other file. `pi` holds the digits after the decimal point. */

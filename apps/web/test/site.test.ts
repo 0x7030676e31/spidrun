@@ -170,3 +170,35 @@ describe("the link preview image", () => {
         expect(png.readUInt32BE(20)).toBe(630);
     });
 });
+
+describe("review fixes", () => {
+    it("sends app routes typed with a trailing slash to the route itself", () => {
+        expect(redirectsFile()).toContain("/stats/ /stats 301");
+        expect(redirectsFile()).toContain("/chunks/:n/ /chunks/:n 301");
+    });
+
+    it("counts a player from before the welcome existed as visited", () => {
+        const html = renderHtml("<head><!--site:gate--></head>", "/index.html", PI);
+        const gate = html.match(/<script>([^<]+)<\/script>/)?.[1] ?? "";
+
+        localStorage.clear();
+        localStorage.setItem("spidrun:snapshot", "{}");
+        delete document.documentElement.dataset.welcome;
+        new Function(gate)();
+
+        expect(document.documentElement.dataset.welcome).toBeUndefined();
+
+        localStorage.clear();
+        new Function(gate)();
+
+        expect(document.documentElement.dataset.welcome).toBe("");
+        delete document.documentElement.dataset.welcome;
+    });
+
+    it("says a group, not a chunk, is learned after three clean passes", () => {
+        const home = pageBody("home", PI);
+
+        expect(home).toContain("A group is learned after three clean passes in a row");
+        expect(home).not.toContain("sets the next target");
+    });
+});

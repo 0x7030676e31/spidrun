@@ -46,11 +46,11 @@ function welcome(pi: string): string {
 <section class="points">
     <div>
         <h2>Learn in small pieces</h2>
-        <p>Pi comes in chunks of a hundred digits, split into groups of ten. Each group is drawn as a path on the keypad, so you remember a shape as well as a number. A chunk is learned after three clean passes in a row.</p>
+        <p>Pi comes in chunks of a hundred digits, split into groups of ten. Each group is drawn as a path on the keypad, so you remember a shape as well as a number. A group is learned after three clean passes in a row, and a chunk once all its groups are.</p>
     </div>
     <div>
         <h2>Test yourself from the start</h2>
-        <p>In a ranked run you type pi from the first digit with three lives. Your best run sets the next target, so you always know how far to aim.</p>
+        <p>In a ranked run you type pi from the first digit with three lives. Your best run sets each day's target, so you always know how far to aim.</p>
     </div>
     <div>
         <h2>Come back each day</h2>

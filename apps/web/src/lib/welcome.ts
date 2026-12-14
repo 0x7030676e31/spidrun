@@ -15,7 +15,7 @@ export function afterWelcome(start: () => void): void {
         try {
             localStorage.setItem(VISITED, "1");
         } catch {
-            // Without storage the welcome shows on each visit, which is harmless.
+            // The app still starts; at worst the welcome shows again next time.
         }
 
         start();
