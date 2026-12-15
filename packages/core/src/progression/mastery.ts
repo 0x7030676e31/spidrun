@@ -86,16 +86,6 @@ export function masteryDecimals(points: ReadonlyMap<number, number>): number {
     return total;
 }
 
-export function bestChunks(
-    points: ReadonlyMap<number, number>,
-    count: number,
-): { chunk: number; points: number; tier: number }[] {
-    return [...points]
-        .sort(([ca, pa], [cb, pb]) => pb - pa || ca - cb)
-        .slice(0, count)
-        .map(([chunk, p]) => ({ chunk, points: p, tier: masteryTier(p) }));
-}
-
 export function masteryCounts(points: ReadonlyMap<number, number>): number[] {
     const counts = MASTERY_TIERS.map(() => 0);
     for (const value of points.values()) {

@@ -87,7 +87,27 @@ a {
     }
 }
 
-button {
+// Artwork supplies its own tap feedback. Keep native button behavior and keyboard focus.
+:where(button[data-variant="art"]) {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+
+    &:disabled {
+        cursor: default;
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--link);
+        outline-offset: 3px;
+    }
+}
+
+button:where(:not([data-variant="art"])) {
     @include pressable;
 
     min-height: 48px;

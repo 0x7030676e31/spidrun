@@ -140,9 +140,7 @@
     font-size: 0.875rem;
 }
 
-.chunks,
 .shop {
-    ol,
     ul {
         display: flex;
         flex-direction: column;
@@ -151,53 +149,6 @@
         margin: 0;
         list-style: none;
     }
-}
-
-.chunks li {
-    display: flex;
-    align-items: baseline;
-    gap: var(--s3);
-
-    a {
-        flex: 1;
-        color: var(--link);
-        font-weight: 700;
-    }
-}
-
-.tier {
-    color: var(--text-2);
-    font-size: 0.875rem;
-    font-weight: 700;
-
-    &[data-tier="0"] {
-        color: #c98a4b;
-    }
-
-    &[data-tier="1"] {
-        color: var(--tier-20);
-    }
-
-    &[data-tier="2"] {
-        color: var(--gold-ink);
-    }
-
-    &[data-tier="3"] {
-        color: var(--ahead-ink);
-    }
-
-    &[data-tier="4"] {
-        color: var(--legend);
-    }
-}
-
-.points {
-    @include digits;
-
-    min-width: 9ch;
-    color: var(--text-2);
-    font-size: 0.875rem;
-    text-align: right;
 }
 
 .shop li {

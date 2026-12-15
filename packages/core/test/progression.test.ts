@@ -9,13 +9,7 @@ import {
     xpForLevel,
     xpOf,
 } from "../src/progression/level";
-import {
-    bestChunks,
-    MASTERY_TIERS,
-    masteryDecimals,
-    masteryPoints,
-    masteryTier,
-} from "../src/progression/mastery";
+import { MASTERY_TIERS, masteryDecimals, masteryPoints, masteryTier } from "../src/progression/mastery";
 import type { RunRecord } from "../src/run/types";
 
 function run(overrides: Partial<RunRecord>): RunRecord {
@@ -194,21 +188,5 @@ describe("mastery points", () => {
                 ]),
             ),
         ).toBe(20 + 50 + (20 + 50 + 100));
-    });
-
-    test("the best chunks: most points first, then the lower chunk", () => {
-        const best = bestChunks(
-            new Map([
-                [3, 500],
-                [1, 2000],
-                [2, 500],
-            ]),
-            2,
-        );
-
-        expect(best).toEqual([
-            { chunk: 1, points: 2000, tier: 1 },
-            { chunk: 2, points: 500, tier: 0 },
-        ]);
     });
 });

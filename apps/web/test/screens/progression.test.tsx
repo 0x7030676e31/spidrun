@@ -127,6 +127,7 @@ describe("Quests on Today", () => {
         const name = `Open the chest for ${questLabel(first)}`;
 
         expect(screen.getByRole("link", { name }).getAttribute("href")).toBe("/chest/0");
+        expect(screen.getByRole("link", { name }).querySelector("svg[data-tap]")).toBeTruthy();
 
         cleanup();
         renderAt("/", { runs, profile: { claims: [{ day: TODAY, quest: 0, decimals: 15 }] } });
@@ -140,6 +141,7 @@ describe("Chest", () => {
     it("opens in three taps, records the claim and pays its decimals", () => {
         const { updateProfile, container } = renderAt("/chest/0", { runs: finishing(first) });
         const chest = screen.getByRole("button", { name: /Tap to open/ });
+        expect(chest.getAttribute("data-variant")).toBe("art");
 
         fireEvent.click(chest);
         fireEvent.click(chest);
@@ -191,9 +193,7 @@ describe("Chest", () => {
 describe("Progress on the profile", () => {
     // Profile's sections start folded; these tests look inside them.
     beforeEach(() => {
-        for (const id of ["chunks", "shop"]) {
-            localStorage.setItem(`spidrun:fold:${id}`, "open");
-        }
+        localStorage.setItem("spidrun:fold:shop", "open");
     });
 
     const rich = [run({ endPos: 3000, digits: 3000, localDay: "2026-12-10" })];
@@ -207,13 +207,16 @@ describe("Progress on the profile", () => {
         expect(container.querySelector('[data-stat="decimals"]')?.textContent).toContain(String(balance));
     });
 
-    it("lists the best chunks with their tier", () => {
-        renderAt("/profile", { runs: rich });
-        const rows = screen.getAllByRole("listitem").filter((li) => li.hasAttribute("data-best-chunk"));
-
-        expect(rows).toHaveLength(5);
-        expect(rows[0]?.textContent).toContain("Chunk 1");
-        expect(rows[0]?.textContent).toContain("100 points");
+    it("uses medal drill-down instead of a second chunk ranking", () => {
+        const { container } = renderAt("/profile", {
+            runs: Array.from({ length: 3 }, () => run({ digits: 100, endPos: 100 })),
+        });
+        expect(screen.queryByText("Best chunks")).toBeNull();
+        expect(container.querySelector('[data-fold="chunks"]')).toBeNull();
+        const medal = screen.getByRole("button", { name: "Bronze, 1 chunk" });
+        expect(medal.getAttribute("data-variant")).toBe("art");
+        fireEvent.click(medal);
+        expect(screen.getByRole("link", { name: "Chunk 1" }).getAttribute("href")).toBe("/chunks/1");
     });
 
     it("buys a freeze, then not again today", () => {
@@ -287,6 +290,7 @@ it("counts all six Gold chunks and pays only after the third tap", async () => {
     fireEvent.click(screen.getByRole("button", { name: "See all medals" }));
     expect(document.querySelectorAll("[data-medal-count]")).toHaveLength(9);
     const chest = screen.getByRole("button", { name: /Open Plain chest/ });
+    expect(chest.getAttribute("data-variant")).toBe("art");
     fireEvent.click(chest);
     fireEvent.click(chest);
     expect(updateProfile).not.toHaveBeenCalled();

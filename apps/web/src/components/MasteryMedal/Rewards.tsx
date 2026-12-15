@@ -58,7 +58,7 @@ function ChestQueue(p: { gains?: MasteryGain[]; feedback?: Feedback }): JSX.Elem
                 <div class={styles.queue}>
                     <button
                         type="button"
-                        class={styles.open}
+                        data-variant="art"
                         aria-label={
                             opened()
                                 ? "Opened"
@@ -132,6 +132,7 @@ export function MasteryCollection(): JSX.Element {
                         {(i) => (
                             <button
                                 type="button"
+                                data-variant="art"
                                 data-medal-count={counts()[i]}
                                 aria-label={`${MASTERY_TIERS[i]?.name}, ${counts()[i]} ${counts()[i] === 1 ? "chunk" : "chunks"}`}
                                 aria-pressed={selected() === i}

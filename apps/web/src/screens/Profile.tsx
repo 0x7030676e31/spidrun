@@ -1,13 +1,11 @@
 import { useNavigate } from "@solidjs/router";
 import {
-    bestChunks,
     buyFreeze,
     buyLook,
     freezeOffer,
     goalProgress,
     LOOKS,
     type LookId,
-    MASTERY_TIERS,
     normalizeGoal,
     ownsLook,
     totalDigits,
@@ -38,7 +36,6 @@ const LOOK_NAMES: Record<LookId, string> = {
     glasses: "Glasses",
     crown: "Crown",
 };
-const BEST_CHUNKS = 5;
 
 export default function Profile(): JSX.Element {
     const app = useAppState();
@@ -68,8 +65,6 @@ export default function Profile(): JSX.Element {
             ? null
             : { target, ...goalProgress(app.allTimeBest(), target, app.completedChunks()) };
     });
-
-    const best = createMemo(() => bestChunks(app.points(), BEST_CHUNKS));
 
     const offer = createMemo(() =>
         freezeOffer({
@@ -195,14 +190,6 @@ export default function Profile(): JSX.Element {
         return g.remaining > 0 ? `${g.remaining} digits to go` : "Goal reached";
     };
 
-    const chunksSummary = (): string => {
-        const top = best()[0];
-
-        return top === undefined
-            ? ""
-            : `Chunk ${top.chunk} · ${MASTERY_TIERS[top.tier]?.name ?? "No tier yet"}`;
-    };
-
     const balance = (): JSX.Element => (
         <span class={styles.balance} data-stat="decimals">
             <Icon name="coins" size={18} />
@@ -287,24 +274,6 @@ export default function Profile(): JSX.Element {
             </Fold>
 
             <MasteryCollection />
-            <Show when={best().length > 0}>
-                <Fold id="chunks" title="Best chunks" summary={chunksSummary()} class={styles.chunks}>
-                    <ol>
-                        <For each={best()}>
-                            {(row) => (
-                                <li data-best-chunk={row.chunk}>
-                                    <a href={`/chunks/${row.chunk}`}>Chunk {row.chunk}</a>
-                                    <span class={styles.tier} data-tier={row.tier}>
-                                        {MASTERY_TIERS[row.tier]?.name ?? "No tier yet"}
-                                    </span>
-                                    <span class={styles.points}>{row.points} points</span>
-                                </li>
-                            )}
-                        </For>
-                    </ol>
-                </Fold>
-            </Show>
-
             <Fold id="shop" title="Shop" summary={balance()} class={styles.shop}>
                 {balance()}
                 <ul>

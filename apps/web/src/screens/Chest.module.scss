@@ -31,21 +31,6 @@
     display: grid;
     place-items: center;
     padding: var(--s4);
-    border: 0;
-    border-radius: var(--r-card);
-    background: none;
-    box-shadow: none;
-    cursor: pointer;
-
-    &:focus-visible {
-        outline: 3px solid var(--link);
-        outline-offset: 3px;
-    }
-
-    &:disabled {
-        cursor: default;
-        opacity: 1;
-    }
 }
 
 .tier {

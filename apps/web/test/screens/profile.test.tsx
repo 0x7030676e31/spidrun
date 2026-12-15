@@ -12,7 +12,7 @@ afterEach(() => {
     localStorage.clear();
 });
 
-const FOLDS = ["goal", "chunks", "shop", "widgets"];
+const FOLDS = ["goal", "shop", "widgets"];
 
 function openFolds(): void {
     for (const id of FOLDS) {
@@ -61,7 +61,7 @@ describe("Profile folds", () => {
         const { container } = renderProfile({ user: github, runs: [ranked("2026-12-11", 350)] });
         const folds = [...container.querySelectorAll("[data-fold]")];
 
-        expect(folds.map((fold) => fold.getAttribute("data-fold"))).toEqual(["goal", "chunks", "shop"]);
+        expect(folds.map((fold) => fold.getAttribute("data-fold"))).toEqual(["goal", "shop"]);
         expect(folds.every((fold) => !fold.hasAttribute("data-open"))).toBe(true);
     });
 

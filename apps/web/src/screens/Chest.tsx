@@ -110,6 +110,7 @@ export default function Chest(p: ChestProps): JSX.Element {
                     <button
                         type="button"
                         class={styles.chest}
+                        data-variant="art"
                         disabled={opened()}
                         aria-label={opened() ? "Opened" : `Tap to open, ${CHEST_TAPS - taps()} left`}
                         onClick={tap}

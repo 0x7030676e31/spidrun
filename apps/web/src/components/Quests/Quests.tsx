@@ -2,7 +2,7 @@ import { chestClaimed, dailyQuests, type Quest, questProgress } from "@spidrun/c
 import { For, type JSX, Show } from "solid-js";
 
 import { useAppState } from "../../state/AppState";
-import Icon from "../Icon/Icon";
+import { WingedChest } from "../MasteryMedal/MasteryMedal";
 import styles from "./Quests.module.scss";
 
 export function questLabel(quest: Quest): string {
@@ -68,7 +68,7 @@ export default function Quests(): JSX.Element {
                                     href={`/chest/${row.slot}`}
                                     aria-label={`Open the chest for ${questLabel(row.quest)}`}
                                 >
-                                    <Icon name="gift" size={18} />
+                                    <WingedChest size={52} taps={0} tier={0} />
                                     Open chest
                                 </a>
                             </Show>
