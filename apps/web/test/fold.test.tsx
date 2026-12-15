@@ -83,7 +83,7 @@ describe("Fold", () => {
         expect(toggle().getAttribute("aria-expanded")).toBe("false");
         expect(screen.getByText("Goal details")).toBeTruthy();
         expect(animate).toHaveBeenCalledWith(
-            [{ opacity: 1 }, { opacity: 0, transform: "translateY(-6px)" }],
+            [expect.objectContaining({ height: expect.any(String) }), { opacity: 0, height: "0px" }],
             expect.objectContaining({ duration: expect.any(Number) }),
         );
 

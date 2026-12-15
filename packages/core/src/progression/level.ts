@@ -1,5 +1,6 @@
 import { noMercyXp } from "../run/meter";
 import type { RunRecord } from "../run/types";
+import type { MasteryGain } from "./mastery";
 
 export const LEVELS_PER_BADGE_CUT = 100;
 export const LEVELS_PER_BADGE_COLOR = 10;
@@ -23,6 +24,7 @@ export interface LevelProgress {
 
 /** What one run's XP did to the level. */
 export interface LevelGain {
+    mastery?: MasteryGain[];
     xp: number;
     before: LevelProgress;
     after: LevelProgress;

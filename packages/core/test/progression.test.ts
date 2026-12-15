@@ -174,6 +174,10 @@ describe("mastery points", () => {
             ["Gold", 3000, 100],
             ["Emerald", 10_000, 200],
             ["Diamond", 30_000, 500],
+            ["Amethyst", 60000, 750],
+            ["Ruby", 100000, 1000],
+            ["Sapphire", 160000, 1500],
+            ["Crown", 250000, 2500],
         ]);
         expect(masteryTier(299)).toBe(-1);
         expect(masteryTier(300)).toBe(0);

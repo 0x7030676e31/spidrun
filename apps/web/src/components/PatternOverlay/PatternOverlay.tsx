@@ -12,6 +12,7 @@ const AHEAD = 3;
 
 interface PatternOverlayProps {
     /** The digits of the piece, in order. */
+    breaks?: readonly number[];
     digits: string;
     /** Position of the first digit, for reference. */
     from: number;
@@ -94,10 +95,12 @@ export default function PatternOverlay(p: PatternOverlayProps): JSX.Element {
 
     const fading = (index: number): boolean => index < shown().from;
 
+    const startsGroup = (index: number) => p.breaks?.includes(p.from + index - 1) === true;
     const repeat = (index: number): boolean => {
         const key = p.digits[index];
 
-        for (let i = shown().from; i < index; i++) {
+        for (let i = index - 1; i >= shown().from; i--) {
+            if (startsGroup(i + 1)) break;
             if (p.digits[i] === key) {
                 return true;
             }
@@ -111,7 +114,11 @@ export default function PatternOverlay(p: PatternOverlayProps): JSX.Element {
 
     return (
         <svg ref={svg} class={styles.overlay} data-lesson-overlay data-from={p.from} aria-hidden="true">
-            <For each={indices().slice(1)}>
+            <For
+                each={indices()
+                    .slice(1)
+                    .filter((index) => !startsGroup(index))}
+            >
                 {(index) => (
                     <line
                         class={styles.line}

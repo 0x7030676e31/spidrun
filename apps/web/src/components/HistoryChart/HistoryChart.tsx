@@ -201,13 +201,9 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
         <div class={styles.chart}>
             <div class={styles.header} data-history-header>
                 <div class={styles.readout} data-history-readout aria-live="polite">
-                    <Show when={readout().value} keyed>
-                        {(value) => (
-                            <span class={styles.value} data-readout-value>
-                                {value}
-                            </span>
-                        )}
-                    </Show>
+                    <span class={styles.value} data-readout-value>
+                        {readout().value}
+                    </span>
                     <span class={styles.caption} data-readout-caption>
                         {readout().caption}
                     </span>
@@ -271,15 +267,22 @@ export default function HistoryChart(p: HistoryChartProps): JSX.Element {
                                     role="button"
                                     tabindex={index() === tabStop() ? 0 : -1}
                                     aria-label={`${pointLabel(point)}: ${point.value === null ? p.empty : p.format(point.value)}`}
-                                    onPointerEnter={() => setPicked(index())}
-                                    onPointerLeave={() => setPicked(null)}
+                                    onPointerEnter={(event) => {
+                                        if (event.pointerType === "mouse") setPicked(index());
+                                    }}
+                                    onPointerLeave={(event) => {
+                                        if (event.pointerType === "mouse") setPicked(null);
+                                    }}
                                     onClick={() => setPicked(index())}
                                     onFocus={() => {
                                         setFocusIndex(index());
                                         setPicked(index());
                                     }}
                                     onKeyDown={(event) => onKeyDown(event, index())}
-                                    onBlur={() => setPicked(null)}
+                                    onBlur={(event) => {
+                                        if (!svg?.contains(event.relatedTarget as Node | null))
+                                            setPicked(null);
+                                    }}
                                 >
                                     <rect
                                         class={styles.hit}

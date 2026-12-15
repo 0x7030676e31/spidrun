@@ -32,6 +32,7 @@ export interface LessonSession {
     pi: PiDigits;
     profile: Profile;
     pieces: DigitRange[];
+    breaks?: number[];
 }
 
 interface LessonRunProps {
@@ -223,6 +224,7 @@ function Attempt(p: LessonRunProps & { onRestart(): void }): JSX.Element {
                             <PatternOverlay
                                 digits={pi.slice(range().from, range().to)}
                                 from={range().from}
+                                breaks={p.session.breaks}
                                 lit={lit()}
                                 typed={state().phase === "watch" ? 0 : shownTyped()}
                             />

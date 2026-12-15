@@ -4,6 +4,7 @@ import type { Profile } from "../settings/profile";
 import type { DayKey } from "../util/day";
 import { levelOf, levelUpDecimals, xpOf } from "./level";
 import { masteryDecimals, masteryPoints } from "./mastery";
+import { masteryChestBalance } from "./masteryChests";
 import { chestDecimals } from "./quests";
 
 export type LookId = "cap" | "headphones" | "glasses" | "crown";
@@ -37,7 +38,8 @@ const FREEZE_BASE_PRICE = 100;
 /** Earned from the log and the opened chests, less what was spent. Never stored. */
 export function decimalsBalance(runs: readonly RunRecord[], profile: Profile): number {
     const levels = levelUpDecimals(levelOf(xpOf(runs)).level);
-    const mastery = masteryDecimals(masteryPoints(runs));
+    const points = masteryPoints(runs);
+    const mastery = masteryDecimals(points) + masteryChestBalance(points, profile.masteryClaims);
     // Keyed by day and slot, so a claim that got written twice pays once.
     const paid = new Map(profile.claims.map((claim) => [`${claim.day}:${claim.quest}`, claim.decimals]));
     const chests = [...paid.values()].reduce((sum, decimals) => sum + decimals, 0);

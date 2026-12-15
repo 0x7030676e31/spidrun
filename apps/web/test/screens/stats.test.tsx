@@ -73,6 +73,31 @@ const points = (container: HTMLElement) => container.querySelectorAll("[data-his
 const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
 
 describe("Stats", () => {
+    it("keeps the readout mounted and selected through a touch tap", () => {
+        const { container } = renderStats();
+        const value = container.querySelector("[data-readout-value]");
+        const point = points(container)[29] as Element;
+        for (const type of ["pointerenter", "pointerdown", "click", "pointerleave"]) {
+            const event = new Event(type, { bubbles: true });
+            Object.defineProperty(event, "pointerType", { value: "touch" });
+            fireEvent(point, event);
+        }
+        expect(container.querySelector("[data-readout-value]")).toBe(value);
+        expect(value?.textContent).toBe("50");
+    });
+
+    it("updates the same day panel with accuracy and ranked pace", () => {
+        const { container } = renderStats();
+        const pick = (date: string) =>
+            fireEvent.click(container.querySelector(`[data-calendar-day="${date}"]`) as Element);
+        pick("2026-12-10");
+        const panel = container.querySelector("[data-day-detail]");
+        expect(panel?.textContent).toContain("3.0/s");
+        expect(panel?.textContent).toContain("100%");
+        pick(TODAY);
+        expect(container.querySelector("[data-day-detail]")).toBe(panel);
+    });
+
     it("has its own tab", () => {
         renderStats("/");
 

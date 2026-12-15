@@ -3,11 +3,10 @@ import {
     errorWeights,
     LAST_CHUNK,
     type LevelGain,
-    levelGain,
     pickReviewChunks,
     practiceRunConfig,
     type RunRecord,
-    xpOfRun,
+    runGain,
 } from "@spidrun/core";
 import { createEffect, createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
 
@@ -37,7 +36,7 @@ export default function Review(p: ReviewProps): JSX.Element {
     const [queue, setQueue] = createSignal<number[] | null>(null);
     const [index, setIndex] = createSignal(0);
     const [session, setSession] = createSignal<Session | null>(null);
-    const [rankGain, setRankGain] = createSignal<LevelGain | null>(null);
+    const [award, setAward] = createSignal<LevelGain | null>(null);
 
     // Picked once, as soon as the runs have loaded, so finishing a chunk doesn't reshuffle the list.
     createEffect(() => {
@@ -92,12 +91,12 @@ export default function Review(p: ReviewProps): JSX.Element {
     };
 
     const onFinished = (record: RunRecord): void => {
-        const gain = levelGain(app.xp(), xpOfRun(record));
+        const gain = runGain(app.xp(), app.points(), record);
         app.saveRun(record);
         swapView("fade", () => {
             setSession(null);
             setIndex(index() + 1);
-            setRankGain(gain.rankUp ? gain : null);
+            setAward(gain.rankUp || gain.mastery?.length ? gain : null);
         });
     };
 
@@ -114,14 +113,14 @@ export default function Review(p: ReviewProps): JSX.Element {
                     />
                 )}
             </Match>
-            <Match when={rankGain()}>
+            <Match when={award()}>
                 {(gain) => (
                     <Page title="Review" back={TRAIN}>
                         <XpGain gain={gain()} start feedback={feedback} />
                         <button
                             type="button"
                             data-variant="primary"
-                            onClick={() => swapView("forward", () => setRankGain(null))}
+                            onClick={() => swapView("forward", () => setAward(null))}
                         >
                             Continue
                         </button>

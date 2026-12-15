@@ -21,6 +21,10 @@ export interface RevealStage {
 /** The pause between one stage ending and the next starting, so each lands on its own. */
 export const STAGE_REST_MS = 250;
 
+const SkipContext = createContext<Accessor<boolean>>(() => false);
+export function useSkipped(): Accessor<boolean> {
+    return useContext(SkipContext);
+}
 const RevealContext = createContext<Accessor<boolean>>(() => false);
 const StageContext = createContext<Accessor<number>>(() => Number.POSITIVE_INFINITY);
 
@@ -71,6 +75,7 @@ export function Stage(p: { at: number; class?: string; children: JSX.Element }):
  * While it plays, a tap anywhere only skips to the end.
  */
 export default function Reveal(p: RevealProps): JSX.Element {
+    const [skipped, setSkipped] = createSignal(false);
     const [revealing, setRevealing] = createSignal(motionAllowed());
     const [stage, setStage] = createSignal(0);
     const timers: number[] = [];
@@ -108,6 +113,7 @@ export default function Reveal(p: RevealProps): JSX.Element {
         event.stopPropagation();
 
         if (event.detail === 0 || pressedSinceMount) {
+            setSkipped(true);
             finish();
         }
     };
@@ -153,16 +159,18 @@ export default function Reveal(p: RevealProps): JSX.Element {
     const shownUpTo = (): number => (revealing() ? stage() : Number.POSITIVE_INFINITY);
 
     return (
-        <RevealContext.Provider value={revealing}>
-            <StageContext.Provider value={shownUpTo}>
-                <div
-                    class={p.class}
-                    data-revealing={revealing() ? "" : undefined}
-                    data-passed={p.passed === true ? "" : undefined}
-                >
-                    {p.children}
-                </div>
-            </StageContext.Provider>
-        </RevealContext.Provider>
+        <SkipContext.Provider value={skipped}>
+            <RevealContext.Provider value={revealing}>
+                <StageContext.Provider value={shownUpTo}>
+                    <div
+                        class={p.class}
+                        data-revealing={revealing() ? "" : undefined}
+                        data-passed={p.passed === true ? "" : undefined}
+                    >
+                        {p.children}
+                    </div>
+                </StageContext.Provider>
+            </RevealContext.Provider>
+        </SkipContext.Provider>
     );
 }

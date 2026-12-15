@@ -6,7 +6,6 @@ import {
     chunkLessonPieces,
     chunkRange,
     cleanPasses,
-    creditedDigits,
     DEFAULT_BREAKS,
     type DigitRange,
     formatChunkLayout,
@@ -28,6 +27,8 @@ import {
     practiceRunConfig,
     type RunRecord,
     recordStats,
+    runGain,
+    sectionForGroup,
     sectionLessonPieces,
     sectionsOf,
     updateBreaksSetting,
@@ -37,6 +38,7 @@ import { createMemo, createSignal, For, type JSX, Match, Show, Switch } from "so
 import Fold from "../components/Fold/Fold";
 import Icon from "../components/Icon/Icon";
 import LoadStatus from "../components/LoadStatus/LoadStatus";
+import { MasteryMedal } from "../components/MasteryMedal/MasteryMedal";
 import Page from "../components/Page/Page";
 import PatternView from "../components/PatternView/PatternView";
 import ProgressTrack from "../components/ProgressTrack/ProgressTrack";
@@ -123,7 +125,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
     const [gain, setGain] = createSignal<LevelGain>(levelGain(0, 0));
 
     const saveRun = (record: RunRecord): void => {
-        setGain(levelGain(app.xp(), creditedDigits(record)));
+        setGain(runGain(app.xp(), app.points(), record));
         app.saveRun(record);
     };
 
@@ -217,7 +219,14 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             return;
         }
 
-        swapView("forward", () => setLesson({ pi, profile: app.profile(), pieces }));
+        swapView("forward", () =>
+            setLesson({
+                pi,
+                profile: app.profile(),
+                pieces,
+                breaks: layout().breaks.map((offset) => range().from + offset - 1),
+            }),
+        );
     };
 
     const onFinished = (record: RunRecord): void => {
@@ -249,6 +258,7 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             .get(n())
             ?.groups.filter((group) => group.mastered).length ?? 0;
     const nextGroup = () => groups().find((group) => passesOf(group).passes < passesOf(group).needed);
+    const nextSection = () => sectionForGroup(sections(), nextGroup());
     const hasRehearsed = (group: DigitRange): boolean =>
         passesOf(group).passes > 0 ||
         app
@@ -312,13 +322,15 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
             </Match>
             <Match when={lessonDone()}>
                 {(practiced) => {
-                    const groups = groupsOf(n(), layout().breaks).filter(
-                        (group) => group.from >= practiced().from && group.to <= practiced().to,
-                    );
                     const next =
-                        groups.find((group) => passesOf(group).passes < passesOf(group).needed) ??
-                        groups[0] ??
-                        practiced();
+                        sections().find(
+                            (section) =>
+                                section.from >= practiced().from &&
+                                section.to <= practiced().to &&
+                                groupsIn(section).some(
+                                    (group) => passesOf(group).passes < passesOf(group).needed,
+                                ),
+                        ) ?? practiced();
 
                     return (
                         <Page title={`Chunk ${n()}`} back={{ href: "/chunks", label: "All chunks" }}>
@@ -390,9 +402,39 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                         )}
                                     </Show>
                                 </Show>
+                                <Show when={!complete() && nextSection()}>
+                                    {(section) => (
+                                        <Show
+                                            when={
+                                                section().from !== result().range.from ||
+                                                section().to !== result().range.to
+                                            }
+                                        >
+                                            <button
+                                                type="button"
+                                                data-variant="primary"
+                                                onClick={() => {
+                                                    const range = section();
+                                                    setDrillResult(null);
+                                                    drill(range.from, range.to);
+                                                }}
+                                            >
+                                                Drill digits {rangeLabel(section())}
+                                            </button>
+                                        </Show>
+                                    )}
+                                </Show>
                                 <button
                                     type="button"
-                                    data-variant={result().wasFrontier && complete() ? undefined : "primary"}
+                                    data-variant={
+                                        (result().wasFrontier && complete()) ||
+                                        (!complete() &&
+                                            nextSection() &&
+                                            (nextSection()?.from !== result().range.from ||
+                                                nextSection()?.to !== result().range.to))
+                                            ? undefined
+                                            : "primary"
+                                    }
                                     onClick={() => {
                                         const again = lastDrill;
 
@@ -481,22 +523,40 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                             {learnedGroups()} of {groups().length} groups learned
                         </p>
                         <ProgressTrack label="Groups learned" value={learnedGroups()} max={groups().length} />
-                        <Show when={!complete() && nextGroup()}>
+                        <Show
+                            when={
+                                !complete() &&
+                                (sections().length > 1 || !groups().every(hasRehearsed)) &&
+                                nextSection()
+                            }
+                        >
                             {(group) => (
                                 <button
                                     type="button"
                                     data-variant="primary"
+                                    aria-label={
+                                        sections().length === 1
+                                            ? `Lesson for digits ${rangeSpeech(group())}`
+                                            : undefined
+                                    }
                                     disabled={!app.loaded() || app.pi() === undefined}
                                     onClick={() => {
                                         const current = group();
-                                        if (hasRehearsed(current)) {
+                                        if (groupsIn(current).every(hasRehearsed)) {
                                             drill(current.from, current.to);
                                         } else {
-                                            startLesson([current]);
+                                            startLesson(
+                                                sectionLessonPieces(
+                                                    n(),
+                                                    layout(),
+                                                    sections().findIndex((s) => s.from === current.from),
+                                                ),
+                                            );
                                         }
                                     }}
                                 >
-                                    {hasRehearsed(group()) ? "Drill" : "Learn"} digits {rangeLabel(group())}
+                                    {groupsIn(group()).every(hasRehearsed) ? "Drill" : "Learn"} digits{" "}
+                                    {rangeLabel(group())}
                                 </button>
                             )}
                         </Show>
@@ -508,6 +568,11 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                     <section class={styles.drills} aria-label="Whole-chunk practice">
                         <button
                             type="button"
+                            data-variant={
+                                !complete() && sections().length === 1 && groups().every(hasRehearsed)
+                                    ? "primary"
+                                    : undefined
+                            }
                             disabled={!app.loaded()}
                             onClick={() => drill(range().from, range().to)}
                         >
@@ -538,7 +603,12 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                     </section>
                     <div class={styles.achievements}>
                         <section class={styles.overview} aria-labelledby="chunk-mastery">
-                            <h2 id="chunk-mastery">Mastery points</h2>
+                            <h2 id="chunk-mastery">
+                                <Show when={tier() >= 0}>
+                                    <MasteryMedal tier={tier()} size={38} />{" "}
+                                </Show>
+                                Mastery points
+                            </h2>
                             <p>
                                 {points().toLocaleString("en-US")} {points() === 1 ? "point" : "points"} ·{" "}
                                 {MASTERY_TIERS[tier()]?.name ?? "No tier yet"}
@@ -597,18 +667,26 @@ export default function ChunkDetail(p: ChunkDetailProps): JSX.Element {
                                 <div class={styles.sectionHead}>
                                     <h2>Digits {rangeLabel(section)}</h2>
                                     <div class={styles.sectionActions}>
-                                        <button
-                                            type="button"
-                                            class={styles.action}
-                                            aria-label={`Lesson for digits ${rangeSpeech(section)}`}
-                                            disabled={!app.loaded()}
-                                            onClick={() =>
-                                                startLesson(sectionLessonPieces(n(), layout(), index()))
+                                        <Show
+                                            when={
+                                                sections().length > 1 ||
+                                                complete() ||
+                                                groups().every(hasRehearsed)
                                             }
                                         >
-                                            <Icon name="graduation-cap" size={16} />
-                                            Lesson
-                                        </button>
+                                            <button
+                                                type="button"
+                                                class={styles.action}
+                                                aria-label={`Lesson for digits ${rangeSpeech(section)}`}
+                                                disabled={!app.loaded()}
+                                                onClick={() =>
+                                                    startLesson(sectionLessonPieces(n(), layout(), index()))
+                                                }
+                                            >
+                                                <Icon name="graduation-cap" size={16} />
+                                                Lesson
+                                            </button>
+                                        </Show>
                                         <Show when={sections().length > 1}>
                                             <button
                                                 type="button"

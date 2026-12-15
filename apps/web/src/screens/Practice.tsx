@@ -1,13 +1,11 @@
 import {
-    creditedDigits,
     HINT_DELAY_MAX_SEC,
     type LevelGain,
-    levelGain,
     type PracticeSetupError,
     practiceRunConfig,
     practiceSetupError,
     type RunRecord,
-    recordStats,
+    runGain,
     type ScrambleMode,
     type TimerMode,
 } from "@spidrun/core";
@@ -15,18 +13,14 @@ import { createSignal, type JSX, Match, Show, Switch } from "solid-js";
 
 import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page, { TRAIN } from "../components/Page/Page";
-import CountUp from "../components/Reveal/CountUp";
-import Reveal, { type RevealStage, Stage } from "../components/Reveal/Reveal";
 import Select from "../components/Select/Select";
-import { StagedXpGain } from "../components/XpGain/XpGain";
 import { createProfileFeedback, type Feedback } from "../lib/feedback";
 import { swapView } from "../lib/transitions";
 import { useAppState } from "../state/AppState";
 import { type Clock, systemClock } from "../state/runController";
 import styles from "./Practice.module.scss";
 import PracticeRun, { type Session } from "./PracticeRun";
-
-const SUMMARY_STAGES: RevealStage[] = [{ ms: 1000 }, { ms: 300 }];
+import Results from "./Results";
 
 const ERROR_MESSAGES: Record<PracticeSetupError, string> = {
     badStart: "Start digit must be a whole number within the available digits",
@@ -96,7 +90,7 @@ export default function Practice(p: PracticeProps): JSX.Element {
     };
 
     const onFinished = (record: RunRecord): void => {
-        const gain = levelGain(app.xp(), creditedDigits(record));
+        const gain = runGain(app.xp(), app.points(), record);
 
         app.saveRun(record);
         swapView("fade", () => {
@@ -109,34 +103,16 @@ export default function Practice(p: PracticeProps): JSX.Element {
         <Switch>
             <Match when={finished()}>
                 {(result) => (
-                    <Reveal class={styles.summary} stages={SUMMARY_STAGES}>
-                        <Stage at={0} class={styles.hero}>
-                            <h1 data-result="digits">
-                                <CountUp
-                                    value={result().record.digits}
-                                    tiers
-                                    onTier={(tier) => feedback.milestone(tier)}
-                                />
-                            </h1>
-                            <span class={styles.caption}>digits</span>
-                        </Stage>
-                        <Stage at={1} class={styles.after}>
-                            <p class={styles.accuracy}>
-                                <span data-result="accuracy">
-                                    {Math.round(recordStats(result().record).accuracy * 100)}%
-                                </span>{" "}
-                                accuracy
-                            </p>
-                            <StagedXpGain gain={result().gain} at={1} feedback={feedback} />
-                            <button
-                                type="button"
-                                data-variant="primary"
-                                onClick={() => swapView("back", () => setFinished(null))}
-                            >
-                                Again
-                            </button>
-                        </Stage>
-                    </Reveal>
+                    <Results
+                        record={result().record}
+                        gain={result().gain}
+                        feedback={feedback}
+                        pbBefore={null}
+                        bestSegmentsBefore={[]}
+                        doneBefore={false}
+                        onRetry={start}
+                        onContinue={() => swapView("back", () => setFinished(null))}
+                    />
                 )}
             </Match>
             <Match when={session()}>

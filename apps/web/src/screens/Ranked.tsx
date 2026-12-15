@@ -6,7 +6,6 @@ import {
     isNewBest,
     keypadGrid,
     type LevelGain,
-    levelGain,
     meterAt,
     noMercyRunConfig,
     personalBest,
@@ -15,8 +14,8 @@ import {
     type RunRecord,
     rankedRunConfig,
     recordStats,
+    runGain,
     usualPace,
-    xpOfRun,
 } from "@spidrun/core";
 import { createMemo, createSignal, For, type JSX, Match, onCleanup, Show, Switch } from "solid-js";
 
@@ -300,7 +299,7 @@ export default function Ranked(p: RankedProps): JSX.Element {
             feedback.runEnded(isNewBest(record, pbBefore) ? "best" : "done");
         }
 
-        const gain = levelGain(app.xp(), xpOfRun(record));
+        const gain = runGain(app.xp(), app.points(), record);
 
         app.saveRun(record);
         swapView("fade", () => {

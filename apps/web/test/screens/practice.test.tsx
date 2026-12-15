@@ -127,6 +127,10 @@ describe("Practice setup", () => {
         expect(saveRun).toHaveBeenCalledTimes(1);
         expect(saveRun.mock.calls[0]?.[0]).toMatchObject({ mode: "practice", startDigit: 1, digits: 3 });
         expect(screen.getByText("+3 XP")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        expect(screen.getByRole("button", { name: "Quit" })).toBeTruthy();
+        expect(saveRun).toHaveBeenCalledTimes(1);
     });
 });
 

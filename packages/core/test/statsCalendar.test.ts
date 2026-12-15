@@ -199,6 +199,8 @@ describe("day detail", () => {
             bestNoMercy: 80,
             runs: 4,
             digits: 210,
+            pace: 200 / 3,
+            accuracy: 100,
             timeMs: 10_000,
             challengePassed: true,
         });

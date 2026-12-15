@@ -1,7 +1,7 @@
 import { createMemoryHistory, MemoryRouter } from "@solidjs/router";
 import { cleanup, fireEvent, screen, within } from "@solidjs/testing-library";
 import type { RunRecord } from "@spidrun/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../src/App";
 import { pick, selectButton } from "../support/pick";
@@ -228,6 +228,22 @@ describe("Settings", () => {
         fireEvent.click(screen.getByRole("checkbox", { name: "Show the timer" }));
 
         expect(updateProfile).toHaveBeenCalledWith({ timer: "end" });
+    });
+
+    it("previews only the settled vibration level", () => {
+        const vibrate = vi.fn();
+        Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
+        try {
+            renderSettings();
+            const slider = screen.getByRole("slider", { name: "Vibration" });
+            for (const value of ["1", "2", "3", "0"]) {
+                fireEvent.input(slider, { target: { value } });
+                fireEvent.change(slider, { target: { value } });
+            }
+            expect(vibrate.mock.calls).toEqual([[20], [40], [70]]);
+        } finally {
+            Reflect.deleteProperty(navigator, "vibrate");
+        }
     });
 
     it("sets volume and vibration with sliders", () => {

@@ -1,3 +1,4 @@
+import { type MasteryClaim, sanitizeProfile } from "@spidrun/core";
 import { FirebaseError } from "firebase/app";
 import {
     type AuthCredential,
@@ -13,26 +14,48 @@ import {
     signOut,
     type User,
 } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 
 import type { FirebaseHandles } from "./firebase";
+import { saveProfile } from "./profileDoc";
 import { appendEncoded, readAllEncoded } from "./runsLog";
-import { readStringList, removeKey, writeStringList } from "./storage";
+import { readString, removeKey, writeString } from "./storage";
 
 export type Provider = "google" | "github";
 
-/** A JSON array of encoded runs. */
 export const PENDING_MERGE_KEY = "spidrun:pendingMerge";
-
-function writePendingMerge(encoded: string[]): void {
-    writeStringList(PENDING_MERGE_KEY, encoded);
+interface PendingMerge {
+    uid: string | null;
+    runs: string[];
+    masteryClaims: MasteryClaim[];
 }
-
-function clearPendingMerge(): void {
-    removeKey(PENDING_MERGE_KEY);
+function readPendingMerge(): PendingMerge | null {
+    const raw = readString(PENDING_MERGE_KEY);
+    if (!raw) return null;
+    try {
+        const data = JSON.parse(raw);
+        // Versions before 0.12 stored just the encoded runs.
+        if (!Array.isArray(data) && (typeof data.uid !== "string" || !data.uid)) return null;
+        const runs: unknown = Array.isArray(data) ? data : data.runs;
+        if (!Array.isArray(runs) || !runs.every((r) => typeof r === "string")) return null;
+        return {
+            runs,
+            uid: typeof data.uid === "string" ? data.uid : null,
+            masteryClaims: sanitizeProfile(data).masteryClaims,
+        };
+    } catch {
+        return null;
+    }
 }
-
-function readPendingMerge(): string[] | null {
-    return readStringList(PENDING_MERGE_KEY);
+async function applyMerge(
+    h: FirebaseHandles,
+    uid: string,
+    pending: PendingMerge,
+    stash: string | null,
+): Promise<void> {
+    if (pending.masteryClaims.length) await saveProfile(h.db, uid, { masteryClaims: pending.masteryClaims });
+    await appendEncoded(h.db, uid, pending.runs);
+    if (readString(PENDING_MERGE_KEY) === stash) removeKey(PENDING_MERGE_KEY);
 }
 
 function authProvider(provider: Provider): AuthProvider {
@@ -72,35 +95,31 @@ async function mergeAfterConflict(
         throw error;
     }
 
-    const guestRuns = await readAllEncoded(h.db, guest.uid);
+    const [guestRuns, profile] = await Promise.all([
+        readAllEncoded(h.db, guest.uid),
+        getDoc(doc(h.db, "users", guest.uid)),
+    ]);
 
-    return mergeGuestInto(h, guestRuns, credential);
+    return mergeGuestInto(h, guestRuns, credential, sanitizeProfile(profile.data() ?? {}).masteryClaims);
 }
 
 /**
  * Signs in with the credential and appends the guest's runs to that account's log. The runs are
- * stashed in localStorage first: once signed in the guest's log is out of reach, so an append that
+ * stashed with the authenticated destination before any writes, so an append that
  * never commits is replayed by `replayPendingMerge` on the next start.
  */
 export async function mergeGuestInto(
     h: FirebaseHandles,
     guestRuns: string[],
     credential: AuthCredential,
+    masteryClaims: MasteryClaim[] = [],
 ): Promise<User> {
-    writePendingMerge(guestRuns);
-
-    let user: User;
-
-    try {
-        user = (await signInWithCredential(h.auth, credential)).user;
-    } catch (error) {
-        clearPendingMerge();
-        throw error;
-    }
-
-    await appendEncoded(h.db, user.uid, guestRuns);
-    clearPendingMerge();
-
+    // A pending merge must have a known destination before it can ever be replayed.
+    const { user } = await signInWithCredential(h.auth, credential);
+    const pending: PendingMerge = { runs: guestRuns, masteryClaims, uid: user.uid };
+    const stash = JSON.stringify(pending);
+    writeString(PENDING_MERGE_KEY, stash);
+    await applyMerge(h, user.uid, pending, stash);
     return user;
 }
 
@@ -113,8 +132,8 @@ export async function replayPendingMerge(h: FirebaseHandles): Promise<void> {
         return;
     }
 
-    await appendEncoded(h.db, user.uid, pending);
-    clearPendingMerge();
+    if (pending.uid !== null && pending.uid !== user.uid) return;
+    await applyMerge(h, user.uid, pending, readString(PENDING_MERGE_KEY));
 }
 
 /** The credential path, shared by tests and native sign-in: links a guest, or signs in. */

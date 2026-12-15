@@ -23,6 +23,7 @@ import LoadStatus from "../components/LoadStatus/LoadStatus";
 import Page from "../components/Page/Page";
 import Select from "../components/Select/Select";
 import SourceLinks from "../components/SourceLinks/SourceLinks";
+import { scaleVibration, vibrate } from "../lib/haptics";
 import { isNative } from "../lib/platform";
 import { setStatusBarHidden, statusBarHidden } from "../lib/statusBar";
 import { useUiFeedback } from "../lib/uiFeedback";
@@ -61,6 +62,7 @@ function Setting(p: ParentProps<{ hint?: string }>): JSX.Element {
 }
 
 interface SliderProps {
+    preview?(level: number): void;
     label: string;
     value: number;
     min: number;
@@ -90,9 +92,10 @@ function Slider(p: SliderProps): JSX.Element {
                 value={p.value}
                 aria-valuetext={p.text}
                 style={{ "--fill": String((p.value - p.min) / (p.max - p.min)) }}
+                onChange={(event) => p.preview?.(Number(event.currentTarget.value))}
                 onInput={(event) => {
                     p.onChange(Number(event.currentTarget.value));
-                    feedback?.step();
+                    if (!p.preview) feedback?.step();
                 }}
             />
         </div>
@@ -348,6 +351,9 @@ export default function Settings(): JSX.Element {
                         />
                         <Slider
                             label="Vibration"
+                            preview={(level) => {
+                                if (level > 0) vibrate(scaleVibration(40, vibrationLevel(level)));
+                            }}
                             value={profile().vibration}
                             min={0}
                             max={3}

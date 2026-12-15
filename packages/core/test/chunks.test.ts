@@ -16,6 +16,7 @@ import {
     validBreaks,
 } from "../src/chunks/chunks";
 import { goalProgress, masteredChunks } from "../src/chunks/goal";
+import { sectionForGroup } from "../src/chunks/layout";
 import { errorWeights, pickReviewChunks } from "../src/chunks/review";
 import type { RunRecord } from "../src/run/types";
 
@@ -303,4 +304,16 @@ describe("cleanPasses", () => {
     test("reads a group the doc has no progress for as none", () => {
         expect(cleanPasses(doc([]), 4)).toEqual({ passes: 0, needed: 3 });
     });
+});
+
+test("sections use absolute positions", () => {
+    expect(
+        sectionForGroup(
+            [
+                { from: 101, to: 120 },
+                { from: 121, to: 140 },
+            ],
+            { from: 131, to: 140 },
+        ),
+    ).toEqual({ from: 121, to: 140 });
 });

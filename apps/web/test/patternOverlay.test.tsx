@@ -19,6 +19,13 @@ function overlay(digits: string, lit: number, typed: number) {
 }
 
 describe("PatternOverlay", () => {
+    it("lifts at absolute boundaries in a replay, even across repeated digits", () => {
+        const { container } = render(() => (
+            <PatternOverlay digits="12334" from={8} breaks={[10]} lit={4} typed={0} />
+        ));
+        expect(container.querySelectorAll("line")).toHaveLength(2);
+        expect(container.querySelectorAll("[data-repeat]")).toHaveLength(0);
+    });
     it("lights a trail of the last four keys while the pattern plays", () => {
         const { indices, container } = overlay("1234567890", 7, 0);
 

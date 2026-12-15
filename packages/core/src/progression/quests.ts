@@ -105,9 +105,12 @@ export function questProgress(
 
 /** The chest's tier after each tap; each tap may raise it by one. Fixed for a day and quest slot. */
 export function chestTaps(day: DayKey, slot: number): ChestTier[] {
-    const rng = mulberry32(fnv1a(`chest:${day}:${slot}`));
+    return rollChest(`chest:${day}:${slot}`, 0);
+}
+export function rollChest(seed: string, minimum: ChestTier): ChestTier[] {
+    const rng = mulberry32(fnv1a(seed));
     const taps: ChestTier[] = [];
-    let tier: ChestTier = 0;
+    let tier: ChestTier = minimum;
 
     for (let i = 0; i < CHEST_TAPS; i++) {
         if (rng() < UPGRADE_CHANCE && tier < TOP_TIER) {

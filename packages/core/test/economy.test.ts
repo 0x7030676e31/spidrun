@@ -1,6 +1,14 @@
 import { describe, expect, it, test } from "vitest";
 
 import {
+    MASTERY_TIERS,
+    masteryCounts,
+    masteryDecimals,
+    masteryGains,
+    masteryTier,
+    pendingMasteryChests,
+} from "../src";
+import {
     buyFreeze,
     buyLook,
     chestClaimed,
@@ -161,4 +169,42 @@ describe("claimChest", () => {
         expect(chestClaimed(profile, day, 0)).toBe(false);
         expect(chestClaimed(profile, "2026-12-12", 1)).toBe(false);
     });
+});
+
+test("medals count each chunk once and only celebrate crossings", () => {
+    MASTERY_TIERS.forEach(({ points }, i) => {
+        expect(masteryTier(points - 1)).toBe(i - 1);
+        expect(masteryTier(points)).toBe(i);
+    });
+    expect(masteryDecimals(new Map([[1, 250000]]))).toBe(6620);
+    expect(masteryDecimals(new Map([[1, 30000]]))).toBe(870);
+    const points = new Map([
+        [1, 9999],
+        [2, 299],
+    ]);
+    expect(masteryCounts(points)).toEqual([0, 0, 1, 0, 0, 0, 0, 0, 0]);
+    expect(masteryGains(points, ranked(101)).map((g) => g.tier.name)).toEqual(["Emerald", "Bronze"]);
+    expect(masteryGains(points, { ...ranked(101), mode: "challenge" })).toEqual([]);
+    expect(masteryGains(points, { ...ranked(1), mode: "lesson", chunkTarget: 1 })).toHaveLength(1);
+});
+test("historical chests have fixed rolls, minimums and idempotent payouts", () => {
+    const points = new Map([[1, 250000]]);
+    const all = pendingMasteryChests(points, []);
+    expect(all.map((c) => c.minimum)).toEqual([0, 1, 2, 2, 3, 3, 3, 4]);
+    expect(all.at(-1)?.decimals).toBe(750);
+    expect(new Set(all.map((c) => c.key)).size).toBe(8);
+    for (const c of all) {
+        expect(c.taps).toHaveLength(3);
+        expect(c.taps.every((t) => t >= c.minimum)).toBe(true);
+    }
+    expect(pendingMasteryChests(points, [])).toEqual(all);
+    const claims = all.map(({ key, decimals }) => ({ key, decimals }));
+    expect(pendingMasteryChests(points, claims)).toEqual([]);
+    const runs = Array.from({ length: 2500 }, () => ranked(100));
+    const profile = defaultProfile();
+    expect(
+        decimalsBalance(runs, { ...profile, masteryClaims: [...claims, ...claims] }) -
+            decimalsBalance(runs, profile),
+    ).toBe(claims.reduce((sum, c) => sum + c.decimals, 0));
+    expect(sanitizeProfile({ masteryClaims: [null, {}, ...claims] }).masteryClaims).toEqual(claims);
 });

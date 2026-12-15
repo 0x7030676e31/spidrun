@@ -48,29 +48,6 @@
     }
 }
 
-.art {
-    display: block;
-    animation: jolt 240ms var(--ease);
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
-}
-
-@keyframes jolt {
-    0% {
-        transform: scale(0.94) rotate(-3deg);
-    }
-
-    60% {
-        transform: scale(1.04) rotate(2deg);
-    }
-
-    100% {
-        transform: none;
-    }
-}
-
 .tier {
     font-size: 1.25rem;
     font-weight: 900;

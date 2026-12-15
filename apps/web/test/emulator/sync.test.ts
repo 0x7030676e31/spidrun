@@ -1,7 +1,7 @@
 import { defaultProfile, encodeRun, type Profile, type RunRecord, sanitizeProfile } from "@spidrun/core";
 import { deleteApp } from "firebase/app";
 import { GoogleAuthProvider, signInWithCredential, type User } from "firebase/auth";
-import { doc, setDoc, type Unsubscribe } from "firebase/firestore";
+import { disableNetwork, doc, enableNetwork, setDoc, type Unsubscribe } from "firebase/firestore";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { PENDING_MERGE_KEY, replayPendingMerge, signInAsGuest, signInOrLink } from "../../src/lib/auth";
@@ -196,6 +196,8 @@ describe("profile", () => {
         const user = await signInGoogle(h, "alice");
         const day = "2026-12-11";
 
+        for (const key of ["1:Gold:0", "2:Gold:0", "1:Gold:0"])
+            await saveProfile(h.db, user.uid, { masteryClaims: [{ key, decimals: 15 }] });
         await saveProfile(h.db, user.uid, { claims: [{ day, quest: 0, decimals: 15 }] });
         await saveProfile(h.db, user.uid, { claims: [{ day, quest: 1, decimals: 40 }] });
         await saveProfile(h.db, user.uid, { purchases: [{ day, item: "freeze", price: 100 }] });
@@ -206,6 +208,7 @@ describe("profile", () => {
             (p) => p.purchases.length > 1,
         );
 
+        expect(profile.masteryClaims.map((c) => c.key)).toEqual(["1:Gold:0", "2:Gold:0"]);
         expect(profile.claims).toEqual([
             { day, quest: 0, decimals: 15 },
             { day, quest: 1, decimals: 40 },
@@ -240,6 +243,7 @@ describe("guest sign-in", () => {
         const guest = await signInAsGuest(h);
         await appendRun(h.db, guest.uid, shared);
         await appendRun(h.db, guest.uid, guestOnly);
+        await saveProfile(h.db, guest.uid, { masteryClaims: [{ key: "1:Gold:0", decimals: 15 }] });
 
         const user = await signInOrLink(h, googleCredential("alice"));
 
@@ -249,6 +253,14 @@ describe("guest sign-in", () => {
             [encodeRun(shared), encodeRun(guestOnly)].sort(),
         );
         expect(await runsOf(h, account.uid, 2)).toEqual([shared, guestOnly]);
+        expect(
+            (
+                await firstMatching<Profile>(
+                    (deliver) => subscribeProfile(h.db, account.uid, deliver),
+                    () => true,
+                )
+            ).masteryClaims,
+        ).toEqual([{ key: "1:Gold:0", decimals: 15 }]);
     });
 });
 
@@ -296,6 +308,43 @@ describe("pending guest merge", () => {
         expect(localStorage.getItem(PENDING_MERGE_KEY)).toBeNull();
     });
 
+    test("a new stash with no verified recipient cannot transfer data", async () => {
+        const h = handles();
+        const account = await signInGoogle(h, "bob");
+        localStorage.setItem(
+            PENDING_MERGE_KEY,
+            JSON.stringify({ uid: null, runs: [encodeRun(record())], masteryClaims: [] }),
+        );
+        await replayPendingMerge(h);
+        expect(await readAllEncoded(h.db, account.uid)).toEqual([]);
+    });
+    test("only the intended account replays interrupted claims", async () => {
+        const h = handles();
+        const account = await signInGoogle(h, "alice");
+        const stash = {
+            uid: account.uid,
+            runs: [encodeRun(record())],
+            masteryClaims: [{ key: "1:Gold:0", decimals: 15 }],
+        };
+        const other = await signInGoogle(h, "bob");
+        localStorage.setItem(PENDING_MERGE_KEY, JSON.stringify(stash));
+        await replayPendingMerge(h);
+        expect(await readAllEncoded(h.db, other.uid)).toEqual([]);
+        await signInGoogle(h, "alice");
+        for (let i = 0; i < 2; i++) {
+            localStorage.setItem(PENDING_MERGE_KEY, JSON.stringify(stash));
+            await replayPendingMerge(h);
+        }
+        expect(
+            (
+                await firstMatching<Profile>(
+                    (deliver) => subscribeProfile(h.db, account.uid, deliver),
+                    () => true,
+                )
+            ).masteryClaims,
+        ).toEqual(stash.masteryClaims);
+        expect(await readAllEncoded(h.db, account.uid)).toEqual(stash.runs);
+    });
     test("a guest session leaves the stash for a later sign-in", async () => {
         const h = handles();
         const guest = await signInAsGuest(h);
@@ -321,4 +370,26 @@ describe("pending guest merge", () => {
         expect(await readAllEncoded(h.db, account.uid)).toEqual([encodeRun(record())]);
         expect(localStorage.getItem(PENDING_MERGE_KEY)).toBeNull();
     });
+});
+
+test("offline chest retries converge with another device after reconnection", async () => {
+    const a = handles(),
+        b = handles();
+    const { uid } = await signInGoogle(a, "offline");
+    await signInGoogle(b, "offline");
+    const first = { key: "1:Gold:0", decimals: 15 },
+        second = { key: "2:Gold:0", decimals: 40 };
+    await disableNetwork(a.db);
+    const write = saveProfile(a.db, uid, { masteryClaims: [first] });
+    await saveProfile(b.db, uid, { masteryClaims: [first, second] });
+    await enableNetwork(a.db);
+    await write;
+    await saveProfile(a.db, uid, { masteryClaims: [first] });
+    const next = handles();
+    await signInGoogle(next, "offline");
+    const profile = await firstMatching<Profile>(
+        (deliver) => subscribeProfile(next.db, uid, deliver),
+        (p) => p.masteryClaims.length > 0,
+    );
+    expect(profile.masteryClaims).toEqual([first, second]);
 });

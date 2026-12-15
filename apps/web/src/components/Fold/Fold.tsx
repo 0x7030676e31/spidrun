@@ -1,6 +1,5 @@
-import { createSignal, createUniqueId, type JSX, type ParentProps, Show } from "solid-js";
+import { createSignal, createUniqueId, type JSX, onCleanup, type ParentProps, Show } from "solid-js";
 
-import { flip } from "../../lib/flip";
 import { readString, writeString } from "../../lib/storage";
 import { useUiFeedback } from "../../lib/uiFeedback";
 import Icon from "../Icon/Icon";
@@ -17,14 +16,6 @@ interface FoldProps {
 }
 
 const keyOf = (id: string): string => `spidrun:fold:${id}`;
-const FADE_OUT: Keyframe[] = [{ opacity: 1 }, { opacity: 0, transform: "translateY(-6px)" }];
-// Matches --ease in tokens.scss.
-const FADE_OUT_TIMING: KeyframeAnimationOptions = {
-    duration: 140,
-    easing: "cubic-bezier(0.2, 0.8, 0.3, 1)",
-    fill: "forwards",
-};
-
 /** A card whose header opens and closes its content. It starts closed and remembers its state on the device. */
 export default function Fold(p: ParentProps<FoldProps>): JSX.Element {
     const [open, setOpen] = createSignal(readString(keyOf(p.id)) === "open");
@@ -32,51 +23,48 @@ export default function Fold(p: ParentProps<FoldProps>): JSX.Element {
     const [shown, setShown] = createSignal(open());
     const contentId = createUniqueId();
     const feedback = useUiFeedback();
-    let section: HTMLElement | undefined;
+
     let content: HTMLDivElement | undefined;
 
-    const relayout = (update: () => void): void => {
-        if (section?.parentElement) {
-            flip(section.parentElement, update);
-        } else {
-            update();
-        }
-    };
-
+    let animation: Animation | undefined;
+    onCleanup(() => animation?.cancel?.());
     const toggle = (): void => {
         const next = !open();
-
+        const height = shown() && content ? content.getBoundingClientRect().height : 0;
+        const opacity = shown() && content ? Number(getComputedStyle(content).opacity) : 0;
+        animation?.cancel?.();
+        animation = undefined;
         writeString(keyOf(p.id), next ? "open" : "closed");
         feedback?.toggle(next);
-
-        if (next) {
-            relayout(() => {
-                setOpen(true);
-                setShown(true);
-            });
+        setOpen(next);
+        if (next) setShown(true);
+        const panel = content;
+        if (!panel || !motionAllowed() || !panel.animate) {
+            setShown(next);
             return;
         }
-
-        setOpen(false);
-
-        const fading = motionAllowed() ? content?.animate?.(FADE_OUT, FADE_OUT_TIMING) : undefined;
-        const hide = (): void => {
-            // Opened again while fading out: keep the content.
-            if (!open()) {
-                relayout(() => setShown(false));
-            }
-        };
-
-        if (fading === undefined) {
-            hide();
-        } else {
-            fading.finished.then(hide, hide);
-        }
+        panel.style.overflow = "hidden";
+        const motion = panel.animate(
+            [
+                { height: `${height}px`, opacity },
+                { height: `${next ? panel.scrollHeight : 0}px`, opacity: next ? 1 : 0 },
+            ],
+            { duration: 240, easing: "cubic-bezier(.2,.8,.3,1)" },
+        );
+        animation = motion;
+        motion.finished.then(
+            () => {
+                if (animation !== motion) return;
+                animation = undefined;
+                panel.style.overflow = "";
+                if (!next) setShown(false);
+            },
+            () => {},
+        );
     };
 
     return (
         <section
-            ref={section}
             class={`${styles.fold} ${p.class ?? ""}`}
             data-fold={p.id}
             data-open={open() ? "" : undefined}
@@ -100,8 +88,8 @@ export default function Fold(p: ParentProps<FoldProps>): JSX.Element {
                 </button>
             </h2>
             <Show when={shown()}>
-                <div id={contentId} class={styles.content} ref={content}>
-                    {p.children}
+                <div id={contentId} ref={content} inert={!open()}>
+                    <div class={styles.content}>{p.children}</div>
                 </div>
             </Show>
         </section>

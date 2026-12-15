@@ -36,6 +36,7 @@ interface ResultsProps {
     /** How the run ended; No mercy names it. */
     endReason?: EndReason | null;
     feedback: Feedback;
+    onRetry?(): void;
     onContinue(): void;
 }
 
@@ -90,7 +91,7 @@ function Hero(p: { digits: number; newBest: boolean; bestStage: number; feedback
             <h1 data-result="digits">
                 <CountUp value={p.digits} tiers onTier={(tier) => p.feedback.milestone(tier)} />
             </h1>
-            <span class={styles.caption}>digits</span>
+            <span class={styles.caption}>{p.digits === 1 ? "digit" : "digits"}</span>
         </div>
     );
 }
@@ -102,25 +103,31 @@ export default function Results(p: ResultsProps): JSX.Element {
     );
     const rows = () => compareSplits(p.record.splits, p.pbBefore?.splits ?? null, p.bestSegmentsBefore);
 
-    const parts: Part[] = [
-        "count",
-        "target",
-        "best",
-        ...(grade().goal === null ? [] : (["goal"] as const)),
-        "details",
-        "continue",
-    ];
+    const practice = p.record.mode === "practice";
+    const accuracy = () => Math.round(recordStats(p.record).accuracy * 100);
+    const parts: Part[] = practice
+        ? ["count", "target", "details", "continue"]
+        : [
+              "count",
+              "target",
+              "best",
+              ...(grade().goal === null ? [] : (["goal"] as const)),
+              "details",
+              "continue",
+          ];
     const at = (part: Part): number => parts.indexOf(part);
     const stageOf: Record<Part, RevealStage> = {
         count: { ms: COUNT_MS },
-        target: {
-            ms: BAR_MS,
-            onEnd: () => {
-                if (grade().target.reached) {
-                    p.feedback.stamp();
-                }
-            },
-        },
+        target: practice
+            ? { ms: BAR_MS }
+            : {
+                  ms: BAR_MS,
+                  onEnd: () => {
+                      if (grade().target.reached) {
+                          p.feedback.stamp();
+                      }
+                  },
+              },
         best: {
             ms: BAR_MS,
             onEnd: () => {
@@ -137,10 +144,10 @@ export default function Results(p: ResultsProps): JSX.Element {
     return (
         <Reveal class={styles.results} stages={parts.map((part) => stageOf[part])}>
             <Stage at={at("count")} class={styles.top}>
-                <Rho mood={finishMood(grade().best.newBest, p.gain)} size={96} />
+                <Rho mood={finishMood(!practice && grade().best.newBest, p.gain)} size={96} />
                 <Hero
                     digits={p.record.digits}
-                    newBest={grade().best.newBest}
+                    newBest={!practice && grade().best.newBest}
                     bestStage={at("best")}
                     feedback={p.feedback}
                 />
@@ -152,55 +159,68 @@ export default function Results(p: ResultsProps): JSX.Element {
                     )}
                 </Show>
             </Stage>
-            <Stage at={at("target")} class={styles.row}>
-                <div class={styles.label}>
-                    <span>Today's target {grade().target.value}</span>
-                    <Show when={grade().target.reached}>
-                        <span class={styles.stamp} data-result="today-done">
-                            <Show when={grade().target.byThisRun}>
-                                <span class={styles.flame} data-result="streak-lit">
-                                    <Icon name="flame" size={16} stroke={2.5} fill />
-                                </span>
-                            </Show>
-                            Today done
-                        </span>
-                    </Show>
-                </div>
-                <Bar
-                    label="Today's target"
-                    value={p.record.digits}
-                    max={grade().target.value}
-                    result="target"
-                />
-            </Stage>
-            <Stage at={at("best")} class={styles.row}>
-                <div class={styles.label}>
-                    <span>{bestLabel(grade().best)}</span>
-                    <Show when={grade().best.newBest}>
-                        <span class={styles.newBest} data-result="new-pb">
-                            New best!
-                        </span>
-                    </Show>
-                </div>
-                <Bar
-                    label="Your best"
-                    value={p.record.digits}
-                    max={grade().best.before}
-                    result="best"
-                    special={grade().best.newBest}
-                />
-            </Stage>
-            <Show when={grade().goal}>
-                {(goal) => (
-                    <Stage at={at("goal")} class={styles.row}>
+            <Show
+                when={!practice}
+                fallback={
+                    <Stage at={at("target")} class={styles.row}>
                         <div class={styles.label}>
-                            <span>
-                                {p.record.digits} of {goal().value} goal
-                            </span>
+                            <span>Accuracy</span>
+                            <span data-result="accuracy">{accuracy()}%</span>
                         </div>
-                        <Bar label="Goal" value={p.record.digits} max={goal().value} result="goal" />
+                        <Bar label="Accuracy" result="accuracy-bar" value={accuracy()} max={100} />
                     </Stage>
-                )}
+                }
+            >
+                <Stage at={at("target")} class={styles.row}>
+                    <div class={styles.label}>
+                        <span>Today's target {grade().target.value}</span>
+                        <Show when={grade().target.reached}>
+                            <span class={styles.stamp} data-result="today-done">
+                                <Show when={grade().target.byThisRun}>
+                                    <span class={styles.flame} data-result="streak-lit">
+                                        <Icon name="flame" size={16} stroke={2.5} fill />
+                                    </span>
+                                </Show>
+                                Today done
+                            </span>
+                        </Show>
+                    </div>
+                    <Bar
+                        label="Today's target"
+                        value={p.record.digits}
+                        max={grade().target.value}
+                        result="target"
+                    />
+                </Stage>
+                <Stage at={at("best")} class={styles.row}>
+                    <div class={styles.label}>
+                        <span>{bestLabel(grade().best)}</span>
+                        <Show when={grade().best.newBest}>
+                            <span class={styles.newBest} data-result="new-pb">
+                                New best!
+                            </span>
+                        </Show>
+                    </div>
+                    <Bar
+                        label="Your best"
+                        value={p.record.digits}
+                        max={grade().best.before}
+                        result="best"
+                        special={grade().best.newBest}
+                    />
+                </Stage>
+                <Show when={grade().goal}>
+                    {(goal) => (
+                        <Stage at={at("goal")} class={styles.row}>
+                            <div class={styles.label}>
+                                <span>
+                                    {p.record.digits} of {goal().value} goal
+                                </span>
+                            </div>
+                            <Bar label="Goal" value={p.record.digits} max={goal().value} result="goal" />
+                        </Stage>
+                    )}
+                </Show>
             </Show>
             <Stage at={at("details")} class={styles.details}>
                 <span>
@@ -209,7 +229,7 @@ export default function Results(p: ResultsProps): JSX.Element {
                 <span>
                     <span data-result="dps">{recordStats(p.record).dps.toFixed(2)}</span> digits/s
                 </span>
-                <Show when={rows().length > 0}>
+                <Show when={!practice && rows().length > 0}>
                     <details class={styles.splits}>
                         <summary data-marker="icon">
                             <Icon name="forward" size={18} stroke={2.5} />
@@ -229,6 +249,13 @@ export default function Results(p: ResultsProps): JSX.Element {
                 <button type="button" data-variant="primary" class={styles.continue} onClick={p.onContinue}>
                     Continue
                 </button>
+                <Show when={p.onRetry}>
+                    {(retry) => (
+                        <button type="button" class={styles.continue} onClick={() => retry()()}>
+                            Try again
+                        </button>
+                    )}
+                </Show>
             </Stage>
         </Reveal>
     );

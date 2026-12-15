@@ -1,0 +1,220 @@
+@use "../../styles/mixins" as *;
+
+.collection {
+    @include card;
+}
+
+.collection,
+.award {
+    display: grid;
+    gap: var(--s3);
+    text-align: left;
+}
+
+.head,
+.row,
+.queue,
+.detail {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    flex-wrap: wrap;
+}
+
+.head {
+    justify-content: space-between;
+}
+
+.link {
+    @include text-button;
+    color: var(--link);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s1);
+
+    button {
+        display: grid;
+        justify-items: center;
+        padding: var(--s2) 0;
+        border: 2px solid transparent;
+        border-radius: var(--r-card);
+        background: transparent;
+        box-shadow: none;
+        color: var(--text);
+        font-size: 0.8125rem;
+        font-weight: 800;
+        cursor: pointer;
+
+        &[aria-pressed="true"] {
+            border-color: var(--link);
+        }
+        &[data-medal-count="0"] svg {
+            filter: grayscale(1);
+            opacity: 0.5;
+        }
+    }
+    strong {
+        @include digits;
+        font-size: 1.125rem;
+    }
+}
+
+.detail {
+    max-height: 12rem;
+    overflow: auto;
+    strong {
+        flex-basis: 100%;
+    }
+    a {
+        color: var(--link);
+    }
+}
+
+.award,
+.queue {
+    border-top: 2px solid var(--line);
+    padding-top: var(--s2);
+}
+
+.queue {
+    justify-content: center;
+    gap: var(--s3);
+    p {
+        color: var(--text-2);
+        font-size: 0.875rem;
+    }
+}
+
+.open {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    cursor: pointer;
+    &:disabled {
+        opacity: 1;
+        cursor: default;
+    }
+}
+
+.row > div {
+    flex: 1;
+}
+.row small {
+    color: var(--text-2);
+}
+.track {
+    @include bar-track;
+    margin: var(--s1) 0;
+    height: 8px;
+    div {
+        height: 100%;
+        background: var(--gold);
+        transform-origin: left;
+    }
+}
+.art {
+    display: block;
+    overflow: visible;
+    transform-origin: 50% 85%;
+}
+.lid,
+.latch,
+.coin {
+    transform-origin: center;
+    transform-box: fill-box;
+}
+.art[data-tap="3"] {
+    .lid {
+        transform: translateY(-17px) scaleY(0.65);
+    }
+    .latch {
+        transform: translateY(11px) scale(0.8);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .award[data-animate] .row:first-child {
+        svg {
+            animation: turn 520ms 220ms both;
+        }
+        .track div {
+            animation: fill 320ms both;
+        }
+    }
+    .art[data-tap="1"],
+    .art[data-tap="2"] {
+        animation: knock 260ms;
+    }
+    .art[data-tap="2"] .latch {
+        animation: rattle 300ms;
+    }
+    .art[data-tap="3"] {
+        .lid {
+            animation: lift 400ms both;
+        }
+        .latch {
+            animation: drop 280ms both;
+        }
+        .coin {
+            animation: bounce 480ms both;
+        }
+    }
+}
+@keyframes fill {
+    from {
+        transform: scaleX(var(--start));
+    }
+}
+@keyframes turn {
+    from {
+        transform: perspective(220px) rotateY(-100deg) scale(0.4);
+    }
+    68% {
+        transform: perspective(220px) rotateY(15deg) scale(1.18);
+    }
+}
+@keyframes knock {
+    25% {
+        transform: scale(1.09, 0.84);
+    }
+    65% {
+        transform: scale(0.94, 1.08);
+    }
+}
+@keyframes rattle {
+    25%,
+    75% {
+        transform: rotate(-9deg) scaleX(1.16);
+    }
+    50% {
+        transform: rotate(9deg);
+    }
+}
+@keyframes lift {
+    from {
+        transform: none;
+    }
+    60% {
+        transform: translateY(-24px) scaleY(0.6);
+    }
+}
+@keyframes drop {
+    from {
+        transform: none;
+    }
+    60% {
+        transform: translateY(14px) rotate(12deg);
+    }
+}
+@keyframes bounce {
+    from {
+        transform: translateY(12px) scale(0.2);
+        opacity: 0;
+    }
+    55% {
+        transform: translateY(-24px) rotateY(180deg);
+    }
+}

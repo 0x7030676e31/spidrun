@@ -1,7 +1,10 @@
 import type { RunRecord } from "../run/types";
 import type { DayKey } from "../util/day";
+import { dailyRates } from "./history";
 
 export interface DayDetail {
+    pace: number | null;
+    accuracy: number | null;
     day: DayKey;
     bestRanked: number | null;
     bestNoMercy: number | null;
@@ -15,6 +18,7 @@ export interface DayDetail {
 export function dayDetail(runs: readonly RunRecord[], day: DayKey): DayDetail {
     const detail: DayDetail = {
         day,
+        ...dailyRates(runs, day),
         bestRanked: null,
         bestNoMercy: null,
         runs: 0,

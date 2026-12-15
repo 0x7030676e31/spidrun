@@ -3,7 +3,8 @@ import { createEffect, createSignal, type JSX, on, onCleanup, Show } from "solid
 
 import type { Feedback } from "../../lib/feedback";
 import Badge from "../Badge/Badge";
-import { motionAllowed, useStage } from "../Reveal/Reveal";
+import { MedalAward } from "../MasteryMedal/Rewards";
+import { motionAllowed, useSkipped, useStage } from "../Reveal/Reveal";
 import styles from "./XpGain.module.scss";
 
 /** Matches the bar's transition. */
@@ -29,6 +30,18 @@ interface XpGainProps {
 /** The XP a run earned, filling the level bar level by level. Never holds up the screen around it. */
 export default function XpGain(p: XpGainProps): JSX.Element {
     const animate = motionAllowed();
+    const revealSkipped = useSkipped();
+    const [fastForward, skip] = createSignal(false);
+    const skipped = () => revealSkipped() || fastForward();
+    createEffect(() => {
+        if (!p.start || !animate || skipped() || !p.gain.mastery?.length) return;
+        const finish = (event: MouseEvent) => {
+            if (event.target instanceof Element && !event.target.closest("button,a,input")) skip(true);
+        };
+        document.addEventListener("click", finish);
+        onCleanup(() => document.removeEventListener("click", finish));
+    });
+    const [ready, setReady] = createSignal(!animate);
     const settled = (): Shown => ({
         ...p.gain.after,
         levelUp: p.gain.after.level > p.gain.before.level,
@@ -74,11 +87,18 @@ export default function XpGain(p: XpGainProps): JSX.Element {
         }
 
         timers.push(window.setTimeout(() => setShown(settled()), t));
+        if (p.gain.mastery?.length)
+            timers.push(
+                window.setTimeout(() => {
+                    setReady(true);
+                    p.feedback?.stamp();
+                }, t + FILL_MS),
+            );
     };
 
     createEffect(
         on(
-            () => p.start,
+            () => p.start && !skipped(),
             (start) => {
                 if (start && animate && !played) {
                     played = true;
@@ -88,6 +108,13 @@ export default function XpGain(p: XpGainProps): JSX.Element {
         ),
     );
 
+    createEffect(() => {
+        if (skipped()) {
+            for (const timer of timers) window.clearTimeout(timer);
+            setShown(settled());
+            setReady(true);
+        }
+    });
     onCleanup(() => {
         for (const timer of timers) {
             window.clearTimeout(timer);
@@ -143,6 +170,21 @@ export default function XpGain(p: XpGainProps): JSX.Element {
                     </Show>
                 </Show>
             </div>
+            <Show when={!!p.gain.mastery?.length && p.gain.mastery}>
+                {(gains) => (
+                    <div
+                        data-medal-reveal
+                        inert={!ready() || !p.start}
+                        style={{ visibility: ready() && p.start ? "visible" : "hidden" }}
+                    >
+                        <MedalAward
+                            gains={gains()}
+                            feedback={p.feedback}
+                            animate={ready() && p.start && animate && !skipped()}
+                        />
+                    </div>
+                )}
+            </Show>
         </div>
     );
 }

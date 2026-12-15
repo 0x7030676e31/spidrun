@@ -74,3 +74,10 @@ export function updateBreaksSetting(
 
     return { ...layout, changedAt: sameGroups ? previous.changedAt : now };
 }
+
+export function sectionForGroup(
+    sections: readonly DigitRange[],
+    group: DigitRange | undefined,
+): DigitRange | undefined {
+    return group && sections.find((s) => s.from <= group.from && s.to >= group.to);
+}

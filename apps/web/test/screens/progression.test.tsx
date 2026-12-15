@@ -8,11 +8,13 @@ import {
     type Profile,
     type Quest,
     type RunRecord,
+    runGain,
 } from "@spidrun/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../src/App";
 import { questLabel } from "../../src/components/Quests/Quests";
+import XpGain from "../../src/components/XpGain/XpGain";
 import type { Feedback } from "../../src/lib/feedback";
 import { renderWithAppState } from "../support/testAppState";
 
@@ -272,4 +274,60 @@ describe("Chest before loading", () => {
 
         expect(screen.queryByRole("button", { name: /Tap to open/ })).toBeNull();
     });
+});
+
+it("counts all six Gold chunks and pays only after the third tap", async () => {
+    const runs = Array.from({ length: 30 }, (_, i) =>
+        run({ digits: 600, endPos: 600, createdAt: NOW.getTime() - i }),
+    );
+    const { updateProfile } = renderAt("/profile", { runs });
+    const medal = await screen.findByRole("button", { name: "Gold, 6 chunks" });
+    fireEvent.click(medal);
+    expect(screen.getByText("3,000 points")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "See all medals" }));
+    expect(document.querySelectorAll("[data-medal-count]")).toHaveLength(9);
+    const chest = screen.getByRole("button", { name: /Open Plain chest/ });
+    fireEvent.click(chest);
+    fireEvent.click(chest);
+    expect(updateProfile).not.toHaveBeenCalled();
+    fireEvent.click(chest);
+    fireEvent.click(chest);
+    expect(updateProfile).toHaveBeenCalledTimes(1);
+    expect(updateProfile).toHaveBeenCalledWith({
+        masteryClaims: [{ key: "1:Gold:0", decimals: expect.any(Number) }],
+    });
+});
+
+it("a local Emerald crossing shows the award independently of player level", () => {
+    const gain = runGain(0, new Map([[1, 9999]]), run({ digits: 1, endPos: 1 }));
+    expect(gain.after.level).toBe(gain.before.level);
+    renderWithAppState(() => <XpGain gain={gain} start />, {
+        runs: Array.from({ length: 100 }, () => run({ digits: 100, endPos: 100 })),
+    });
+    expect(screen.getByText(/Chunk 1 · Emerald/)).toBeTruthy();
+    expect(screen.getByText("+200 decimals")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Open Silver chest/ })).toBeTruthy();
+});
+it("reserves the medal slot and lets a background tap finish XP without offering an unearned chest", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const gain = runGain(0, new Map([[1, 9999]]), run({ digits: 1, endPos: 1 }));
+    const { container } = renderWithAppState(() => <XpGain gain={gain} start />);
+    expect(container.querySelector<HTMLElement>("[data-medal-reveal]")?.inert).toBe(true);
+    fireEvent.click(document.body);
+    expect(container.querySelector<HTMLElement>("[data-medal-reveal]")?.inert).toBe(false);
+    expect(screen.queryByRole("button", { name: /Open Silver chest/ })).toBeNull();
+});
+it("collects multiple outstanding chests only once", async () => {
+    const runs = Array.from({ length: 30 }, (_, i) =>
+        run({ digits: 200, endPos: 200, createdAt: NOW.getTime() - i }),
+    );
+    const { updateProfile } = renderAt("/profile", { runs });
+    const collect = await screen.findByRole("button", { name: "Collect all (2)" });
+    fireEvent.click(collect);
+    fireEvent.click(collect);
+    expect(updateProfile).toHaveBeenCalledTimes(1);
+    expect(updateProfile.mock.calls[0]?.[0].masteryClaims?.map((c) => c.key)).toEqual([
+        "1:Gold:0",
+        "2:Gold:0",
+    ]);
 });

@@ -1,6 +1,7 @@
 import { type BreaksSetting, validBreaks } from "../chunks/chunks";
 import type { KeypadKind, ZeroPosition } from "../keypad/keypad";
 import { type ChestClaim, LOOK_IDS, type LookId, type Purchase, SHOP_ITEMS } from "../progression/economy";
+import type { MasteryClaim } from "../progression/masteryChests";
 import { chestDecimals, QUESTS_PER_DAY } from "../progression/quests";
 import type { InputStyle } from "../run/types";
 import { type ReferenceBestSetting, ROLLOVER_MAX_HOUR, type RolloverChange } from "./settings";
@@ -51,6 +52,7 @@ export interface Profile {
     purchases: Purchase[];
     /** Quest chests opened. */
     claims: ChestClaim[];
+    masteryClaims: MasteryClaim[];
     /** The look the figure wears; must be one that was bought. */
     look: LookId | null;
 }
@@ -86,6 +88,7 @@ export function defaultProfile(): Profile {
         layouts: {},
         purchases: [],
         claims: [],
+        masteryClaims: [],
         look: null,
     };
 }
@@ -235,6 +238,19 @@ export function sanitizeProfile(raw: unknown): Profile {
         layouts: sanitizeLayouts(raw.layouts),
         purchases,
         claims: sanitizeClaims(raw.claims),
+        masteryClaims: Array.isArray(raw.masteryClaims)
+            ? raw.masteryClaims
+                  .filter(
+                      (c): c is MasteryClaim =>
+                          c !== null &&
+                          typeof c === "object" &&
+                          typeof c.key === "string" &&
+                          /^[1-9]\d*:[A-Za-z]+:\d+$/.test(c.key) &&
+                          Number.isSafeInteger(c.decimals) &&
+                          c.decimals > 0,
+                  )
+                  .map(({ key, decimals }) => ({ key, decimals }))
+            : [],
         look: wornLook(raw.look, purchases),
     };
 }

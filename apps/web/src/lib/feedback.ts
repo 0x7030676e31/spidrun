@@ -23,6 +23,7 @@ export interface Feedback {
     stamp(): void;
     /** A new best on the results. */
     fanfare(): void;
+    chest?(tap: number, tier: number, upgrade: boolean): void;
     /** One notch of a slider, or a choice made in a list. */
     step(): void;
     /** A section opening (rising) or closing (falling). */
@@ -235,6 +236,18 @@ export function createWebFeedback(o: FeedbackLevels): Feedback {
             play(STAMP_BLIPS);
         },
 
+        chest(tap, tier, upgrade) {
+            const pitch = 2 ** (tier / 12);
+            vibrate(tap === 3 ? [25, 35, 55] : tap === 2 ? [12, 24, 12] : 18);
+            const notes = tap === 3 ? [330, 660, 880, 1100, 1320] : tap === 2 ? [155, 230] : [130];
+            if (upgrade && tap < 3) notes.push(520, 780);
+            play(
+                notes.map((hz, i) => ({
+                    hz: hz * pitch,
+                    ms: i === notes.length - 1 ? (tap === 3 ? 180 : 80) : 55,
+                })),
+            );
+        },
         fanfare() {
             vibrate(FANFARE_VIBRATION);
             play(FANFARE_BLIPS);

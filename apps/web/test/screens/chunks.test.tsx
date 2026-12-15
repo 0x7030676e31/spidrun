@@ -279,12 +279,14 @@ describe("ChunkDetail layout", () => {
 });
 
 describe("ChunkDetail drills", () => {
-    it("recommends a short lesson for the first unlearned group", async () => {
-        renderRoute("/chunks/1");
-        fireEvent.click(await screen.findByRole("button", { name: "Learn digits 1–10" }));
+    it("recommends a section lesson starting with its first group", async () => {
+        renderRoute("/chunks/1", {
+            profile: { layouts: { "1": { breaks: [10, 20], sections: [20], changedAt: 0 } } },
+        });
+        fireEvent.click(await screen.findByRole("button", { name: "Learn digits 1–20" }));
 
         expect(screen.getByText("Digits 1–10")).toBeTruthy();
-        expect(screen.getByText("Step 1 of 2")).toBeTruthy();
+        expect(screen.getByText("Step 1 of 4")).toBeTruthy();
     });
 
     it("offers the next chunk when a completed drill moves the frontier", async () => {
@@ -604,6 +606,23 @@ describe("Review", () => {
         expect(container.querySelector('li[aria-current="step"]')?.textContent).toBe("Chunk 3");
     });
 
+    it("shows a medal in Review without a rank change", () => {
+        renderReview({
+            runs: Array.from({ length: 2 }, () =>
+                run({
+                    mode: "practice",
+                    chunkTarget: null,
+                    startDigit: 101,
+                    endPos: 200,
+                    digits: 100,
+                    mistakes: [150],
+                }),
+            ),
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Go" }));
+        for (let pos = 101; pos <= 200; pos++) press(pi.at(pos));
+        expect(screen.getByText("Chunk 2 · Bronze")).toBeTruthy();
+    });
     it("celebrates a badge earned in Review before returning to the queue", () => {
         renderReview({
             runs: [run({ mode: "practice", chunkTarget: null, digits: 1330, endPos: 1330, mistakes: [150] })],

@@ -35,12 +35,13 @@ export function subscribeProfile(
  * what another device added.
  */
 export async function saveProfile(db: Firestore, uid: string, patch: Partial<Profile>): Promise<void> {
-    const { purchases, claims, ...rest } = patch;
+    const { purchases, claims, masteryClaims, ...rest } = patch;
 
     await setDoc(
         profileRef(db, uid),
         {
             ...rest,
+            ...(masteryClaims?.length ? { masteryClaims: arrayUnion(...masteryClaims) } : {}),
             ...(purchases === undefined ? {} : { purchases: arrayUnion(...purchases) }),
             ...(claims === undefined ? {} : { claims: arrayUnion(...claims) }),
         },

@@ -20,6 +20,7 @@ import Character from "../components/Character/Character";
 import Fold from "../components/Fold/Fold";
 import GoalBar from "../components/GoalBar/GoalBar";
 import Icon from "../components/Icon/Icon";
+import { MasteryCollection } from "../components/MasteryMedal/Rewards";
 import Modal from "../components/Modal/Modal";
 import WidgetsSection, { WIDGET_COUNT } from "../components/WidgetsSection/WidgetsSection";
 import { signOutUser } from "../lib/auth";
@@ -285,6 +286,7 @@ export default function Profile(): JSX.Element {
                 </div>
             </Fold>
 
+            <MasteryCollection />
             <Show when={best().length > 0}>
                 <Fold id="chunks" title="Best chunks" summary={chunksSummary()} class={styles.chunks}>
                     <ol>

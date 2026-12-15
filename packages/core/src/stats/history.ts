@@ -85,6 +85,14 @@ function metricValue(totals: Totals, metric: StatsMetric): number | null {
     }
 }
 
+export function dailyRates(runs: readonly RunRecord[], day: DayKey) {
+    const totals = emptyTotals();
+    for (const run of runs) {
+        if (run.localDay === day) add(totals, run);
+    }
+    return { pace: metricValue(totals, "pace"), accuracy: metricValue(totals, "accuracy") };
+}
+
 /** Monday on or before `day`. */
 export function weekStart(day: DayKey): DayKey {
     const [y, m, d] = day.split("-").map(Number) as [number, number, number];

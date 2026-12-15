@@ -68,6 +68,7 @@ const SUMMARY_WORDS: Record<StatsMetric, string> = {
 };
 
 function DayPanel(p: { runs: Parameters<typeof dayDetail>[0]; day: DayKey }): JSX.Element {
+    const app = useAppState();
     const detail = createMemo(() => dayDetail(p.runs, p.day));
     const items = (): { label: string; value: string }[] => [
         ...(detail().bestRanked === null
@@ -79,11 +80,31 @@ function DayPanel(p: { runs: Parameters<typeof dayDetail>[0]; day: DayKey }): JS
         { label: "Runs", value: String(detail().runs) },
         { label: "Digits", value: String(detail().digits) },
         { label: "Time", value: formatDuration(detail().timeMs) },
+        ...(["accuracy", "pace"] as const).flatMap((metric) => {
+            const value = detail()[metric];
+            return value === null
+                ? []
+                : [
+                      {
+                          label: metric === "pace" ? "Ranked pace" : "Accuracy",
+                          value: formatMetric(metric, value),
+                      },
+                  ];
+        }),
     ];
 
     return (
         <div class={styles.detail} data-day-detail>
             <h3>{formatLongDay(p.day)}</h3>
+            <p class={styles.note}>
+                {app.streak().frozenDays.includes(p.day)
+                    ? "Streak frozen"
+                    : app.summaries().get(p.day)?.done
+                      ? "Day complete"
+                      : detail().runs === 0
+                        ? "No activity"
+                        : "Played"}
+            </p>
             <dl>
                 <For each={items()}>
                     {(item) => (
@@ -285,9 +306,7 @@ export default function Stats(): JSX.Element {
                         relayout(() => setSelected((current) => (current === day ? null : day)))
                     }
                 />
-                <Show when={selected()} keyed>
-                    {(day) => <DayPanel runs={app.runs()} day={day} />}
-                </Show>
+                <Show when={selected()}>{(day) => <DayPanel runs={app.runs()} day={day()} />}</Show>
                 <div data-flip>
                     <YearStrip weeks={year()} onPickWeek={(monday) => showMonth(monday.slice(0, 7))} />
                 </div>

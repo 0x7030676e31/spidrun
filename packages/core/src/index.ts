@@ -12,6 +12,7 @@ export * from "./pi/digits";
 export * from "./progression/economy";
 export * from "./progression/level";
 export * from "./progression/mastery";
+export * from "./progression/masteryChests";
 export * from "./progression/quests";
 export * from "./run/engine";
 export * from "./run/feel";

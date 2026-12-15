@@ -135,15 +135,21 @@ describe("createWebFeedback", () => {
         feedback.toggle(true);
         feedback.toggle(false);
         feedback.tab();
+        feedback.chest?.(1, 0, false);
+        feedback.chest?.(2, 1, true);
+        feedback.chest?.(3, 1, false);
 
         const played = audio.oscillator.mock.calls.length;
 
-        expect(played).toBeGreaterThanOrEqual(4);
+        expect(played).toBeGreaterThanOrEqual(11);
 
         volume = 0;
         feedback.step();
         feedback.toggle(true);
         feedback.tab();
+        feedback.chest?.(1, 0, false);
+        feedback.chest?.(2, 1, true);
+        feedback.chest?.(3, 1, false);
 
         expect(audio.oscillator).toHaveBeenCalledTimes(played);
     });
