@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 .learn {
     position: relative;
     display: flex;
@@ -89,6 +91,12 @@
     left: calc(50% + var(--x));
     margin-top: 12px;
     translate: -50%;
+
+    // Its face goes down, not all of it.
+    @include pressed {
+        opacity: 1;
+        transform: none;
+    }
 
     &:focus-visible {
         border-radius: 40px;

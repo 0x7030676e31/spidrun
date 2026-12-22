@@ -7,6 +7,31 @@
     }
 }
 
+// Held down. `data-pressed` comes from lib/press.ts, which also sees taps too quick for `:active`.
+@mixin pressed {
+    &:active,
+    &[data-pressed] {
+        @content;
+    }
+}
+
+// A face on an edge, that goes down onto it.
+@mixin raised($edge, $depth: 5px) {
+    box-shadow: 0 $depth 0 $edge;
+    transition:
+        transform 190ms var(--ease-spring),
+        box-shadow 190ms var(--ease-spring),
+        filter 190ms var(--ease-settle);
+
+    @include pressed {
+        box-shadow: 0 0 0 $edge;
+        filter: brightness(0.9);
+        opacity: 1;
+        transform: translateY($depth) scale(0.985);
+        transition-duration: 40ms;
+    }
+}
+
 // A phone on its side: too low for everything in one column.
 @mixin low {
     @media (max-height: 480px) and (min-width: 600px) {
@@ -58,6 +83,7 @@
     &[data-pressed] {
         box-shadow: 0 0 0 var(--face-edge, var(--edge));
         filter: brightness(0.92);
+        opacity: 1;
         transform: translateY(var(--edge-depth)) scale(0.97);
         transition-duration: var(--t-press);
         transition-timing-function: var(--ease);

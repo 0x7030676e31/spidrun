@@ -25,6 +25,18 @@ export function comeIn(el: Element, delay = 0, from = "translateY(14px)", ms = 4
     }
 }
 
+/** The screen goes, before the next one comes in its place. Call what it returns once that has happened. */
+export async function goAway(screen: Element): Promise<() => void> {
+    if (isCalm()) {
+        return () => {};
+    }
+
+    const going = screen.animate({ opacity: [1, 0] }, { duration: 120, fill: "forwards", easing: "ease-in" });
+    await going.finished;
+
+    return () => going.cancel();
+}
+
 export function wait(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, isCalm() ? 0 : ms));
 }

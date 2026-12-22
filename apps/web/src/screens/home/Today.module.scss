@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 .hello {
     display: flex;
     align-items: center;
@@ -36,6 +38,8 @@
 }
 
 .card {
+    @include raised(var(--line), 4px);
+
     display: flex;
     align-items: center;
     gap: 14px;
@@ -46,17 +50,7 @@
     border: 2px solid var(--line);
     border-radius: var(--r-card);
     background: var(--plate);
-    box-shadow: 0 4px 0 var(--line);
     text-align: left;
-    transition:
-        transform 160ms var(--ease-settle),
-        box-shadow 160ms var(--ease-settle);
-
-    &:active {
-        box-shadow: none;
-        transform: translateY(4px);
-        transition-duration: 40ms;
-    }
 
     > span {
         flex: 1;
@@ -86,18 +80,14 @@
     }
 
     &[data-main] {
+        @include raised(var(--go-edge));
+
         border-color: var(--go);
         background: var(--go);
-        box-shadow: 0 5px 0 var(--go-edge);
         color: #fff;
         text-shadow:
             0 1px 0 var(--go-low),
             0 0 3px color-mix(in srgb, var(--go-low) 45%, transparent);
-
-        &:active {
-            box-shadow: none;
-            transform: translateY(5px);
-        }
 
         small,
         > svg {

@@ -6,10 +6,12 @@ import { openAccount } from "./account/account";
 import { browserTabs } from "./account/live";
 import { openStore } from "./account/store";
 import { steadyClock } from "./lib/clock";
+import { watchFocusRing } from "./lib/focusRing";
 import { startNative } from "./lib/native";
 import { forgetOldApp } from "./lib/oldApp";
 import { loadPi } from "./lib/pi";
 import { isNative } from "./lib/platform";
+import { watchPresses } from "./lib/press";
 import { afterWelcome } from "./lib/welcome";
 import { Failed } from "./screens/Failed";
 import "./styles/global.scss";
@@ -44,7 +46,7 @@ async function start(): Promise<void> {
             day: (at = now()) => dayKeyFor(new Date(at), 0),
         });
 
-        render(() => <App account={account} pi={pi} now={now} tab={dev?.tab} />, root);
+        render(() => <App account={account} pi={pi} now={now} tab={dev?.tab} root={root} />, root);
         dev?.show(account, pi);
     } catch (error) {
         console.error("could not start", error);
@@ -68,6 +70,8 @@ async function start(): Promise<void> {
 }
 
 forgetOldApp();
+watchPresses();
+watchFocusRing();
 afterWelcome(
     () => void start(),
     (welcome) => {

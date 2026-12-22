@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 .chunk,
 .check {
     --face: var(--go);
@@ -93,7 +95,9 @@
 
 .face {
     fill: var(--face);
-    transition: transform 190ms var(--ease-spring);
+    transition:
+        transform 190ms var(--ease-spring),
+        filter var(--t-hover) var(--ease-hover);
 }
 
 .glare {
@@ -126,15 +130,20 @@
 }
 
 // The stop is pressed through its button.
-button:active > .chunk .disc,
-button:active > .check .face {
-    transform: translateY(6px);
-    transition-duration: 50ms;
-}
+button {
+    @include pressed {
+        > .chunk .disc,
+        > .check .face {
+            filter: brightness(0.9);
+            transform: translateY(7px);
+            transition-duration: 40ms;
+        }
 
-button:active > .check b {
-    transform: translate(-50%, calc(-50% + 6px));
-    transition-duration: 50ms;
+        > .check b {
+            transform: translate(-50%, calc(-50% + 7px));
+            transition-duration: 40ms;
+        }
+    }
 }
 
 @media (hover: hover) {
@@ -155,7 +164,8 @@ button:active > .check b {
         fill: none;
         stroke: var(--lock);
         stroke-linecap: round;
-        stroke-width: 6.5;
+        stroke-linejoin: round;
+        stroke-width: 6.25;
     }
 
     .arc,

@@ -4,6 +4,7 @@ import { createUniqueId, For, Show } from "solid-js";
 import { count } from "../../lib/format";
 import type { StopState } from "./layout";
 import styles from "./Node.module.scss";
+import { RING_LENGTH, ringPath } from "./ring";
 
 const DIAMOND =
     "M23.7 6.9Q39 -6 54.3 6.9L68.7 19.1Q84 32 68.7 44.9L54.3 57.1Q39 70 23.7 57.1L9.3 44.9Q-6 32 9.3 19.1Z";
@@ -77,29 +78,32 @@ export function CheckpointFace(props: FaceProps & { index: number }) {
     );
 }
 
+/** Between two arcs, in px, with their round ends in it. */
+const HALF_GAP = 7;
+
 /** An arc for each section, as long as its digits. Once all are done the gaps close. */
 function Ring(props: { parts: readonly Part[] }) {
-    const point = (angle: number): string =>
-        `${(50 + 45 * Math.sin(angle)).toFixed(2)} ${(48 - 43 * Math.cos(angle)).toFixed(2)}`;
-    const arc = (from: number, to: number): string =>
-        `M${point(from)}A45 43 0 ${to - from > Math.PI ? 1 : 0} 1 ${point(to)}`;
-
     const arcs = () => {
         const whole = props.parts.reduce((sum, { digits }) => sum + digits, 0);
-        let angle = 0;
+        let at = 0;
 
         return props.parts.map(({ digits, done }) => {
-            const from = angle;
-            angle += (2 * Math.PI * digits) / whole;
-            const gap = props.parts.length > 1 ? Math.min(0.17, 0.3 * (angle - from)) : 0.001;
+            const from = at;
+            at += (RING_LENGTH * digits) / whole;
+            const gap = props.parts.length > 1 ? Math.min(HALF_GAP, 0.3 * (at - from)) : 0.05;
 
-            return { done, path: arc(from + gap, angle - gap), join: arc(angle - gap, angle + gap) };
+            return { done, path: ringPath(from + gap, at - gap), join: ringPath(at - gap, at + gap) };
         });
     };
     const isWhole = () => props.parts.every(({ done }) => done === 1);
 
     return (
-        <svg class={styles.ring} viewBox="0 0 100 96" data-whole={isWhole() || undefined} aria-hidden="true">
+        <svg
+            class={styles.ring}
+            viewBox="-14 -14 98 93"
+            data-whole={isWhole() || undefined}
+            aria-hidden="true"
+        >
             <For each={arcs()}>{({ path }) => <path d={path} />}</For>
             <For each={arcs()}>
                 {({ path, done }) => (

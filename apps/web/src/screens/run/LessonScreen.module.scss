@@ -242,19 +242,11 @@
     }
 
     .go {
+        @include raised(var(--go-edge), 4px);
+
         background: var(--go);
-        box-shadow: 0 4px 0 var(--go-edge);
         color: #fff;
         text-shadow: 0 1px 0 var(--go-low);
-        transition:
-            transform 190ms var(--ease-spring),
-            box-shadow 190ms var(--ease-spring);
-
-        &:active {
-            box-shadow: none;
-            transform: translateY(4px);
-            transition-duration: 50ms;
-        }
     }
 
     @media (max-width: 350px) {

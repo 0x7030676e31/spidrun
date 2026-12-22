@@ -96,7 +96,7 @@ test("a first visit: type, finish, and the same numbers on every screen and afte
     await page.getByRole("heading", { name: "New best!" }).waitFor();
     expect((await stats(page)).reached).toBe("12");
     await button(page, "Done").click();
-    expect(await stats(page)).toEqual(TWELVE);
+    await expect.poll(() => stats(page)).toEqual(TWELVE);
 
     await page.reload();
     await toRanked(page);
@@ -246,7 +246,7 @@ describe("learning", () => {
         await button(page, "Try again").click();
         await page.getByText("Best 40").waitFor();
         // The wrong digit is gone before the digits go back.
-        expect(await page.locator("[data-caret]").textContent()).toBe("");
+        await expect.poll(() => page.locator("[data-caret]").textContent()).toBe("");
         await page.waitForTimeout(450);
         await type(page, 101, 200);
         await page.getByRole("heading", { name: "Bronze!" }).waitFor();
@@ -397,6 +397,7 @@ test("every screen fits small and large windows", async () => {
     await button(page, "I already know some").click();
     await check("before showing");
     await button(page, "Start").click();
+    await page.getByLabel("3 of 3 lives left").waitFor();
     await type(page, 1, 175);
     await check("showing");
     await button(page, "Done").click();

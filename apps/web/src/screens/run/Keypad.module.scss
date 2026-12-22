@@ -24,6 +24,7 @@
         transition:
             transform 190ms var(--ease-spring),
             box-shadow 190ms,
+            filter 190ms,
             background-color 180ms;
         user-select: none;
 
@@ -32,9 +33,12 @@
         }
 
         &:active,
+        &[data-pressed],
         &[data-down] {
             box-shadow: none;
-            transform: translateY(5px);
+            filter: brightness(0.88);
+            opacity: 1;
+            transform: translateY(5px) scale(0.97);
             transition-duration: 30ms;
         }
     }

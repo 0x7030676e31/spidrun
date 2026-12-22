@@ -86,9 +86,24 @@ button {
     cursor: pointer;
     font: inherit;
     touch-action: manipulation;
+    transition:
+        transform 190ms var(--ease-spring),
+        opacity 190ms;
+
+    // Text and icons have no edge to go down onto.
+    @include pressed {
+        opacity: 0.6;
+        transform: scale(0.94);
+        transition-duration: 40ms;
+    }
 
     &:focus-visible {
         outline: 3px solid var(--quiet);
         outline-offset: 3px;
     }
+}
+
+// See lib/focusRing.ts.
+:root[data-touch] :focus-visible {
+    outline: none;
 }
