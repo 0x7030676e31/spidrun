@@ -146,19 +146,19 @@ export const HeartIcon = () => (
     </svg>
 );
 
-/** Gray until the day is done, like the count next to it. */
-export const FlameIcon = (props: { lit: boolean }) => (
+/** The outer flame and its core. Without colors it is out. */
+export const FlameIcon = (props: { lit: readonly [string, string] | null }) => (
     <svg viewBox="0 0 24 24" aria-hidden="true">
         <g transform="translate(.9 .7) scale(.925)" stroke-width="1.2" stroke-linejoin="round">
             <path
                 d="M13.2 1.5C13.5 5 15.7 6.8 17.5 8.9 19.3 11 20.6 12.9 20.6 15.3A8.6 8.6 0 0 1 3.4 15.3C3.4 12.3 4.6 10 6.2 8 7.2 9.6 8 10.3 9.2 10.5 8.8 6.8 10.3 3.7 13.2 1.5Z"
-                fill={props.lit ? "#ff9600" : "var(--lock)"}
-                stroke={props.lit ? "#ff9600" : "var(--lock)"}
+                fill={props.lit?.[0] ?? "var(--lock)"}
+                stroke={props.lit?.[0] ?? "var(--lock)"}
             />
             <path
                 d="M12.3 11.8C12.8 13.7 16.2 14.7 16.2 17.6A4.2 4.2 0 0 1 7.8 17.6C7.8 15.2 10.6 14.3 12.3 11.8Z"
-                fill={props.lit ? "#ffd43b" : "var(--lock-ink)"}
-                stroke={props.lit ? "#ffd43b" : "var(--lock-ink)"}
+                fill={props.lit?.[1] ?? "var(--lock-ink)"}
+                stroke={props.lit?.[1] ?? "var(--lock-ink)"}
             />
         </g>
     </svg>

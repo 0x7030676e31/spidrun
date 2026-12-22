@@ -13,7 +13,6 @@ import {
 
 import type { Account } from "./account/account";
 import { isDesign } from "./dev/designs";
-import { slipWords } from "./dev/designs/slipWords";
 import { goAway, isCalm, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
 import { pressSeen } from "./lib/press";
@@ -21,19 +20,15 @@ import { Digits } from "./screens/digits/Digits";
 import { Free } from "./screens/free/Free";
 import { Hello } from "./screens/Hello";
 import { Home, type Place, type Tab } from "./screens/home/Home";
-import { ChunkFace, partsOf } from "./screens/learn/Node";
 import { Prep } from "./screens/Prep";
-import { type Ending, endingOf } from "./screens/result/endings";
+import { actionsOf, type Ending, endingOf, pagesOf, type ResultPage } from "./screens/result/endings";
 import { type Spot, spotsOnScreen } from "./screens/result/gather";
-import { MedalPage } from "./screens/result/MedalPage";
-import { Page } from "./screens/result/Page";
-import { Tally } from "./screens/result/Tally";
+import { Result } from "./screens/result/Result";
 import { Review } from "./screens/review/Review";
 import { Room } from "./screens/room/Room";
 import { LessonScreen } from "./screens/run/LessonScreen";
 import { RunScreen } from "./screens/run/RunScreen";
 import { Sequence } from "./screens/sequence/Sequence";
-import { Rho } from "./ui/Rho";
 
 /** How long the last digit stays before the run makes room for what follows. */
 const LAST_LOOK = 520;
@@ -64,6 +59,17 @@ export function App(props: AppProps) {
         const outcome = account.outcome();
 
         return outcome && endingOf(outcome, account.plans());
+    });
+    const pages = createMemo((): ResultPage[] => {
+        const [outcome, end] = [account.outcome(), ending()];
+
+        if (outcome === null || end === null) {
+            return [];
+        }
+
+        const own = pagesOf(outcome, end);
+
+        return __DEV_UI__ && end.kind === "stay" && isDesign("slip", "page") ? [end, ...own] : own;
     });
     const [showing, setShowing] = createSignal(ending() !== null);
 
@@ -124,8 +130,11 @@ export function App(props: AppProps) {
     const staysOn = (kind: Ending["kind"] | undefined): boolean =>
         kind === "stay" && !(__DEV_UI__ && isDesign("slip", "page"));
 
+    /** A slip was told on the run's own screen, and a new level or a lit flame may still follow. */
+    const closeRun = (): void => (pages().length > 0 ? void leave(() => setShowing(true)) : close());
+
     /** The run goes and what follows comes. The digits of a learned chunk leave their lines themselves. */
-    const moveOn = async (to: Ending, digits: Spot[]): Promise<void> => {
+    const moveOn = async (digits: Spot[]): Promise<void> => {
         setSpots(digits);
 
         if (digits.length === 0) {
@@ -133,7 +142,7 @@ export function App(props: AppProps) {
             await wait(FADE);
         }
 
-        if (to.kind === "back") {
+        if (pages().length === 0) {
             putAway();
         } else {
             setShowing(true);
@@ -155,7 +164,7 @@ export function App(props: AppProps) {
             return;
         }
 
-        if (now.kind !== "back") {
+        if (pages().length > 0) {
             await wait(LAST_LOOK);
         }
 
@@ -164,7 +173,7 @@ export function App(props: AppProps) {
             return;
         }
 
-        await moveOn(now, now.kind === "medal" && !isCalm() ? spotsOnScreen() : []);
+        await moveOn(now.kind === "medal" && !isCalm() ? spotsOnScreen() : []);
     };
 
     // Behind every screen, so red fades to red.
@@ -177,7 +186,7 @@ export function App(props: AppProps) {
 
     onMount(() => {
         // Closed while it was being typed: there is no screen left to stay on or to go back from.
-        if (ending()?.kind === "back" || ending()?.kind === "stay") {
+        if (ending() !== null && pages().length === 0) {
             putAway();
         }
 
@@ -201,7 +210,7 @@ export function App(props: AppProps) {
         const now = ending();
 
         if (now) {
-            await moveOn(now, []);
+            await moveOn([]);
         }
 
         setLit(false);
@@ -227,51 +236,20 @@ export function App(props: AppProps) {
             }
         >
             <Match when={showing() && account.outcome()} keyed>
-                {(outcome) => {
-                    const said = endingOf(outcome, account.plans());
-                    const common = {
-                        outcome,
-                        get unsaved() {
-                            return account.unsaved();
-                        },
-                        onSaveAgain: () => void account.saveAgain(),
-                        onStart: start,
-                        onDone: close,
-                    };
-
-                    switch (said.kind) {
-                        case "tally":
-                            return <Tally {...common} words={said} pi={props.pi} />;
-                        case "page":
-                            return <Page {...common} words={said} art={<Rho mood={said.mood} />} />;
-                        case "offer":
-                            return (
-                                <Page
-                                    {...common}
-                                    words={said}
-                                    art={
-                                        <ChunkFace
-                                            chunk={said.chunk}
-                                            state="now"
-                                            parts={partsOf(account.plans(), said.chunk, () => 1)}
-                                        />
-                                    }
-                                />
-                            );
-                        case "medal":
-                            return <MedalPage {...common} text={said.text} spots={spots()} />;
-                        case "stay":
-                            return __DEV_UI__ ? (
-                                <Page
-                                    {...common}
-                                    words={slipWords(outcome, props.pi)}
-                                    art={<Rho mood="thinking" />}
-                                />
-                            ) : null;
-                        default:
-                            return null;
-                    }
-                }}
+                {(outcome) => (
+                    <Result
+                        outcome={outcome}
+                        pages={pages()}
+                        actions={actionsOf(endingOf(outcome, account.plans()))}
+                        plans={account.plans()}
+                        pi={props.pi}
+                        spots={spots()}
+                        unsaved={account.unsaved()}
+                        onSaveAgain={() => void account.saveAgain()}
+                        onStart={start}
+                        onDone={close}
+                    />
+                )}
             </Match>
             <Match when={isStepwise(account.session()?.mode) && account.session()}>
                 {(session) => (
@@ -306,7 +284,7 @@ export function App(props: AppProps) {
                         onCarryOn={account.carryOn}
                         // Trying again winds the same lines back.
                         onStart={(next) => (next.mode === "pass" ? stay(() => begin(next)) : start(next))}
-                        onClose={close}
+                        onClose={closeRun}
                         onLit={() => void onLit()}
                     />
                 )}

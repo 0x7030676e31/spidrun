@@ -1,0 +1,269 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    --size: 150px;
+
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+    padding-top: env(safe-area-inset-top);
+
+    > :last-child {
+        position: relative;
+        width: 100%;
+        max-width: var(--page-width);
+        margin: 0 auto;
+    }
+
+    @media (max-height: 620px) {
+        --size: 96px;
+    }
+}
+
+// The gem's color behind everything: a glow while it charges, all of it when it changes.
+.wash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        circle at 50% 34%,
+        color-mix(in srgb, var(--gem, transparent) 58%, var(--bg)),
+        color-mix(in srgb, var(--gem, transparent) 16%, var(--bg)) 75%
+    );
+    opacity: 0;
+    transition: opacity 620ms ease;
+
+    [data-phase="charge"] > & {
+        opacity: 0.4;
+        transition: opacity var(--charge) ease-in;
+    }
+
+    [data-phase="up"] > & {
+        opacity: 1;
+        transition: opacity 460ms ease-out;
+    }
+}
+
+.content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+
+    @include low {
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 40px;
+        width: 100%;
+        max-width: var(--page-width);
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+}
+
+.stage {
+    position: relative;
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-height: 130px;
+
+    @include low {
+        flex: none;
+        width: 180px;
+    }
+}
+
+.flood {
+    position: absolute;
+    top: calc(50% - 200px);
+    left: calc(50% - 200px);
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(
+        closest-side,
+        color-mix(in srgb, var(--gem, transparent) 62%, var(--bg)),
+        color-mix(in srgb, var(--gem, transparent) 24%, var(--bg)) 98.5%,
+        transparent
+    );
+    transform: scale(0);
+}
+
+.flight {
+    position: relative;
+}
+
+.lift {
+    position: relative;
+    transition: transform 620ms cubic-bezier(0.3, 0, 0.2, 1);
+
+    [data-phase="charge"] & {
+        transform: scale(1.12);
+        transition: transform var(--charge) ease-in-out;
+    }
+
+    [data-phase="up"] & {
+        transform: scale(1.24);
+        transition: transform 520ms var(--ease-settle);
+    }
+}
+
+.around {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 420ms;
+
+    [data-phase="charge"] &,
+    [data-phase="up"] &,
+    [data-flooded] & {
+        opacity: 1;
+    }
+}
+
+// The outer circles would run through the words, so they wait until those are gone. The last child is the light.
+.page:not([data-flooded]) .around > :nth-child(n + 4):not(:last-child) {
+    visibility: hidden;
+}
+
+@include low {
+    .page:not([data-flooded]) .around > :nth-child(n + 2):not(:last-child) {
+        visibility: hidden;
+    }
+}
+
+.prop {
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+}
+
+.light {
+    position: absolute;
+    inset: 0;
+    filter: brightness(0) invert(1);
+    opacity: 0;
+}
+
+.words {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 0 20px 32px;
+    text-align: center;
+    transition:
+        opacity 360ms,
+        transform 520ms var(--ease-settle);
+
+    [data-flooded] & {
+        opacity: 0;
+        transform: translateY(16px);
+        transition:
+            opacity 260ms,
+            transform 360ms ease-in;
+    }
+
+    h1 {
+        font-size: 1.875rem;
+        font-weight: 1000;
+        line-height: 1.2;
+    }
+
+    p {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 2px 12px;
+        margin-top: 12px;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        transition: color 400ms;
+    }
+
+    b {
+        color: var(--link);
+        font-size: 1.25rem;
+        font-weight: 900;
+        transition: color 400ms;
+    }
+
+    [data-phase="up"] & :is(p, b) {
+        color: var(--text);
+    }
+
+    @media (max-height: 620px) {
+        padding-bottom: 12px;
+
+        h1 {
+            font-size: 1.5rem;
+        }
+    }
+
+    @include low {
+        flex: 1;
+        margin: 0;
+        padding: 0;
+        text-align: left;
+    }
+}
+
+.bar {
+    position: relative;
+    height: 18px;
+    margin-top: 22px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--track);
+
+    i {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: var(--go);
+    }
+
+    .spent {
+        background: color-mix(in srgb, var(--go), #fff 55%);
+        opacity: 0;
+    }
+
+    @media (max-height: 620px) {
+        margin-top: 12px;
+    }
+}
+
+.say {
+    position: absolute;
+    top: var(--say);
+    right: 20px;
+    left: 20px;
+    font-size: 2.5rem;
+    font-weight: 1000;
+    line-height: 1.1;
+    text-align: center;
+
+    @media (max-height: 620px) {
+        font-size: 2rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wash,
+    .lift,
+    .around,
+    .words,
+    .words p,
+    .words b {
+        transition: none;
+    }
+}

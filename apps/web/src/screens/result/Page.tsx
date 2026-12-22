@@ -1,3 +1,4 @@
+import type { Run } from "@spidrun/core";
 import { createSignal, type JSX, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
@@ -12,7 +13,7 @@ import styles from "./Page.module.scss";
 const READY = 620;
 
 /** A result in a few words under a picture. */
-export function Page(props: ResultProps & { words: PageWords; art: JSX.Element }) {
+export function Page(props: ResultProps & { words: PageWords; art: JSX.Element; run: Run | null }) {
     let art!: HTMLDivElement;
     let words!: HTMLDivElement;
     let facts!: HTMLDivElement;
@@ -57,10 +58,10 @@ export function Page(props: ResultProps & { words: PageWords; art: JSX.Element }
                     <Show when={props.words.note}>{(note) => <p class={styles.note}>{note()}</p>}</Show>
                 </div>
                 <div ref={facts} class={styles.facts}>
-                    <Facts run={props.outcome.run} />
+                    <Facts run={props.run} />
                 </div>
             </div>
-            <Actions {...props} actions={props.words.actions} ready={ready()} />
+            <Actions {...props} ready={ready()} />
         </main>
     );
 }

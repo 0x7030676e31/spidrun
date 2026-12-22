@@ -55,7 +55,7 @@ export function MedalPage(props: ResultProps & { text: string; spots: readonly S
                 <h1>Bronze!</h1>
                 <p>{props.text}</p>
                 <Facts run={props.outcome.run} />
-                <Actions {...props} actions={[{ label: "Continue" }]} ready={ready()} />
+                <Actions {...props} ready={ready()} />
             </div>
         </main>
     );

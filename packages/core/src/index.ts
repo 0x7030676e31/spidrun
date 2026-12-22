@@ -9,6 +9,7 @@ export * from "./pi/compute";
 export * from "./pi/digits";
 export * from "./pi/search";
 export * from "./progression/earning";
+export * from "./progression/gem";
 export * from "./progression/level";
 export * from "./session/drills";
 export * from "./session/lessonPlace";

@@ -1,5 +1,5 @@
 import type { Activity } from "@spidrun/core";
-import { For, Show } from "solid-js";
+import { createEffect, For, Show } from "solid-js";
 
 import { Button } from "../../ui/Button";
 import styles from "./Actions.module.scss";
@@ -17,8 +17,23 @@ interface ActionsProps {
 
 /** What can follow a result, at its foot. */
 export function Actions(props: ActionsProps) {
+    let foot!: HTMLDivElement;
+
+    // Enter goes on, and a screen reader is taken to what changed.
+    createEffect(() => {
+        if (props.ready) {
+            foot.querySelector<HTMLElement>(":scope > button")?.focus({ preventScroll: true });
+        }
+    });
+
     return (
-        <div class={styles.foot} data-ready={props.ready || undefined} inert={!props.ready}>
+        <div
+            ref={foot}
+            class={styles.foot}
+            data-actions
+            data-ready={props.ready || undefined}
+            inert={!props.ready}
+        >
             <Show when={props.unsaved}>
                 <p role="alert">
                     This run isn't saved yet. The device may be out of space.

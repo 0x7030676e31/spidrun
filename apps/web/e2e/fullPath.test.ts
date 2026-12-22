@@ -2,7 +2,18 @@ import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { DIGITS, miss, openApp, openSite, type Site, stats, type } from "./browser";
-import { answerPrompt, button, endRun, finishLesson, firstRun, goHome, showKnown, toRanked } from "./steps";
+import {
+    answerPrompt,
+    button,
+    endRun,
+    finishLesson,
+    firstRun,
+    goHome,
+    nextPage,
+    pastResult,
+    showKnown,
+    toRanked,
+} from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -28,12 +39,44 @@ test("a first visit: type, finish, and the same numbers on every screen and afte
 
     await page.getByRole("heading", { name: "New best!" }).waitFor();
     expect((await stats(page)).reached).toBe("12");
-    await button(page, "Done").click();
+    await pastResult(page, "Done");
     await expect.poll(() => stats(page)).toEqual(TWELVE);
 
     await page.reload();
     await toRanked(page);
     expect(await stats(page)).toEqual(TWELVE);
+    expect(errors).toEqual([]);
+});
+
+test("everything a run came to has a page, once and in order", async () => {
+    const { page, errors } = await openApp(site, context);
+    await firstRun(page, 420);
+    await endRun(page);
+    await page.getByRole("heading", { name: "New best!" }).waitFor();
+    await nextPage(page);
+
+    // The level changes on its own, without anything to hurry it.
+    await page.getByRole("heading", { name: "Level 1", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Level 2!", exact: true }).waitFor();
+    await page.getByText(/^\d+ to level 3$/).waitFor();
+    await nextPage(page);
+
+    // Typed without a slip, so its whole chunks are learned too.
+    await page.getByText("Chunks 1–4 are learned.").waitFor();
+    await nextPage(page);
+
+    await page.getByRole("heading", { name: "1 day streak" }).waitFor();
+    await pastResult(page, "Play again");
+    await page.getByLabel("3 of 3 lives left").waitFor();
+    await type(page, 1, 20);
+    await endRun(page);
+
+    // The day was done already, so what can follow is on the page before.
+    await nextPage(page);
+    await page.getByRole("heading", { name: "Level 2", exact: true }).waitFor();
+    await button(page, "Done").click();
+    await button(page, "Start a run").waitFor();
+    expect(await stats(page)).toMatchObject({ level: "2", streak: "1", best: "420" });
     expect(errors).toEqual([]);
 });
 
@@ -48,7 +91,8 @@ test("three slips end a run, and a tap hurries its result", async () => {
 
     await page.locator('[data-stat="reached"]').waitFor();
     await page.locator('[data-stat="reached"]').click();
-    await button(page, "Play again").click({ timeout: 600 });
+    await page.locator("[data-ready]").waitFor({ timeout: 600 });
+    await pastResult(page, "Play again");
     await page.getByLabel("3 of 3 lives left").waitFor();
     await page.keyboard.press("Escape");
     await button(page, "Start a run").waitFor();
@@ -72,8 +116,7 @@ describe("No Mercy", () => {
         await type(page, 1, 14);
         await miss(page, 15);
         await page.getByRole("heading", { name: "New best!" }).waitFor();
-        await page.locator('[data-stat="reached"]').click();
-        await button(page, "Done").click();
+        await pastResult(page, "Done");
         await button(page, "Start a run").waitFor();
         expect(await stats(page)).toMatchObject({ best: "0", streak: "1" });
 
@@ -136,8 +179,7 @@ describe("closing the app", () => {
             await page.locator("[data-stat]").first().waitFor();
 
             if (await page.locator('[data-stat="reached"]').isVisible()) {
-                await page.locator('[data-stat="reached"]').click();
-                await button(page, "Done").click();
+                await pastResult(page, "Done");
             }
 
             await toRanked(page);
@@ -159,8 +201,7 @@ test("a second tab leaves the first one's run alone and hears when it is done", 
     await button(second.page, "Ranked").waitFor();
     expect((await stats(second.page)).best).toBe("15");
 
-    await first.page.locator('[data-stat="reached"]').click();
-    await button(first.page, "Play again").click();
+    await pastResult(first.page, "Play again");
     await first.page.getByLabel("3 of 3 lives left").waitFor();
     await type(first.page, 1, 20);
     await endRun(first.page);
@@ -217,7 +258,7 @@ describe("learning", () => {
         await page.getByRole("progressbar").waitFor();
         await finishLesson(page);
 
-        await button(page, "Try it now").click();
+        await pastResult(page, "Try it now");
         await page.getByText("of 100").waitFor();
         await type(page, 101, 140);
         await miss(page, 141);
@@ -229,7 +270,7 @@ describe("learning", () => {
         await page.waitForTimeout(450);
         await type(page, 101, 200);
         await page.getByRole("heading", { name: "Bronze!" }).waitFor();
-        await button(page, "Continue").click();
+        await pastResult(page);
         await page.getByText("2 of 10 chunks learned").waitFor();
 
         await page.reload();
@@ -254,7 +295,7 @@ describe("learning", () => {
 
         await page.getByRole("heading", { name: "Good start" }).waitFor();
         await page.getByText("30 digits of chunk 1.").waitFor();
-        await button(page, "Continue").click();
+        await pastResult(page);
         await button(page, "Learn").waitFor();
         expect(errors).toEqual([]);
     });
@@ -383,7 +424,11 @@ test("every screen fits small and large windows", async () => {
     await page.locator('[data-stat="reached"]').click();
     await page.waitForTimeout(400);
     await check("shown");
-    await button(page, "See your path").click();
+    await nextPage(page);
+    await page.mouse.click(5, 5);
+    await page.waitForTimeout(400);
+    await check("level");
+    await pastResult(page, "See your path");
     await page.waitForTimeout(1200);
     await check("path");
     await button(page, "Jump to other digits").click();
@@ -405,6 +450,7 @@ test("every screen fits small and large windows", async () => {
     await page.getByRole("progressbar").waitFor();
     await check("lesson");
     await finishLesson(page);
+    await nextPage(page);
     await page.waitForTimeout(700);
     await check("offer");
     await button(page, "Try it now").click();
@@ -435,7 +481,13 @@ test("every screen fits small and large windows", async () => {
     await page.locator('[data-stat="reached"]').click();
     await page.waitForTimeout(400);
     await check("result");
-    await button(page, "Done").click();
+    await nextPage(page);
+    await nextPage(page);
+    await page.getByRole("heading", { name: "1 day streak" }).waitFor();
+    await page.mouse.click(5, 5);
+    await page.waitForTimeout(400);
+    await check("streak");
+    await pastResult(page, "Done");
     await page.waitForTimeout(300);
     await check("ranked");
     await page.getByRole("button", { name: /^Look up digits/ }).click();
@@ -462,7 +514,7 @@ test("every screen fits small and large windows", async () => {
     await page.locator('[data-stat="reached"]').click();
     await page.waitForTimeout(400);
     await check("sequence, left early");
-    await button(page, "Continue").click();
+    await pastResult(page);
     await page.getByRole("button", { name: /^Free practice/ }).click();
     await page.waitForTimeout(400);
     await check("free practice");

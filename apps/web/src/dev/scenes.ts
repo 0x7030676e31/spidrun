@@ -1,4 +1,4 @@
-import type { Activity } from "@spidrun/core";
+import { type Activity, xpToReach } from "@spidrun/core";
 
 import type { Place, Tab } from "../screens/home/Home";
 import type { Typing } from "./autopilot";
@@ -14,12 +14,19 @@ export interface Scene {
     mercy?: boolean;
     activity?: Activity;
     typing?: Typing;
+    /** One page of a result on its own, with made-up numbers. */
+    page?: { kind: "level"; xp: readonly [before: number, after: number] } | { kind: "streak"; days: number };
 }
 
 const PASS: Activity = { mode: "pass", chunk: 18 };
 const free = (after: number, aim: number): Activity => ({ mode: "free", after, aim });
 const REVIEW: Activity = { mode: "review", chunk: 7 };
 const sequence = (count: number): Activity => ({ mode: "sequence", after: 0, to: 1700, count, weak: true });
+/** Just short of `level`, and `more` XP later. */
+const towards = (level: number, more: number): Scene["page"] => ({
+    kind: "level",
+    xp: [xpToReach(level) - 120, xpToReach(level) - 120 + more],
+});
 const LAST: Activity = { mode: "learn", chunk: 18, section: 3 };
 
 export const SCENES: Record<string, readonly Scene[]> = {
@@ -63,6 +70,16 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Slip", player: "ready", activity: PASS, typing: { to: 62, slips: 1 } },
         { name: "Passed", player: "ready", activity: PASS, typing: { to: "end" } },
         { name: "Group that slipped", player: "ready", activity: { mode: "mend", position: 1763 } },
+    ],
+    "Level and streak": [
+        { name: "XP, same level", player: "month", page: towards(8, 90) },
+        { name: "Level 8", player: "month", page: towards(8, 260) },
+        { name: "Level 20", player: "month", page: towards(20, 400) },
+        { name: "Level 100", player: "month", page: towards(100, 900) },
+        { name: "Seven levels", player: "month", page: towards(4, 4200) },
+        ...[1, 2, 7, 30, 100, 365, 1000].map(
+            (days): Scene => ({ name: `Day ${days}`, player: "month", page: { kind: "streak", days } }),
+        ),
     ],
     Checkpoint: [
         { name: "Start", player: "checkpoint", activity: { mode: "checkpoint", index: 0 } },

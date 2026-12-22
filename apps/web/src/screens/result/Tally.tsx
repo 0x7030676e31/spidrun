@@ -121,7 +121,7 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
                     <Facts run={outcome.run} pace />
                 </div>
             </div>
-            <Actions {...props} actions={words.actions} ready={played()} />
+            <Actions {...props} ready={played()} />
         </main>
     );
 }

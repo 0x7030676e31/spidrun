@@ -32,6 +32,8 @@ export interface Action {
 export interface ResultProps {
     outcome: Outcome;
     unsaved: boolean;
+    /** The first is the main one. Without an activity it goes on. */
+    actions: readonly Action[];
     onSaveAgain: () => void;
     onStart: (activity: Activity) => void;
     onDone: () => void;
@@ -72,7 +74,10 @@ export type Ending =
     | ({ kind: "offer"; chunk: number } & PageWords)
     | { kind: "medal"; chunk: number; text: string };
 
-const DONE: readonly Action[] = [{ label: "Continue" }];
+/** One screen of a result. */
+export type ResultPage = Exclude<Ending, { kind: "back" }> | { kind: "level" } | { kind: "streak" };
+
+export const NEXT: readonly Action[] = [{ label: "Continue" }];
 
 function afterRanked({ session, before, after }: Outcome): Ending {
     const { mode, reached } = session;
@@ -138,7 +143,7 @@ function leftEarly(session: Session): Ending {
         isGreat: false,
         title: typed.digits === 1 ? "digit" : "digits",
         text: "",
-        actions: DONE,
+        actions: NEXT,
     };
 }
 
@@ -302,7 +307,7 @@ function afterLesson(outcome: Outcome, plans: Plans): Ending {
 
         return isReady
             ? offer(chunk, after.learning.furthest, true)
-            : { kind: "page", mood: "cheer", title: "Practice done!", text: "", actions: DONE };
+            : { kind: "page", mood: "cheer", title: "Practice done!", text: "", actions: NEXT };
     }
 
     const { chunk, section } = lesson;
@@ -319,7 +324,7 @@ function afterLesson(outcome: Outcome, plans: Plans): Ending {
         mood: "cheer",
         title: `Section ${section + 1} done!`,
         text: `${left} more to learn chunk ${count(chunk)}.`,
-        actions: DONE,
+        actions: NEXT,
     };
 }
 
@@ -343,7 +348,7 @@ function afterCheckpoint({ session, run }: Outcome): Ending {
                 : isFirst
                   ? `${range} are open.`
                   : `${range} still hold.`,
-            actions: DONE,
+            actions: NEXT,
         };
     }
 
@@ -415,7 +420,53 @@ export function endingOf(outcome: Outcome, plans: Plans): Ending {
                       mood: session.complete ? "cheer" : "happy",
                       title: session.complete ? "Practice done!" : "Good start",
                       text: `${count(session.reached - session.from + 1)} digits of chunk ${count(chunkOf(session.from))}.`,
-                      actions: DONE,
+                      actions: NEXT,
                   };
+    }
+}
+
+/** What can follow a session as a whole, for the last of its pages. */
+export function actionsOf(ending: Ending): readonly Action[] {
+    return "actions" in ending ? ending.actions : NEXT;
+}
+
+function medalFor(chunks: readonly number[]): ResultPage[] {
+    const [first, last] = [chunks[0], chunks.at(-1)];
+
+    if (first === undefined || last === undefined) {
+        return [];
+    }
+
+    return [
+        {
+            kind: "medal",
+            chunk: first,
+            text:
+                first === last
+                    ? `Chunk ${count(first)} is learned.`
+                    : `Chunks ${count(first)}–${count(last)} are learned.`,
+        },
+    ];
+}
+
+/** Everything worth a page, in order. A page with nothing to say is left out, so there may be none. */
+export function pagesOf({ run, before, after }: Outcome, ending: Ending): ResultPage[] {
+    const isUp = after.level.level > before.level.level;
+    const earned = isUp || after.level.into > before.level.into;
+    const xp: ResultPage[] = earned ? [{ kind: "level" }] : [];
+    const streak: ResultPage[] = after.today.done && !before.today.done ? [{ kind: "streak" }] : [];
+
+    switch (ending.kind) {
+        case "back":
+        case "stay":
+            // Nothing was finished, so only what doesn't happen every time gets a page.
+            return [...(isUp ? xp : []), ...streak];
+        case "tally":
+            return [ending, ...xp, ...(run?.mode === "place" ? [] : medalFor(run?.learned ?? [])), ...streak];
+        case "offer":
+            // What it asks is answered last.
+            return [...xp, ...streak, ending];
+        default:
+            return [ending, ...xp, ...streak];
     }
 }

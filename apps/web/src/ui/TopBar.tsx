@@ -1,6 +1,7 @@
 import type { Overview } from "@spidrun/core";
 
 import { count } from "../lib/format";
+import { heatOf } from "../lib/heat";
 import { CoinIcon, FlameIcon, TrophyIcon } from "./icons";
 import { Rho } from "./Rho";
 import styles from "./TopBar.module.scss";
@@ -18,7 +19,7 @@ export function TopBar(props: { overview: Overview }) {
                 role="img"
                 aria-label={`Streak: ${days(me().streak)}, ${me().today.done ? "done" : "not done"} today`}
             >
-                <FlameIcon lit={me().today.done} />
+                <FlameIcon lit={me().today.done ? heatOf(me().streak).icon : null} />
                 <b data-stat="streak">{count(me().streak)}</b>
             </span>
             <span class={styles.stat} role="img" aria-label={`${count(me().coins)} coins`}>

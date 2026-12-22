@@ -2,11 +2,10 @@ import { type Run, sizeOf } from "@spidrun/core";
 import { Show } from "solid-js";
 
 import { duration, pace } from "../../lib/format";
-import { xpOf } from "../../lib/words";
 import { TimerIcon } from "../../ui/icons";
 import styles from "./Facts.module.scss";
 
-/** What a session earned and how it went. An interrupted one says nothing about time. */
+/** How a session went. An interrupted one says nothing about time. */
 export function Facts(props: { run: Run | null; pace?: boolean }) {
     const digits = (run: Run): number => run.earned.reduce((sum, span) => sum + sizeOf(span), 0);
 
@@ -15,7 +14,6 @@ export function Facts(props: { run: Run | null; pace?: boolean }) {
             <Show when={props.run}>
                 {(run) => (
                     <>
-                        <Show when={xpOf(run())}>{(xp) => <b class={styles.xp}>{xp()}</b>}</Show>
                         <Show when={run().ms}>
                             {(ms) => (
                                 <>

@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { miss, openApp, openSite, type Site, stats, type } from "./browser";
-import { answerPrompt, button, promptAt, showKnown } from "./steps";
+import { answerPrompt, button, pastResult, promptAt, showKnown } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -69,8 +69,7 @@ describe("free practice", () => {
         await page.getByRole("heading", { name: "Goal reached!" }).waitFor();
         await page.getByText("From 41 to 50. 4 past your goal.").waitFor();
         expect((await stats(page)).reached).toBe("10");
-        await page.locator('[data-stat="reached"]').click();
-        await button(page, "Done").click();
+        await pastResult(page, "Done");
 
         await page.reload();
         await button(page, "Ranked").click();
@@ -188,8 +187,7 @@ describe("complete the sequence", () => {
         await page.getByRole("heading", { name: "4 of 5 first try" }).waitFor();
         await page.getByText("The other one will come up more often.").waitFor();
         expect((await stats(page)).reached).toBe("50");
-        await page.locator('[data-stat="reached"]').click();
-        await button(page, "Keep going").click();
+        await pastResult(page, "Keep going");
         expect(await promptAt(page)).toBeGreaterThan(200);
         await page.keyboard.press("Escape");
 
@@ -228,12 +226,10 @@ describe("review", () => {
 
         await page.getByRole("heading", { name: "Review done!" }).waitFor();
         await page.getByText("1 slip. Chunk 2 comes back tomorrow.").waitFor();
-        await page.locator('[data-stat="reached"]').click();
-        await button(page, "Practice the slips").click();
+        await pastResult(page, "Practice the slips");
         expect(await answerPrompt(page)).toBe(138);
         await page.getByRole("heading", { name: "All fixed!" }).waitFor();
-        await page.locator('[data-stat="reached"]').click();
-        await button(page, "Done").click();
+        await pastResult(page, "Done");
         await door.waitFor();
         expect(errors).toEqual([]);
     });
@@ -253,8 +249,7 @@ describe("review", () => {
         await page.getByRole("dialog").getByRole("button", { name: "Leave" }).click();
         await page.getByRole("heading", { name: "digits" }).waitFor();
         expect((await stats(page)).reached).toBe("12");
-        await page.locator('[data-stat="reached"]').click();
-        await button(page, "Continue").click();
+        await pastResult(page);
         await page.getByRole("button", { name: /^Review/ }).click();
         await page.getByText("You peeked at digit 6").waitFor();
     });

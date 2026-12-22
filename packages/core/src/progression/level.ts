@@ -27,3 +27,26 @@ export function levelAt(xp: number): Level {
 
     return { level, into: xp - xpToReach(level), needs: levelCost(level) };
 }
+
+/** One bar on the way up: the XP in it before and after. */
+export interface LevelFill {
+    level: number;
+    from: number;
+    to: number;
+    needs: number;
+}
+
+/** The way from one level to another, a bar for each level passed. Empty when nothing was earned. */
+export function fillsBetween(before: Level, after: Level): LevelFill[] {
+    return Array.from({ length: after.level - before.level + 1 }, (_, i): LevelFill => {
+        const level = before.level + i;
+        const needs = levelCost(level);
+
+        return {
+            level,
+            needs,
+            from: i === 0 ? before.into : 0,
+            to: level === after.level ? after.into : needs,
+        };
+    }).filter(({ from, to }) => to > from);
+}

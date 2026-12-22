@@ -31,6 +31,35 @@ export async function endRun(page: Page): Promise<void> {
     await button(page, "End run").click();
 }
 
+/** Lets the page of a result finish at once, presses its main button and waits until it has gone. */
+export async function nextPage(page: Page): Promise<void> {
+    const foot = await page.waitForSelector("[data-actions]", { state: "attached" });
+    // Hurries what can be hurried and never presses anything.
+    await page.mouse.click(5, 5);
+    await page.locator("[data-actions][data-ready] > button").first().click();
+    await page.waitForFunction((el) => !el.isConnected || !el.hasAttribute("data-ready"), foot);
+}
+
+/** Goes through the pages of a result and presses `last` on its final one. "Continue" is on every page. */
+export async function pastResult(page: Page, last = "Continue"): Promise<void> {
+    const foot = page.locator("[data-actions]");
+    await foot.waitFor({ state: "attached" });
+
+    while ((await foot.count()) > 0) {
+        if (last !== "Continue" && (await foot.getByText(last, { exact: true }).count()) > 0) {
+            await page.mouse.click(5, 5);
+            await button(page, last).click();
+            return;
+        }
+
+        await nextPage(page);
+    }
+
+    if (last !== "Continue") {
+        throw new Error(`the result never offered "${last}"`);
+    }
+}
+
 /** Shows `digits` from the first one, which is the quickest honest way to a path with something on it. */
 export async function showKnown(page: Page, digits: number): Promise<void> {
     await button(page, "I already know some").click();
@@ -38,8 +67,7 @@ export async function showKnown(page: Page, digits: number): Promise<void> {
     await page.getByLabel("3 of 3 lives left").waitFor();
     await type(page, 1, digits);
     await button(page, "Done").click();
-    await page.locator('[data-stat="reached"]').click();
-    await button(page, "See your path").click();
+    await pastResult(page, "See your path");
     await button(page, "Jump to other digits").waitFor();
 }
 
@@ -60,12 +88,12 @@ export async function finishLesson(page: Page): Promise<void> {
 
         await page.waitForTimeout(500);
 
-        if (await button(page, "Continue").isVisible()) {
-            await button(page, "Continue").click();
-        }
-
         if (!(await lesson.isVisible())) {
             return;
+        }
+
+        if (await button(page, "Continue").isVisible()) {
+            await button(page, "Continue").click();
         }
     }
 

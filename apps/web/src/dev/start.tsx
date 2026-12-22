@@ -7,6 +7,7 @@ import type { Place, Tab } from "../screens/home/Home";
 import { typeAlong } from "./autopilot";
 import { DevTools } from "./DevTools";
 import { applyLook } from "./look";
+import { PageScene } from "./PageScene";
 import { PLAYERS, type PlayerId } from "./players";
 import { SCENES, type Scene } from "./scenes";
 
@@ -88,6 +89,14 @@ export async function startDev(now: number): Promise<Dev> {
             const root = document.createElement("div");
             document.body.append(root);
             render(() => <DevTools account={account} pi={pi} player={player} />, root);
+
+            const page = scene?.page;
+
+            if (page) {
+                const over = document.createElement("div");
+                document.body.append(over);
+                render(() => <PageScene page={page} account={account} pi={pi} />, over);
+            }
 
             if (scene?.activity) {
                 account.begin(scene.activity);

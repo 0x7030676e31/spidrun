@@ -1,0 +1,13 @@
+.gem {
+    display: block;
+    width: 100%;
+    overflow: visible;
+
+    text {
+        dominant-baseline: central;
+        font-family: var(--font-ui);
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+        text-anchor: middle;
+    }
+}
