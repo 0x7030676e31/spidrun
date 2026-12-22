@@ -1,0 +1,79 @@
+import type { Activity } from "@spidrun/core";
+
+import type { Tab } from "../screens/home/Home";
+import type { Typing } from "./autopilot";
+import type { PlayerId } from "./players";
+
+/** A place in the app: whose progress it has, and what is started and typed to get there. */
+export interface Scene {
+    name: string;
+    player: PlayerId;
+    tab?: Tab;
+    activity?: Activity;
+    typing?: Typing;
+}
+
+const PASS: Activity = { mode: "pass", chunk: 18 };
+const LAST: Activity = { mode: "learn", chunk: 18, section: 3 };
+
+export const SCENES: Record<string, readonly Scene[]> = {
+    Home: [
+        { name: "First visit", player: "new" },
+        { name: "Today, first week", player: "week" },
+        { name: "Today, a month in", player: "month" },
+        { name: "Path", player: "month", tab: "learn" },
+        { name: "Path, checkpoint next", player: "checkpoint", tab: "learn" },
+        { name: "Path, at its end", player: "all", tab: "learn" },
+        { name: "Ranked", player: "month", tab: "ranked" },
+    ],
+    Lessons: [
+        { name: "Very first", player: "new", activity: { mode: "learn", chunk: 1, section: 0 } },
+        { name: "Warm-up first", player: "month", activity: LAST },
+        {
+            name: "Section done",
+            player: "week",
+            activity: { mode: "learn", chunk: 4, section: 1 },
+            typing: { to: "end" },
+        },
+        { name: "Practice", player: "ready", activity: { mode: "practice", chunk: 18 } },
+    ],
+    "Perfect pass": [
+        { name: "Offer", player: "month", activity: LAST, typing: { to: "end" } },
+        { name: "Start", player: "ready", activity: PASS },
+        { name: "Five to go", player: "ready", activity: PASS, typing: { to: 95 } },
+        { name: "Slip", player: "ready", activity: PASS, typing: { to: 62, slips: 1 } },
+        { name: "Passed", player: "ready", activity: PASS, typing: { to: "end" } },
+        { name: "Group that slipped", player: "ready", activity: { mode: "mend", position: 1763 } },
+    ],
+    Checkpoint: [
+        { name: "Start", player: "checkpoint", activity: { mode: "checkpoint", index: 0 } },
+        {
+            name: "Passed",
+            player: "checkpoint",
+            activity: { mode: "checkpoint", index: 0 },
+            typing: { to: "end" },
+        },
+        {
+            name: "Failed",
+            player: "checkpoint",
+            activity: { mode: "checkpoint", index: 0 },
+            typing: { to: 30, slips: 3 },
+        },
+    ],
+    "Runs from digit 1": [
+        { name: "Show what you know", player: "new", activity: { mode: "place" }, typing: { to: 95 } },
+        { name: "Ranked", player: "week", activity: { mode: "ranked" }, typing: { to: 20 } },
+        {
+            name: "New best",
+            player: "week",
+            activity: { mode: "ranked" },
+            typing: { to: 146, slips: 3 },
+        },
+        {
+            name: "No new best",
+            player: "week",
+            activity: { mode: "ranked" },
+            typing: { to: 57, slips: 3 },
+        },
+    ],
+};

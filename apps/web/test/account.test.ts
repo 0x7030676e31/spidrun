@@ -445,8 +445,9 @@ test("the day moving on changes today and keeps the rest", async () => {
 /** Every mode has to finish through the account, or the screens drift apart again. */
 test("only the account finishes sessions and saves runs", () => {
     const root = join(import.meta.dirname, "../src");
-    const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((file) =>
-        /\.tsx?$/.test(file),
+    // The dev tools write whole made-up records, never a session.
+    const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter(
+        (file) => /\.tsx?$/.test(file) && !file.startsWith("dev/"),
     );
     const saving = files.filter((file) =>
         /finishSession|saveRun|saveDraft|closeInterrupted/.test(readFileSync(join(root, file), "utf8")),

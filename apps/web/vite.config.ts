@@ -55,13 +55,15 @@ function sitePages(): Plugin {
     };
 }
 
-export default defineConfig({
+// `--mode dev` builds the app with the dev tools. The dev server always has them, any other build never does.
+export default defineConfig(({ command, mode, isPreview }) => ({
     plugins: [solid(), versionFile(), sitePages()],
-    define: buildDefines(),
+    define: buildDefines({ devUi: mode === "dev" || (command === "serve" && !isPreview) }),
     build: {
+        outDir: mode === "dev" ? "dist-dev" : "dist",
         target: "es2022",
         rollupOptions: {
             input: Object.keys(PAGE_FILES).map((file) => resolve(__dirname, file.slice(1))),
         },
     },
-});
+}));

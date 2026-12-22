@@ -10,9 +10,10 @@ export function appVersion(): string {
         : "0.0.0";
 }
 
-/** The app's version and the commit it was built from. */
-export function buildDefines(): Record<string, string> {
+/** The app's version, the commit it was built from, and whether it carries the dev tools. */
+export function buildDefines({ devUi = false } = {}): Record<string, string> {
     return {
+        __DEV_UI__: String(devUi),
         __APP_VERSION__: JSON.stringify(appVersion()),
         __APP_COMMIT__: JSON.stringify(commit()),
     };

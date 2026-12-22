@@ -10,12 +10,15 @@ A Duolingo-style trainer for memorizing the digits of pi, for the web and Androi
 - `packages/core`: pure TypeScript game rules with no DOM. Every game rule lives here. UI code calls into it and never re-implements a rule.
 - `apps/web`: the Solid app for the web and Android. `src/account` is the only code that finishes a session or saves a run; screens read from it.
 - `apps/web/site`: the public pages (home, `/pi-digits`, `/how-to-memorize-pi`, 404), filled in at build time. They look the same whatever the app's color or theme.
+- `apps/web/src/dev`: the dev tools: open any screen, play as made-up players, switch designs. Reached only behind `__DEV_UI__`, so the app that ships has none of it. New screens get a scene in `scenes.ts`; designs to choose from go in `designs.ts` until one is picked.
 - `firebase`: Firestore security rules and their emulator tests.
 
 ## Commands
 
 - `bun run lint`: Biome check. Use `bun run format` to apply fixes.
 - `bun run typecheck`
+- `bun run dev`: the web app with the dev tools.
+- `bun run --cwd apps/web android:dev`: the Android app with the dev tools, as `com.spidrun.app.dev` next to the real one. Needs `ANDROID_HOME` and `JAVA_HOME` (21).
 - `bun run test`: Vitest, for core.
 - `bun run test:web`: Vitest, for the web app.
 - `bun run test:e2e`: the built app in a real Chromium. Run `bun run build` first.

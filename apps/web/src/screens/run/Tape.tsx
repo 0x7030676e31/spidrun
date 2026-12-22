@@ -1,6 +1,7 @@
 import { covers, type PiDigits, type Session, type Span, stepOf } from "@spidrun/core";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 
+import { isDesign } from "../../dev/designs";
 import { count } from "../../lib/format";
 import { comeIn, isCalm } from "../../lib/motion";
 import styles from "./Tape.module.scss";
@@ -62,8 +63,8 @@ function Lines(props: TapeProps & { start: number }) {
     let mark!: HTMLElement;
     const [height, setHeight] = createSignal(0);
     const { mode } = props.session;
-    const isPage = mode === "pass";
-    const hasSlots = isPage || mode === "learn" || mode === "checkpoint";
+    const isPage = () => mode === "pass" && !(__DEV_UI__ && !isDesign("pass", "lines"));
+    const hasSlots = () => isPage() || mode === "learn" || mode === "checkpoint";
     const session = () => props.session;
     const next = () => Math.min(session().reached + 1, props.pi.length);
     // The caret stays on the last digit when everything is typed.
@@ -76,7 +77,7 @@ function Lines(props: TapeProps & { start: number }) {
 
         return range(
             Math.max(top, current() - KEPT),
-            hasSlots && last !== null ? lineOf(Math.max(last, props.start)) : current() + 1,
+            hasSlots() && last !== null ? lineOf(Math.max(last, props.start)) : current() + 1,
         );
     });
 
@@ -103,14 +104,14 @@ function Lines(props: TapeProps & { start: number }) {
             return "shown";
         }
 
-        return within(pos, props.peeked) || within(pos, hint) ? "peeked" : hasSlots ? "slot" : "";
+        return within(pos, props.peeked) || within(pos, hint) ? "peeked" : hasSlots() ? "slot" : "";
     };
 
     /** Five lines stay where they are in a perfect pass; elsewhere the line being typed keeps its height. */
     const rollTo = () =>
-        isPage
+        isPage()
             ? Math.max(38, (height() - 5 * LINE) / 2 + 12) - topOf(lineOf(props.start))
-            : height() * (hasSlots ? 0.52 : 0.7) - LINE / 2 - topOf(current());
+            : height() * (hasSlots() ? 0.52 : 0.7) - LINE / 2 - topOf(current());
     const column = () => (caret() - 1) % PER_LINE;
     const place = () =>
         `translate(calc(${column()} * var(--digit) + ${column() > 9 ? 1 : 0} * var(--gap)), ${topOf(current())}px)`;
@@ -141,7 +142,7 @@ function Lines(props: TapeProps & { start: number }) {
     );
 
     return (
-        <div ref={tape} class={styles.tape} data-page={isPage || undefined} aria-hidden="true">
+        <div ref={tape} class={styles.tape} data-page={isPage() || undefined} aria-hidden="true">
             <div
                 class={styles.roll}
                 data-still={height() === 0 || undefined}

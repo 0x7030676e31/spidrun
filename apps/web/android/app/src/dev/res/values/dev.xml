@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tells the two apps apart on the home screen. -->
+<resources>
+    <string name="app_name">Spidrun Dev</string>
+    <string name="title_activity_main">Spidrun Dev</string>
+    <color name="ic_launcher_background">#A974FF</color>
+</resources>

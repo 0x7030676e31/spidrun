@@ -5,14 +5,19 @@ import {
     covers,
     type KeyEffect,
     type PiDigits,
+    type Plans,
     type Session,
     type Span,
 } from "@spidrun/core";
 import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
 
 import type { Outcome } from "../../account/account";
+import { isDesign } from "../../dev/designs";
+import { LitUp } from "../../dev/designs/LitUp";
+import { PassMeter } from "../../dev/designs/PassMeter";
 import { count, duration, pace } from "../../lib/format";
 import { CloseIcon } from "../../ui/icons";
+import { partsOf } from "../learn/Node";
 import type { GuideProps } from "./Guide";
 import { Hearts } from "./Hearts";
 import { useRewind } from "./held";
@@ -34,17 +39,21 @@ interface RunScreenProps {
     session: Session;
     pi: PiDigits;
     now: () => number;
+    plans: Plans;
     /** The furthest try at this perfect pass so far. */
     furthest: number;
     /** A perfect pass that slipped, which stays here instead of going to a result. */
     slipped: Outcome | null;
     /** The session is over and what follows is about to take its place. */
     leaving: boolean;
+    /** Passed, and waiting for Continue before the medal. */
+    lit: boolean;
     onDigit: (digit: number) => KeyEffect;
     onEnd: () => void;
     onPeek: () => void;
     onStart: (activity: Activity) => void;
     onClose: () => void;
+    onLit: () => void;
 }
 
 /** Everything typed in one go: ranked runs, practice, the perfect pass and showing what you know. */
@@ -101,10 +110,12 @@ export function RunScreen(props: RunScreenProps) {
                 >
                     <CloseIcon />
                 </button>
-                <output class={styles.count} aria-live="off">
-                    <b data-glow={glow()}>{count(typed())}</b>
-                    <span>{view().to !== null ? `of ${CHUNK}` : typed() === 1 ? "digit" : "digits"}</span>
-                </output>
+                <Show when={!(__DEV_UI__ && mode() === "pass" && isDesign("pass", "ring"))}>
+                    <output class={styles.count} aria-live="off">
+                        <b data-glow={glow()}>{count(typed())}</b>
+                        <span>{view().to !== null ? `of ${CHUNK}` : typed() === 1 ? "digit" : "digits"}</span>
+                    </output>
+                </Show>
                 <Show when={mode() === "ranked" || mode() === "practice"}>
                     <div class={styles.pace}>
                         <time>{duration(passed())}</time>
@@ -138,6 +149,17 @@ export function RunScreen(props: RunScreenProps) {
                     </p>
                 </div>
             </Show>
+            {__DEV_UI__ && (
+                <Show when={mode() === "pass"}>
+                    <PassMeter
+                        sections={partsOf(props.plans, chunkOf(props.session.from), () => 0).map(
+                            ({ digits }) => digits,
+                        )}
+                        typed={typed()}
+                        whole={props.session.complete}
+                    />
+                </Show>
+            )}
             <Tape
                 session={view()}
                 pi={props.pi}
@@ -145,7 +167,7 @@ export function RunScreen(props: RunScreenProps) {
                 peeked={broken() ?? peeking.group()}
                 mended={missing()}
             />
-            <div class={styles.hold} data-over={props.slipped !== null || undefined}>
+            <div class={styles.hold} data-over={props.slipped !== null || props.lit || undefined}>
                 <Keypad down={typing.down()} wrong={typing.wrong()} guide={guide()} onDigit={typing.type} />
                 <Slipped
                     outcome={props.slipped}
@@ -155,6 +177,11 @@ export function RunScreen(props: RunScreenProps) {
                     onMend={(position) => props.onStart({ mode: "mend", position })}
                     onClose={props.onClose}
                 />
+                {__DEV_UI__ && (
+                    <Show when={props.lit}>
+                        <LitUp chunk={chunkOf(props.session.from)} onDone={props.onLit} />
+                    </Show>
+                )}
             </div>
             <LeaveSheet
                 mode={mode()}

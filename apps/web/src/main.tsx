@@ -32,9 +32,11 @@ async function start(): Promise<void> {
 
     try {
         const pi = await loadPi();
+        const dev = __DEV_UI__ ? await (await import("./dev/start")).startDev(now()) : null;
+        const record = dev?.record ?? GUEST;
         const account = await openAccount({
-            store: openStore(GUEST),
-            live: browserTabs(GUEST),
+            store: openStore(record),
+            live: browserTabs(record),
             pi,
             now,
             id: () => crypto.randomUUID(),
@@ -42,7 +44,8 @@ async function start(): Promise<void> {
             day: (at = now()) => dayKeyFor(new Date(at), 0),
         });
 
-        render(() => <App account={account} pi={pi} now={now} />, root);
+        render(() => <App account={account} pi={pi} now={now} tab={dev?.tab} />, root);
+        dev?.show(account, pi);
     } catch (error) {
         console.error("could not start", error);
 

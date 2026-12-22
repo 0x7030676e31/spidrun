@@ -12,13 +12,15 @@ import {
 } from "solid-js";
 
 import type { Account } from "./account/account";
+import { isDesign } from "./dev/designs";
+import { slipWords } from "./dev/designs/slipWords";
 import { isCalm, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
 import { Hello } from "./screens/Hello";
 import { Home, type Tab } from "./screens/home/Home";
 import { ChunkFace, partsOf } from "./screens/learn/Node";
 import { Prep } from "./screens/Prep";
-import { endingOf } from "./screens/result/endings";
+import { type Ending, endingOf } from "./screens/result/endings";
 import { type Spot, spotsOnScreen } from "./screens/result/gather";
 import { MedalPage } from "./screens/result/MedalPage";
 import { Page } from "./screens/result/Page";
@@ -32,14 +34,15 @@ const LAST_LOOK = 520;
 const FADE = 130;
 
 /** Which screen shows follows from the account; only the pauses between them and the open tab are kept here. */
-export function App(props: { account: Account; pi: PiDigits; now: () => number }) {
+export function App(props: { account: Account; pi: PiDigits; now: () => number; tab?: Tab }) {
     const { account } = props;
     const [greeted, setGreeted] = createSignal(!account.overview().fresh);
-    const [tab, setTab] = createSignal<Tab>("today");
+    const [tab, setTab] = createSignal<Tab>(props.tab ?? "today");
     const [preparing, setPreparing] = createSignal(false);
     const [news, setNews] = createSignal<News | null>(null);
     const [leaving, setLeaving] = createSignal(false);
     const [spots, setSpots] = createSignal<Spot[]>([]);
+    const [lit, setLit] = createSignal(false);
     const ending = createMemo(() => {
         const outcome = account.outcome();
 
@@ -74,6 +77,26 @@ export function App(props: { account: Account; pi: PiDigits; now: () => number }
         });
     };
 
+    /** Whether a slip in a perfect pass is told on the run's own screen. */
+    const staysOn = (kind: Ending["kind"] | undefined): boolean =>
+        kind === "stay" && !(__DEV_UI__ && isDesign("slip", "page"));
+
+    /** The run goes and what follows comes. The digits of a learned chunk leave their lines themselves. */
+    const moveOn = async (to: Ending, digits: Spot[]): Promise<void> => {
+        setSpots(digits);
+
+        if (digits.length === 0) {
+            setLeaving(true);
+            await wait(FADE);
+        }
+
+        if (to.kind === "back") {
+            close();
+        } else {
+            setShowing(true);
+        }
+    };
+
     const settle = async (): Promise<void> => {
         const now = ending();
 
@@ -85,7 +108,7 @@ export function App(props: { account: Account; pi: PiDigits; now: () => number }
             return;
         }
 
-        if (now.kind === "stay") {
+        if (staysOn(now.kind)) {
             return;
         }
 
@@ -93,19 +116,12 @@ export function App(props: { account: Account; pi: PiDigits; now: () => number }
             await wait(LAST_LOOK);
         }
 
-        // The digits of a learned chunk leave their lines themselves; everything else makes room first.
-        setSpots(now.kind === "medal" && !isCalm() ? spotsOnScreen() : []);
-
-        if (spots().length === 0) {
-            setLeaving(true);
-            await wait(FADE);
+        if (__DEV_UI__ && now.kind === "medal" && isDesign("medal", "light")) {
+            setLit(true);
+            return;
         }
 
-        if (now.kind === "back") {
-            close();
-        } else {
-            setShowing(true);
-        }
+        await moveOn(now, now.kind === "medal" && !isCalm() ? spotsOnScreen() : []);
     };
 
     createEffect(on(account.outcome, () => void settle(), { defer: true }));
@@ -130,7 +146,17 @@ export function App(props: { account: Account; pi: PiDigits; now: () => number }
         });
     });
 
-    const slipped = () => (ending()?.kind === "stay" ? account.outcome() : null);
+    const slipped = () => (staysOn(ending()?.kind) ? account.outcome() : null);
+
+    const onLit = async (): Promise<void> => {
+        const now = ending();
+
+        if (now) {
+            await moveOn(now, []);
+        }
+
+        setLit(false);
+    };
 
     return (
         <Switch
@@ -185,6 +211,14 @@ export function App(props: { account: Account; pi: PiDigits; now: () => number }
                             );
                         case "medal":
                             return <MedalPage {...common} text={said.text} spots={spots()} />;
+                        case "stay":
+                            return __DEV_UI__ ? (
+                                <Page
+                                    {...common}
+                                    words={slipWords(outcome, props.pi)}
+                                    art={<Rho mood="thinking" />}
+                                />
+                            ) : null;
                         default:
                             return null;
                     }
@@ -214,11 +248,14 @@ export function App(props: { account: Account; pi: PiDigits; now: () => number }
                         furthest={account.overview().learning.furthest}
                         slipped={slipped()}
                         leaving={leaving()}
+                        plans={account.plans()}
+                        lit={lit()}
                         onDigit={account.type}
                         onEnd={() => void account.end()}
                         onPeek={account.peek}
                         onStart={start}
                         onClose={close}
+                        onLit={() => void onLit()}
                     />
                 )}
             </Match>

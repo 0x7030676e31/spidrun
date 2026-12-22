@@ -5,8 +5,10 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "build:dev": "vite build --mode dev",
         "android:sync": "bunx --bun cap sync android",
-        "android:apk": "bun run build && bun run android:sync && cd android && ./gradlew assembleRelease"
+        "android:apk": "bun run build && bun run android:sync && cd android && ./gradlew assembleRelease",
+        "android:dev": "bun run build && bun run build:dev && bun run android:sync && rm -rf android/app/src/dev/assets/public && mkdir -p android/app/src/dev/assets && cp -r dist-dev android/app/src/dev/assets/public && cd android && ./gradlew assembleDev"
     },
     "dependencies": {
         "@capacitor-firebase/authentication": "^8.7.0",
