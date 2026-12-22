@@ -1,30 +1,66 @@
+import { dayKeyFor } from "@spidrun/core";
 import { render } from "solid-js/web";
 
 import { App } from "./App";
-import { startNativeShell } from "./lib/nativeShell";
+import { openAccount } from "./account/account";
+import { browserTabs } from "./account/live";
+import { openStore } from "./account/store";
+import { steadyClock } from "./lib/clock";
+import { startNative } from "./lib/native";
+import { forgetOldApp } from "./lib/oldApp";
+import { loadPi } from "./lib/pi";
 import { isNative } from "./lib/platform";
 import { afterWelcome } from "./lib/welcome";
-import { AppStateProvider } from "./state/AppState";
+import { Failed } from "./screens/Failed";
 import "./styles/global.scss";
 import "../site/_content.scss";
 
-const root = document.getElementById("root");
+/** The device's record for whoever plays before signing in. */
+const GUEST = "spidrun/guest";
 
-if (!root) {
+const found = document.getElementById("root");
+
+if (!found) {
     throw new Error("Missing #root element");
 }
 
-afterWelcome(() =>
-    render(
-        () => (
-            <AppStateProvider>
-                <App />
-            </AppStateProvider>
-        ),
-        root,
-    ),
-);
+const root: HTMLElement = found;
 
-if (isNative()) {
-    startNativeShell();
+async function start(): Promise<void> {
+    const now = steadyClock();
+
+    try {
+        const pi = await loadPi();
+        const account = await openAccount({
+            store: openStore(GUEST),
+            live: browserTabs(GUEST),
+            pi,
+            now,
+            id: () => crypto.randomUUID(),
+            day: (at = now()) => dayKeyFor(new Date(at), 0),
+        });
+
+        render(() => <App account={account} pi={pi} now={now} />, root);
+    } catch (error) {
+        console.error("could not start", error);
+
+        const clear = render(
+            () => (
+                <Failed
+                    onRetry={() => {
+                        clear();
+                        void start();
+                    }}
+                />
+            ),
+            root,
+        );
+    }
+
+    if (isNative()) {
+        startNative();
+    }
 }
+
+forgetOldApp();
+afterWelcome(() => void start());

@@ -1,0 +1,158 @@
+@use "../../styles/mixins" as *;
+
+.tape {
+    @include digits;
+
+    --digit: min(17px, (100vw - 84px) / 20);
+    --gap: 12px;
+
+    position: relative;
+    flex: 1 1 0;
+    min-height: 84px;
+    overflow: hidden;
+    mask-image: linear-gradient(transparent, #000 46%);
+}
+
+.roll {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 11px);
+    width: calc(20 * var(--digit) + var(--gap));
+    margin-left: calc(-10 * var(--digit) - var(--gap) / 2);
+    transition: transform 360ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    will-change: transform;
+
+    &[data-still] {
+        transition: none;
+    }
+}
+
+.line {
+    position: absolute;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    height: 42px;
+
+    span {
+        display: flex;
+    }
+
+    i,
+    em {
+        font-size: calc(var(--digit) * 1.5);
+        font-style: normal;
+        font-weight: 500;
+        line-height: 1;
+    }
+
+    i {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: var(--digit);
+        height: 36px;
+    }
+
+    em {
+        position: absolute;
+        right: calc(100% + 1px);
+        color: var(--dim);
+    }
+
+    small {
+        position: absolute;
+        bottom: 100%;
+        left: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: calc(20 * var(--digit) + var(--gap));
+        height: 30px;
+        color: var(--lock-ink);
+        font-size: 0.75rem;
+
+        &::after {
+            flex: 1;
+            border-top: 2px dashed var(--line);
+            content: "";
+        }
+    }
+}
+
+.line [data-typed] {
+    animation: typed 130ms ease-out;
+}
+
+// A place that was missed before keeps a red line under it.
+.line [data-fixed]::after {
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    left: 1px;
+    height: 3px;
+    border-radius: 4px;
+    background: var(--wrong);
+    content: "";
+    opacity: 0.75;
+}
+
+.caret {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--digit);
+    height: 42px;
+    transition: transform 90ms ease-out;
+
+    // From the end of a line to the start of the next it jumps.
+    &[data-start] {
+        transition: none;
+    }
+
+    &::after {
+        position: absolute;
+        bottom: 2px;
+        width: 100%;
+        height: 3px;
+        border-radius: 3px;
+        background: var(--go);
+        content: "";
+    }
+
+    b {
+        display: grid;
+        place-items: center;
+        height: 42px;
+        color: var(--wrong);
+        font-size: calc(var(--digit) * 1.5);
+        font-weight: 800;
+        line-height: 1;
+    }
+}
+
+@keyframes typed {
+    from {
+        opacity: 0.4;
+        transform: translateY(3px);
+    }
+}
+
+@media (max-height: 620px) {
+    .tape {
+        min-height: 92px;
+        mask-image: linear-gradient(transparent, #000 10px calc(100% - 10px), transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .roll,
+    .caret {
+        transition: none;
+    }
+
+    .line [data-typed] {
+        animation: none;
+    }
+}

@@ -201,3 +201,15 @@
         max-width: 54ch;
     }
 }
+
+.site button {
+    @include pressable;
+
+    min-height: 48px;
+    padding: 0 var(--s5);
+    font-size: 1rem;
+
+    &[data-variant="primary"] {
+        @include primary;
+    }
+}

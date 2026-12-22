@@ -1,85 +1,92 @@
-import { Route, Router, useNavigate } from "@solidjs/router";
-import { type JSX, onCleanup, type ParentComponent, type ParentProps } from "solid-js";
+import type { PiDigits } from "@spidrun/core";
+import { createEffect, createSignal, Match, on, onCleanup, onMount, Switch } from "solid-js";
 
-import Shell from "./components/Shell/Shell";
-import { createProfileFeedback, type Feedback } from "./lib/feedback";
-import { isNative } from "./lib/platform";
-import { installViewTransitions } from "./lib/transitions";
-import { UiFeedbackContext } from "./lib/uiFeedback";
-import { followWidgetRoutes } from "./lib/widgets";
-import Challenge from "./screens/Challenge";
-import Chest from "./screens/Chest";
-import ChunkDetail from "./screens/ChunkDetail";
-import ChunkMap from "./screens/ChunkMap";
-import Home from "./screens/Home";
-import Practice from "./screens/Practice";
-import Profile from "./screens/Profile";
-import Ranked from "./screens/Ranked";
-import Reference from "./screens/Reference";
-import Review from "./screens/Review";
-import Sequence from "./screens/Sequence";
-import Settings from "./screens/Settings";
-import SignIn from "./screens/SignIn";
-import Stats from "./screens/Stats";
-import Train from "./screens/Train";
-import { useAppState } from "./state/AppState";
-import type { Clock } from "./state/runController";
+import type { Account } from "./account/account";
+import { wait } from "./lib/motion";
+import { Hello } from "./screens/Hello";
+import { Ranked } from "./screens/Ranked";
+import { Result } from "./screens/result/Result";
+import { RunScreen } from "./screens/run/RunScreen";
 
-interface AppProps {
-    // Tests swap in a MemoryRouter.
-    router?: ParentComponent;
-    // Test seams for the screens that run drills.
-    clock?: Clock;
-    feedback?: Feedback;
-}
+/** How long the last digit stays before the run makes room for its result. */
+const LAST_LOOK = 520;
+const FADE = 130;
 
-/** Layout route around every page, so view transitions see every navigation, and widget taps can navigate. */
-function Transitions(p: ParentProps): JSX.Element {
-    installViewTransitions();
+/** Which screen shows follows from the account; only the pauses between them are kept here. */
+export function App(props: { account: Account; pi: PiDigits; now: () => number }) {
+    const { account } = props;
+    const [greeted, setGreeted] = createSignal(account.overview().best.ranked > 0);
+    const [leaving, setLeaving] = createSignal(false);
+    const [showing, setShowing] = createSignal(account.outcome() !== null);
 
-    if (isNative()) {
-        const navigate = useNavigate();
-        onCleanup(followWidgetRoutes((route) => navigate(route, { replace: true })));
-    }
+    createEffect(
+        on(
+            account.outcome,
+            async (outcome) => {
+                if (outcome === null) {
+                    setShowing(false);
+                    setLeaving(false);
+                    return;
+                }
 
-    return <>{p.children}</>;
-}
+                await wait(LAST_LOOK);
+                setLeaving(true);
+                await wait(FADE);
+                setShowing(true);
+            },
+            { defer: true },
+        ),
+    );
 
-export function App(props: AppProps) {
-    const Root = props.router ?? Router;
-    const app = useAppState();
-    const feedback = props.feedback ?? createProfileFeedback(app.profile);
+    onMount(() => {
+        const notice = (): void => {
+            if (document.visibilityState === "visible") {
+                account.checkDay();
+            }
+        };
+        const timer = setInterval(notice, 30_000);
+
+        document.addEventListener("visibilitychange", notice);
+        onCleanup(() => {
+            clearInterval(timer);
+            document.removeEventListener("visibilitychange", notice);
+        });
+    });
+
+    const start = (): void => {
+        setGreeted(true);
+        account.begin("ranked");
+    };
 
     return (
-        <UiFeedbackContext.Provider value={feedback}>
-            <Root>
-                <Route component={Transitions}>
-                    <Route component={Shell}>
-                        <Route path="/" component={Home} />
-                        <Route path="/train" component={Train} />
-                        <Route path="/chunks" component={ChunkMap} />
-                        <Route path="/reference" component={Reference} />
-                        <Route path="/stats" component={Stats} />
-                        <Route path="/profile" component={Profile} />
-                        <Route path="/settings" component={Settings} />
-                        <Route path="*" component={Home} />
-                    </Route>
-                    <Route path="/signin" component={SignIn} />
-                    <Route path="/ranked" component={Ranked} />
-                    <Route path="/sequence" component={Sequence} />
-                    <Route path="/challenge" component={Challenge} />
-                    <Route path="/practice" component={Practice} />
-                    <Route
-                        path="/chunks/:n"
-                        component={() => <ChunkDetail clock={props.clock} feedback={props.feedback} />}
+        <Switch fallback={<Ranked overview={account.overview()} onStart={start} />}>
+            <Match when={showing() && account.outcome()} keyed>
+                {(outcome) => (
+                    <Result
+                        outcome={outcome}
+                        pi={props.pi}
+                        unsaved={account.unsaved()}
+                        onSaveAgain={() => void account.saveAgain()}
+                        onAgain={start}
+                        onDone={account.close}
                     />
-                    <Route path="/chest/:slot" component={() => <Chest feedback={props.feedback} />} />
-                    <Route
-                        path="/review"
-                        component={() => <Review clock={props.clock} feedback={props.feedback} />}
+                )}
+            </Match>
+            <Match when={account.session()}>
+                {(session) => (
+                    <RunScreen
+                        session={session()}
+                        pi={props.pi}
+                        now={props.now}
+                        leaving={leaving()}
+                        onDigit={account.type}
+                        onEnd={() => void account.end()}
                     />
-                </Route>
-            </Root>
-        </UiFeedbackContext.Provider>
+                )}
+            </Match>
+            <Match when={!greeted()}>
+                <Hello onStart={start} />
+            </Match>
+        </Switch>
     );
 }

@@ -1,6 +1,5 @@
 @use "tokens";
 @use "mixins" as *;
-@use "transitions";
 
 @font-face {
     font-family: "Nunito";
@@ -44,8 +43,8 @@ body {
     color: var(--text);
     font-family: var(--font-ui);
     font-size: 1rem;
-    font-weight: 500;
-    line-height: 1.4;
+    font-weight: 700;
+    line-height: 1.35;
 }
 
 h1,
@@ -87,99 +86,17 @@ a {
     }
 }
 
-// Artwork supplies its own tap feedback. Keep native button behavior and keyboard focus.
-:where(button[data-variant="art"]) {
-    appearance: none;
+button {
     padding: 0;
     border: 0;
-    background: transparent;
-    font: inherit;
+    background: none;
     color: inherit;
     cursor: pointer;
-
-    &:disabled {
-        cursor: default;
-    }
+    font: inherit;
+    touch-action: manipulation;
 
     &:focus-visible {
-        outline: 3px solid var(--link);
+        outline: 3px solid var(--quiet);
         outline-offset: 3px;
     }
-}
-
-button:where(:not([data-variant="art"])) {
-    @include pressable;
-
-    min-height: 48px;
-    padding: 0 var(--s5);
-    font-size: 1rem;
-
-    &[data-variant="primary"],
-    &[type="submit"] {
-        @include primary;
-    }
-
-    &[data-variant="legend"] {
-        --face: var(--legend);
-        --face-edge: color-mix(in srgb, var(--legend) 65%, black);
-        --face-ink: var(--legend-ink);
-    }
-}
-
-label {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-    color: var(--text-2);
-    font-size: 0.9375rem;
-    font-weight: 700;
-}
-
-input:not([type="checkbox"]),
-select,
-textarea {
-    width: 100%;
-    min-height: 48px;
-    padding: var(--s2) var(--s3);
-    border: 2px solid var(--line);
-    border-radius: var(--r-control);
-    background: var(--surface-2);
-    color: var(--text);
-    font: inherit;
-    font-weight: 700;
-    transition: border-color var(--t-hover) var(--ease-hover);
-
-    @include hover {
-        border-color: color-mix(in srgb, var(--link) 45%, var(--line));
-    }
-
-    &:focus-visible {
-        border-color: var(--link);
-        outline: none;
-    }
-}
-
-// Typed positions and counts need no spinner arrows.
-input[type="number"] {
-    @include digits;
-
-    appearance: textfield;
-
-    &::-webkit-inner-spin-button,
-    &::-webkit-outer-spin-button {
-        margin: 0;
-        appearance: none;
-    }
-}
-
-input[type="checkbox"] {
-    width: 22px;
-    height: 22px;
-    margin: 0;
-    accent-color: var(--go);
-}
-
-[role="alert"] {
-    color: var(--behind-ink);
-    font-weight: 700;
 }

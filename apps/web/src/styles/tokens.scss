@@ -6,60 +6,45 @@
     color-scheme: dark;
 
     --bg: #11171b;
-    --surface: #1b242a;
-    --surface-2: #243038;
-    --edge: #0a0f12;
-    --line: rgb(238 243 246 / 9%);
+    --plate: #161e23;
+    --line: #27333a;
     --text: #eef3f6;
-    --text-2: #a7b4bb;
-    --muted: #6f7f88;
+    --dim: #93a3ac;
+    --track: #243038;
+    --key: #2d3b44;
+    --key-edge: #1c262c;
+    // Something locked, spent or not earned yet, and the ink on it.
+    --lock: #34434c;
+    --lock-ink: #7d929d;
+    // A second choice next to the main button.
+    --quiet: #49c0f8;
+    --gold: #ffc21a;
 
-    // Primary action. Ink is the text drawn on the face.
     --go: #58cc02;
     --go-edge: #3f9a00;
     --go-ink: #0f2400;
-    --wordmark: var(--go);
-    --wordmark-pi: #d7ffb8;
-    --link: #7fd94a;
+    --go-low: color-mix(in srgb, var(--go-edge), #000 8%);
+    --link: #8fdd5c;
 
-    // Splits: ahead, behind, best segment. *-ink is the shade used as text.
-    --ahead: #4fc764;
-    --behind: #ff5d5d;
-    --gold: #ffc21a;
-    --legend: #ce82ff;
-    --legend-ink: #2a0b3d;
-    --ahead-ink: var(--ahead);
-    --behind-ink: var(--behind);
-    --gold-ink: var(--gold);
-
-    // Milestone tiers, with the ink drawn on each marker.
-    --tier-20: #8cb4c5;
-    --tier-100: #ffab2e;
-    --tier-500: #a77bff;
-    --tier-1000: #fff1bd;
-    --marker-ink: #11171b;
-
-    // Combo heat, cool to hot.
-    --heat-1: #ffd166;
-    --heat-2: #ff9f1c;
-    --heat-3: #ff5a36;
-    // The pace figure when running well above your usual pace.
-    --pace-hot: var(--heat-2);
+    // The same in every color and theme.
+    --heart: #ff5a6e;
+    --wrong: #f4405a;
 
     --font-ui: "Nunito", system-ui, sans-serif;
     --font-digits: "JetBrains Mono", ui-monospace, monospace;
 
-    --r-control: 12px;
+    --r-control: 14px;
     --r-card: 16px;
     --edge-depth: 4px;
 
     --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
-    // Exponential ease-out: fast at first, then settling gently onto the value.
+    // Fast at first, then settling gently onto the value.
     --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
-    --t-press: 60ms;
-    --t-ui: 160ms;
+    // A key springing back from a press.
+    --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
     // Hover reacts at once and then settles slowly into its full highlight.
     --ease-hover: cubic-bezier(0, 1, 1, 0.95);
+    --t-press: 60ms;
     --t-hover: 350ms;
 
     --s1: 4px;
@@ -70,14 +55,24 @@
     --s6: 32px;
     --s7: 48px;
 
-    --page-width: 640px;
+    --page-width: 600px;
 
-    @media (min-width: 1024px) {
-        --page-width: 720px;
-    }
+    // Used by the public pages only.
+    --surface: #1b242a;
+    --surface-2: #243038;
+    --edge: #0a0f12;
+    --text-2: var(--dim);
+    --muted: #6f7f88;
+    --wordmark: var(--go);
+    --wordmark-pi: #d7ffb8;
+    --ahead: #4fc764;
+    --behind: #ff5d5d;
+    --behind-ink: var(--behind);
+    --legend: #ce82ff;
+    --legend-ink: #2a0b3d;
+    --heat-2: #ff9f1c;
 }
 
-// Accent palettes. Lime is the default above; each palette swaps the accent and keeps the rest.
 @each $name, $p in $palettes {
     @if $name != lime {
         :root:where(:not([data-welcome], [data-public-site]))[data-palette="#{$name}"] {
@@ -85,7 +80,6 @@
             --go-edge: #{map.get($p, edge)};
             --go-ink: #{map.get($p, ink)};
             --link: #{map.get($p, link)};
-            --wordmark-pi: color-mix(in srgb, var(--go) 35%, white);
         }
     }
 }
@@ -94,37 +88,33 @@
 @mixin light {
     color-scheme: light;
 
-    --bg: #f4f6f7;
+    --bg: #f7f9fa;
+    --plate: #ffffff;
+    --line: #d6e0e7;
+    --text: #27343b;
+    --dim: #536570;
+    --track: #dbe4ea;
+    --key: #dbe4ea;
+    --key-edge: #b4c3cd;
+    --lock: #d3dee5;
+    --lock-ink: #6d8290;
+    --quiet: #0f6f9c;
+    --gold: #a87400;
+    --link: #2f7300;
+
     --surface: #ffffff;
     --surface-2: #eaeef0;
     --edge: #cdd5da;
-    --line: rgb(26 35 40 / 10%);
-    --text: #1a2328;
-    --text-2: #4b5960;
     --muted: #5e6d75;
-
-    --go-edge: #46a302;
     --wordmark: #429700;
     --wordmark-pi: var(--go-ink);
-    --link: #2c7400;
-
-    --ahead-ink: #1d8a35;
     --behind-ink: #cf2e2e;
-    --gold-ink: #946700;
-    --pace-hot: #a84300;
     --legend: #a560e8;
     --legend-ink: #ffffff;
 
-    --tier-20: #7fa9bb;
-    --tier-1000: #f3d77a;
-    --marker-ink: #1a2328;
-
-    // Accent palettes in light: a deeper edge and link for contrast on the light surfaces.
     @each $name, $p in $palettes {
         @if $name != lime {
             &:where(:not([data-welcome], [data-public-site]))[data-palette="#{$name}"] {
-                --go-edge: #{map.get($p, light-edge)};
-                --wordmark: #{map.get($p, light-edge)};
                 --link: #{map.get($p, light-link)};
             }
         }

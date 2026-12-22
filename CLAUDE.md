@@ -8,6 +8,7 @@ A Duolingo-style trainer for memorizing the digits of pi, for the web and Androi
 ## Layout
 
 - `packages/core`: pure TypeScript game rules with no DOM. Every game rule lives here. UI code calls into it and never re-implements a rule.
+- `apps/web`: the Solid app for the web and Android. `src/account` is the only code that finishes a session or saves a run; screens read from it.
 - `firebase`: Firestore security rules and their emulator tests.
 
 ## Commands
@@ -15,6 +16,8 @@ A Duolingo-style trainer for memorizing the digits of pi, for the web and Androi
 - `bun run lint`: Biome check. Use `bun run format` to apply fixes.
 - `bun run typecheck`
 - `bun run test`: Vitest, for core.
+- `bun run test:web`: Vitest, for the web app.
+- `bun run test:e2e`: the built app in a real Chromium. Run `bun run build` first.
 - `bun run test:rules`: Firestore rules tests in the emulator. Needs Java.
 - `bun run gen:pi`: regenerates `packages/core/data/pi-100k.txt`.
 

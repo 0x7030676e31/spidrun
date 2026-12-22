@@ -1,0 +1,30 @@
+const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/** The player asked their device for less motion. */
+export function isCalm(): boolean {
+    return query.matches;
+}
+
+export const EASE_OUT = "cubic-bezier(0.2, 0.7, 0.3, 1)";
+
+/** Brings something in from nearby. Does nothing for a player who asked for less motion. */
+export function comeIn(el: Element, delay = 0, from = "translateY(14px)", ms = 420): void {
+    if (!isCalm()) {
+        el.animate(
+            [
+                { opacity: 0, transform: from },
+                { opacity: 1, transform: "none" },
+            ],
+            {
+                duration: ms,
+                delay,
+                fill: "backwards",
+                easing: EASE_OUT,
+            },
+        );
+    }
+}
+
+export function wait(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, isCalm() ? 0 : ms));
+}

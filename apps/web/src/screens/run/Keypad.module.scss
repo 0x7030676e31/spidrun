@@ -1,0 +1,48 @@
+@use "../../styles/mixins" as *;
+
+.keys {
+    --size: min(72px, 11.5dvh, (100vw - 52px) / 3);
+
+    display: grid;
+    grid-template-columns: repeat(3, var(--size));
+    gap: 10px;
+    width: max-content;
+    margin: 0 auto;
+
+    button {
+        @include digits;
+
+        height: calc(var(--size) - 4px);
+        margin-bottom: 4px;
+        border-radius: 16px;
+        background: var(--key);
+        box-shadow: 0 5px 0 var(--key-edge);
+        font-size: calc(var(--size) * 0.42);
+        touch-action: none;
+        transition:
+            transform 190ms var(--ease-spring),
+            box-shadow 190ms;
+        user-select: none;
+
+        &:last-child {
+            grid-column: 2;
+        }
+
+        &:active,
+        &[data-down] {
+            box-shadow: none;
+            transform: translateY(5px);
+            transition-duration: 30ms;
+        }
+    }
+
+    @media (max-height: 700px) {
+        --size: min(72px, 10dvh, (100vw - 52px) / 3);
+
+        gap: 8px;
+    }
+
+    @media (max-height: 620px) {
+        --size: min(72px, 8.8dvh, (100vw - 52px) / 3);
+    }
+}

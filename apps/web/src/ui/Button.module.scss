@@ -1,0 +1,40 @@
+@use "../styles/mixins" as *;
+
+.main,
+.quiet {
+    display: block;
+    width: 100%;
+    font-size: 1.0625rem;
+    font-weight: 900;
+}
+
+.main {
+    min-height: 52px;
+    border-radius: var(--r-control);
+    background: var(--go);
+    box-shadow: 0 var(--edge-depth) 0 var(--go-edge);
+    color: #fff;
+    text-shadow:
+        0 1px 0 var(--go-low),
+        0 0 3px color-mix(in srgb, var(--go-low) 45%, transparent);
+    transition:
+        transform 190ms var(--ease-spring),
+        box-shadow 190ms var(--ease-spring),
+        filter var(--t-hover) var(--ease-hover);
+
+    @include hover {
+        filter: brightness(1.06);
+    }
+
+    &:active {
+        box-shadow: 0 0 0 var(--go-edge);
+        transform: translateY(var(--edge-depth));
+        transition-duration: 50ms;
+    }
+}
+
+.quiet {
+    min-height: 48px;
+    margin-top: 10px;
+    color: var(--quiet);
+}

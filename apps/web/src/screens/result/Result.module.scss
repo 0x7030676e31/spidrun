@@ -1,0 +1,145 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    display: flex;
+    flex-direction: column;
+    max-width: var(--page-width);
+    height: 100dvh;
+    margin: 0 auto;
+    padding-top: env(safe-area-inset-top);
+}
+
+.middle {
+    container-type: size;
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    min-height: 0;
+    overflow: clip;
+    padding: 0 20px;
+    text-align: center;
+
+    h1 {
+        font-size: clamp(24px, 5.6cqh, 32px);
+        font-weight: 1000;
+        line-height: 1.2;
+    }
+
+    h1[data-best] {
+        color: var(--link);
+    }
+
+    p {
+        min-height: 1.35em;
+        color: var(--dim);
+        font-size: clamp(16px, 3cqh, 18px);
+        text-wrap: balance;
+    }
+}
+
+.arch {
+    position: relative;
+    width: min(110cqw, 60cqh, 384px);
+    aspect-ratio: 360 / 232;
+
+    canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+.rho {
+    position: absolute;
+    top: 28%;
+    left: 28%;
+    width: 44%;
+
+    svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
+}
+
+.total {
+    @include digits;
+
+    display: flex;
+    margin-bottom: 1.5cqh;
+    font-size: min(var(--fit), 17cqh, 110px);
+    font-weight: 800;
+    line-height: 1.1;
+
+    span {
+        width: 0.58em;
+    }
+}
+
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px clamp(12px, 5cqw, 24px);
+    min-height: 1.4em;
+    margin-top: clamp(24px, 6cqh, 48px);
+    color: var(--dim);
+    font-size: clamp(15px, 5cqw, 18px);
+    font-weight: 800;
+
+    span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    b {
+        @include digits;
+
+        color: var(--text);
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1;
+    }
+
+    svg {
+        width: 1.15em;
+    }
+}
+
+.foot {
+    padding: var(--s3) 20px calc(20px + env(safe-area-inset-bottom));
+    opacity: 0;
+    transform: translateY(10px);
+
+    &[data-ready] {
+        opacity: 1;
+        transform: none;
+        transition:
+            opacity 220ms,
+            transform 260ms var(--ease-settle);
+    }
+
+    p {
+        margin-bottom: var(--s3);
+        color: var(--dim);
+        text-align: center;
+    }
+
+    p button {
+        min-height: 44px;
+        padding: 0 8px;
+        color: var(--quiet);
+        font-weight: 900;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .foot[data-ready] {
+        transition: none;
+    }
+}

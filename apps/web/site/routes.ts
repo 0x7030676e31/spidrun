@@ -1,21 +1,5 @@
-/** Every path the app's router declares. A test keeps this in step with App.tsx. */
-export const APP_ROUTES: readonly string[] = [
-    "/",
-    "/train",
-    "/chunks",
-    "/reference",
-    "/stats",
-    "/profile",
-    "/settings",
-    "/signin",
-    "/ranked",
-    "/sequence",
-    "/challenge",
-    "/practice",
-    "/chunks/:n",
-    "/chest/:slot",
-    "/review",
-];
+/** Every path the app answers to. */
+export const APP_ROUTES: readonly string[] = ["/"];
 
 // The home page is index.html itself; every other app route is served it with a 200.
 const SCREENS = APP_ROUTES.filter((route) => route !== "/");

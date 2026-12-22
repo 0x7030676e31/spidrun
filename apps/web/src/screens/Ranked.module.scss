@@ -1,252 +1,81 @@
-@use "../styles/mixins" as *;
-
-.modes {
+.page {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
     gap: var(--s3);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-
-    @media (max-width: 359px) {
-        grid-template-columns: 1fr;
-    }
+    max-width: calc(var(--page-width) + 32px);
+    margin: 0 auto;
+    padding: env(safe-area-inset-top) var(--s4) var(--s6);
+    animation: enter 220ms var(--ease-settle);
 }
 
-.visuallyHidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-.mode {
-    @include card;
-
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-    padding: var(--s4);
-    cursor: pointer;
-    transition:
-        border-color var(--t-hover) var(--ease),
-        background-color var(--t-hover) var(--ease);
-
-    &[data-selected] {
-        border-color: var(--link);
-        background: color-mix(in srgb, var(--go) 7%, var(--surface));
-    }
-
-    &[data-mode="noMercy"][data-selected] {
-        --mode-title-ink: var(--behind-ink);
-
-        border-color: var(--heat-3);
-        background: color-mix(in srgb, var(--heat-3) 10%, var(--surface));
-    }
-
-    &:has(input:focus-visible) {
-        outline: 2px solid var(--link);
-        outline-offset: 2px;
-    }
-
-    input {
-        position: absolute;
-        inset: 0;
-        margin: 0;
-        opacity: 0;
-        pointer-events: none;
-    }
-}
-
-.modeTitle {
-    display: flex;
+.goal {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
     align-items: center;
-    gap: var(--s2);
-    color: var(--mode-title-ink, var(--text));
-    font-size: 1.125rem;
-    font-weight: 800;
-}
+    gap: var(--s4);
+    min-height: 84px;
+    margin: 8px 0 4px;
 
-.modeRule {
-    color: var(--text-2);
-    font-size: 0.875rem;
-}
-
-// No Mercy's red light from the top of the screen.
-.glow {
-    position: fixed;
-    z-index: -1;
-    inset: 0 0 auto;
-    height: 55dvh;
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--heat-3) 22%, transparent), transparent);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 500ms var(--ease);
-
-    &[data-on] {
-        opacity: 1;
-    }
-}
-
-.stats {
-    @include card;
-
-    display: grid;
-    gap: var(--s3);
-    padding: var(--s4);
-
-    dl {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    h1 {
+        font-size: 1.5rem;
+        font-weight: 1000;
+        line-height: 1.2;
     }
 
-    dl > div + div {
-        padding-inline-start: var(--s4);
-        border-inline-start: 2px solid var(--line);
-    }
-
-    :is(dt, p) {
-        color: var(--text-2);
-        font-size: 0.875rem;
-        font-weight: 700;
-    }
-
-    dd {
-        @include digits;
-
+    p {
         display: flex;
-        align-items: center;
-        gap: var(--s2);
-        margin: 0;
-        font-size: clamp(1.125rem, 5vw, 1.75rem);
+        justify-content: space-between;
+        gap: var(--s3);
+        color: var(--dim);
+        font-size: 0.9375rem;
         font-weight: 800;
-        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
     }
 
-    dd svg {
-        flex: none;
-        color: var(--link);
+    b {
+        color: var(--text);
+        font-weight: 900;
     }
 
-    &[data-mode="noMercy"] dd {
-        color: var(--behind-ink);
-    }
-}
-
-.dailyTarget {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--s3);
-    color: var(--text-2);
-    font-size: 0.875rem;
-}
-
-.mercyStart {
-    --face: var(--heat-3);
-    --face-edge: color-mix(in srgb, var(--heat-3) 65%, black);
-    --face-ink: #28120d;
-
-    // A slow red pulse under the button, so starting feels like a dare.
-    @media (prefers-reduced-motion: no-preference) {
-        animation: dare 2.4s var(--ease) infinite;
-    }
-}
-
-@keyframes dare {
-    50% {
-        box-shadow:
-            0 var(--edge-depth) 0 var(--face-edge),
-            0 0 24px color-mix(in srgb, var(--heat-3) 55%, transparent);
-    }
-}
-
-.recent {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-
-    h2 {
-        color: var(--text-2);
-        font-size: 0.8125rem;
-        font-weight: 700;
-    }
-
-    ul {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    li {
-        @include digits;
-
-        display: grid;
-        grid-template-columns: 1fr auto auto;
-        gap: var(--s4);
-        padding: var(--s2) 0;
-        border-bottom: 1px solid var(--line);
-
-        span:not(:first-child) {
-            text-align: end;
-        }
-
-        span:last-child {
-            min-width: 5ch;
-            color: var(--text-2);
-        }
-    }
-}
-
-.go {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-
-    @media (max-width: 639px) {
-        position: sticky;
-        bottom: calc(var(--s4) + env(safe-area-inset-bottom));
-    }
-
-    > button {
+    svg {
+        display: block;
         width: 100%;
+        overflow: visible;
+    }
+
+    @media (max-width: 350px) {
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: var(--s3);
+
+        h1 {
+            font-size: 1.25rem;
+        }
     }
 }
 
-.input {
-    color: var(--text-2);
-    font-size: 0.875rem;
-    text-align: center;
+.track {
+    height: 14px;
+    margin: 9px 0 7px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--track);
 
-    a {
-        color: var(--link);
-        font-weight: 700;
+    i {
+        display: block;
+        height: 100%;
+        border-radius: 99px;
+        background: var(--go);
     }
 }
 
-.note {
-    color: var(--text-2);
+@keyframes enter {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
 }
 
-.run {
-    @include run;
-}
-
-.top {
-    @include run-top;
-
-    flex-wrap: wrap;
-    row-gap: var(--s3);
-}
-
-// No mercy's time left, full width under the run bar.
-.meter {
-    flex-basis: 100%;
-}
-
-.quit {
-    @include quit;
+@media (prefers-reduced-motion: reduce) {
+    .page {
+        animation: none;
+    }
 }
