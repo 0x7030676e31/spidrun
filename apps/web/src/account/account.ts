@@ -2,11 +2,13 @@ import {
     type Activity,
     carryOn,
     changePlan,
+    chunkOf,
     closeInterrupted,
     type DayKey,
     endSession,
     type Finish,
     finishSession,
+    groupsOf,
     hide,
     type KeyEffect,
     type Overview,
@@ -263,7 +265,7 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
             return typed.effect;
         },
 
-        peek: () => change(peek),
+        peek: () => change((current) => peek(current, groupsOf(plans(), chunkOf(current.reached + 1)))),
         hide: () => change(hide),
         carryOn: () => change(carryOn),
         repeat: () => change(repeat),

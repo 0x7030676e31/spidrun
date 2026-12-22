@@ -42,19 +42,21 @@ export async function typeAlong(account: Account, pi: PiDigits, { to, slips = 0 
     };
 
     for (let now = session(); now !== null; now = session()) {
+        if (to !== "end" && typed >= to && slipped >= slips) {
+            return;
+        }
+
         if (now.paused) {
             account.carryOn();
         } else if (to === "end" || typed < to) {
             const { lastKeyAt } = now;
             press(pi.at(now.reached + 1));
             typed += account.session()?.lastKeyAt === lastKeyAt ? 0 : 1;
-        } else if (slipped < slips) {
+        } else {
             const { slips: before } = now;
             press((pi.at(now.reached + 1) + 4) % 10);
             slipped += account.session()?.slips.length === before.length ? 0 : 1;
             await pause(AFTER_SLIP);
-        } else {
-            return;
         }
 
         await pause(PACE);

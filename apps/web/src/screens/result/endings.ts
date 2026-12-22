@@ -9,6 +9,7 @@ import {
     type Plans,
     planFor,
     ranOut,
+    type Session,
 } from "@spidrun/core";
 
 import type { Outcome } from "../../account/account";
@@ -30,7 +31,9 @@ export interface ResultProps {
 }
 
 export interface TallyWords {
+    /** The digits typed, and where in pi they start. */
     digits: number;
+    from: number;
     title: string;
     text: string;
     isGreat: boolean;
@@ -80,10 +83,34 @@ function afterRanked({ session, before, after }: Outcome): Ending {
     return {
         kind: "tally",
         digits: reached,
+        from: 1,
         isGreat: isBest,
         title: isBest ? "New best!" : reached === 1 ? "digit" : "digits",
         text: `${ranOut(session) ? "Time ran out. " : ""}${rest}`,
         actions: [{ label: "Play again", activity: { mode: kind } }, { label: "Done" }],
+    };
+}
+
+function afterFree({ from, reached, aim }: Session): Ending {
+    const digits = reached - from + 1;
+    const past = aim === undefined ? 0 : reached - aim;
+    const isThere = aim !== undefined && past >= 0;
+    const lines = [
+        from > 1 ? `From ${count(from)} to ${count(reached)}.` : "",
+        past > 0 ? `${count(past)} past your goal.` : past < 0 ? `${count(-past)} short of your goal.` : "",
+    ];
+
+    return {
+        kind: "tally",
+        digits,
+        from,
+        isGreat: isThere,
+        title: isThere ? "Goal reached!" : digits === 1 ? "digit" : "digits",
+        text: lines.filter(Boolean).join(" "),
+        actions: [
+            { label: "Done" },
+            { label: "Go again", activity: { mode: "free", after: from - 1, aim: aim ?? null } },
+        ],
     };
 }
 
@@ -94,6 +121,7 @@ function afterShowing({ session, run, after }: Outcome): Ending {
         return {
             kind: "tally",
             digits: learned * CHUNK,
+            from: 1,
             isGreat: true,
             title: "digits learned already!",
             text: "You can skip right past them.",
@@ -104,6 +132,7 @@ function afterShowing({ session, run, after }: Outcome): Ending {
     return {
         kind: "tally",
         digits: session.reached,
+        from: 1,
         isGreat: false,
         title: session.reached === 1 ? "digit" : "digits",
         text:
@@ -237,6 +266,10 @@ export function endingOf(outcome: Outcome, plans: Plans): Ending {
                   }
                 : { kind: session.lives === 0 ? "stay" : "back" };
         default:
+            if (learned === undefined && session.to === null) {
+                return afterFree(session);
+            }
+
             return learned !== undefined
                 ? {
                       kind: "medal",

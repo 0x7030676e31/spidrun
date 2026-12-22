@@ -32,6 +32,42 @@
     }
 }
 
+// Rows in one frame, with a line between them.
+@mixin rows {
+    padding: 0;
+    border: 2px solid var(--line);
+    border-radius: var(--r-card);
+    list-style: none;
+
+    > * + * {
+        border-top: 2px solid var(--line);
+    }
+}
+
+// A row that is a button.
+@mixin row-button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    text-align: left;
+    transition:
+        background-color 160ms,
+        transform 190ms var(--ease-settle);
+
+    @include pressed {
+        background: var(--track);
+        opacity: 1;
+        transform: scale(0.98);
+        transition-duration: 40ms;
+    }
+
+    &:focus-visible {
+        border-radius: 14px;
+        outline-offset: -4px;
+    }
+}
+
 // A phone on its side: too low for everything in one column.
 @mixin low {
     @media (max-height: 480px) and (min-width: 600px) {

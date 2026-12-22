@@ -3,7 +3,7 @@ import { For, onMount, Show } from "solid-js";
 
 import { digitsOf } from "../../lib/words";
 import { Button } from "../../ui/Button";
-import { CloseIcon, NextIcon } from "../../ui/icons";
+import { NextIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
 import { Sheet } from "../../ui/Sheet";
 import styles from "./JumpSheet.module.scss";
@@ -25,10 +25,7 @@ interface JumpSheetProps {
 /** Every thousand digits so far, with a dot for each chunk. */
 export function JumpSheet(props: JumpSheetProps) {
     return (
-        <Sheet open={props.open} title="Jump to" onClose={props.onClose}>
-            <button type="button" class={styles.close} aria-label="Close" onClick={() => props.onClose()}>
-                <CloseIcon />
-            </button>
+        <Sheet open={props.open} title="Jump to" cross onClose={props.onClose}>
             <ul class={styles.list}>
                 <For each={Array.from({ length: props.units }, (_, unit) => unit)}>
                     {(unit) => <Row {...props} row={unit} />}

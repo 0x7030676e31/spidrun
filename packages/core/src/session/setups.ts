@@ -29,6 +29,20 @@ export function practiceSetup(chunk: number, groups: readonly Span[]): Setup {
     return { mode: "practice", lives: null, groups, steps: [{ kind: "type", from, to }] };
 }
 
+/** From the digit after `after` for as long as the player likes. */
+export function freeSetup({ after, aim }: { after: number; aim: number | null }): Setup {
+    if (aim !== null && aim <= after) {
+        throw new RangeError(`digit ${aim} can't be reached from ${after}`);
+    }
+
+    return {
+        mode: "practice",
+        lives: null,
+        steps: [{ kind: "type", from: after + 1, to: null }],
+        ...(aim === null ? {} : { aim }),
+    };
+}
+
 /** From the first digit for as long as the player knows them. */
 export function placeSetup(): Setup {
     return { mode: "place", lives: LIVES, refill: LIVES, steps: [{ kind: "type", from: 1, to: null }] };
@@ -125,11 +139,13 @@ export function mendSetup(position: number, all: readonly Span[]): Setup {
 export type Activity =
     | { mode: "ranked" | "mercy" | "place" }
     | { mode: "pass" | "practice"; chunk: number }
+    | { mode: "free"; after: number; aim: number | null }
     | { mode: "learn"; chunk: number; section: number }
     | { mode: "mend"; position: number }
     | { mode: "checkpoint"; index: number };
 
-const groupsOf = (plans: Plans, chunk: number): Span[] => sectionsOf(planFor(plans, chunk), chunk).flat();
+export const groupsOf = (plans: Plans, chunk: number): Span[] =>
+    sectionsOf(planFor(plans, chunk), chunk).flat();
 
 /** The group just before a section, wherever it is; null before the first digit. */
 function groupBefore(plans: Plans, chunk: number, section: number): Span | null {
@@ -157,6 +173,8 @@ export function setupFor(
             return passSetup(activity.chunk, groupsOf(plans, activity.chunk));
         case "practice":
             return practiceSetup(activity.chunk, groupsOf(plans, activity.chunk));
+        case "free":
+            return freeSetup(activity);
         case "mend":
             return mendSetup(activity.position, groupsOf(plans, chunkOf(activity.position)));
         case "checkpoint":

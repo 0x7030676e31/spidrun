@@ -144,7 +144,7 @@ describe("a lesson", () => {
             .step()
             .apply(carryOn)
             .right(6)
-            .apply(peek)
+            .apply((session) => peek(session))
             .step()
             .end();
 

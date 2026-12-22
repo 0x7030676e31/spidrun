@@ -17,6 +17,7 @@ import { slipWords } from "./dev/designs/slipWords";
 import { goAway, isCalm, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
 import { pressSeen } from "./lib/press";
+import { Free } from "./screens/free/Free";
 import { Hello } from "./screens/Hello";
 import { Home, type Place, type Tab } from "./screens/home/Home";
 import { ChunkFace, partsOf } from "./screens/learn/Node";
@@ -298,6 +299,8 @@ export function App(props: AppProps) {
                         onDigit={account.type}
                         onEnd={() => void account.end()}
                         onPeek={account.peek}
+                        // At once, so no digit typed right after it is lost. The panel shows the press as it goes.
+                        onCarryOn={account.carryOn}
                         // Trying again winds the same lines back.
                         onStart={(next) => (next.mode === "pass" ? stay(() => begin(next)) : start(next))}
                         onClose={close}
@@ -316,6 +319,9 @@ export function App(props: AppProps) {
                     onStart={(mode) => start({ mode })}
                     onBack={() => open(null)}
                 />
+            </Match>
+            <Match when={place() === "free"}>
+                <Free overview={account.overview()} pi={props.pi} onStart={start} onBack={() => open(null)} />
             </Match>
             <Match when={!greeted()}>
                 <Hello

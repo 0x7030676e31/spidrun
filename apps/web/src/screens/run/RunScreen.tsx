@@ -9,6 +9,7 @@ import {
     reserveAt,
     type Session,
     type Span,
+    waits,
 } from "@spidrun/core";
 import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
 
@@ -19,6 +20,7 @@ import { PassMeter } from "../../dev/designs/PassMeter";
 import { count, duration, pace } from "../../lib/format";
 import { CloseIcon } from "../../ui/icons";
 import { partsOf } from "../learn/Node";
+import { GoalLine } from "./GoalLine";
 import type { GuideProps } from "./Guide";
 import { Hearts } from "./Hearts";
 import { useRewind } from "./held";
@@ -26,6 +28,7 @@ import { Keypad } from "./Keypad";
 import { LeaveSheet } from "./LeaveSheet";
 import { PeekButton } from "./PeekButton";
 import { usePeek } from "./peeking";
+import { Reached } from "./Reached";
 import { Reserve } from "./Reserve";
 import styles from "./RunScreen.module.scss";
 import { Slipped } from "./Slipped";
@@ -57,6 +60,8 @@ interface RunScreenProps {
     onDigit: (digit: number) => KeyEffect;
     onEnd: () => void;
     onPeek: () => void;
+    /** Past the goal that was just reached. */
+    onCarryOn: () => void;
     onStart: (activity: Activity) => void;
     onClose: () => void;
     onLit: () => void;
@@ -105,10 +110,11 @@ export function RunScreen(props: RunScreenProps) {
     });
 
     const tick = (): void => {
-        const { startedAt, endedAt } = props.session;
+        const { startedAt, endedAt, lastKeyAt } = props.session;
+        const now = endedAt ?? (waits(props.session) ? lastKeyAt : null) ?? props.now();
 
-        setPassed(startedAt === null ? 0 : (endedAt ?? props.now()) - startedAt);
-        setLow((reserveAt(props.session, endedAt ?? props.now()) ?? 1) < LOW);
+        setPassed(startedAt === null ? 0 : now - startedAt);
+        setLow((reserveAt(props.session, now) ?? 1) < LOW);
     };
 
     onMount(() => {
@@ -165,15 +171,8 @@ export function RunScreen(props: RunScreenProps) {
             <Show when={mode() === "mercy"}>
                 <Reserve session={props.session} now={props.now} low={isLow()} />
             </Show>
-            <Show when={mode() === "place"}>
-                <div class={styles.goal}>
-                    <div>
-                        <i style={{ transform: `scaleX(${(typed() % CHUNK) / CHUNK})` }} />
-                    </div>
-                    <p>
-                        <b>{CHUNK - (typed() % CHUNK)}</b> to go for chunk {count(chunkOf(typed() + 1))}
-                    </p>
-                </div>
+            <Show when={mode() === "place" || view().aim !== undefined}>
+                <GoalLine session={view()} />
             </Show>
             {__DEV_UI__ && (
                 <Show when={mode() === "pass"}>
@@ -193,8 +192,12 @@ export function RunScreen(props: RunScreenProps) {
                 peeked={broken() ?? peeking.group()}
                 mended={missing()}
             />
-            <div class={styles.hold} data-over={props.slipped !== null || props.lit || undefined}>
+            <div
+                class={styles.hold}
+                data-over={waits(props.session) ? "late" : props.slipped !== null || props.lit || undefined}
+            >
                 <Keypad down={typing.down()} wrong={typing.wrong()} guide={guide()} onDigit={typing.type} />
+                <Reached session={props.session} onCarryOn={props.onCarryOn} onFinish={props.onEnd} />
                 <Slipped
                     outcome={props.slipped}
                     typed={typing.wrong()}

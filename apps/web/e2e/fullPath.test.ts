@@ -2,6 +2,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { DIGITS, miss, openApp, openSite, type Site, stats, type } from "./browser";
+import { button, endRun, finishLesson, firstRun, goHome, showKnown, toRanked } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -18,76 +19,7 @@ beforeEach(async () => {
 
 afterEach(() => context.close());
 
-const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const TWELVE = { streak: "1", coins: "0", best: "12", level: "1", today: "12" };
-
-/** Past the greeting: a lesson nothing was typed in is left without a question. */
-async function goHome(page: Page): Promise<void> {
-    await button(page, "Start from the beginning").click();
-    await page.getByRole("progressbar").waitFor();
-    await page.keyboard.press("Escape");
-    await button(page, "Ranked").waitFor();
-}
-
-async function toRanked(page: Page): Promise<void> {
-    await button(page, "Ranked").click();
-    await button(page, "Start a run").waitFor();
-}
-
-async function firstRun(page: Page, digits: number): Promise<void> {
-    await goHome(page);
-    await toRanked(page);
-    await button(page, "Start a run").click();
-    await button(page, "Start").click();
-    await page.getByLabel("3 of 3 lives left").waitFor();
-    await type(page, 1, digits);
-}
-
-async function endRun(page: Page): Promise<void> {
-    await page.keyboard.press("Escape");
-    await button(page, "End run").click();
-}
-
-/** Shows `digits` from the first one, which is the quickest honest way to a path with something on it. */
-async function showKnown(page: Page, digits: number): Promise<void> {
-    await button(page, "I already know some").click();
-    await button(page, "Start").click();
-    await page.getByLabel("3 of 3 lives left").waitFor();
-    await type(page, 1, digits);
-    await button(page, "Done").click();
-    await page.locator('[data-stat="reached"]').click();
-    await button(page, "See your path").click();
-    await button(page, "Jump to other digits").waitFor();
-}
-
-/** Types whatever the lesson asks for until it is over. */
-async function finishLesson(page: Page): Promise<void> {
-    const lesson = page.getByRole("progressbar");
-
-    for (let stage = 0; stage < 60; stage++) {
-        const asked = await page.evaluate(() =>
-            [...document.querySelectorAll<HTMLElement>('[data-look="slot"], [data-look="shown"]')].map((el) =>
-                Number(el.dataset.pos),
-            ),
-        );
-
-        if (asked.length > 0) {
-            await type(page, Math.min(...asked), Math.max(...asked));
-        }
-
-        await page.waitForTimeout(500);
-
-        if (await button(page, "Continue").isVisible()) {
-            await button(page, "Continue").click();
-        }
-
-        if (!(await lesson.isVisible())) {
-            return;
-        }
-    }
-
-    throw new Error("the lesson never ended");
-}
 
 test("a first visit: type, finish, and the same numbers on every screen and after a reload", async () => {
     const { page, errors } = await openApp(site, context);
@@ -506,4 +438,20 @@ test("every screen fits small and large windows", async () => {
     await button(page, "Done").click();
     await page.waitForTimeout(300);
     await check("ranked");
+    await page.getByRole("button", { name: /^Free practice/ }).click();
+    await page.waitForTimeout(400);
+    await check("free practice");
+    await page.getByRole("radio", { name: /^A digit to reach/ }).click();
+    await page.waitForTimeout(300);
+    await page.keyboard.type("20");
+    await check("asking for a number");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+    await button(page, "Start").click();
+    await button(page, "Peek at this group").waitFor();
+    await type(page, 1, 12);
+    await check("free practice, typing");
+    await type(page, 13, 20);
+    await page.waitForTimeout(900);
+    await check("goal reached");
 });

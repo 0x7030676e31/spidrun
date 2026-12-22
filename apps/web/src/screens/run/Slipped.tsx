@@ -1,5 +1,5 @@
 import type { PiDigits } from "@spidrun/core";
-import { onMount, Show } from "solid-js";
+import { Show } from "solid-js";
 
 import type { Outcome } from "../../account/account";
 import { count } from "../../lib/format";
@@ -7,7 +7,7 @@ import { linger } from "../../lib/linger";
 import { xpOf } from "../../lib/words";
 import { Button } from "../../ui/Button";
 import { onKey } from "../../ui/onKey";
-import styles from "./Slipped.module.scss";
+import { KeypadPanel } from "./KeypadPanel";
 
 interface SlippedProps {
     outcome: Outcome | null;
@@ -40,11 +40,8 @@ export function Slipped(props: SlippedProps) {
 }
 
 function Panel(props: SlippedProps & { outcome: Outcome; going: boolean }) {
-    let again!: HTMLDivElement;
     const position = props.outcome.session.reached + 1;
     const wrong = props.typed;
-
-    onMount(() => again.querySelector("button")?.focus({ preventScroll: true }));
 
     onKey((event) => {
         if (event.key === "Escape" && !props.going) {
@@ -54,13 +51,7 @@ function Panel(props: SlippedProps & { outcome: Outcome; going: boolean }) {
     });
 
     return (
-        <div
-            ref={again}
-            class={styles.panel}
-            role="alert"
-            data-going={props.going || undefined}
-            inert={props.going}
-        >
+        <KeypadPanel going={props.going}>
             <h1>
                 Digit {count(position)} is {props.pi.at(position)}
                 {wrong === null ? "" : `, not ${wrong}`}
@@ -72,6 +63,6 @@ function Panel(props: SlippedProps & { outcome: Outcome; going: boolean }) {
             <Button kind="quiet" onClick={() => props.onMend(position)}>
                 Practice this group
             </Button>
-        </div>
+        </KeypadPanel>
     );
 }

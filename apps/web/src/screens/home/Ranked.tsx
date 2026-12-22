@@ -6,6 +6,7 @@ import { Button } from "../../ui/Button";
 import { Rho } from "../../ui/Rho";
 import type { Place } from "./Home";
 import scroll from "./Page.module.scss";
+import { Practice } from "./Practice";
 import styles from "./Ranked.module.scss";
 
 export function Ranked(props: { overview: Overview; onOpen: (place: Place) => void }) {
@@ -48,6 +49,9 @@ export function Ranked(props: { overview: Overview; onOpen: (place: Place) => vo
             <Button kind="main" onClick={() => props.onOpen("room")}>
                 Start a run
             </Button>
+            <Show when={!props.overview.fresh}>
+                <Practice onOpen={props.onOpen} />
+            </Show>
         </main>
     );
 }

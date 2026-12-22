@@ -56,6 +56,8 @@ export interface SessionSetup {
     drains?: boolean;
     /** The player's own groups, for Peek and for showing the one that slipped. */
     groups?: readonly Span[];
+    /** A digit to reach, where it stops and asks whether to go on. */
+    aim?: number;
     /** The section a lesson is about. */
     lesson?: { chunk: number; section: number };
 }
@@ -89,7 +91,7 @@ export interface Session extends SessionSetup {
     hint: Span | null;
     /** Slips in this step since it began or since the last hint. */
     stuck: number[];
-    /** A stage is learned and the player chooses between Continue and Repeat. */
+    /** A stage is learned or the aim is reached, and the player chooses what comes next. */
     paused: boolean;
     /** Some stage had to be asked for again, so the lesson ends with extra practice. */
     stumbled: boolean;
@@ -178,8 +180,8 @@ function weakestGroup(groups: readonly Span[], slips: readonly number[]): Span |
     return first && groups.reduce((worst, group) => (count(group) > count(worst) ? group : worst), first);
 }
 
-function groupAt(session: Session, pos: number): Span {
-    const known = session.groups?.find(([from, to]) => pos >= from && pos <= to);
+function groupAt(session: Session, pos: number, groups: readonly Span[] = session.groups ?? []): Span {
+    const known = groups.find(([from, to]) => pos >= from && pos <= to);
 
     if (known) {
         return known;
@@ -342,18 +344,30 @@ export function press(
                 : session.splits,
     };
 
-    return { effect: "right", session: pos === (session.to ?? pi.length) ? finishStep(typed, now) : typed };
+    if (pos === (session.to ?? pi.length)) {
+        return { effect: "right", session: finishStep(typed, now) };
+    }
+
+    return { effect: "right", session: pos === session.aim ? { ...typed, paused: true } : typed };
 }
 
-/** Helps with the group the player is in: none of it counts in this try. The same session where Peek isn't allowed. */
-export function peek(session: Session): Session {
+/** The aim was just reached. The clock stands still until the player has chosen. */
+export function waits(session: Session): boolean {
+    return session.paused && session.aim !== undefined && session.endedAt === null;
+}
+
+/**
+ * Helps with the group the player is in: none of it counts in this try. The same session where Peek isn't allowed.
+ * `groups` are the player's around here, for a session that doesn't bring its own.
+ */
+export function peek(session: Session, groups?: readonly Span[]): Session {
     const allowed = session.mode === "learn" || session.mode === "practice";
 
     if (!allowed || session.endedAt !== null || session.paused || stepOf(session).kind === "copy") {
         return session;
     }
 
-    const group = groupAt(session, session.reached + 1);
+    const group = groupAt(session, session.reached + 1, session.groups ?? groups);
 
     return session.aided.some((known) => covers(known, group))
         ? session
@@ -368,6 +382,17 @@ export function hide(session: Session, now: number): Session {
 }
 
 export function carryOn(session: Session, now: number): Session {
+    if (waits(session)) {
+        const waited = now - (session.lastKeyAt ?? now);
+
+        return {
+            ...session,
+            paused: false,
+            startedAt: session.startedAt === null ? null : session.startedAt + waited,
+            lastKeyAt: now,
+        };
+    }
+
     return session.paused ? { ...goTo(session, session.step + 1, now), lockedUntil: now } : session;
 }
 
@@ -376,7 +401,9 @@ export function repeat(session: Session, now: number): Session {
 }
 
 export function endSession(session: Session, now: number): Session {
-    return session.endedAt === null ? { ...session, endedAt: now } : session;
+    const at = waits(session) ? (session.lastKeyAt ?? now) : now;
+
+    return session.endedAt === null ? { ...session, endedAt: at } : session;
 }
 
 /** Closes a session found after the app was killed. Its digits count; its time doesn't. */

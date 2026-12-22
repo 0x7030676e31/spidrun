@@ -2,7 +2,7 @@ import { onMount } from "solid-js";
 
 import { count } from "../../lib/format";
 import { isCalm } from "../../lib/motion";
-import slipped from "../../screens/run/Slipped.module.scss";
+import slipped from "../../screens/run/KeypadPanel.module.scss";
 import { Button } from "../../ui/Button";
 
 /** Between two digits, in ms. */

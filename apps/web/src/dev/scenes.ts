@@ -17,6 +17,7 @@ export interface Scene {
 }
 
 const PASS: Activity = { mode: "pass", chunk: 18 };
+const free = (after: number, aim: number): Activity => ({ mode: "free", after, aim });
 const LAST: Activity = { mode: "learn", chunk: 18, section: 3 };
 
 export const SCENES: Record<string, readonly Scene[]> = {
@@ -39,6 +40,12 @@ export const SCENES: Record<string, readonly Scene[]> = {
             typing: { to: "end" },
         },
         { name: "Practice", player: "ready", activity: { mode: "practice", chunk: 18 } },
+    ],
+    Practice: [
+        { name: "Free, setup", player: "month", place: "free" },
+        { name: "Free, typing", player: "month", activity: free(1700, 1800), typing: { to: 60, slips: 1 } },
+        { name: "Free, goal", player: "month", activity: free(0, 50), typing: { to: 50 } },
+        { name: "Free, past the goal", player: "month", activity: free(0, 50), typing: { to: 62 } },
     ],
     "Perfect pass": [
         { name: "Offer", player: "month", activity: LAST, typing: { to: "end" } },

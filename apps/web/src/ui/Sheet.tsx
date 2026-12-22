@@ -1,11 +1,14 @@
 import { type JSX, onMount, Show } from "solid-js";
 
 import { linger } from "../lib/linger";
+import { CloseIcon } from "./icons";
 import { onKey } from "./onKey";
 import styles from "./Sheet.module.scss";
 
 interface SheetProps {
     title: string;
+    /** A cross in the corner, for a sheet without a button that leaves it. */
+    cross?: boolean;
     onClose: () => void;
     children: JSX.Element;
 }
@@ -16,7 +19,7 @@ export function Sheet(props: SheetProps & { open: boolean }) {
 
     return (
         <Show when={sheet.shown()}>
-            <Panel title={props.title} going={sheet.going()} onClose={props.onClose}>
+            <Panel title={props.title} cross={props.cross} going={sheet.going()} onClose={props.onClose}>
                 {props.children}
             </Panel>
         </Show>
@@ -47,6 +50,16 @@ function Panel(props: SheetProps & { going: boolean }) {
         >
             <div class={styles.panel}>
                 <h2>{props.title}</h2>
+                <Show when={props.cross}>
+                    <button
+                        type="button"
+                        class={styles.cross}
+                        aria-label="Close"
+                        onClick={() => props.onClose()}
+                    >
+                        <CloseIcon />
+                    </button>
+                </Show>
                 {props.children}
             </div>
         </dialog>

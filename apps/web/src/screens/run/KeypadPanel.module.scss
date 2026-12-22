@@ -1,4 +1,6 @@
 .panel {
+    --late: 0ms;
+
     position: absolute;
     right: 0;
     bottom: 0;
@@ -10,19 +12,26 @@
     background: var(--bg);
     text-align: center;
 
+    // The last digit is seen before its keypad goes.
+    &[data-late] {
+        --late: 380ms;
+
+        background: none;
+    }
+
     > * {
-        animation: come 300ms var(--ease-settle) backwards;
+        animation: come 300ms var(--ease-settle) var(--late) backwards;
 
         &:nth-child(2) {
-            animation-delay: 50ms;
+            animation-delay: calc(var(--late) + 50ms);
         }
 
         &:nth-child(3) {
-            animation-delay: 110ms;
+            animation-delay: calc(var(--late) + 110ms);
         }
 
         &:nth-child(4) {
-            animation-delay: 160ms;
+            animation-delay: calc(var(--late) + 160ms);
         }
     }
 
@@ -40,6 +49,12 @@
         font-weight: 1000;
         line-height: 1.2;
         text-wrap: balance;
+
+        // Without a line of text under it.
+        &:has(+ button) {
+            margin-bottom: 18px;
+            font-variant-numeric: tabular-nums;
+        }
     }
 
     p {

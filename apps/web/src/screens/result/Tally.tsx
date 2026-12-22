@@ -28,7 +28,8 @@ function rise(el: HTMLElement, ms: number, start: number, span: number, from = 1
 /** A count of digits as the reward: a ranked run, or what was already known. It only counts up to what was already saved, so hurrying or closing it changes nothing. */
 export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) {
     const { words, outcome } = props;
-    const digits = words.digits > 0 ? props.pi.slice(1, Math.min(words.digits, DRAWN)) : "";
+    const digits =
+        words.digits > 0 ? props.pi.slice(words.from, words.from + Math.min(words.digits, DRAWN) - 1) : "";
     const places = [...count(words.digits)];
     const [played, setPlayed] = createSignal(false);
     const reels: HTMLElement[] = [];

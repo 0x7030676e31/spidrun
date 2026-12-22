@@ -168,41 +168,6 @@
     }
 }
 
-.goal {
-    grid-area: map;
-    padding: 0 var(--s4);
-
-    > div {
-        height: 10px;
-        overflow: hidden;
-        border-radius: 99px;
-        background: var(--track);
-    }
-
-    i {
-        display: block;
-        height: 100%;
-        border-radius: 99px;
-        background: var(--go);
-        transform-origin: 0 50%;
-        transition: transform 260ms var(--ease-settle);
-    }
-
-    p {
-        margin-top: 6px;
-        color: var(--dim);
-        font-size: 0.9375rem;
-        font-variant-numeric: tabular-nums;
-        font-weight: 800;
-        line-height: 1.2;
-    }
-
-    b {
-        color: var(--text);
-        font-weight: 900;
-    }
-}
-
 .hold {
     position: relative;
     padding: 8px var(--s4) calc(20px + env(safe-area-inset-bottom));
@@ -224,6 +189,10 @@
     &[data-over] > :first-child {
         opacity: 0;
     }
+
+    &[data-over="late"] > :first-child {
+        transition-delay: 380ms;
+    }
 }
 
 @keyframes enter {
@@ -236,9 +205,5 @@
 @media (prefers-reduced-motion: reduce) {
     .run > * {
         animation: none;
-    }
-
-    .goal i {
-        transition: none;
     }
 }

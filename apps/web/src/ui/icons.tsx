@@ -86,6 +86,37 @@ export const TimerIcon = () => (
     </Stroke>
 );
 
+export const EndlessIcon = () => (
+    <Stroke>
+        <path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8" />
+    </Stroke>
+);
+
+export const BlanksIcon = () => (
+    <Stroke>
+        <path d="M4 7.5h7M4 12h16M13 16.5h7" />
+    </Stroke>
+);
+
+export const AgainIcon = () => (
+    <Stroke>
+        <path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" />
+    </Stroke>
+);
+
+export const SearchIcon = () => (
+    <Stroke>
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4.5 4.5" />
+    </Stroke>
+);
+
+export const DeleteIcon = () => (
+    <Stroke width={2.6}>
+        <path d="M9.5 5H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9.5L3 12zM12.5 9.5l5 5M17.5 9.5l-5 5" />
+    </Stroke>
+);
+
 export const StopIcon = () => (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <rect x="5" y="5" width="14" height="14" rx="4" />
