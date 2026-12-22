@@ -1,4 +1,7 @@
-import type { Run } from "@spidrun/core";
+import type { Plans, Run } from "@spidrun/core";
+
+/** Something saved in one tab that the others show too. */
+export type News = { run: Run } | { plans: Plans };
 
 /** The app's other tabs in this browser, which share the same store. */
 export interface LiveSessions {
@@ -6,13 +9,13 @@ export interface LiveSessions {
     hold(id: string): () => void;
     /** The sessions being typed in any tab. */
     held(): Promise<Set<string>>;
-    tell(run: Run): void;
-    listen(hear: (run: Run) => void): void;
+    tell(news: News): void;
+    listen(hear: (news: News) => void): void;
 }
 
 export function browserTabs(name: string): LiveSessions {
     const prefix = `${name}/session/`;
-    const channel = "BroadcastChannel" in globalThis ? new BroadcastChannel(`${name}/runs`) : null;
+    const channel = "BroadcastChannel" in globalThis ? new BroadcastChannel(`${name}/news`) : null;
     // Missing outside a secure context. A second tab then can't tell a session is still going.
     const locks: LockManager | undefined = navigator.locks;
 
@@ -36,10 +39,10 @@ export function browserTabs(name: string): LiveSessions {
             );
         },
 
-        tell: (run) => channel?.postMessage(run),
+        tell: (news) => channel?.postMessage(news),
 
         listen(hear) {
-            channel?.addEventListener("message", (event: MessageEvent<Run>) => hear(event.data));
+            channel?.addEventListener("message", (event: MessageEvent<News>) => hear(event.data));
         },
     };
 }

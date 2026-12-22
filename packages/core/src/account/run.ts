@@ -1,5 +1,6 @@
 import type { Mode } from "../session/session";
 import type { DayKey } from "../util/day";
+import type { Span } from "../util/span";
 
 /** A finished session as it is saved. It never changes; everything the app shows is worked out from these. */
 export interface Run {
@@ -9,7 +10,7 @@ export interface Run {
     /** The game day it was finished on, and the moment. */
     day: DayKey;
     at: number;
-    /** First and last digit typed right. */
+    /** First and last digit that counted. */
     from: number;
     to: number;
     /** First key to the end, or null when it was interrupted. */
@@ -18,6 +19,15 @@ export interface Run {
     splits: number[];
     /** The day's goal when it was played; null in modes that don't count toward it. */
     goal: number | null;
+    /** Every stretch typed from memory without help, once for each time. These are the digits that paid. */
+    earned: Span[];
+    /** The stretches of those without a slip. Lessons are done by these. */
+    clean: Span[];
+    /** Digits that got the extra XP for a finished section. */
+    bonus: Span[];
+    /** Chunks learned and checkpoints passed by this run. Decided once, so new groups never take them back. */
+    learned: number[];
+    checkpoints: number[];
     /** What it paid, in hundredths. Kept, so a later change of balance never rewrites the past. */
     xp: number;
     coins: number;

@@ -6,12 +6,15 @@ import {
     endSession,
     LOCK_MS,
     press,
+    rankedSetup,
     type Session,
     startSession,
 } from "../src";
 
 const pi = createPiDigits("14159265358979323846");
-const ranked = (): Session => startSession({ id: "r1", mode: "ranked", from: 1, to: null, lives: 3 });
+const ranked = (): Session => startSession({ id: "r1", ...rankedSetup() });
+const practice = (from: number, to: number): Session =>
+    startSession({ id: "p", mode: "practice", lives: null, steps: [{ kind: "type", from, to }] });
 /** Types a string, one key every 100 ms from `at`. */
 const type = (s: Session, keys: string, at = 1000): Session =>
     [...keys].reduce((now, key, i) => press(now, pi, Number(key), at + i * 100).session, s);
@@ -52,7 +55,7 @@ describe("typing", () => {
     });
 
     test("without lives a slip never ends it", () => {
-        let s = startSession({ id: "p", mode: "practice", from: 5, to: 6, lives: null });
+        let s = practice(5, 6);
 
         for (let i = 0; i < 9; i++) {
             s = press(s, pi, 0, i * 1000).session;
@@ -94,11 +97,7 @@ describe("typing", () => {
     });
 
     test("positions outside pi are refused", () => {
-        expect(() => startSession({ id: "x", mode: "practice", from: 0, to: null, lives: null })).toThrow(
-            RangeError,
-        );
-        expect(() => startSession({ id: "x", mode: "practice", from: 9, to: 8, lives: null })).toThrow(
-            RangeError,
-        );
+        expect(() => practice(0, 5)).toThrow(RangeError);
+        expect(() => practice(9, 8)).toThrow(RangeError);
     });
 });

@@ -1,4 +1,5 @@
 import { daysDone, goalOn, streakOn } from "../days/goal";
+import { type Learning, learningOf } from "../learning/progress";
 import { type Level, levelAt } from "../progression/level";
 import type { DayKey } from "../util/day";
 import { isRanked, type Run } from "./run";
@@ -10,6 +11,7 @@ export interface Overview {
     best: Record<"ranked" | "mercy", number>;
     today: { goal: number; best: number; done: boolean };
     streak: number;
+    learning: Learning;
 }
 
 export function overview(runs: readonly Run[], today: DayKey): Overview {
@@ -36,5 +38,6 @@ export function overview(runs: readonly Run[], today: DayKey): Overview {
         best,
         today: { goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
         streak: streakOn(done, today),
+        learning: learningOf(runs),
     };
 }

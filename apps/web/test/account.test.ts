@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createPiDigits, overview, type Run, type Session } from "@spidrun/core";
+import { createPiDigits, nextUp, overview, type Plans, type Run, type Session } from "@spidrun/core";
 import { describe, expect, test } from "vitest";
 
 import { type Account, openAccount } from "../src/account/account";
-import type { LiveSessions } from "../src/account/live";
+import type { LiveSessions, News } from "../src/account/live";
 import type { Store } from "../src/account/store";
 
 const DIGITS = "14159265358979323846264338327950288419716939937510";
@@ -16,11 +16,12 @@ const NOON = new Date(2026, 11, 22, 12).getTime();
 function memory(): Store & { full: boolean; saves: number } {
     const runs = new Map<string, Run>();
     const drafts = new Map<string, Session>();
+    let plans: Plans = {};
 
     return {
         full: false,
         saves: 0,
-        load: async () => ({ runs: [...runs.values()], drafts: [...drafts.values()] }),
+        load: async () => ({ runs: [...runs.values()], drafts: [...drafts.values()], plans }),
         async saveDraft(session) {
             drafts.set(session.id, session);
         },
@@ -36,24 +37,31 @@ function memory(): Store & { full: boolean; saves: number } {
             runs.set(run.id, run);
             drafts.delete(run.id);
         },
+        async savePlans(next) {
+            if (this.full) {
+                throw new Error("no space left");
+            }
+
+            plans = next;
+        },
     };
 }
 
 /** The other tabs of the browser, with the sessions they are typing in. */
-function tabs(held: string[] = []): LiveSessions & { told: Run[]; arrive: (run: Run) => void } {
-    let heard: (run: Run) => void = () => {};
+function tabs(held: string[] = []): LiveSessions & { told: News[]; arrive: (news: News) => void } {
+    let heard: (news: News) => void = () => {};
 
     return {
         told: [],
         hold: () => () => {},
         held: async () => new Set(held),
-        tell(run) {
-            this.told.push(run);
+        tell(news) {
+            this.told.push(news);
         },
         listen(hear) {
             heard = hear;
         },
-        arrive: (run) => heard(run),
+        arrive: (news) => heard(news),
     };
 }
 
@@ -70,6 +78,7 @@ async function open(
         pi: PI,
         now: () => now,
         id: () => `s${ids++}`,
+        random: () => 0,
         day: () => DAY,
     });
 
@@ -83,7 +92,7 @@ async function open(
 const settle = () => new Promise((done) => setTimeout(done, 0));
 
 async function typed(account: Awaited<ReturnType<typeof open>>, digits: number): Promise<void> {
-    account.begin("ranked");
+    account.begin({ mode: "ranked" });
 
     for (const digit of DIGITS.slice(0, digits)) {
         account.type(Number(digit));
@@ -152,18 +161,18 @@ describe("finishing a run", () => {
     test("leaving before the first digit leaves nothing behind", async () => {
         const store = memory();
         const account = await open(store);
-        account.begin("ranked");
+        account.begin({ mode: "ranked" });
         await account.end();
 
         expect(account.session()).toBeNull();
         expect(account.outcome()).toBeNull();
-        expect(await store.load()).toEqual({ runs: [], drafts: [] });
+        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: {} });
     });
 
     test("three slips on the first digit show a result with nothing to save", async () => {
         const store = memory();
         const account = await open(store);
-        account.begin("ranked");
+        account.begin({ mode: "ranked" });
 
         for (let slip = 0; slip < 3; slip++) {
             account.type(0);
@@ -172,7 +181,7 @@ describe("finishing a run", () => {
 
         await settle();
         expect(account.outcome()).toMatchObject({ run: null, session: { reached: 0 } });
-        expect(await store.load()).toEqual({ runs: [], drafts: [] });
+        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: {} });
     });
 });
 
@@ -228,6 +237,11 @@ describe("a run from another tab or device", () => {
         goal: 10,
         xp: 5000,
         coins: 40,
+        earned: [[1, 40]],
+        clean: [[1, 40]],
+        bonus: [],
+        learned: [],
+        checkpoints: [],
     };
 
     test("joins the totals without touching the result being shown", async () => {
@@ -236,18 +250,18 @@ describe("a run from another tab or device", () => {
         await typed(account, 12);
         await account.end();
         const shown = structuredClone(account.outcome());
-        live.arrive(other);
+        live.arrive({ run: other });
 
         expect(account.outcome()).toEqual(shown);
         expect(account.overview().best.ranked).toBe(40);
-        live.arrive(other);
+        live.arrive({ run: other });
         expect(account.overview().coins).toBe(0);
     });
 
     test("celebrates nothing by itself", async () => {
         const live = tabs();
         const account = await open(memory(), live);
-        live.arrive(other);
+        live.arrive({ run: other });
 
         expect(account.outcome()).toBeNull();
         expect(account.overview().streak).toBe(1);
@@ -259,7 +273,128 @@ describe("a run from another tab or device", () => {
         await typed(account, 6);
         await account.end();
 
-        expect(live.told.map((run) => run.to)).toEqual([6]);
+        expect(live.told).toMatchObject([{ run: { to: 6 } }]);
+    });
+});
+
+describe("lessons", () => {
+    /** Types what is asked for until `stages` of them are done. */
+    async function learn(account: Awaited<ReturnType<typeof open>>, stages: number): Promise<void> {
+        account.begin({ mode: "learn", chunk: 1, section: 0 });
+
+        for (let done = 0; done < stages && account.session()?.endedAt === null; done++) {
+            account.hide();
+            account.wait(1000);
+            const { from = 0, to = 0 } = account.session() ?? {};
+
+            for (const digit of DIGITS.slice(from - 1, to ?? 0)) {
+                account.type(Number(digit));
+                account.wait(200);
+            }
+
+            if (done < stages - 1) {
+                account.carryOn();
+                account.wait(1000);
+            }
+        }
+
+        await settle();
+    }
+
+    test("a finished section counts and pays its bonus, and the next one is up", async () => {
+        const account = await open(memory());
+        await learn(account, 9);
+
+        expect(account.outcome()?.run).toMatchObject({ mode: "learn", bonus: [[1, 25]], xp: 12_000 });
+        expect(nextUp(account.overview().learning, account.plans())).toEqual({
+            kind: "lesson",
+            chunk: 1,
+            section: 1,
+        });
+    });
+
+    test("leaving between two stages keeps the finished ones", async () => {
+        const account = await open(memory());
+        await learn(account, 2);
+        await account.end();
+
+        expect(account.outcome()?.run?.earned).toEqual([
+            [1, 5],
+            [6, 10],
+        ]);
+    });
+
+    test("so does the app being closed", async () => {
+        const store = memory();
+        await learn(await open(store), 2);
+
+        expect((await open(store)).overview().learning.clean).toHaveLength(2);
+    });
+
+    test("leaving before anything counted shows no result", async () => {
+        const store = memory();
+        const account = await open(store);
+        account.begin({ mode: "learn", chunk: 1, section: 0 });
+        account.hide();
+        await settle();
+        await account.end();
+
+        expect(account.outcome()).toBeNull();
+        expect(account.session()).toBeNull();
+        expect(await store.load()).toMatchObject({ runs: [], drafts: [] });
+    });
+
+    test("Peek in Practice leaves the group out", async () => {
+        const account = await open(memory());
+        account.begin({ mode: "practice", chunk: 1 });
+        account.peek();
+
+        for (const digit of DIGITS.slice(0, 12)) {
+            account.type(Number(digit));
+            account.wait(200);
+        }
+
+        await account.end();
+        expect(account.outcome()?.run?.earned).toEqual([[6, 12]]);
+    });
+});
+
+describe("groups", () => {
+    const halves = [
+        [25, 25],
+        [25, 25],
+    ];
+
+    test("new ones are kept and reach the other tabs", async () => {
+        const store = memory();
+        const live = tabs();
+        const account = await open(store, live);
+        await account.regroup(1, halves);
+
+        expect(account.plans()).toEqual({ 1: halves });
+        expect(live.told).toEqual([{ plans: { 1: halves } }]);
+        expect((await open(store)).plans()).toEqual({ 1: halves });
+    });
+
+    test("they change nothing when the device can't keep them", async () => {
+        const store = memory();
+        const account = await open(store);
+        store.full = true;
+
+        await expect(account.regroup(1, halves)).rejects.toThrow();
+        expect(account.plans()).toEqual({});
+    });
+
+    test("those from another tab are used here", async () => {
+        const live = tabs();
+        const account = await open(memory(), live);
+        live.arrive({ plans: { 1: halves } });
+        account.begin({ mode: "learn", chunk: 1, section: 1 });
+
+        expect(account.session()?.groups).toEqual([
+            [51, 75],
+            [76, 100],
+        ]);
     });
 });
 
@@ -289,9 +424,10 @@ test("the day moving on changes today and keeps the rest", async () => {
         pi: PI,
         now: () => NOON,
         id: () => "x",
+        random: () => 0,
         day: () => day,
     });
-    account.begin("ranked");
+    account.begin({ mode: "ranked" });
 
     for (const digit of DIGITS.slice(0, 10)) {
         account.type(Number(digit));

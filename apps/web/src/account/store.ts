@@ -1,9 +1,10 @@
-import type { Run, Session } from "@spidrun/core";
+import type { Plans, Run, Session } from "@spidrun/core";
 
 export interface Saved {
     runs: Run[];
     /** Sessions that never got to finish. */
     drafts: Session[];
+    plans: Plans;
 }
 
 /** What this device keeps for one account. Everything the app shows is worked out from it. */
@@ -13,11 +14,15 @@ export interface Store {
     dropDraft(id: string): Promise<void>;
     /** Saves a run and drops its draft in one go, so it can't be lost between the two or counted twice. */
     saveRun(run: Run): Promise<void>;
+    savePlans(plans: Plans): Promise<void>;
 }
 
 const VERSION = 1;
 const RUNS = "runs";
 const DRAFTS = "drafts";
+/** One record for each kind of setting, under its own name. */
+const SETTINGS = "settings";
+const PLANS = "plans";
 
 function connect(name: string): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
@@ -26,6 +31,7 @@ function connect(name: string): Promise<IDBDatabase> {
         request.onupgradeneeded = () => {
             request.result.createObjectStore(RUNS, { keyPath: "id" });
             request.result.createObjectStore(DRAFTS, { keyPath: "id" });
+            request.result.createObjectStore(SETTINGS);
         };
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
@@ -77,13 +83,14 @@ export function openStore(name: string): Store {
 
     return {
         async load() {
-            const tx = (await database()).transaction([RUNS, DRAFTS]);
-            const [runs, drafts] = await Promise.all([
+            const tx = (await database()).transaction([RUNS, DRAFTS, SETTINGS]);
+            const [runs, drafts, plans] = await Promise.all([
                 result<Run[]>(tx.objectStore(RUNS).getAll()),
                 result<Session[]>(tx.objectStore(DRAFTS).getAll()),
+                result<Plans | undefined>(tx.objectStore(SETTINGS).get(PLANS)),
             ]);
 
-            return { runs, drafts };
+            return { runs, drafts, plans: plans ?? {} };
         },
 
         saveDraft: (session) => change([DRAFTS], (tx) => tx.objectStore(DRAFTS).put(session)),
@@ -95,5 +102,7 @@ export function openStore(name: string): Store {
                 tx.objectStore(RUNS).put(run);
                 tx.objectStore(DRAFTS).delete(run.id);
             }),
+
+        savePlans: (plans) => change([SETTINGS], (tx) => tx.objectStore(SETTINGS).put(plans, PLANS)),
     };
 }

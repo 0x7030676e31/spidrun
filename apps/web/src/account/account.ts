@@ -1,16 +1,25 @@
 import {
+    type Activity,
+    carryOn,
+    changePlan,
     closeInterrupted,
     type DayKey,
     endSession,
     type Finish,
     finishSession,
+    hide,
     type KeyEffect,
     type Overview,
     overview,
     type PiDigits,
+    type Plan,
+    type Plans,
+    peek,
     press,
     type Run,
+    repeat,
     type Session,
+    setupFor,
     startSession,
 } from "@spidrun/core";
 import { type Accessor, batch, createMemo, createRoot, createSignal } from "solid-js";
@@ -21,7 +30,7 @@ import type { Store } from "./store";
 /** A finished session and what it changed. It never changes itself, whatever arrives while it shows. */
 export interface Outcome extends Omit<Finish, "run"> {
     session: Session;
-    /** Null when no digit was right, so there was nothing to save. */
+    /** Null when the lives were gone before anything counted, so there was nothing to save. */
     run: Run | null;
 }
 
@@ -32,6 +41,8 @@ export interface AccountSetup {
     /** Milliseconds since 1970 that never step back. */
     now: () => number;
     id: () => string;
+    /** From 0 up to 1. */
+    random: () => number;
     /** The game day a moment belongs to; now, when left out. */
     day: (at?: number) => DayKey;
 }
@@ -39,22 +50,31 @@ export interface AccountSetup {
 /** The player's record on this device, and the only place a session is typed, finished and saved. */
 export interface Account {
     overview: Accessor<Overview>;
+    /** The chunks whose groups the player changed. */
+    plans: Accessor<Plans>;
     /** The session being typed, or the one whose result is showing. */
     session: Accessor<Session | null>;
     outcome: Accessor<Outcome | null>;
     /** True while a finished run couldn't be written to the device. */
     unsaved: Accessor<boolean>;
-    begin(mode: "ranked"): void;
+    begin(activity: Activity): void;
     type(digit: number): KeyEffect;
+    /** Shows the group being typed; it won't count this time. */
+    peek(): void;
+    /** Done looking at a new group. */
+    hide(): void;
+    /** After a learned stage: on to the next one, or the same once more. */
+    carryOn(): void;
+    repeat(): void;
     end(): Promise<void>;
     /** Puts the result away. */
     close(): void;
     saveAgain(): Promise<void>;
+    /** Changes a chunk's groups. Fails, changing nothing, when the device can't keep them. */
+    regroup(chunk: number, plan: Plan): Promise<void>;
     /** Notices that a new day has begun. */
     checkDay(): void;
 }
-
-const LIVES = { ranked: 3 };
 
 /** Saves a session after each key. While one save is under way only the newest session waits for the next. */
 function draftKeeper(store: Store): { keep: (session: Session) => void; forget: () => void } {
@@ -90,10 +110,11 @@ function draftKeeper(store: Store): { keep: (session: Session) => void; forget: 
     };
 }
 
-export async function openAccount({ store, live, pi, now, id, day }: AccountSetup): Promise<Account> {
+export async function openAccount({ store, live, pi, now, id, random, day }: AccountSetup): Promise<Account> {
     const saved = await store.load();
     const drafts = draftKeeper(store);
     const [runs, setRuns] = createSignal<readonly Run[]>(saved.runs);
+    const [plans, setPlans] = createSignal<Plans>(saved.plans);
     const [today, setToday] = createSignal(day());
     const [session, setSession] = createSignal<Session | null>(null);
     const [outcome, setOutcome] = createSignal<Outcome | null>(null);
@@ -109,7 +130,7 @@ export async function openAccount({ store, live, pi, now, id, day }: AccountSetu
         try {
             await store.saveRun(run);
             setWaiting((all) => all.filter((other) => other.id !== run.id));
-            live.tell(run);
+            live.tell({ run });
         } catch (error) {
             console.warn("could not save the run", error);
             setWaiting((all) => [...all.filter((other) => other.id !== run.id), run]);
@@ -119,7 +140,7 @@ export async function openAccount({ store, live, pi, now, id, day }: AccountSetu
     /** The one way any session ends: work out the run, save it, then let every screen see it at once. */
     const finish = async (ended: Session): Promise<void> => {
         const at = ended.endedAt ?? now();
-        const finished = finishSession(runs(), ended, { day: day(at), at });
+        const finished = finishSession({ runs: runs(), plans: plans() }, ended, { day: day(at), at });
         drafts.forget();
 
         if (finished) {
@@ -128,8 +149,14 @@ export async function openAccount({ store, live, pi, now, id, day }: AccountSetu
             await store.dropDraft(ended.id).catch(() => {});
         }
 
-        const same = overview(runs(), day(at));
         release();
+
+        if (!finished && ended.lives !== 0) {
+            setSession(null);
+            return;
+        }
+
+        const same = overview(runs(), day(at));
         batch(() => {
             setToday(day());
 
@@ -145,29 +172,37 @@ export async function openAccount({ store, live, pi, now, id, day }: AccountSetu
         setToday(day());
     };
 
-    live.listen(add);
+    /** For everything but digits: the session changes, or it stays the same when it doesn't apply. */
+    const change = (make: (session: Session, now: number) => Session): void => {
+        const current = session();
+        const next = current && make(current, now());
+
+        if (next && next !== current) {
+            setSession(next);
+            drafts.keep(next);
+        }
+    };
+
+    live.listen((news) => ("run" in news ? add(news.run) : setPlans(news.plans)));
 
     const typing = saved.drafts.length > 0 ? await live.held() : new Set<string>();
 
     for (const draft of saved.drafts.filter((other) => !typing.has(other.id))) {
-        const closed = closeInterrupted(draft);
-
-        if (closed.reached < closed.from) {
-            await store.dropDraft(closed.id);
-        } else {
-            await finish(closed);
-        }
+        await finish(closeInterrupted(draft));
     }
 
     return {
         overview: totals,
+        plans,
         session,
         outcome,
         unsaved: () => waiting().length > 0,
         checkDay,
 
-        begin(mode) {
-            const started = startSession({ id: id(), mode, from: 1, to: null, lives: LIVES[mode] });
+        begin(activity) {
+            const { learning } = totals();
+            const setup = setupFor(activity, { learning, plans: plans(), random });
+            const started = startSession({ id: id(), ...setup }, now());
 
             release = live.hold(started.id);
             batch(() => {
@@ -200,16 +235,15 @@ export async function openAccount({ store, live, pi, now, id, day }: AccountSetu
             return typed.effect;
         },
 
+        peek: () => change(peek),
+        hide: () => change(hide),
+        carryOn: () => change(carryOn),
+        repeat: () => change(repeat),
+
         async end() {
             const current = session();
 
             if (current === null || current.endedAt !== null) {
-                return;
-            }
-
-            if (current.startedAt === null) {
-                release();
-                setSession(null);
                 return;
             }
 
@@ -229,6 +263,13 @@ export async function openAccount({ store, live, pi, now, id, day }: AccountSetu
             for (const run of waiting()) {
                 await save(run);
             }
+        },
+
+        async regroup(chunk, plan) {
+            const next = changePlan(plans(), chunk, plan, totals().learning.learned);
+            await store.savePlans(next);
+            setPlans(next);
+            live.tell({ plans: next });
         },
     };
 }

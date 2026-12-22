@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { createPiDigits, press, type Run, type Session, startSession } from "@spidrun/core";
+import { createPiDigits, press, type Run, rankedSetup, type Session, startSession } from "@spidrun/core";
 import { expect, test } from "vitest";
 
 import { openStore } from "../src/account/store";
@@ -20,10 +20,15 @@ const run = (id: string): Run => ({
     goal: 10,
     xp: 1500,
     coins: 12,
+    earned: [[1, 12]],
+    clean: [[1, 12]],
+    bonus: [],
+    learned: [],
+    checkpoints: [],
 });
 
 function draft(id: string): Session {
-    const fresh = startSession({ id, mode: "ranked", from: 1, to: null, lives: 3 });
+    const fresh = startSession({ id, ...rankedSetup() });
 
     return press(fresh, PI, 1, 1000).session;
 }
@@ -34,7 +39,7 @@ test("what was saved is there when the store is opened again", async () => {
     await store.saveDraft(draft("a"));
     await store.saveRun(run("b"));
 
-    expect(await openStore(name).load()).toEqual({ runs: [run("b")], drafts: [draft("a")] });
+    expect(await openStore(name).load()).toEqual({ runs: [run("b")], drafts: [draft("a")], plans: {} });
 });
 
 test("saving a run drops its draft and no other", async () => {
@@ -54,6 +59,14 @@ test("the same run saved twice is there once", async () => {
     await store.saveRun(run("a"));
 
     expect((await store.load()).runs).toHaveLength(1);
+});
+
+test("changed groups are kept", async () => {
+    const name = `store-${named++}`;
+    await openStore(name).savePlans({ 3: [[50, 50]] });
+    await openStore(name).savePlans({ 3: [[40, 60]] });
+
+    expect((await openStore(name).load()).plans).toEqual({ 3: [[40, 60]] });
 });
 
 test("two accounts on one device don't see each other", async () => {

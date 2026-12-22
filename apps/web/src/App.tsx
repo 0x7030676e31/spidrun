@@ -55,7 +55,7 @@ export function App(props: { account: Account; pi: PiDigits; now: () => number }
 
     const start = (): void => {
         setGreeted(true);
-        account.begin("ranked");
+        account.begin({ mode: "ranked" });
     };
 
     return (

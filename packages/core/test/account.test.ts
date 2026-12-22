@@ -10,8 +10,11 @@ import {
     type Mode,
     overview,
     paid,
+    practiceSetup,
     press,
     type Run,
+    rankedSetup,
+    type SessionSetup,
     startSession,
     xpToReach,
 } from "../src";
@@ -29,6 +32,11 @@ const run = (day: string, to: number, over: Partial<Run> = {}): Run => ({
     goal: 10,
     xp: 0,
     coins: 0,
+    earned: [[1, to]],
+    clean: [],
+    bonus: [],
+    learned: [],
+    checkpoints: [],
     ...over,
 });
 
@@ -108,6 +116,7 @@ describe("the overview", () => {
         expect(overview([], "2026-12-22")).toEqual({
             level: { level: 1, into: 0, needs: 400 },
             coins: 0,
+            learning: { learned: 0, checkpoints: 0, clean: [], furthest: 0 },
             best: { ranked: 0, mercy: 0 },
             today: { goal: 10, best: 0, done: false },
             streak: 0,
@@ -160,8 +169,8 @@ describe("the overview", () => {
 
 describe("finishing", () => {
     const pi = createPiDigits("1".repeat(1000));
-    const typed = (mode: Mode, n: number, from = 1) => {
-        let s = startSession({ id: `s-${mode}-${n}`, mode, from, to: null, lives: 3 });
+    const typed = (setup: Omit<SessionSetup, "id">, n: number) => {
+        let s = startSession({ id: `s-${setup.mode}-${n}`, ...setup });
 
         for (let i = 0; i < n; i++) {
             s = press(s, pi, 1, 1000 + i * 100).session;
@@ -169,10 +178,11 @@ describe("finishing", () => {
 
         return endSession(s, 1000 + n * 100);
     };
+    const nothing = { runs: [], plans: {} };
     const when = { day: "2026-12-22", at: 1_766_400_000_000 };
 
     test("it gives the run to save and the account before and after", () => {
-        const done = finishSession([], typed("ranked", 400), when);
+        const done = finishSession(nothing, typed(rankedSetup(), 400), when);
 
         expect(done?.run).toMatchObject({
             mode: "ranked",
@@ -194,31 +204,25 @@ describe("finishing", () => {
     });
 
     test("finishing the same session again saves nothing twice", () => {
-        const session = typed("ranked", 50);
-        const first = finishSession([], session, when);
-        const again = finishSession(first ? [first.run] : [], session, when);
+        const session = typed(rankedSetup(), 50);
+        const first = finishSession(nothing, session, when);
+        const again = finishSession({ runs: first ? [first.run] : [], plans: {} }, session, when);
 
         expect(again).toBeNull();
     });
 
     test("nothing typed is nothing to save", () => {
         expect(
-            finishSession(
-                [],
-                endSession(startSession({ id: "e", mode: "ranked", from: 1, to: null, lives: 3 }), 5),
-                when,
-            ),
+            finishSession(nothing, endSession(startSession({ id: "e", ...rankedSetup() }), 5), when),
         ).toBeNull();
     });
 
     test("a session still going can't be finished", () => {
-        expect(() =>
-            finishSession([], startSession({ id: "e", mode: "ranked", from: 1, to: null, lives: 3 }), when),
-        ).toThrow();
+        expect(() => finishSession(nothing, startSession({ id: "e", ...rankedSetup() }), when)).toThrow();
     });
 
     test("practice has no goal and sets no record", () => {
-        const done = finishSession([], typed("practice", 80, 101), when);
+        const done = finishSession(nothing, typed(practiceSetup(2, []), 80), when);
 
         expect(done?.run).toMatchObject({ from: 101, to: 180, goal: null });
         expect(done?.after).toMatchObject({ best: { ranked: 0, mercy: 0 }, streak: 0, today: { best: 0 } });

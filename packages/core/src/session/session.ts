@@ -1,58 +1,300 @@
 import type { PiDigits } from "../pi/digits";
+import { covers, type Span } from "../util/span";
 
-export type Mode = "learn" | "practice" | "place" | "review" | "sequence" | "ranked" | "mercy";
+export type Mode =
+    | "learn"
+    | "pass"
+    | "checkpoint"
+    | "practice"
+    | "place"
+    | "review"
+    | "sequence"
+    | "ranked"
+    | "mercy";
 
 /** After a slip, keys do nothing for this long, so fingers running ahead don't slip twice. */
 export const LOCK_MS = 300;
 
+/** The pause between two steps, for the last digit to be seen. */
+export const STEP_MS = 420;
+
+/**
+ * Lessons forgive what the fingers were still doing, in ms. A wrong key within `start` of a step appearing, and at most
+ * `digits` into it, only puts the step back to its start, and gives `more` time, up to `most` in all.
+ * After a slip, more wrong keys do nothing for `slip`.
+ */
+export const EASE = { start: 800, more: 500, most: 2500, digits: 3, slip: 900 } as const;
+
 const SPLIT = 100;
+
+/**
+ * - `type`: digits to type once.
+ * - `copy`: a new group, shown while it is typed.
+ * - `warmup`: one try at something learned before.
+ * - `stage`: asked again until it's clean.
+ * - `weakest`, `again`: extra practice at the end of a lesson with a slip. The weakest group is only known when it comes.
+ */
+export type StepKind = "type" | "copy" | "warmup" | "stage" | "weakest" | "again";
+
+export interface Step {
+    kind: StepKind;
+    from: number;
+    /** Null to go on for as long as there are digits. */
+    to: number | null;
+}
 
 export interface SessionSetup {
     id: string;
     mode: Mode;
-    /** The first digit to type. */
-    from: number;
-    /** The last digit to type, or null to go on for as long as there are digits. */
-    to: number | null;
+    steps: readonly Step[];
     /** Slips it survives, or null when slips never end it. */
     lives: number | null;
+    /** The lives there are again after every hundred digits. */
+    refill?: number;
+    /** The player's own groups, for Peek. */
+    groups?: readonly Span[];
+    /** The section a lesson is about. */
+    lesson?: { chunk: number; section: number };
+}
+
+/** One try at a stretch of digits from memory. */
+export interface Try {
+    from: number;
+    /** The last digit typed right. */
+    to: number;
+    slips: number[];
+    /** Groups the player got help with during this try. */
+    aided: Span[];
 }
 
 /** One session being typed. Plain data, so it can be saved as it is after every key. */
 export interface Session extends SessionSetup {
+    /** Index in `steps` of what is being typed, and its digits. */
+    step: number;
+    from: number;
+    to: number | null;
     /** The last digit typed right; `from - 1` before the first. */
     reached: number;
-    /** Positions typed wrong, in order; a position repeats when it was missed again. */
+    /** Tries that are over. Copied digits are never one. */
+    tries: Try[];
+    /** Every position typed wrong so far, in order; a position repeats when it was missed again. */
     slips: number[];
-    /** How long each full hundred digits took, in ms. */
+    /** The slips of the try under way, and the groups helped with. */
+    missed: number[];
+    aided: Span[];
+    /** Digits shown at the start of this try, after two slips at the same place. */
+    hint: Span | null;
+    /** Slips in this step since it began or since the last hint. */
+    stuck: number[];
+    /** A stage is learned and the player chooses between Continue and Repeat. */
+    paused: boolean;
+    /** Some stage had to be asked for again, so the lesson ends with extra practice. */
+    stumbled: boolean;
+    /** Until when a wrong key is forgiven: right after a step appears, and after a slip. */
+    fresh: { until: number; end: number };
+    easedUntil: number;
+    /** How long each full hundred digits took, in ms, in a session of one step. */
     splits: number[];
     startedAt: number | null;
     lastKeyAt: number | null;
     lockedUntil: number;
     endedAt: number | null;
+    /** Everything asked for was typed. */
+    complete: boolean;
     /** False when it was interrupted and its time can't be trusted. */
     timed: boolean;
 }
 
-export type KeyEffect = "right" | "wrong" | "ignored";
+/** `forgiven` is a wrong key that doesn't count. */
+export type KeyEffect = "right" | "wrong" | "forgiven" | "ignored";
 
-export function startSession(setup: SessionSetup): Session {
-    const { from, to } = setup;
+export function stepOf(session: Session): Step {
+    const step = session.steps[session.step];
 
-    if (!Number.isInteger(from) || from < 1 || (to !== null && (!Number.isInteger(to) || to < from))) {
-        throw new RangeError(`no digits to type from ${from} to ${to}`);
+    if (!step) {
+        throw new RangeError(`no step ${session.step} in session ${session.id}`);
+    }
+
+    return step;
+}
+
+/** The parts of a session that begin again with every try. */
+function freshTry(from: number, now: number) {
+    return {
+        reached: from - 1,
+        missed: [],
+        aided: [],
+        hint: null,
+        paused: false,
+        fresh: { until: now + EASE.start, end: now + EASE.most },
+        easedUntil: 0,
+    };
+}
+
+export function startSession(setup: SessionSetup, now = 0): Session {
+    const first = setup.steps[0];
+
+    if (!first) {
+        throw new RangeError("a session needs something to type");
+    }
+
+    for (const { from, to } of setup.steps) {
+        if (!Number.isInteger(from) || from < 1 || (to !== null && (!Number.isInteger(to) || to < from))) {
+            throw new RangeError(`no digits to type from ${from} to ${to}`);
+        }
     }
 
     return {
         ...setup,
-        reached: from - 1,
+        ...freshTry(first.from, now),
+        step: 0,
+        from: first.from,
+        to: first.to,
+        tries: [],
         slips: [],
+        stuck: [],
+        stumbled: false,
         splits: [],
         startedAt: null,
         lastKeyAt: null,
         lockedUntil: 0,
         endedAt: null,
+        complete: false,
         timed: true,
+    };
+}
+
+/** The group with the most slips so far; the second one when none has more than the others. */
+function weakestGroup(groups: readonly Span[], slips: readonly number[]): Span | null {
+    const count = ([from, to]: Span): number => slips.filter((pos) => pos >= from && pos <= to).length;
+    const first = groups[1] ?? groups[0] ?? null;
+
+    return first && groups.reduce((worst, group) => (count(group) > count(worst) ? group : worst), first);
+}
+
+function groupAt(session: Session, pos: number): Span {
+    const known = session.groups?.find(([from, to]) => pos >= from && pos <= to);
+
+    if (known) {
+        return known;
+    }
+
+    // Outside any group, five at a time from where the step starts.
+    const from = pos - ((pos - session.from) % 5);
+
+    return [from, Math.min(from + 4, session.to ?? from + 4)];
+}
+
+function goTo(session: Session, index: number, now: number): Session {
+    const step = session.steps[index];
+
+    if (!step) {
+        return { ...session, complete: true, endedAt: now };
+    }
+
+    const weakest = step.kind === "weakest" ? weakestGroup(session.groups ?? [], session.slips) : null;
+    const [from, to] = weakest ?? [step.from, step.to];
+
+    return {
+        ...session,
+        ...freshTry(from, now + STEP_MS),
+        step: index,
+        from,
+        to,
+        stuck: [],
+        lockedUntil: now + STEP_MS,
+    };
+}
+
+/** Asks for the same step again. After two slips at one place, its group is shown up to there for a try that won't count. */
+function tryAgain(session: Session, now: number): Session {
+    const last = session.stuck.at(-1);
+    const again = {
+        ...session,
+        ...freshTry(session.from, now + STEP_MS),
+        stumbled: true,
+        lockedUntil: now + STEP_MS,
+    };
+
+    if (last === undefined || session.stuck.filter((pos) => pos === last).length < 2) {
+        return again;
+    }
+
+    const group = groupAt(session, last);
+    const start = Math.max(group[0], session.from);
+
+    return { ...again, stuck: [], aided: [group], hint: [start, Math.max(start, last - 1)] };
+}
+
+/** What follows once the last digit of a step is typed. */
+function finishStep(session: Session, now: number): Session {
+    const { kind } = stepOf(session);
+
+    if (kind === "copy") {
+        return goTo(session, session.step + 1, now);
+    }
+
+    const done: Session = { ...session, tries: [...session.tries, openTry(session)] };
+
+    if (kind === "type" || kind === "warmup") {
+        return goTo(done, session.step + 1, now);
+    }
+
+    if (session.missed.length > 0 || session.aided.length > 0) {
+        return tryAgain(done, now);
+    }
+
+    if (kind !== "stage") {
+        return goTo(done, session.step + 1, now);
+    }
+
+    const extraOnly = session.steps.slice(session.step + 1).every((step) => step.kind !== "stage");
+
+    return extraOnly && !session.stumbled
+        ? { ...done, complete: true, endedAt: now }
+        : { ...done, paused: true };
+}
+
+function openTry(session: Session): Try {
+    return { from: session.from, to: session.reached, slips: session.missed, aided: session.aided };
+}
+
+function forgives(session: Session): boolean {
+    return session.mode === "learn";
+}
+
+function miss(session: Session, pos: number, now: number): { session: Session; effect: KeyEffect } {
+    if (forgives(session)) {
+        if (now < session.fresh.until && session.reached - session.from + 1 <= EASE.digits) {
+            const until = Math.min(session.fresh.end, Math.max(session.fresh.until, now + EASE.more));
+
+            return {
+                effect: "forgiven",
+                session: { ...session, reached: session.from - 1, fresh: { ...session.fresh, until } },
+            };
+        }
+
+        if (now < session.easedUntil) {
+            return { effect: "forgiven", session };
+        }
+    }
+
+    const lives = session.lives === null ? null : session.lives - 1;
+
+    return {
+        effect: "wrong",
+        session: {
+            ...session,
+            startedAt: session.startedAt ?? now,
+            lives,
+            lastKeyAt: now,
+            slips: [...session.slips, pos],
+            missed: [...session.missed, pos],
+            stuck: [...session.stuck, pos],
+            lockedUntil: now + LOCK_MS,
+            easedUntil: now + EASE.slip,
+            endedAt: lives === 0 ? now : null,
+        },
     };
 }
 
@@ -63,44 +305,62 @@ export function press(
     key: number,
     now: number,
 ): { session: Session; effect: KeyEffect } {
-    if (session.endedAt !== null || now < session.lockedUntil) {
+    if (session.endedAt !== null || session.paused || now < session.lockedUntil) {
         return { session, effect: "ignored" };
     }
 
     const pos = session.reached + 1;
-    const startedAt = session.startedAt ?? now;
 
     if (pi.at(pos) !== key) {
-        const lives = session.lives === null ? null : session.lives - 1;
-
-        return {
-            effect: "wrong",
-            session: {
-                ...session,
-                startedAt,
-                lives,
-                lastKeyAt: now,
-                slips: [...session.slips, pos],
-                lockedUntil: now + LOCK_MS,
-                endedAt: lives === 0 ? now : null,
-            },
-        };
+        return miss(session, pos, now);
     }
 
-    const typed = pos - session.from + 1;
+    const startedAt = session.startedAt ?? now;
+    const full = (pos - session.from + 1) % SPLIT === 0;
     const spent = session.splits.reduce((sum, ms) => sum + ms, 0);
-
-    return {
-        effect: "right",
-        session: {
-            ...session,
-            startedAt,
-            reached: pos,
-            lastKeyAt: now,
-            splits: typed % SPLIT === 0 ? [...session.splits, now - startedAt - spent] : session.splits,
-            endedAt: pos === (session.to ?? pi.length) ? now : null,
-        },
+    const typed: Session = {
+        ...session,
+        startedAt,
+        reached: pos,
+        lastKeyAt: now,
+        lives: full && session.refill !== undefined ? session.refill : session.lives,
+        splits:
+            full && session.steps.length === 1
+                ? [...session.splits, now - startedAt - spent]
+                : session.splits,
     };
+
+    return { effect: "right", session: pos === (session.to ?? pi.length) ? finishStep(typed, now) : typed };
+}
+
+/** Helps with the group the player is in: none of it counts in this try. The same session where Peek isn't allowed. */
+export function peek(session: Session): Session {
+    const allowed = session.mode === "learn" || session.mode === "practice";
+
+    if (!allowed || session.endedAt !== null || session.paused || stepOf(session).kind === "copy") {
+        return session;
+    }
+
+    const group = groupAt(session, session.reached + 1);
+
+    return session.aided.some((known) => covers(known, group))
+        ? session
+        : { ...session, aided: [...session.aided, group] };
+}
+
+/** Stops copying a new group and asks for it from memory. */
+export function hide(session: Session, now: number): Session {
+    return stepOf(session).kind === "copy"
+        ? { ...goTo(session, session.step + 1, now), lockedUntil: now }
+        : session;
+}
+
+export function carryOn(session: Session, now: number): Session {
+    return session.paused ? { ...goTo(session, session.step + 1, now), lockedUntil: now } : session;
+}
+
+export function repeat(session: Session, now: number): Session {
+    return session.paused ? { ...session, ...freshTry(session.from, now), stuck: [] } : session;
 }
 
 export function endSession(session: Session, now: number): Session {
@@ -110,4 +370,14 @@ export function endSession(session: Session, now: number): Session {
 /** Closes a session found after the app was killed. Its digits count; its time doesn't. */
 export function closeInterrupted(session: Session): Session {
     return { ...session, timed: false, endedAt: session.endedAt ?? session.lastKeyAt ?? 0 };
+}
+
+/** Every try that counts. A try left open counts too, except in a lesson. */
+export function triesOf(session: Session): Try[] {
+    const open =
+        session.mode !== "learn" && !session.complete && session.reached >= session.from
+            ? [openTry(session)]
+            : [];
+
+    return [...session.tries, ...open];
 }

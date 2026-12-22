@@ -38,6 +38,7 @@ async function start(): Promise<void> {
             pi,
             now,
             id: () => crypto.randomUUID(),
+            random: Math.random,
             day: (at = now()) => dayKeyFor(new Date(at), 0),
         });
 
