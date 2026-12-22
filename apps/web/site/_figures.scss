@@ -1,0 +1,165 @@
+@use "../src/styles/mixins" as *;
+
+// Small keypads with a group's path on each.
+.shapes {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--s5) clamp(20px, 5vw, 64px);
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--s3);
+    }
+
+    span {
+        @include digits;
+
+        font-size: 1.1875rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 700px) {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+
+        li {
+            width: calc((100% - 40px) / 3);
+            max-width: 132px;
+        }
+
+        gap: var(--s5) 20px;
+    }
+}
+
+.path {
+    display: block;
+    width: 100%;
+
+    rect {
+        fill: var(--surface-2);
+
+        &[data-used] {
+            fill: var(--key);
+        }
+    }
+
+    .way {
+        fill: none;
+        stroke: var(--way);
+        stroke-linecap: round;
+        stroke-width: 9;
+    }
+
+    .first {
+        fill: none;
+        stroke: var(--way);
+        stroke-width: 5;
+    }
+
+    .last,
+    .times circle {
+        fill: var(--lead);
+    }
+
+    text {
+        fill: var(--text);
+        font-family: var(--font-digits);
+        font-size: 30px;
+        font-weight: 700;
+        text-anchor: middle;
+
+        &.on {
+            fill: var(--lead-ink);
+        }
+    }
+
+    .times text {
+        fill: var(--lead-ink);
+        font-size: 17px;
+    }
+}
+
+.chunk {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--s3);
+
+    span {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 3px;
+    }
+
+    i {
+        height: 28px;
+        border-radius: 5px;
+        background: var(--track);
+
+        &[data-done] {
+            background: var(--go);
+        }
+    }
+}
+
+.week {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-2);
+    font-size: 0.875rem;
+    font-weight: 800;
+
+    span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--s1);
+    }
+
+    svg {
+        width: 30px;
+    }
+}
+
+.run {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: var(--s2);
+
+    .hearts {
+        display: flex;
+        gap: 5px;
+        color: var(--heart);
+
+        svg {
+            width: 24px;
+        }
+
+        svg:last-child {
+            color: var(--lock);
+        }
+    }
+
+    .reached {
+        justify-self: end;
+        font-size: 1.75rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+
+    .line {
+        @include digits;
+
+        grid-column: 1 / -1;
+        font-size: 1.375rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-align: right;
+    }
+}

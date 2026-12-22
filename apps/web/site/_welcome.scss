@@ -1,0 +1,69 @@
+.hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    align-items: center;
+    gap: var(--s6) 72px;
+    // Room for Rho on the card's edge.
+    padding-top: 40px;
+
+    @media (max-width: 860px) {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        gap: 72px;
+        padding-top: 0;
+    }
+}
+
+.pitch {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+    width: 100%;
+
+    .note {
+        color: var(--text-2);
+        font-size: 0.9375rem;
+    }
+}
+
+.band {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+
+    > p {
+        max-width: 60ch;
+        color: var(--text-2);
+    }
+
+    .shapes {
+        margin-top: var(--s5);
+    }
+}
+
+.points {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s6);
+
+    p {
+        margin-top: var(--s2);
+        color: var(--text-2);
+    }
+
+    @media (max-width: 800px) {
+        grid-template-columns: minmax(0, 440px);
+        gap: var(--s7);
+    }
+}
+
+.plate {
+    display: grid;
+    align-items: center;
+    height: 112px;
+    margin-bottom: var(--s5);
+    padding: 0 var(--s5);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: 0 var(--edge-depth) 0 var(--edge);
+}

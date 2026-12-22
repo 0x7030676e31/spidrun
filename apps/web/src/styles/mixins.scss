@@ -95,7 +95,12 @@
 @mixin primary {
     --face: var(--go);
     --face-edge: var(--go-edge);
-    --face-ink: var(--go-ink);
+    --face-ink: #fff;
+
+    font-weight: 900;
+    text-shadow:
+        0 1px 0 var(--go-low),
+        0 0 3px color-mix(in srgb, var(--go-low) 45%, transparent);
 }
 
 @mixin digits {

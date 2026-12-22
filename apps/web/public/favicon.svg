@@ -1,10 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <title>spidrun</title>
-  <rect x="40" y="56" width="432" height="424" rx="112" fill="#3f9a00"/>
-  <rect x="40" y="32" width="432" height="424" rx="112" fill="#58cc02"/>
-  <g fill="none" stroke="#0f2400" stroke-linecap="round" stroke-linejoin="round" stroke-width="58">
-    <path d="M140 170 Q160 150 200 150 H372"/>
-    <path d="M214 156 Q214 280 176 352"/>
-    <path d="M310 156 V322 Q310 352 344 352"/>
+  <g fill="#3f9a00">
+    <circle cx="25" cy="25" r="19"/>
+    <circle cx="95" cy="25" r="19"/>
+    <rect x="6" y="27" width="108" height="91" rx="30"/>
+  </g>
+  <g fill="#58cc02">
+    <circle cx="25" cy="21" r="19"/>
+    <circle cx="95" cy="21" r="19"/>
+  </g>
+  <g fill="#3f9a00">
+    <circle cx="25" cy="21" r="9"/>
+    <circle cx="95" cy="21" r="9"/>
+  </g>
+  <rect x="6" y="18" width="108" height="91" rx="30" fill="#58cc02"/>
+  <g fill="none" stroke="#12300a" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -2)">
+    <path d="M32 48Q60 41 88 48"/>
+    <path d="M48.5 46.5Q48.5 69 42 87"/>
+    <path d="M71.5 46.5Q71.5 69 78 87"/>
   </g>
 </svg>

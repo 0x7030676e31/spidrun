@@ -1,0 +1,185 @@
+@use "../src/styles/mixins" as *;
+
+.digits {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+
+    // Stays in reach, since a match can be thousands of digits down.
+    .find {
+        position: sticky;
+        z-index: 1;
+        top: 0;
+        padding: var(--s3) 0;
+        background: var(--bg);
+
+        &[hidden] {
+            display: none;
+        }
+
+        label {
+            display: block;
+            margin-bottom: var(--s2);
+            font-weight: 800;
+        }
+
+        [role="status"] {
+            min-height: 1.5em;
+            margin-top: var(--s3);
+            color: var(--text-2);
+        }
+
+        .line {
+            @include digits;
+
+            color: var(--text);
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .field {
+        display: flex;
+        gap: var(--s2);
+        max-width: 560px;
+
+        input {
+            flex: 1;
+            min-width: 0;
+            height: 48px;
+            padding: 0 var(--s4);
+            border: 2px solid var(--line);
+            border-radius: var(--r-control);
+            background: var(--surface);
+            color: var(--text);
+            font: 700 1rem var(--font-ui);
+
+            &::placeholder {
+                color: var(--muted);
+                font-weight: 500;
+            }
+
+            &:focus-visible {
+                border-color: var(--link);
+                outline: none;
+            }
+        }
+
+        .button {
+            min-height: 48px;
+            padding: 0 var(--s4);
+        }
+
+        [data-step] {
+            width: 44px;
+            padding: 0;
+        }
+
+        svg {
+            width: 20px;
+        }
+
+        [data-step="-1"] svg {
+            transform: rotate(180deg);
+        }
+    }
+
+    .jumps {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--s4);
+
+        a {
+            padding: var(--s2) 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        button {
+            @include text-button;
+
+            min-height: 40px;
+            margin-left: auto;
+            font-size: 1rem;
+        }
+    }
+
+    .three {
+        @include digits;
+
+        color: var(--link);
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+
+    section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s3);
+        margin-bottom: var(--s4);
+        // Clear of the search above it.
+        scroll-margin-top: 150px;
+    }
+
+    .rows {
+        @include digits;
+
+        display: flex;
+        flex-direction: column;
+        gap: var(--s3);
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: grid;
+        grid-template-columns: 5ch 1fr;
+        gap: var(--s3);
+        margin-inline: calc(-1 * var(--s2));
+        padding-inline: var(--s2);
+        border-radius: 8px;
+    }
+
+    [data-hit] {
+        background: var(--surface-2);
+    }
+
+    .pos {
+        color: var(--text-2);
+        text-align: right;
+    }
+
+    // Five groups to a line, so a row of a hundred reads as two even halves.
+    .groups {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1ch;
+        max-width: 54ch;
+    }
+
+    // All hundred on one line once they fit.
+    @media (min-width: 1080px) {
+        .rows {
+            gap: 6px;
+            font-size: 0.875rem;
+        }
+
+        .groups {
+            max-width: none;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .rows {
+            font-size: 0.9375rem;
+        }
+
+        li {
+            grid-template-columns: 4.4ch 1fr;
+        }
+    }
+}
+
+::highlight(found) {
+    background-color: #ff9f1c;
+    color: #1a1207;
+}

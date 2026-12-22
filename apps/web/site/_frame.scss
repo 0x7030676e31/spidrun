@@ -1,0 +1,185 @@
+@use "../src/styles/mixins" as *;
+
+// The welcome and the static pages: a header, the page and a footer.
+.site {
+    // The path on the keypad, as in lessons.
+    --lead: #ff9f1c;
+    --lead-ink: #1a1207;
+    --way: #c25e00;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--s7);
+    max-width: 1088px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: var(--s4) var(--s5) var(--s6);
+    font-weight: 500;
+    line-height: 1.5;
+
+    @media (max-width: 600px) {
+        gap: var(--s6);
+        padding-inline: var(--s4);
+    }
+
+    .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s2) var(--s5);
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 var(--s5);
+        }
+
+        nav a {
+            padding: 10px 0;
+            color: var(--text-2);
+        }
+
+        nav a[aria-current="page"] {
+            color: var(--text);
+        }
+    }
+
+    .wordmark {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--wordmark);
+        font-size: 1.625rem;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        text-decoration: none;
+
+        .pi {
+            color: var(--wordmark-pi);
+        }
+    }
+
+    .page {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 80px;
+
+        @media (max-width: 600px) {
+            gap: 56px;
+        }
+    }
+
+    h1 {
+        font-size: clamp(2.25rem, 5vw, 3.5rem);
+        letter-spacing: -0.015em;
+        line-height: 1.06;
+        text-wrap: balance;
+    }
+
+    h2 {
+        font-size: 1.375rem;
+        font-weight: 900;
+        line-height: 1.2;
+        text-wrap: balance;
+    }
+
+    .lead {
+        max-width: 56ch;
+        color: var(--text-2);
+        font-size: 1.1875rem;
+        text-wrap: pretty;
+    }
+
+    .foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--s1) var(--s5);
+        padding-top: var(--s5);
+        border-top: 2px solid var(--line);
+        color: var(--text-2);
+        font-size: 0.9375rem;
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s4) var(--s5);
+    }
+
+    .button {
+        @include pressable;
+
+        display: inline-grid;
+        place-items: center;
+        min-height: 52px;
+        padding: 0 var(--s5);
+        font-size: 1.0625rem;
+        text-decoration: none;
+
+        &[hidden] {
+            display: none;
+        }
+
+        &[data-variant="primary"] {
+            @include primary;
+        }
+    }
+
+    mark {
+        border-radius: 4px;
+        background: var(--lead);
+        color: var(--lead-ink);
+    }
+}
+
+// The last thing on a page: what to do next.
+.end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s4) var(--s5);
+
+    > div:not(.actions) {
+        flex: 1 1 260px;
+    }
+
+    p {
+        margin-top: var(--s1);
+        color: var(--text-2);
+    }
+
+    .rho,
+    .app-icon {
+        flex: none;
+        width: 76px;
+    }
+
+    .app-icon {
+        border-radius: 20px;
+    }
+}
+
+.lost {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s4);
+
+    .rho {
+        width: 128px;
+    }
+
+    .found {
+        @include digits;
+
+        margin: var(--s2) 0 var(--s4);
+        color: var(--muted);
+        font-size: clamp(1.25rem, 6vw, 2rem);
+        font-weight: 700;
+        letter-spacing: 0.06em;
+    }
+}

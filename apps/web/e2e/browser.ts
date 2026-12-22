@@ -50,7 +50,7 @@ export async function openApp(
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(site.url);
 
-    const welcome = page.locator("[data-welcome-start]");
+    const welcome = page.locator("[data-welcome-start]").first();
 
     if (await welcome.isVisible()) {
         await welcome.click();

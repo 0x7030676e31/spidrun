@@ -20,7 +20,7 @@ export const PAGES = {
         path: "/",
         title: "Spidrun: learn the digits of pi, a few each day",
         description:
-            "A free trainer for memorizing pi. Learn the digits ten at a time, see each group as a shape, and test yourself from 3.14 on. On the web and Android.",
+            "A free trainer for memorizing pi. Follow each group of digits as a path on the keypad, type it back from memory, and see how far you get. On the web and Android.",
         indexed: true,
         home: true,
     },
@@ -28,14 +28,14 @@ export const PAGES = {
         path: "/pi-digits",
         title: "The first 10,000 digits of pi · Spidrun",
         description:
-            "Pi to 10,000 decimal places, in groups of ten with a hundred to a row and every row numbered, ready to read, search or learn.",
+            "Pi to 10,000 decimal places, with every hundred digits numbered. Find your birthday or any other number in the first 100,000 digits.",
         indexed: true,
     },
     guide: {
         path: "/how-to-memorize-pi",
         title: "How to memorize pi, step by step · Spidrun",
         description:
-            "A method that works: learn pi in chunks of a hundred and groups of ten, picture each group, pass it clean three times, and recall from the start every day.",
+            "Learn pi in groups of five: follow each group's path on a keypad, type it back from memory, join it to the last one, and recite from the start every day.",
         indexed: true,
     },
     notFound: {

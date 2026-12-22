@@ -13,6 +13,7 @@ import { isNative } from "./lib/platform";
 import { afterWelcome } from "./lib/welcome";
 import { Failed } from "./screens/Failed";
 import "./styles/global.scss";
+import { startTrial } from "../site/tryIt";
 import "../site/_content.scss";
 
 /** The device's record for whoever plays before signing in. */
@@ -63,4 +64,11 @@ async function start(): Promise<void> {
 }
 
 forgetOldApp();
-afterWelcome(() => void start());
+afterWelcome(
+    () => void start(),
+    (welcome) => {
+        const trial = welcome.querySelector<HTMLElement>("[data-try]");
+
+        return trial === null ? () => {} : startTrial(trial);
+    },
+);

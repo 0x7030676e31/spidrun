@@ -9,6 +9,7 @@ A Duolingo-style trainer for memorizing the digits of pi, for the web and Androi
 
 - `packages/core`: pure TypeScript game rules with no DOM. Every game rule lives here. UI code calls into it and never re-implements a rule.
 - `apps/web`: the Solid app for the web and Android. `src/account` is the only code that finishes a session or saves a run; screens read from it.
+- `apps/web/site`: the public pages (home, `/pi-digits`, `/how-to-memorize-pi`, 404), filled in at build time. They look the same whatever the app's color or theme.
 - `firebase`: Firestore security rules and their emulator tests.
 
 ## Commands

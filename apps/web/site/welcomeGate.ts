@@ -5,6 +5,8 @@ export interface WelcomeCheck {
     native: boolean;
     /** The address carries ?welcome, as the logo's link does. */
     asked: boolean;
+    /** The address carries ?start, as "Start learning" on the other public pages does. */
+    started: boolean;
 }
 
 /**
@@ -12,5 +14,5 @@ export interface WelcomeCheck {
  * It runs inline in index.html before the first paint, so it must stay self-contained.
  */
 export function showWelcome(c: WelcomeCheck): boolean {
-    return !c.native && (c.asked || !c.visited) && c.path === "/";
+    return !c.native && !c.started && (c.asked || !c.visited) && c.path === "/";
 }

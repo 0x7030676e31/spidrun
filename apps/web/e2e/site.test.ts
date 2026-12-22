@@ -1,0 +1,100 @@
+import type { BrowserContext, Page } from "playwright-core";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
+
+import { openSite, type Site } from "./browser";
+
+let site: Site;
+let context: BrowserContext;
+let page: Page;
+let errors: string[];
+
+beforeAll(async () => {
+    site = await openSite();
+});
+
+afterAll(() => site.close());
+
+beforeEach(async () => {
+    context = await site.browser.newContext({ viewport: { width: 1280, height: 800 } });
+    page = await context.newPage();
+    errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+});
+
+afterEach(async () => {
+    expect(errors).toEqual([]);
+    await context.close();
+});
+
+const said = (text: string) => page.locator("[data-say]").filter({ hasText: text }).waitFor();
+
+test("the welcome teaches ten digits without moving, and then starts the app", async () => {
+    await page.goto(site.url);
+    const card = page.locator("[data-try]");
+    const before = await card.boundingBox();
+
+    await said("Follow the path");
+    await page.keyboard.type("14159");
+    await said("Now from memory");
+    await page.keyboard.type("17");
+    await said("It's 4");
+    await page.keyboard.type("4159");
+    await said("One slip. Once more");
+    await page.waitForTimeout(800);
+
+    for (const digit of "14159") {
+        await page.locator(`[data-digit="${digit}"]`).click();
+    }
+
+    await said("Five digits, from memory");
+    expect(await card.boundingBox()).toEqual(before);
+
+    await page.getByRole("button", { name: "Next five" }).click();
+    await page.keyboard.type("26535");
+    await said("Now from memory");
+    await page.keyboard.type("26535");
+    await said("Both together");
+    await page.keyboard.type("1415926535");
+    await said("Ten digits");
+    expect(await card.boundingBox()).toEqual(before);
+
+    await page.getByRole("button", { name: "Keep going" }).click();
+    await page.locator("#root main").waitFor();
+    expect(await page.locator("#welcome").count()).toBe(0);
+});
+
+test("Start learning on another page opens the app at once", async () => {
+    await page.goto(`${site.url}how-to-memorize-pi.html`);
+    await page.getByRole("link", { name: "Start learning" }).click();
+    await page.locator("#root main").waitFor();
+    expect(new URL(page.url()).search).toBe("");
+});
+
+test("the digits page finds a number, steps through its matches and says when there's none", async () => {
+    await page.goto(`${site.url}pi-digits.html`);
+    const answer = page.locator("[data-answer]");
+
+    await page.getByLabel(/Find a number/).fill("14.03");
+    await page.keyboard.press("Enter");
+    await answer.filter({ hasText: "at digit 6,053, 1 of 10" }).waitFor();
+    expect(await page.locator("[data-hit]").getAttribute("data-pos")).toBe("6001");
+
+    await page.getByRole("button", { name: "Previous match" }).click();
+    await answer.filter({ hasText: "10 of 10" }).waitFor();
+    expect(await page.locator("[data-hit]").count()).toBe(0);
+
+    await page.getByLabel(/Find a number/).fill("12345678");
+    await page.keyboard.press("Enter");
+    await answer.filter({ hasText: "isn't in the first 100,000 digits" }).waitFor();
+});
+
+test("the public pages fit every width without scrolling sideways", async () => {
+    for (const path of ["", "pi-digits.html", "how-to-memorize-pi.html", "404.html"]) {
+        for (const width of [320, 390, 700, 861, 1024, 1280]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto(site.url + path);
+            const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+            expect(over, `${path || "home"} at ${width}`).toBeLessThanOrEqual(0);
+        }
+    }
+});

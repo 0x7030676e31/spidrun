@@ -1,0 +1,135 @@
+// The keypad of the welcome's lesson, with the path drawn between its keys' faces and their digits.
+.pad {
+    --u: calc(min(236px, 100vw - 112px) / 236);
+
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, calc(72 * var(--u)));
+    gap: calc(14 * var(--u)) calc(10 * var(--u));
+
+    // The face moves, not the button: the path has to run between the face and its digit.
+    button {
+        display: grid;
+        place-items: center;
+        height: calc(68 * var(--u));
+        border-radius: 16px;
+        font-family: var(--font-digits);
+        font-size: calc(30 * var(--u));
+        font-weight: 700;
+        user-select: none;
+
+        &:last-of-type {
+            grid-column: 2;
+        }
+
+        &::before,
+        span {
+            grid-area: 1 / 1;
+            transition:
+                transform 190ms var(--ease-spring),
+                box-shadow 190ms,
+                background-color 150ms;
+        }
+
+        &::before {
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+            background: var(--key);
+            box-shadow: 0 5px 0 var(--key-edge);
+            content: "";
+        }
+
+        span {
+            position: relative;
+            z-index: 2;
+        }
+
+        &:active,
+        &[data-down] {
+            &::before {
+                box-shadow: 0 0 0 var(--key-edge);
+            }
+
+            &::before,
+            span {
+                transform: translateY(5px);
+                transition-duration: 30ms;
+            }
+        }
+
+        &[data-next-key]::before {
+            background: color-mix(in srgb, var(--lead) 32%, var(--key));
+        }
+
+        &[data-covered] span {
+            color: var(--lead-ink);
+        }
+
+        &[data-wrong] {
+            &::before {
+                background: var(--wrong);
+            }
+
+            span {
+                color: #fff;
+            }
+        }
+    }
+
+    svg {
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+    }
+
+    path {
+        fill: none;
+        stroke: var(--way);
+        stroke-linecap: round;
+        stroke-width: 4;
+    }
+
+    .went {
+        stroke-width: 9;
+    }
+
+    .dot {
+        fill: var(--lead);
+    }
+
+    .ring,
+    .wait {
+        fill: none;
+        stroke: var(--lead);
+        stroke-width: 4;
+    }
+
+    .wait {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+
+        @media (prefers-reduced-motion: no-preference) {
+            animation: wait 1800ms 900ms ease-out infinite;
+        }
+    }
+}
+
+@keyframes wait {
+    from {
+        opacity: 0.8;
+        transform: none;
+    }
+
+    60%,
+    to {
+        opacity: 0;
+        transform: scale(1.6);
+    }
+}

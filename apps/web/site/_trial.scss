@@ -1,0 +1,134 @@
+@use "../src/styles/mixins" as *;
+
+.try {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 400px;
+    padding: var(--s6) var(--s4) var(--s5);
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: 0 6px 0 var(--edge);
+
+    // Rho sits on the card's edge and cheers for a finished group.
+    .friend {
+        position: absolute;
+        right: 20px;
+        bottom: calc(100% - 13px);
+        display: grid;
+        width: 96px;
+
+        svg {
+            display: block;
+            grid-area: 1 / 1;
+        }
+
+        [data-mood="cheer"] {
+            visibility: hidden;
+        }
+    }
+
+    &[data-cheer] .friend {
+        [data-mood="happy"] {
+            visibility: hidden;
+        }
+
+        [data-mood="cheer"] {
+            visibility: visible;
+
+            @media (prefers-reduced-motion: no-preference) {
+                animation: hop 460ms var(--ease);
+            }
+        }
+    }
+
+    .tape {
+        @include digits;
+
+        display: flex;
+        gap: 0.35em;
+        transition: translate 420ms var(--ease);
+        font-size: clamp(1.375rem, 6.6vw, 1.75rem);
+        font-weight: 700;
+        line-height: 1.5;
+
+        // Centered on the first group until the second one joins it.
+        &[data-short] {
+            translate: calc(1.925em + 4px);
+        }
+
+        b {
+            color: var(--link);
+        }
+
+        span {
+            display: flex;
+            gap: 2px;
+        }
+
+        i {
+            width: 0.7em;
+            height: 1.5em;
+            border-bottom: 3px solid var(--line);
+            font-style: normal;
+            text-align: center;
+            transition: opacity 200ms;
+
+            &[data-is="ahead"] {
+                color: var(--muted);
+            }
+
+            &[data-is="now"] {
+                border-color: var(--lead);
+                color: var(--muted);
+            }
+
+            &[data-is="typed"] {
+                border-color: transparent;
+            }
+
+            &[data-is="later"] {
+                opacity: 0;
+            }
+        }
+    }
+
+    // As tall as its buttons, so nothing below moves when one appears.
+    .say {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s4);
+        min-height: 72px;
+
+        p {
+            color: var(--text-2);
+            font-size: 1.0625rem;
+            font-weight: 700;
+        }
+
+        .button {
+            flex: none;
+            min-height: 44px;
+            padding: 0 var(--s4);
+            font-size: 1rem;
+        }
+    }
+}
+
+@keyframes hop {
+    40% {
+        transform: translateY(-12px);
+    }
+}
+
+.spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

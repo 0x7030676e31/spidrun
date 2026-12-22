@@ -1,0 +1,107 @@
+@use "../src/styles/mixins" as *;
+
+.prose {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+
+    h2 {
+        margin-top: var(--s5);
+    }
+
+    p:not(.lead, .slots) {
+        max-width: 62ch;
+        font-size: 1.0625rem;
+        line-height: 1.6;
+        text-wrap: pretty;
+    }
+}
+
+.slots {
+    @include digits;
+
+    display: flex;
+    justify-content: center;
+    gap: var(--s2);
+    font-size: 1.75rem;
+    font-weight: 700;
+
+    i {
+        width: 1.2em;
+        height: 1.5em;
+        border-bottom: 3px solid var(--line);
+        font-style: normal;
+        text-align: center;
+    }
+
+    i:nth-child(4) {
+        border-color: var(--lead);
+    }
+}
+
+.stages {
+    @include digits;
+
+    display: grid;
+    gap: var(--s2);
+    padding: 0;
+    font-size: 1.25rem;
+    list-style: none;
+
+    li {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        align-items: baseline;
+    }
+
+    span {
+        color: var(--text-2);
+        font-family: var(--font-ui);
+        font-size: 1rem;
+    }
+
+    b {
+        letter-spacing: 0.04em;
+    }
+}
+
+// What to do on the left, what it looks like on the right.
+.step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    align-items: center;
+    gap: var(--s4) 72px;
+    padding-top: var(--s6);
+
+    h2 {
+        margin: 0 0 var(--s3);
+    }
+
+    figure {
+        margin: 0;
+        padding: var(--s5);
+        border-radius: var(--r-card);
+        background: var(--surface);
+        box-shadow: 0 var(--edge-depth) 0 var(--edge);
+    }
+
+    figcaption {
+        margin-top: var(--s4);
+        color: var(--text-2);
+        font-size: 0.9375rem;
+    }
+
+    .shapes {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--s5);
+
+        li {
+            width: auto;
+        }
+    }
+
+    @media (max-width: 860px) {
+        grid-template-columns: minmax(0, 520px);
+    }
+}
