@@ -29,13 +29,14 @@ export interface History {
 }
 
 /** The parts of a try typed without help, and of those the parts without a slip. */
-function evidence(tries: readonly Try[]): Pick<Run, "earned" | "clean"> {
+function evidence(tries: readonly Try[]): Pick<Run, "earned" | "clean" | "aided"> {
     const earned = tries.flatMap((one) => without([one.from, one.to], one.aided));
     const slips = tries.map((one) => one.slips.map((pos): Span => [pos, pos]));
 
     return {
         earned,
         clean: tries.flatMap((one, i) => without([one.from, one.to], [...one.aided, ...(slips[i] ?? [])])),
+        aided: tries.flatMap((one) => one.aided.map(([from, to]): Span => [Math.max(from, one.from), to])),
     };
 }
 
@@ -127,7 +128,7 @@ export function finishSession(
         throw new Error("the session is still going");
     }
 
-    const { earned, clean } = evidence(triesOf(session));
+    const { earned, clean, aided } = evidence(triesOf(session));
 
     if (earned.length === 0 || runs.some((run) => run.id === session.id)) {
         return null;
@@ -150,6 +151,7 @@ export function finishSession(
         goal: isRanked(session.mode) ? goalOn(runs, when.day) : null,
         earned,
         clean,
+        aided,
         bonus,
         ...proven(before, session, clean, plans),
         ...pay,

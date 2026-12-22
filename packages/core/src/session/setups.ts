@@ -1,6 +1,8 @@
 import { chunkOf, chunkSpan, type Plans, planFor, sectionsOf, spanOf } from "../learning/plan";
 import { CHECKPOINT_EVERY, isClean, type Learning, stagesOf } from "../learning/progress";
+import type { Recall } from "../learning/recall";
 import type { Span } from "../util/span";
+import { retrySetup, reviewSetup, type SequenceAbout, sequenceSetup } from "./drills";
 import type { SessionSetup, Step } from "./session";
 
 type Setup = Omit<SessionSetup, "id">;
@@ -140,6 +142,9 @@ export type Activity =
     | { mode: "ranked" | "mercy" | "place" }
     | { mode: "pass" | "practice"; chunk: number }
     | { mode: "free"; after: number; aim: number | null }
+    | ({ mode: "sequence" } & SequenceAbout)
+    | { mode: "review"; chunk: number }
+    | { mode: "retry"; positions: readonly number[] }
     | { mode: "learn"; chunk: number; section: number }
     | { mode: "mend"; position: number }
     | { mode: "checkpoint"; index: number };
@@ -160,7 +165,12 @@ function groupBefore(plans: Plans, chunk: number, section: number): Span | null 
 /** The session for an activity, from what the player knows and how they group digits. */
 export function setupFor(
     activity: Activity,
-    { learning, plans, random }: { learning: Learning; plans: Plans; random: () => number },
+    {
+        learning,
+        recall,
+        plans,
+        random,
+    }: { learning: Learning; recall: Recall; plans: Plans; random: () => number },
 ): Setup {
     switch (activity.mode) {
         case "ranked":
@@ -175,6 +185,12 @@ export function setupFor(
             return practiceSetup(activity.chunk, groupsOf(plans, activity.chunk));
         case "free":
             return freeSetup(activity);
+        case "sequence":
+            return sequenceSetup({ ...activity, recall, random });
+        case "review":
+            return reviewSetup({ ...activity, recall, random });
+        case "retry":
+            return retrySetup(activity.positions);
         case "mend":
             return mendSetup(activity.position, groupsOf(plans, chunkOf(activity.position)));
         case "checkpoint":

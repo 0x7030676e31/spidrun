@@ -16,6 +16,11 @@ export function dayKeyFor(d: Date, rolloverHour: number): DayKey {
     return d.getHours() < rolloverHour ? addDays(key, -1) : key;
 }
 
+/** Days from one to the other; below zero when `to` is the earlier one. */
+export function daysBetween(from: DayKey, to: DayKey): number {
+    return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}
+
 /** Calendar arithmetic on the key itself (in UTC), so DST changes never skip or repeat a day. */
 export function addDays(key: DayKey, n: number): DayKey {
     const [y, m, d] = key.split("-").map(Number) as [number, number, number];

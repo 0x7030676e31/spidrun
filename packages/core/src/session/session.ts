@@ -1,5 +1,6 @@
 import type { PiDigits } from "../pi/digits";
 import { covers, type Span } from "../util/span";
+import type { SequenceAbout } from "./drills";
 import { refilled, runOut } from "./reserve";
 
 export type Mode =
@@ -12,6 +13,9 @@ export type Mode =
     | "sequence"
     | "ranked"
     | "mercy";
+
+/** Modes where the player may look at a group. */
+export const PEEKS: ReadonlySet<Mode> = new Set(["learn", "practice", "review", "sequence"]);
 
 /** After a slip, keys do nothing for this long, so fingers running ahead don't slip twice. */
 export const LOCK_MS = 300;
@@ -58,6 +62,8 @@ export interface SessionSetup {
     groups?: readonly Span[];
     /** A digit to reach, where it stops and asks whether to go on. */
     aim?: number;
+    /** What a sequence asks for, to go on with more of the same. */
+    sequence?: SequenceAbout;
     /** The section a lesson is about. */
     lesson?: { chunk: number; section: number };
 }
@@ -361,9 +367,12 @@ export function waits(session: Session): boolean {
  * `groups` are the player's around here, for a session that doesn't bring its own.
  */
 export function peek(session: Session, groups?: readonly Span[]): Session {
-    const allowed = session.mode === "learn" || session.mode === "practice";
-
-    if (!allowed || session.endedAt !== null || session.paused || stepOf(session).kind === "copy") {
+    if (
+        !PEEKS.has(session.mode) ||
+        session.endedAt !== null ||
+        session.paused ||
+        stepOf(session).kind === "copy"
+    ) {
         return session;
     }
 

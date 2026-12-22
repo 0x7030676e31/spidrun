@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { DIGITS, miss, openApp, openSite, type Site, stats, type } from "./browser";
-import { button, endRun, finishLesson, firstRun, goHome, showKnown, toRanked } from "./steps";
+import { answerPrompt, button, endRun, finishLesson, firstRun, goHome, showKnown, toRanked } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -442,6 +442,27 @@ test("every screen fits small and large windows", async () => {
     await page.waitForTimeout(400);
     await check("digits");
     await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /^Review/ }).click();
+    await page.waitForTimeout(400);
+    await check("review");
+    await page.getByRole("button", { name: /Change$/ }).click();
+    await page.waitForTimeout(400);
+    await check("choosing a chunk");
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /^Complete the sequence/ }).click();
+    await page.waitForTimeout(400);
+    await check("sequence");
+    await button(page, "Start").click();
+    await answerPrompt(page);
+    await check("sequence, typing");
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").getByRole("button", { name: "Leave" }).click();
+    await page.locator('[data-stat="reached"]').click();
+    await page.waitForTimeout(400);
+    await check("sequence, left early");
+    await button(page, "Continue").click();
     await page.getByRole("button", { name: /^Free practice/ }).click();
     await page.waitForTimeout(400);
     await check("free practice");
@@ -458,4 +479,4 @@ test("every screen fits small and large windows", async () => {
     await type(page, 13, 20);
     await page.waitForTimeout(900);
     await check("goal reached");
-});
+}, 90_000);

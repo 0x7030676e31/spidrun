@@ -31,10 +31,10 @@ test("every scene has a name of its own per player and starts something that exi
     expect(new Set(scenes.map(({ name, player }) => `${name}/${player}`)).size).toBe(scenes.length);
 
     for (const { activity, player } of scenes) {
-        const { learning } = overview(PLAYERS[player].runs(DAY, NOW), DAY);
+        const { learning, recall } = overview(PLAYERS[player].runs(DAY, NOW), DAY);
 
         if (activity) {
-            expect(() => setupFor(activity, { learning, plans: {}, random: () => 0 })).not.toThrow();
+            expect(() => setupFor(activity, { learning, recall, plans: {}, random: () => 0 })).not.toThrow();
         }
     }
 });

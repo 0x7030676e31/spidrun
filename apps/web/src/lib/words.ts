@@ -1,6 +1,9 @@
 import {
     type Activity,
+    type ChunkRecall,
     chunkSpan,
+    type DayKey,
+    daysBetween,
     lessonPlace,
     type NextUp,
     type Plans,
@@ -163,4 +166,30 @@ export function firstStep(plans: Plans): Pick<NextStep, "title" | "text"> {
 
 export function chunkDigits(chunk: number): string {
     return digitsOf(chunkSpan(chunk));
+}
+
+/** Why a chunk could use a review. */
+export function whyReview({ weak, last }: ChunkRecall, today: DayKey): string {
+    if (weak) {
+        return `You ${weak.peeked ? "peeked" : "slipped"} at digit ${count(weak.position)}`;
+    }
+
+    const days = daysBetween(last, today);
+
+    return days < 1 ? "Typed today" : days === 1 ? "Typed yesterday" : `Not typed for ${days} days`;
+}
+
+/** "tomorrow" or "in 7 days". */
+export function whenOf(day: DayKey, today: DayKey): string {
+    const days = daysBetween(today, day);
+
+    return days <= 1 ? "tomorrow" : `in ${days} days`;
+}
+
+/** "2, 5 and 9". */
+export function listOf(numbers: readonly number[]): string {
+    const all = numbers.map(count);
+    const last = all.pop() ?? "";
+
+    return all.length > 0 ? `${all.join(", ")} and ${last}` : last;
 }

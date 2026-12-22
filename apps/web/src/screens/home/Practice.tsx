@@ -1,6 +1,8 @@
+import { dueOn, type Overview } from "@spidrun/core";
 import { For, type JSX } from "solid-js";
 
-import { EndlessIcon, NextIcon, SearchIcon } from "../../ui/icons";
+import { count } from "../../lib/format";
+import { AgainIcon, BlanksIcon, EndlessIcon, NextIcon, SearchIcon } from "../../ui/icons";
 import type { Place } from "./Home";
 import styles from "./Practice.module.scss";
 
@@ -11,14 +13,36 @@ interface Door {
     icon: () => JSX.Element;
 }
 
+function reviewDoor({ recall, today }: Overview): Door[] {
+    const due = recall.chunks.find((one) => dueOn(one, today.day));
+
+    return recall.chunks.length === 0
+        ? []
+        : [
+              {
+                  place: "review",
+                  name: "Review",
+                  text: due ? `Chunk ${count(due.chunk)} could use it` : "Nothing is due today",
+                  icon: AgainIcon,
+              },
+          ];
+}
+
 /** Everything to do with digits that isn't a lesson or a run. */
-export function Practice(props: { onOpen: (place: Place) => void }) {
-    const doors: readonly Door[] = [
+export function Practice(props: { overview: Overview; onOpen: (place: Place) => void }) {
+    const doors = (): readonly Door[] => [
         {
             place: "free",
             name: "Free practice",
             text: "Start at any digit, no lives",
             icon: EndlessIcon,
+        },
+        ...reviewDoor(props.overview),
+        {
+            place: "sequence",
+            name: "Complete the sequence",
+            text: "Type what comes next",
+            icon: BlanksIcon,
         },
         {
             place: "digits",
@@ -32,7 +56,7 @@ export function Practice(props: { onOpen: (place: Place) => void }) {
         <section class={styles.practice}>
             <h2>Practice</h2>
             <ul>
-                <For each={doors}>
+                <For each={doors()}>
                     {({ place, name, text, icon }) => (
                         <li>
                             <button type="button" onClick={() => props.onOpen(place)}>

@@ -50,7 +50,7 @@ export function Ranked(props: { overview: Overview; onOpen: (place: Place) => vo
                 Start a run
             </Button>
             <Show when={!props.overview.fresh}>
-                <Practice onOpen={props.onOpen} />
+                <Practice overview={props.overview} onOpen={props.onOpen} />
             </Show>
         </main>
     );

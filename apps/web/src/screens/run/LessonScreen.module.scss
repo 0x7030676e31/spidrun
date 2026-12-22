@@ -148,6 +148,18 @@
         font-weight: 800;
         line-height: 1.35;
         text-align: center;
+
+        &[data-done] {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--link);
+            font-weight: 900;
+        }
+
+        svg {
+            width: 20px;
+        }
     }
 
     @media (max-height: 700px) {
@@ -228,7 +240,7 @@
         line-height: 1.2;
     }
 
-    svg {
+    p svg {
         flex: none;
         width: 20px;
     }

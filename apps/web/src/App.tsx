@@ -1,4 +1,4 @@
-import type { Activity, PiDigits } from "@spidrun/core";
+import type { Activity, Mode, PiDigits } from "@spidrun/core";
 import {
     batch,
     createEffect,
@@ -28,9 +28,11 @@ import { type Spot, spotsOnScreen } from "./screens/result/gather";
 import { MedalPage } from "./screens/result/MedalPage";
 import { Page } from "./screens/result/Page";
 import { Tally } from "./screens/result/Tally";
+import { Review } from "./screens/review/Review";
 import { Room } from "./screens/room/Room";
 import { LessonScreen } from "./screens/run/LessonScreen";
 import { RunScreen } from "./screens/run/RunScreen";
+import { Sequence } from "./screens/sequence/Sequence";
 import { Rho } from "./ui/Rho";
 
 /** How long the last digit stays before the run makes room for what follows. */
@@ -324,6 +326,17 @@ export function App(props: AppProps) {
             <Match when={place() === "free"}>
                 <Free overview={account.overview()} pi={props.pi} onStart={start} onBack={() => open(null)} />
             </Match>
+            <Match when={place() === "review"}>
+                <Review overview={account.overview()} onStart={start} onBack={() => open(null)} />
+            </Match>
+            <Match when={place() === "sequence"}>
+                <Sequence
+                    overview={account.overview()}
+                    pi={props.pi}
+                    onStart={start}
+                    onBack={() => open(null)}
+                />
+            </Match>
             <Match when={place() === "digits"}>
                 <Digits
                     overview={account.overview()}
@@ -342,4 +355,5 @@ export function App(props: AppProps) {
     );
 }
 
-const isStepwise = (mode: string | undefined): boolean => mode === "learn" || mode === "checkpoint";
+const STEPWISE: ReadonlySet<Mode> = new Set(["learn", "checkpoint", "review", "sequence"]);
+const isStepwise = (mode: Mode | undefined): boolean => mode !== undefined && STEPWISE.has(mode);

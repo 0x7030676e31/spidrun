@@ -2,6 +2,8 @@ import {
     addDays,
     CHECKPOINT_EVERY,
     CHUNK,
+    chunkOf,
+    chunkSpan,
     type DayKey,
     DEFAULT_PLAN,
     type Mode,
@@ -36,6 +38,7 @@ function run(mode: Mode, [from, to]: Span, over: Partial<Run>): Run {
         goal: null,
         earned: [[from, to]],
         clean: [[from, to]],
+        aided: [],
         bonus: [],
         learned: [],
         checkpoints: [],
@@ -55,10 +58,12 @@ interface Progress {
     ranked?: readonly number[];
     /** Yesterday's No Mercy runs, oldest first. */
     mercy?: readonly number[];
+    /** Digits missed yesterday, each in its whole chunk, oldest first. */
+    slipped?: readonly number[];
 }
 
 function runsOf(
-    { learned, sections = 0, checkpoints, ranked = [], mercy = [] }: Progress,
+    { learned, sections = 0, checkpoints, ranked = [], mercy = [], slipped = [] }: Progress,
     today: DayKey,
     now: number,
 ): Run[] {
@@ -88,6 +93,19 @@ function runsOf(
                 coins: 2000,
             });
         }),
+        ...slipped.map((pos, i) => {
+            const [from, to] = chunkSpan(chunkOf(pos));
+
+            return run("practice", [from, to], {
+                ...old,
+                at: old.at + 100 + i,
+                slips: [pos],
+                clean: [
+                    [from, pos - 1],
+                    [pos + 1, to],
+                ],
+            });
+        }),
         ...mercy.map((best, i) => run("mercy", [1, best], { ...old, at: old.at + i, goal: best })),
     ];
 }
@@ -112,6 +130,7 @@ export const PLAYERS = {
         sections: 3,
         ranked: MONTH,
         mercy: [88, 141, 64, 268, 120],
+        slipped: [288, 1213, 642],
     }),
     ready: player("Ready for a perfect pass", { learned: 17, sections: 4, ranked: MONTH }),
     checkpoint: player("At a checkpoint", { learned: 10, checkpoints: 0, ranked: [310, 402, 388] }),

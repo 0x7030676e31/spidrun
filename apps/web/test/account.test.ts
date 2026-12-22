@@ -239,6 +239,7 @@ describe("a run from another tab or device", () => {
         coins: 40,
         earned: [[1, 40]],
         clean: [[1, 40]],
+        aided: [],
         bonus: [],
         learned: [],
         checkpoints: [],
@@ -437,7 +438,7 @@ test("the day moving on changes today and keeps the rest", async () => {
     day = "2026-12-23";
     account.checkDay();
 
-    expect(account.overview().today).toEqual({ goal: 10, best: 0, done: false });
+    expect(account.overview().today).toEqual({ day, goal: 10, best: 0, done: false });
     expect(account.overview().streak).toBe(1);
     expect(overview((await store.load()).runs, day)).toEqual(account.overview());
 });

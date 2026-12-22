@@ -4,17 +4,24 @@ import {
     CHUNK,
     CHUNKS,
     chunkOf,
+    isPrompt,
     isRanked,
+    nextReview,
     nextUp,
     type Plans,
     planFor,
     ranOut,
+    retryable,
+    rightFirst,
     type Session,
+    type Span,
+    sizeOf,
+    triesOf,
 } from "@spidrun/core";
 
 import type { Outcome } from "../../account/account";
 import { count } from "../../lib/format";
-import { digitsOf } from "../../lib/words";
+import { digitsOf, whenOf } from "../../lib/words";
 import type { RhoMood } from "../../ui/rhoArt";
 
 export interface Action {
@@ -31,9 +38,9 @@ export interface ResultProps {
 }
 
 export interface TallyWords {
-    /** The digits typed, and where in pi they start. */
     digits: number;
-    from: number;
+    /** Where in pi they are, in the order they were typed. */
+    spans: readonly Span[];
     title: string;
     text: string;
     isGreat: boolean;
@@ -83,7 +90,7 @@ function afterRanked({ session, before, after }: Outcome): Ending {
     return {
         kind: "tally",
         digits: reached,
-        from: 1,
+        spans: [[1, reached]],
         isGreat: isBest,
         title: isBest ? "New best!" : reached === 1 ? "digit" : "digits",
         text: `${ranOut(session) ? "Time ran out. " : ""}${rest}`,
@@ -103,13 +110,130 @@ function afterFree({ from, reached, aim }: Session): Ending {
     return {
         kind: "tally",
         digits,
-        from,
+        spans: [[from, reached]],
         isGreat: isThere,
         title: isThere ? "Goal reached!" : digits === 1 ? "digit" : "digits",
         text: lines.filter(Boolean).join(" "),
         actions: [
             { label: "Done" },
             { label: "Go again", activity: { mode: "free", after: from - 1, aim: aim ?? null } },
+        ],
+    };
+}
+
+/** What was typed here and there in pi, as a count. */
+function typedIn(session: Session): Pick<TallyWords, "digits" | "spans"> {
+    const spans = triesOf(session).map(({ from, to }): Span => [from, to]);
+
+    return { digits: spans.reduce((sum, span) => sum + sizeOf(span), 0), spans };
+}
+
+/** Left before the end: only what was typed, without a verdict. */
+function leftEarly(session: Session): Ending {
+    const typed = typedIn(session);
+
+    return {
+        kind: "tally",
+        ...typed,
+        isGreat: false,
+        title: typed.digits === 1 ? "digit" : "digits",
+        text: "",
+        actions: DONE,
+    };
+}
+
+function afterSequence(session: Session): Ending {
+    const asked = session.steps.length;
+    const good = session.tries.filter(rightFirst).length;
+    const missed = asked - good;
+    const { sequence } = session;
+    const text =
+        missed === 0
+            ? `${asked} of ${asked}, first try.`
+            : sequence?.weak
+              ? `The ${missed === 1 ? "other one" : `other ${missed}`} will come up more often.`
+              : "";
+
+    return {
+        kind: "tally",
+        ...typedIn(session),
+        isGreat: missed === 0,
+        title: missed === 0 ? "All of them!" : `${good} of ${asked} first try`,
+        text,
+        actions: [
+            ...(sequence
+                ? [{ label: "Keep going", activity: { mode: "sequence", ...sequence } } as const]
+                : []),
+            { label: "Done" },
+        ],
+    };
+}
+
+const slipsIn = ({ slips }: Session): string => `${slips.length} ${slips.length === 1 ? "slip" : "slips"}`;
+
+/** The places that went wrong, as far as they can be asked for on their own. */
+const wrongIn = (session: Session): number[] =>
+    retryable([...session.slips, ...session.tries.flatMap(({ aided }) => aided.map(([from]) => from))]);
+
+function afterReview({ session, after }: Outcome): Ending {
+    const chunk = chunkOf(session.steps[0]?.from ?? 1);
+    const wrong = wrongIn(session);
+    const isFlawless = session.tries.every(({ slips, aided }) => slips.length + aided.length === 0);
+    const { recall, today } = after;
+    const due = recall.chunks.find((one) => one.chunk === chunk)?.due;
+    const next = nextReview(
+        { ...recall, chunks: recall.chunks.filter((one) => one.chunk !== chunk) },
+        today.day,
+    );
+    const another: Action = {
+        label: "Another set",
+        activity: { mode: "review", chunk: next?.chunk ?? chunk },
+    };
+
+    return {
+        kind: "tally",
+        ...typedIn(session),
+        isGreat: isFlawless,
+        title: isFlawless ? "Flawless!" : "Review done!",
+        text: [
+            session.slips.length > 0 ? `${slipsIn(session)}.` : "",
+            due ? `Chunk ${count(chunk)} comes back ${whenOf(due, today.day)}.` : "",
+        ]
+            .filter(Boolean)
+            .join(" "),
+        actions:
+            wrong.length > 0
+                ? [
+                      {
+                          label: session.slips.length > 0 ? "Practice the slips" : "Practice those parts",
+                          activity: { mode: "retry", positions: wrong },
+                      },
+                      another,
+                      { label: "Done" },
+                  ]
+                : [{ label: "Done" }, another],
+    };
+}
+
+function afterRetry(session: Session): Ending {
+    const wrong = wrongIn(session);
+
+    return {
+        kind: "tally",
+        ...typedIn(session),
+        isGreat: wrong.length === 0,
+        title: wrong.length === 0 ? "All fixed!" : "Better already",
+        text:
+            wrong.length === 0
+                ? "Not one slip this time."
+                : session.slips.length > 0
+                  ? `${slipsIn(session)} left.`
+                  : "",
+        actions: [
+            ...(wrong.length > 0
+                ? [{ label: "Again", activity: { mode: "retry", positions: wrong } } as const]
+                : []),
+            { label: "Done" },
         ],
     };
 }
@@ -121,7 +245,7 @@ function afterShowing({ session, run, after }: Outcome): Ending {
         return {
             kind: "tally",
             digits: learned * CHUNK,
-            from: 1,
+            spans: [[1, learned * CHUNK]],
             isGreat: true,
             title: "digits learned already!",
             text: "You can skip right past them.",
@@ -132,7 +256,7 @@ function afterShowing({ session, run, after }: Outcome): Ending {
     return {
         kind: "tally",
         digits: session.reached,
-        from: 1,
+        spans: [[1, session.reached]],
         isGreat: false,
         title: session.reached === 1 ? "digit" : "digits",
         text:
@@ -257,6 +381,16 @@ export function endingOf(outcome: Outcome, plans: Plans): Ending {
             return afterShowing(outcome);
         case "checkpoint":
             return afterCheckpoint(outcome);
+        case "sequence":
+            return session.complete ? afterSequence(session) : leftEarly(session);
+        case "review":
+            if (!session.complete) {
+                return leftEarly(session);
+            }
+
+            return session.steps.every((step) => isPrompt({ ...step, mode: "review" }))
+                ? afterRetry(session)
+                : afterReview(outcome);
         case "pass":
             return learned !== undefined
                 ? {

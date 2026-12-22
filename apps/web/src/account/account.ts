@@ -229,8 +229,8 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
         checkDay,
 
         begin(activity) {
-            const { learning } = totals();
-            const setup = setupFor(activity, { learning, plans: plans(), random });
+            const { learning, recall } = totals();
+            const setup = setupFor(activity, { learning, recall, plans: plans(), random });
             const started = startSession({ id: id(), ...setup }, now());
 
             release = live.hold(started.id);

@@ -90,7 +90,12 @@ export function openStore(name: string): Store {
                 result<Plans | undefined>(tx.objectStore(SETTINGS).get(PLANS)),
             ]);
 
-            return { runs, drafts, plans: plans ?? {} };
+            // Runs saved before Peeks were written down don't have them.
+            return {
+                runs: runs.map((run) => ({ ...run, aided: run.aided ?? [] })),
+                drafts,
+                plans: plans ?? {},
+            };
         },
 
         saveDraft: (session) => change([DRAFTS], (tx) => tx.objectStore(DRAFTS).put(session)),

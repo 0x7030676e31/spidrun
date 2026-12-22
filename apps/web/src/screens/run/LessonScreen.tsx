@@ -1,6 +1,16 @@
-import { chunkOf, type KeyEffect, lessonPlace, type PiDigits, type Session, stepOf } from "@spidrun/core";
+import {
+    chunkOf,
+    isPrompt,
+    type KeyEffect,
+    lessonPlace,
+    PEEKS,
+    type PiDigits,
+    type Session,
+    stepOf,
+} from "@spidrun/core";
 import { createMemo, For, onMount, Show } from "solid-js";
 
+import { count } from "../../lib/format";
 import { linger } from "../../lib/linger";
 import { comeIn } from "../../lib/motion";
 import { remember } from "../../lib/remember";
@@ -39,8 +49,11 @@ function progress(session: Session): number {
         return 1;
     }
 
-    if (session.mode === "checkpoint") {
-        return session.step / session.steps.length;
+    if (session.mode !== "learn") {
+        const sizes = session.steps.map(({ from, to }) => (to ?? from) - from + 1);
+        const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
+
+        return (sum(sizes.slice(0, session.step)) + session.reached - session.from + 1) / sum(sizes);
     }
 
     const { stage, stages } = lessonPlace(session);
@@ -48,7 +61,18 @@ function progress(session: Session): number {
     return Math.max(0, session.paused ? stage : stage - 1) / stages;
 }
 
-/** Everything typed step by step: lessons, a group that slipped, and checkpoints. */
+/** The line above the keypad where every step is asked once. A finished one says how it went while it is still there. */
+function askOnce(session: Session): { text: string; done?: boolean } {
+    const { mode, reached, from, to, missed, aided } = session;
+
+    if (reached === to && mode !== "checkpoint") {
+        return { text: missed.length + aided.length > 0 ? "Got there" : "Right!", done: true };
+    }
+
+    return { text: isPrompt(session) ? "What comes next?" : `Chunk ${count(chunkOf(from))}` };
+}
+
+/** Everything typed step by step: lessons, a group that slipped, checkpoints, reviews and sequences. */
 export function LessonScreen(props: LessonScreenProps) {
     const typing = useTyping(props);
     const peeking = usePeek(props);
@@ -57,8 +81,11 @@ export function LessonScreen(props: LessonScreenProps) {
     const isLesson = () => props.session.mode === "learn";
     const isCopy = () => stepOf(view()).kind === "copy";
     const done = createMemo((most: number) => Math.max(most, progress(props.session)), 0);
-    const ask = createMemo(() =>
-        isLesson() ? lessonAsk(view()) : `Chunk ${chunkOf(view().from).toLocaleString("en-US")}`,
+    const canPeek = () => PEEKS.has(props.session.mode);
+    const ask = createMemo(
+        (): { text: string; done?: boolean } => (isLesson() ? { text: lessonAsk(view()) } : askOnce(view())),
+        { text: "" },
+        { equals: (a, b) => a.text === b.text },
     );
     const settled = linger(() => (props.session.paused ? props.session : null), 140);
 
@@ -77,7 +104,7 @@ export function LessonScreen(props: LessonScreenProps) {
 
     return (
         <main class={run.run} data-leaving={props.leaving || undefined}>
-            <header class={styles.bar} data-peek={isLesson() || undefined}>
+            <header class={styles.bar} data-peek={canPeek() || undefined}>
                 <button type="button" class={run.close} aria-label="Leave" onClick={typing.leave}>
                     <CloseIcon />
                 </button>
@@ -94,7 +121,7 @@ export function LessonScreen(props: LessonScreenProps) {
                 <Show when={props.session.lives !== null}>
                     <Hearts left={props.session.lives ?? 0} />
                 </Show>
-                <Show when={isLesson()}>
+                <Show when={canPeek()}>
                     <PeekButton
                         hides={isCopy()}
                         disabled={props.session.paused}
@@ -109,8 +136,16 @@ export function LessonScreen(props: LessonScreenProps) {
             <div class={styles.cue}>
                 <div class={styles.words} data-under={settled.shown() !== null || undefined}>
                     <Show when={ask()} keyed>
-                        {(text) => (
-                            <h1 ref={(el) => onMount(() => comeIn(el, 0, "translateY(6px)", 220))}>{text}</h1>
+                        {({ text, done }) => (
+                            <h1
+                                ref={(el) => onMount(() => comeIn(el, 0, "translateY(6px)", 220))}
+                                data-done={done || undefined}
+                            >
+                                <Show when={done}>
+                                    <TickIcon />
+                                </Show>
+                                {text}
+                            </h1>
                         )}
                     </Show>
                     <button

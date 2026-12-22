@@ -23,6 +23,8 @@ export interface Run {
     earned: Span[];
     /** The stretches of those without a slip. Lessons are done by these. */
     clean: Span[];
+    /** Groups the player peeked at while typing them. */
+    aided: Span[];
     /** Digits that got the extra XP for a finished section. */
     bonus: Span[];
     /** Chunks learned and checkpoints passed by this run. Decided once, so new groups never take them back. */

@@ -18,6 +18,8 @@ export interface Scene {
 
 const PASS: Activity = { mode: "pass", chunk: 18 };
 const free = (after: number, aim: number): Activity => ({ mode: "free", after, aim });
+const REVIEW: Activity = { mode: "review", chunk: 7 };
+const sequence = (count: number): Activity => ({ mode: "sequence", after: 0, to: 1700, count, weak: true });
 const LAST: Activity = { mode: "learn", chunk: 18, section: 3 };
 
 export const SCENES: Record<string, readonly Scene[]> = {
@@ -43,6 +45,12 @@ export const SCENES: Record<string, readonly Scene[]> = {
     ],
     Practice: [
         { name: "Look up digits", player: "month", place: "digits" },
+        { name: "Review, setup", player: "month", place: "review" },
+        { name: "Review, first short one", player: "month", activity: REVIEW, typing: { to: 103 } },
+        { name: "Review, flawless", player: "month", activity: REVIEW, typing: { to: "end" } },
+        { name: "Sequence, setup", player: "month", place: "sequence" },
+        { name: "Sequence, typing", player: "month", activity: sequence(10), typing: { to: 23, slips: 1 } },
+        { name: "Sequence, all right", player: "month", activity: sequence(5), typing: { to: "end" } },
         { name: "Free, setup", player: "month", place: "free" },
         { name: "Free, typing", player: "month", activity: free(1700, 1800), typing: { to: 60, slips: 1 } },
         { name: "Free, goal", player: "month", activity: free(0, 50), typing: { to: 50 } },

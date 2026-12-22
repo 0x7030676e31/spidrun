@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 
-import { type } from "./browser";
+import { miss, type } from "./browser";
 
 export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -70,4 +70,26 @@ export async function finishLesson(page: Page): Promise<void> {
     }
 
     throw new Error("the lesson never ended");
+}
+
+/** Where the ten digits being asked for start. */
+export async function promptAt(page: Page): Promise<number> {
+    await page.getByRole("heading", { name: "What comes next?" }).waitFor();
+
+    return Number(await page.locator('[data-look="slot"]').first().getAttribute("data-pos"));
+}
+
+/** Types the ten digits being asked for, with a wrong key first when `slip`, and waits until they have gone. */
+export async function answerPrompt(page: Page, slip = false): Promise<number> {
+    const from = await promptAt(page);
+
+    if (slip) {
+        await miss(page, from);
+        await page.waitForTimeout(340);
+    }
+
+    await type(page, from, from + 9);
+    await page.waitForTimeout(480);
+
+    return from;
 }

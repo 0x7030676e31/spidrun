@@ -22,6 +22,7 @@ const run = (id: string): Run => ({
     coins: 12,
     earned: [[1, 12]],
     clean: [[1, 12]],
+    aided: [],
     bonus: [],
     learned: [],
     checkpoints: [],
@@ -75,4 +76,13 @@ test("two accounts on one device don't see each other", async () => {
     await mine.saveRun(run("a"));
 
     expect((await other.load()).runs).toEqual([]);
+});
+
+test("a run saved before Peeks were written down has none", async () => {
+    const store = openStore(`store-${named++}`);
+    const { aided, ...old } = run("old");
+    await store.saveRun(old as Run);
+
+    expect(aided).toEqual([]);
+    expect((await store.load()).runs).toEqual([run("old")]);
 });

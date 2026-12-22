@@ -28,7 +28,7 @@ export function NumberSheet(props: NumberSheetProps & { open: boolean }) {
     );
 }
 
-function Entry(props: NumberSheetProps) {
+function Entry(props: NumberSheetProps & { open: boolean }) {
     let shown!: HTMLOutputElement;
     let number!: HTMLElement;
     const [text, setText] = createSignal("");
@@ -95,7 +95,8 @@ function Entry(props: NumberSheetProps) {
     };
 
     onKey((event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey) {
+        // One on its way out leaves the keys to what comes after it.
+        if (!props.open || event.ctrlKey || event.metaKey || event.altKey) {
             return;
         }
 

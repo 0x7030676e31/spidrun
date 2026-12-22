@@ -1,4 +1,14 @@
-import { covers, isRanked, type PiDigits, type Session, type Span, stepOf } from "@spidrun/core";
+import {
+    covers,
+    isPrompt,
+    isRanked,
+    type Mode,
+    type PiDigits,
+    PROMPT,
+    type Session,
+    type Span,
+    stepOf,
+} from "@spidrun/core";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 
 import { isDesign } from "../../dev/designs";
@@ -38,6 +48,9 @@ interface TapeProps {
     mended?: number | null;
 }
 
+/** Modes whose digits all have their place before they are typed. */
+const STEPWISE: ReadonlySet<Mode> = new Set(["learn", "checkpoint", "review", "sequence"]);
+
 /** Where the digits that belong together start: the section in a lesson, otherwise what is typed. */
 function startOf(session: Session): number {
     const first = session.groups?.[0]?.[0];
@@ -63,21 +76,26 @@ function Lines(props: TapeProps & { start: number }) {
     let mark!: HTMLElement;
     const [height, setHeight] = createSignal(0);
     const { mode } = props.session;
+    /** Ten digits and the ten that follow, in the middle of a line of their own. */
+    const isShort = isPrompt(props.session);
+    const origin = isShort ? props.start - PROMPT - 1 : 0;
+    const lineAt = (pos: number): number => lineOf(pos - origin);
     const isPage = () => mode === "pass" && !(__DEV_UI__ && !isDesign("pass", "lines"));
-    const hasSlots = () => isPage() || mode === "learn" || mode === "checkpoint";
+    const hasSlots = () => isPage() || STEPWISE.has(mode);
     const session = () => props.session;
     const next = () => Math.min(session().reached + 1, props.pi.length);
     // The caret stays on the last digit when everything is typed.
     const caret = () => Math.min(next(), session().to ?? next());
-    const current = createMemo(() => lineOf(caret()));
-    const slips = createMemo(() => new Set(session().slips));
-    const top = Math.max(0, lineOf(props.start) - (isRanked(mode) || mode === "place" ? KEPT : 1));
+    const current = createMemo(() => lineAt(caret()));
+    // The same place can be asked for again, and then only this time matters.
+    const slips = createMemo(() => new Set(isShort ? session().missed : session().slips));
+    const top = Math.max(0, lineAt(props.start) - (isRanked(mode) || mode === "place" ? KEPT : 1));
     const lines = createMemo(() => {
         const last = session().to;
 
         return range(
             Math.max(top, current() - KEPT),
-            hasSlots() && last !== null ? lineOf(Math.max(last, props.start)) : current() + 1,
+            hasSlots() && last !== null ? lineAt(Math.max(last, props.start)) : current() + 1,
         );
     });
 
@@ -85,7 +103,7 @@ function Lines(props: TapeProps & { start: number }) {
         const { from, to, reached, hint } = session();
 
         if (pos < from) {
-            return pos < props.start ? "past" : "known";
+            return pos < props.start && !isShort ? "past" : "known";
         }
 
         if (pos <= reached) {
@@ -110,9 +128,9 @@ function Lines(props: TapeProps & { start: number }) {
     /** Five lines stay where they are in a perfect pass; elsewhere the line being typed keeps its height. */
     const rollTo = () =>
         isPage()
-            ? Math.max(38, (height() - 5 * LINE) / 2 + 12) - topOf(lineOf(props.start))
+            ? Math.max(38, (height() - 5 * LINE) / 2 + 12) - topOf(lineAt(props.start))
             : height() * (hasSlots() ? 0.52 : 0.7) - LINE / 2 - topOf(current());
-    const column = () => (caret() - 1) % PER_LINE;
+    const column = () => (caret() - origin - 1) % PER_LINE;
     const place = () =>
         `translate(calc(${column()} * var(--digit) + ${column() > 9 ? 1 : 0} * var(--gap)), ${topOf(current())}px)`;
 
@@ -142,7 +160,14 @@ function Lines(props: TapeProps & { start: number }) {
     );
 
     return (
-        <div ref={tape} class={styles.tape} data-page={isPage() || undefined} aria-hidden="true">
+        <div
+            ref={tape}
+            class={styles.tape}
+            data-page={isPage() || undefined}
+            data-short={isShort || undefined}
+            data-done={(session().reached === session().to && session().endedAt === null) || undefined}
+            aria-hidden="true"
+        >
             <div
                 class={styles.roll}
                 data-still={height() === 0 || undefined}
@@ -152,6 +177,7 @@ function Lines(props: TapeProps & { start: number }) {
                     {(line) => (
                         <Line
                             line={line}
+                            origin={origin}
                             pi={props.pi}
                             lookAt={lookAt}
                             passed={session().reached >= line * PER_LINE}
@@ -172,12 +198,21 @@ function Lines(props: TapeProps & { start: number }) {
     );
 }
 
-function Line(props: { line: number; pi: PiDigits; passed: boolean; lookAt: (pos: number) => Look }) {
-    const first = props.line * PER_LINE + 1;
+interface LineProps {
+    line: number;
+    /** Digits before the first line. */
+    origin: number;
+    pi: PiDigits;
+    passed: boolean;
+    lookAt: (pos: number) => Look;
+}
+
+function Line(props: LineProps) {
+    const first = props.origin + props.line * PER_LINE + 1;
 
     return (
         <div class={styles.line} style={{ top: `${topOf(props.line)}px` }}>
-            <Show when={props.line === 0}>
+            <Show when={first === 1}>
                 <em>3.</em>
             </Show>
             <Show when={props.line > 0 && props.line % 5 === 0}>

@@ -1,5 +1,6 @@
 import { daysDone, goalOn, streakOn } from "../days/goal";
 import { type Learning, learningOf } from "../learning/progress";
+import { type Recall, recallOf } from "../learning/recall";
 import { type Level, levelAt } from "../progression/level";
 import type { DayKey } from "../util/day";
 import { isRanked, type Run } from "./run";
@@ -14,9 +15,11 @@ export interface Overview {
     best: Record<"ranked" | "mercy", number>;
     /** How far the last few went, oldest first. */
     recent: Record<"ranked" | "mercy", number[]>;
-    today: { goal: number; best: number; done: boolean };
+    today: { day: DayKey; goal: number; best: number; done: boolean };
     streak: number;
     learning: Learning;
+    /** What needs a review. */
+    recall: Recall;
     /** Nothing was ever saved. */
     fresh: boolean;
 }
@@ -50,9 +53,10 @@ export function overview(runs: readonly Run[], today: DayKey): Overview {
         coins: Math.floor(coins / 100),
         best,
         recent: { ranked: recent("ranked"), mercy: recent("mercy") },
-        today: { goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
+        today: { day: today, goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
         streak: streakOn(done, today),
         learning: learningOf(runs),
+        recall: recallOf(runs),
         fresh: runs.length === 0,
     };
 }

@@ -34,6 +34,7 @@ const run = (day: string, to: number, over: Partial<Run> = {}): Run => ({
     coins: 0,
     earned: [[1, to]],
     clean: [],
+    aided: [],
     bonus: [],
     learned: [],
     checkpoints: [],
@@ -117,10 +118,11 @@ describe("the overview", () => {
             level: { level: 1, into: 0, needs: 400 },
             coins: 0,
             learning: { learned: 0, checkpoints: 0, clean: [], furthest: 0 },
+            recall: { chunks: [], weak: [] },
             fresh: true,
             best: { ranked: 0, mercy: 0 },
             recent: { ranked: [], mercy: [] },
-            today: { goal: 10, best: 0, done: false },
+            today: { day: "2026-12-22", goal: 10, best: 0, done: false },
             streak: 0,
         });
     });
