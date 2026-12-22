@@ -1,6 +1,6 @@
 import { For, type JSX } from "solid-js";
 
-import { EndlessIcon, NextIcon } from "../../ui/icons";
+import { EndlessIcon, NextIcon, SearchIcon } from "../../ui/icons";
 import type { Place } from "./Home";
 import styles from "./Practice.module.scss";
 
@@ -19,6 +19,12 @@ export function Practice(props: { onOpen: (place: Place) => void }) {
             name: "Free practice",
             text: "Start at any digit, no lives",
             icon: EndlessIcon,
+        },
+        {
+            place: "digits",
+            name: "Look up digits",
+            text: "Read any part of pi",
+            icon: SearchIcon,
         },
     ];
 

@@ -1,8 +1,7 @@
 import type { JSX } from "solid-js";
 
+import { BackBar } from "./BackBar";
 import { Button } from "./Button";
-import { BackIcon } from "./icons";
-import { onKey } from "./onKey";
 import { Rho } from "./Rho";
 import type { RhoMood } from "./rhoArt";
 import styles from "./SetupPage.module.scss";
@@ -20,21 +19,9 @@ interface SetupPageProps {
 
 /** What comes before typing starts: a way back, what it is about and one button at the foot. */
 export function SetupPage(props: SetupPageProps) {
-    onKey((event) => {
-        if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
-            event.preventDefault();
-            props.onBack();
-        }
-    });
-
     return (
         <main class={styles.page}>
-            <header>
-                <button type="button" aria-label="Back" onClick={() => props.onBack()}>
-                    <BackIcon />
-                </button>
-                <h1>{props.title}</h1>
-            </header>
+            <BackBar title={props.title} onBack={props.onBack} />
             <div>
                 <p class={styles.say}>
                     <Rho mood={props.mood} />

@@ -6,6 +6,7 @@ export * from "./learning/plan";
 export * from "./learning/progress";
 export * from "./pi/compute";
 export * from "./pi/digits";
+export * from "./pi/search";
 export * from "./progression/earning";
 export * from "./progression/level";
 export * from "./session/lessonPlace";

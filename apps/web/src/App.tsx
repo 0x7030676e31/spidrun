@@ -17,6 +17,7 @@ import { slipWords } from "./dev/designs/slipWords";
 import { goAway, isCalm, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
 import { pressSeen } from "./lib/press";
+import { Digits } from "./screens/digits/Digits";
 import { Free } from "./screens/free/Free";
 import { Hello } from "./screens/Hello";
 import { Home, type Place, type Tab } from "./screens/home/Home";
@@ -322,6 +323,14 @@ export function App(props: AppProps) {
             </Match>
             <Match when={place() === "free"}>
                 <Free overview={account.overview()} pi={props.pi} onStart={start} onBack={() => open(null)} />
+            </Match>
+            <Match when={place() === "digits"}>
+                <Digits
+                    overview={account.overview()}
+                    plans={account.plans()}
+                    pi={props.pi}
+                    onBack={() => open(null)}
+                />
             </Match>
             <Match when={!greeted()}>
                 <Hello

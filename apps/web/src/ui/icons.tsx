@@ -111,6 +111,12 @@ export const SearchIcon = () => (
     </Stroke>
 );
 
+export const GroupsIcon = () => (
+    <Stroke width={2.6}>
+        <path d="M4 7h3.5M10.3 7h3.5M16.5 7H20M4 12h3.5M10.3 12h3.5M16.5 12H20M4 17h3.5M10.3 17h3.5M16.5 17H20" />
+    </Stroke>
+);
+
 export const DeleteIcon = () => (
     <Stroke width={2.6}>
         <path d="M9.5 5H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9.5L3 12zM12.5 9.5l5 5M17.5 9.5l-5 5" />

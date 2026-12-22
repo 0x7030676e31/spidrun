@@ -3,7 +3,7 @@ import { KEYS } from "../src/lib/keypadPath";
 import { digitsBody } from "./digits";
 import { APP_ICON, chunkFigure, pathFigure, rho, runFigure, weekFigure } from "./figures";
 import { PAGES } from "./pages";
-import { around, findDigits } from "./search";
+import { around } from "./search";
 import { TRIAL } from "./trial";
 
 export type PageName = keyof typeof PAGES;
@@ -171,7 +171,7 @@ function next(title: string, actions: string): string {
 }
 
 function notFound(pi: string): string {
-    const position = findDigits(pi, "404")[0] ?? 1;
+    const position = pi.indexOf("404") + 1;
     const [before, match, after] = around(pi, position, 3, 7);
 
     return `<section class="lost">

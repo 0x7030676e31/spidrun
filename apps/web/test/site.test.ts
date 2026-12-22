@@ -7,7 +7,7 @@ import { digitsBody } from "../site/digits";
 import { headTags, PAGES, robotsTxt, sitemapXml } from "../site/pages";
 import { renderHtml } from "../site/render";
 import { APP_ROUTES, headersFile, redirectsFile } from "../site/routes";
-import { around, findDigits } from "../site/search";
+import { around } from "../site/search";
 import { nextStep, press, STEPS, TRIAL, TRIAL_START, type Trial } from "../site/trial";
 import { showWelcome } from "../site/welcomeGate";
 import { APK_URL } from "../src/lib/download";
@@ -275,13 +275,6 @@ describe("the welcome's lesson", () => {
 });
 
 describe("finding digits", () => {
-    it("gives every position, 1-indexed, overlaps included", () => {
-        expect(findDigits(PI, "14")[0]).toBe(1);
-        expect(findDigits(PI, "999999")).toEqual([762]);
-        expect(findDigits("11111", "111")).toEqual([1, 2, 3]);
-        expect(findDigits(PI, "")).toEqual([]);
-    });
-
     it("shows a match with its neighbors, cut short at the start", () => {
         expect(around(PI, 1, 2, 3)).toEqual(["", "14", "159"]);
         expect(around(PI, 762, 6, 2)).toEqual(["34", "999999", "83"]);

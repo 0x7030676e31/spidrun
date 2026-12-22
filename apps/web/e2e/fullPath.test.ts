@@ -438,6 +438,10 @@ test("every screen fits small and large windows", async () => {
     await button(page, "Done").click();
     await page.waitForTimeout(300);
     await check("ranked");
+    await page.getByRole("button", { name: /^Look up digits/ }).click();
+    await page.waitForTimeout(400);
+    await check("digits");
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: /^Free practice/ }).click();
     await page.waitForTimeout(400);
     await check("free practice");

@@ -1,0 +1,85 @@
+@use "../../styles/mixins" as *;
+
+.leaf {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--s4) calc(24px + env(safe-area-inset-bottom));
+
+    &[data-gone] {
+        pointer-events: none;
+    }
+
+    &:focus-visible {
+        outline-offset: -4px;
+    }
+
+    h2 {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--s3);
+        margin: 22px 0 6px;
+        font-size: 1.0625rem;
+        font-weight: 1000;
+
+        span {
+            color: var(--dim);
+            font-size: 0.875rem;
+            font-weight: 800;
+        }
+    }
+
+    p {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr);
+        align-items: baseline;
+
+        > small {
+            color: var(--dim);
+            font-size: min(0.8125rem, 13.5px);
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+        }
+
+        > span {
+            @include digits;
+
+            display: flex;
+            flex-wrap: wrap;
+            column-gap: 0.45em;
+            // Twenty digits always fit beside their number.
+            font-size: min(1.1875rem, (100vw - 88px) / 13.6);
+            font-weight: 700;
+            line-height: 1.75;
+
+            > span {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+        }
+    }
+
+    // A section of the player's own groups may take more than one line.
+    [data-view="mine"] {
+        + [data-view="mine"] {
+            margin-top: 6px;
+        }
+
+        // Five groups of five still fit on one.
+        > span {
+            font-size: min(1.1875rem, (100vw - 88px) / 17.2);
+        }
+    }
+
+    [data-mark] {
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--guide) 24%, transparent);
+    }
+
+    [data-mark="here"] {
+        background: var(--guide);
+        color: #221200;
+    }
+}

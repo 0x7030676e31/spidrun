@@ -13,7 +13,7 @@ import { Today } from "./Today";
 export type Tab = "today" | "learn" | "ranked";
 
 /** A screen in front of the tabs, before something is typed. */
-export type Place = "known" | "room" | "free";
+export type Place = "known" | "room" | "free" | "digits";
 
 const TABS = [
     { id: "today", name: "Today", icon: HomeIcon },

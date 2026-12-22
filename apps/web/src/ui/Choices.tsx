@@ -1,4 +1,4 @@
-import { createEffect, For, on } from "solid-js";
+import { createEffect, For, on, Show } from "solid-js";
 
 import { comeIn } from "../lib/motion";
 import styles from "./Choices.module.scss";
@@ -13,7 +13,9 @@ export interface Choice<Id extends string> {
 }
 
 interface ChoicesProps<Id extends string> {
-    title: string;
+    /** Over the rows; `label` instead where something else says it already. */
+    title?: string;
+    label?: string;
     choices: readonly Choice<Id>[];
     picked: Id;
     /** Also for what is picked already, so its value can be changed. */
@@ -37,8 +39,16 @@ export function Choices<Id extends string>(props: ChoicesProps<Id>) {
 
     return (
         <section class={styles.choices}>
-            <h2>{props.title}</h2>
-            <div ref={list} role="radiogroup" tabIndex={-1} aria-label={props.title} onKeyDown={move}>
+            <Show when={props.title}>
+                <h2>{props.title}</h2>
+            </Show>
+            <div
+                ref={list}
+                role="radiogroup"
+                tabIndex={-1}
+                aria-label={props.title ?? props.label}
+                onKeyDown={move}
+            >
                 <For each={props.choices.map(({ id }) => id)}>
                     {(id) => (
                         <Row

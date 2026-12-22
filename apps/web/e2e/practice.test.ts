@@ -95,3 +95,59 @@ describe("free practice", () => {
         await button(page, "Start a run").waitFor();
     });
 });
+
+describe("looking up digits", () => {
+    const leaf = (page: Page) => page.getByRole("region", { name: "Digits of pi" });
+    const marked = (page: Page) => page.locator('[data-mark="here"]').allTextContents();
+
+    test("opens at the chunk being learned, turns pages and goes to a digit", async () => {
+        const { page, errors } = await openApp(site, context);
+        await toPractice(page, 130);
+        await page.getByRole("button", { name: /^Look up digits/ }).click();
+        await page.getByText("Learning now").waitFor();
+        await leaf(page).getByText("8214808651").waitFor();
+
+        await button(page, "Next 1,000 digits").click();
+        await page.getByText("1,001–2,000").waitFor();
+        await expect.poll(() => leaf(page).count()).toBe(1);
+        await page.keyboard.press("ArrowLeft");
+        expect(await button(page, "Previous 1,000 digits").isDisabled()).toBe(true);
+
+        await page.getByRole("button", { name: /Go to a digit/ }).click();
+        await page.keyboard.type("100000");
+        await page.keyboard.press("Enter");
+        await expect.poll(() => marked(page)).toEqual(["6"]);
+        expect(await button(page, "Next 1,000 digits").isDisabled()).toBe(true);
+        expect(errors).toEqual([]);
+    });
+
+    test("finds digits across groups and lines, in any grouping", async () => {
+        const { page } = await openApp(site, context);
+        await toPractice(page, 130);
+        await page.getByRole("button", { name: /^Look up digits/ }).click();
+        const field = page.getByRole("textbox");
+
+        await field.fill("99 99 99");
+        await page.getByText("Digit 762").waitFor();
+        await page.getByText("The only one").waitFor();
+        expect((await marked(page)).join("")).toBe("999999");
+
+        await field.fill("1403");
+        await page.getByText("1 of 10").waitFor();
+        await field.press("Enter");
+        await page.getByText("Digit 9,860").waitFor();
+        expect(await marked(page)).toEqual(["1", "403"]);
+        await button(page, "How digits are grouped").click();
+        await radio(page, /^The way you learn them/).click();
+        await page.keyboard.press("Escape");
+        await page.getByRole("dialog").waitFor({ state: "detached" });
+        expect((await marked(page)).join("")).toBe("1403");
+
+        await field.fill("14031403");
+        await page.getByText("Not found").waitFor();
+        await page.keyboard.press("Escape");
+        await page.getByText("9,001–10,000").waitFor();
+        await page.keyboard.press("Escape");
+        await button(page, "Start a run").waitFor();
+    });
+});

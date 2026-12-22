@@ -42,6 +42,7 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Practice", player: "ready", activity: { mode: "practice", chunk: 18 } },
     ],
     Practice: [
+        { name: "Look up digits", player: "month", place: "digits" },
         { name: "Free, setup", player: "month", place: "free" },
         { name: "Free, typing", player: "month", activity: free(1700, 1800), typing: { to: 60, slips: 1 } },
         { name: "Free, goal", player: "month", activity: free(0, 50), typing: { to: 50 } },

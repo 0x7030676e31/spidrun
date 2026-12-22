@@ -25,37 +25,6 @@
     padding-top: env(safe-area-inset-top);
     animation: enter 240ms var(--ease-settle);
 
-    > header {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 64px;
-        padding: 8px var(--s4) 8px 6px;
-
-        button {
-            display: grid;
-            flex: none;
-            place-items: center;
-            width: 48px;
-            height: 48px;
-            color: var(--dim);
-        }
-
-        svg {
-            width: 26px;
-        }
-
-        h1 {
-            font-size: 1.375rem;
-            font-weight: 1000;
-            line-height: 1.2;
-
-            @media (max-width: 380px) {
-                font-size: 1.1875rem;
-            }
-        }
-    }
-
     > div {
         flex: 1;
         min-height: 0;

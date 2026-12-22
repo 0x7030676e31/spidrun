@@ -1,5 +1,7 @@
+import { findDigits } from "@spidrun/core";
+
 import { loadPi } from "../src/lib/pi";
-import { around, findDigits } from "./search";
+import { around } from "./search";
 
 const GROUP = 10;
 const count = (n: number): string => n.toLocaleString("en-US");
