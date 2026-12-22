@@ -69,8 +69,10 @@ function startFind(form: HTMLFormElement, input: HTMLInputElement, answer: HTMLE
         line.append(before, mark, after);
 
         const which =
-            positions.length === 1 ? "the only one" : `${count(at + 1)} of ${count(positions.length)}`;
-        answer.replaceChildren(line, ` at digit ${count(position)}, ${which}`);
+            positions.length === 1
+                ? "the only one"
+                : `${count(at + 1)}\u00a0of\u00a0${count(positions.length)}`;
+        answer.replaceChildren(line, ` at digit\u00a0${count(position)}, ${which}`);
         show(position, digits.length);
     };
 

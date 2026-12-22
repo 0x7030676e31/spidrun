@@ -26,6 +26,17 @@ afterEach(async () => {
     await context.close();
 });
 
+/** Widths, and the size of normal text: 21 is a phone with its text set large. */
+const SIZES = [
+    [280, 16],
+    [320, 16],
+    [360, 21],
+    [390, 16],
+    [700, 16],
+    [861, 16],
+    [1280, 16],
+] as const;
+
 const said = (text: string) => page.locator("[data-say]").filter({ hasText: text }).waitFor();
 
 test("the welcome teaches ten digits without moving, and then starts the app", async () => {
@@ -46,7 +57,7 @@ test("the welcome teaches ten digits without moving, and then starts the app", a
         await page.locator(`[data-digit="${digit}"]`).click();
     }
 
-    await said("Five digits, from memory");
+    await said("Five from memory!");
     expect(await card.boundingBox()).toEqual(before);
 
     await page.getByRole("button", { name: "Next five" }).click();
@@ -55,7 +66,7 @@ test("the welcome teaches ten digits without moving, and then starts the app", a
     await page.keyboard.type("26535");
     await said("Both together");
     await page.keyboard.type("1415926535");
-    await said("Ten digits");
+    await said("Ten from memory!");
     expect(await card.boundingBox()).toEqual(before);
 
     await page.getByRole("button", { name: "Keep going" }).click();
@@ -90,11 +101,12 @@ test("the digits page finds a number, steps through its matches and says when th
 
 test("the public pages fit every width without scrolling sideways", async () => {
     for (const path of ["", "pi-digits.html", "how-to-memorize-pi.html", "404.html"]) {
-        for (const width of [320, 390, 700, 861, 1024, 1280]) {
+        for (const [width, text] of SIZES) {
             await page.setViewportSize({ width, height: 800 });
             await page.goto(site.url + path);
+            await page.addStyleTag({ content: `html { font-size: ${text}px }` });
             const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-            expect(over, `${path || "home"} at ${width}`).toBeLessThanOrEqual(0);
+            expect(over, `${path || "home"} at ${width}, text ${text}`).toBeLessThanOrEqual(0);
         }
     }
 });

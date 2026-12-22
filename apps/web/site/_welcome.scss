@@ -60,9 +60,9 @@
 .plate {
     display: grid;
     align-items: center;
-    height: 112px;
+    min-height: 112px;
     margin-bottom: var(--s5);
-    padding: 0 var(--s5);
+    padding: var(--s4) var(--s5);
     border-radius: var(--r-card);
     background: var(--surface);
     box-shadow: 0 var(--edge-depth) 0 var(--edge);

@@ -90,9 +90,9 @@ export function startTrial(root: HTMLElement): () => void {
 
     const finish = (): void => {
         if (trial.step === 1) {
-            cheer("Five digits, from memory", next);
+            cheer("Five from memory!", next);
         } else if (trial.step === STEPS.length - 1) {
-            cheer("Ten digits, from memory!", go);
+            cheer("Ten from memory!", go);
         } else {
             later(() => {
                 trial = nextStep(trial);

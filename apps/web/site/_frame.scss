@@ -108,6 +108,20 @@
         flex-wrap: wrap;
         align-items: center;
         gap: var(--s4) var(--s5);
+
+        // Side by side only where both always fit; the button then fills the width, as in the app.
+        @media (max-width: 480px) {
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--s2);
+            width: 100%;
+
+            > a:not(.button) {
+                display: grid;
+                place-items: center;
+                min-height: 44px;
+            }
+        }
     }
 
     .button {
@@ -138,14 +152,10 @@
 
 // The last thing on a page: what to do next.
 .end {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--s4) var(--s5);
-
-    > div:not(.actions) {
-        flex: 1 1 260px;
-    }
 
     p {
         margin-top: var(--s1);
@@ -154,12 +164,33 @@
 
     .rho,
     .app-icon {
-        flex: none;
         width: 76px;
     }
 
     .app-icon {
         border-radius: 20px;
+    }
+
+    @media (max-width: 860px) {
+        grid-template-columns: auto minmax(0, 1fr);
+
+        .actions {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (max-width: 600px) {
+        align-items: start;
+        gap: var(--s5) var(--s4);
+
+        .rho,
+        .app-icon {
+            width: 60px;
+        }
+
+        .app-icon {
+            border-radius: 16px;
+        }
     }
 }
 

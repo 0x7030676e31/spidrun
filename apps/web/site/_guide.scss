@@ -43,25 +43,26 @@
     @include digits;
 
     display: grid;
-    gap: var(--s2);
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: var(--s2) var(--s4);
     padding: 0;
-    font-size: 1.25rem;
+    font-size: min(1.25rem, 5vw);
     list-style: none;
 
     li {
-        display: grid;
-        grid-template-columns: 96px 1fr;
-        align-items: baseline;
+        display: contents;
     }
 
     span {
         color: var(--text-2);
         font-family: var(--font-ui);
-        font-size: 1rem;
+        font-size: min(1rem, 5vw);
     }
 
     b {
         letter-spacing: 0.04em;
+        white-space: nowrap;
     }
 }
 
