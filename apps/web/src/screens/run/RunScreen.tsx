@@ -1,17 +1,30 @@
-import type { KeyEffect, PiDigits, Session } from "@spidrun/core";
+import {
+    type Activity,
+    CHUNK,
+    chunkOf,
+    covers,
+    type KeyEffect,
+    type PiDigits,
+    type Session,
+    type Span,
+} from "@spidrun/core";
 import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
 
-import { feedback } from "../../lib/feedback";
+import type { Outcome } from "../../account/account";
 import { count, duration, pace } from "../../lib/format";
-import { Button } from "../../ui/Button";
-import { CloseIcon, HeartIcon } from "../../ui/icons";
-import { onKey } from "../../ui/onKey";
-import { Sheet } from "../../ui/Sheet";
+import { CloseIcon } from "../../ui/icons";
+import type { GuideProps } from "./Guide";
+import { Hearts } from "./Hearts";
+import { useRewind } from "./held";
 import { Keypad } from "./Keypad";
+import { LeaveSheet } from "./LeaveSheet";
+import { PeekButton } from "./PeekButton";
+import { usePeek } from "./peeking";
 import styles from "./RunScreen.module.scss";
+import { Slipped } from "./Slipped";
 import { Tape } from "./Tape";
+import { useTyping } from "./typing";
 
-const HEARTS = 3;
 /** Digits in a row without a slip from which the count glows, a little more each time. */
 const GLOWS = [25, 50, 100];
 /** Pace means nothing before this. */
@@ -21,21 +34,50 @@ interface RunScreenProps {
     session: Session;
     pi: PiDigits;
     now: () => number;
-    /** The run has ended and its result is about to take over. */
+    /** The furthest try at this perfect pass so far. */
+    furthest: number;
+    /** A perfect pass that slipped, which stays here instead of going to a result. */
+    slipped: Outcome | null;
+    /** The session is over and what follows is about to take its place. */
     leaving: boolean;
     onDigit: (digit: number) => KeyEffect;
     onEnd: () => void;
+    onPeek: () => void;
+    onStart: (activity: Activity) => void;
+    onClose: () => void;
 }
 
+/** Everything typed in one go: ranked runs, practice, the perfect pass and showing what you know. */
 export function RunScreen(props: RunScreenProps) {
-    const [wrong, setWrong] = createSignal<number | null>(null);
-    const [down, setDown] = createSignal<number | null>(null);
-    const [asking, setAsking] = createSignal(false);
+    const typing = useTyping(props);
+    const peeking = usePeek(props);
+    const view = useRewind(() => props.session);
     const [passed, setPassed] = createSignal(0);
-    const typed = () => props.session.reached - props.session.from + 1;
-    const lives = () => props.session.lives ?? 0;
-    const inRow = () => props.session.reached - (props.session.slips.at(-1) ?? props.session.from) + 1;
+    const mode = () => props.session.mode;
+    const typed = () => view().reached - view().from + 1;
+    const inRow = () => view().reached - (view().slips.at(-1) ?? view().from) + 1;
     const glow = createMemo(() => GLOWS.filter((digits) => inRow() >= digits).length);
+    const missing = () => (props.slipped ? props.session.reached + 1 : null);
+
+    const broken = createMemo((): Span | null => {
+        const at = missing();
+
+        return at === null
+            ? null
+            : (props.session.groups?.find((group) => covers(group, [at, at])) ?? [at, at]);
+    });
+
+    const guide = createMemo((): GuideProps | null => {
+        const group = peeking.group();
+
+        return (
+            group && {
+                digits: props.pi.slice(...group),
+                at: view().reached + 1 - group[0],
+                walks: peeking.times(),
+            }
+        );
+    });
 
     const tick = (): void => {
         const { startedAt, endedAt } = props.session;
@@ -48,95 +90,78 @@ export function RunScreen(props: RunScreenProps) {
         onCleanup(() => clearInterval(timer));
     });
 
-    const type = (digit: number): void => {
-        const effect = props.onDigit(digit);
-
-        if (effect !== "ignored") {
-            setWrong(effect === "wrong" ? digit : null);
-        }
-
-        if (effect === "wrong") {
-            feedback("wrong");
-        }
-    };
-
-    const leave = (): void => {
-        if (props.session.startedAt === null) {
-            props.onEnd();
-        } else if (props.session.endedAt === null) {
-            setAsking(true);
-        }
-    };
-
-    onKey((event) => {
-        if (asking() || event.ctrlKey || event.metaKey || event.altKey) {
-            return;
-        }
-
-        if (event.key === "Escape") {
-            event.preventDefault();
-            leave();
-        } else if (/^\d$/.test(event.key) && !event.repeat) {
-            event.preventDefault();
-            setDown(Number(event.key));
-            type(Number(event.key));
-        }
-    });
-
-    onMount(() => {
-        const lift = (): void => {
-            setDown(null);
-        };
-
-        window.addEventListener("keyup", lift);
-        onCleanup(() => window.removeEventListener("keyup", lift));
-    });
-
     return (
         <main class={styles.run} data-leaving={props.leaving || undefined}>
-            <header class={styles.bar}>
-                <button type="button" class={styles.close} aria-label="Leave" onClick={leave}>
+            <header class={styles.bar} data-peek={mode() === "practice" || undefined}>
+                <button
+                    type="button"
+                    class={styles.close}
+                    aria-label="Leave"
+                    onClick={() => (props.slipped ? props.onClose() : typing.leave())}
+                >
                     <CloseIcon />
                 </button>
                 <output class={styles.count} aria-live="off">
                     <b data-glow={glow()}>{count(typed())}</b>
-                    <span>{typed() === 1 ? "digit" : "digits"}</span>
+                    <span>{view().to !== null ? `of ${CHUNK}` : typed() === 1 ? "digit" : "digits"}</span>
                 </output>
-                <div class={styles.pace}>
-                    <time>{duration(passed())}</time>
-                    <Show when={passed() > PACE_AFTER}>
-                        <span>{pace(typed(), passed())}/s</span>
-                    </Show>
-                </div>
-                <div class={styles.hearts} role="img" aria-label={`${lives()} of ${HEARTS} lives left`}>
-                    {Array.from({ length: HEARTS }, (_, i) => (
-                        <span data-lost={i >= lives() || undefined}>
-                            <HeartIcon />
-                        </span>
-                    ))}
-                </div>
+                <Show when={mode() === "ranked" || mode() === "practice"}>
+                    <div class={styles.pace}>
+                        <time>{duration(passed())}</time>
+                        <Show when={passed() > PACE_AFTER}>
+                            <span>{pace(typed(), passed())}/s</span>
+                        </Show>
+                    </div>
+                </Show>
+                <Show when={mode() === "pass" && props.furthest > 0}>
+                    <p class={styles.pace}>Best {props.furthest}</p>
+                </Show>
+                <Show when={mode() === "place"}>
+                    <button type="button" class={styles.done} onClick={() => props.onEnd()}>
+                        Done
+                    </button>
+                </Show>
+                <Show when={props.session.lives !== null && mode() !== "pass"}>
+                    <Hearts left={props.session.lives ?? 0} />
+                </Show>
+                <Show when={mode() === "practice"}>
+                    <PeekButton disabled={props.session.endedAt !== null} onPress={peeking.peek} />
+                </Show>
             </header>
-            <Tape session={props.session} pi={props.pi} wrong={wrong()} />
-            <div class={styles.hold}>
-                <Keypad down={down()} onDigit={type} />
-            </div>
-            <Show when={asking() && !props.leaving}>
-                <Sheet title="End this run?" onClose={() => setAsking(false)}>
-                    <p>It counts up to here.</p>
-                    <Button kind="main" onClick={() => setAsking(false)}>
-                        Keep going
-                    </Button>
-                    <Button
-                        kind="quiet"
-                        onClick={() => {
-                            setAsking(false);
-                            props.onEnd();
-                        }}
-                    >
-                        End run
-                    </Button>
-                </Sheet>
+            <Show when={mode() === "place"}>
+                <div class={styles.goal}>
+                    <div>
+                        <i style={{ transform: `scaleX(${(typed() % CHUNK) / CHUNK})` }} />
+                    </div>
+                    <p>
+                        <b>{CHUNK - (typed() % CHUNK)}</b> to go for chunk {count(chunkOf(typed() + 1))}
+                    </p>
+                </div>
             </Show>
+            <Tape
+                session={view()}
+                pi={props.pi}
+                wrong={typing.wrong()}
+                peeked={broken() ?? peeking.group()}
+                mended={missing()}
+            />
+            <div class={styles.hold} data-over={props.slipped !== null || undefined}>
+                <Keypad down={typing.down()} wrong={typing.wrong()} guide={guide()} onDigit={typing.type} />
+                <Slipped
+                    outcome={props.slipped}
+                    typed={typing.wrong()}
+                    pi={props.pi}
+                    onAgain={() => props.onStart({ mode: "pass", chunk: chunkOf(props.session.from) })}
+                    onMend={(position) => props.onStart({ mode: "mend", position })}
+                    onClose={props.onClose}
+                />
+            </div>
+            <LeaveSheet
+                mode={mode()}
+                open={typing.asking() && !props.leaving}
+                onStay={typing.stay}
+                onLeave={props.onEnd}
+            />
         </main>
     );
 }

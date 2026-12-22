@@ -68,7 +68,7 @@
 }
 
 .foot {
-    padding: var(--s3) 20px calc(78px + env(safe-area-inset-bottom));
+    padding: var(--s3) 20px calc(20px + env(safe-area-inset-bottom));
 }
 
 @keyframes breathe {

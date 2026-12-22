@@ -1,0 +1,192 @@
+import { chunkOf, type KeyEffect, lessonPlace, type PiDigits, type Session, stepOf } from "@spidrun/core";
+import { createMemo, For, onMount, Show } from "solid-js";
+
+import { linger } from "../../lib/linger";
+import { comeIn } from "../../lib/motion";
+import { remember } from "../../lib/remember";
+import { lessonAsk, lessonLine, stageName } from "../../lib/words";
+import { CloseIcon, TickIcon } from "../../ui/icons";
+import type { GuideProps } from "./Guide";
+import { Hearts } from "./Hearts";
+import { useHeld } from "./held";
+import { Keypad } from "./Keypad";
+import { LeaveSheet } from "./LeaveSheet";
+import styles from "./LessonScreen.module.scss";
+import { PeekButton } from "./PeekButton";
+import { usePeek } from "./peeking";
+import run from "./RunScreen.module.scss";
+import { Tape } from "./Tape";
+import { useTyping } from "./typing";
+
+/** From this many groups the map shows bars without numbers. */
+const MANY = 9;
+
+interface LessonScreenProps {
+    session: Session;
+    pi: PiDigits;
+    leaving: boolean;
+    onDigit: (digit: number) => KeyEffect;
+    onEnd: () => void;
+    onPeek: () => void;
+    onHide: () => void;
+    onCarryOn: () => void;
+    onRepeat: () => void;
+}
+
+/** From 0 to 1. It never goes back, whatever is asked for again. */
+function progress(session: Session): number {
+    if (session.complete) {
+        return 1;
+    }
+
+    if (session.mode === "checkpoint") {
+        return session.step / session.steps.length;
+    }
+
+    const { stage, stages } = lessonPlace(session);
+
+    return Math.max(0, session.paused ? stage : stage - 1) / stages;
+}
+
+/** Everything typed step by step: lessons, a group that slipped, and checkpoints. */
+export function LessonScreen(props: LessonScreenProps) {
+    const typing = useTyping(props);
+    const peeking = usePeek(props);
+    const view = useHeld(() => props.session);
+    const [whole, setWhole] = remember("whole-path", false);
+    const isLesson = () => props.session.mode === "learn";
+    const isCopy = () => stepOf(view()).kind === "copy";
+    const done = createMemo((most: number) => Math.max(most, progress(props.session)), 0);
+    const ask = createMemo(() =>
+        isLesson() ? lessonAsk(view()) : `Chunk ${chunkOf(view().from).toLocaleString("en-US")}`,
+    );
+    const settled = linger(() => (props.session.paused ? props.session : null), 140);
+
+    const guide = createMemo((): GuideProps | null => {
+        const { from, to, reached } = view();
+        const group = peeking.group();
+
+        if (group) {
+            return { digits: props.pi.slice(...group), at: reached + 1 - group[0], walks: peeking.times() };
+        }
+
+        return isCopy() && to !== null
+            ? { digits: props.pi.slice(from, to), at: reached + 1 - from, whole: whole() }
+            : null;
+    });
+
+    return (
+        <main class={run.run} data-leaving={props.leaving || undefined}>
+            <header class={styles.bar} data-peek={isLesson() || undefined}>
+                <button type="button" class={run.close} aria-label="Leave" onClick={typing.leave}>
+                    <CloseIcon />
+                </button>
+                <div
+                    class={styles.progress}
+                    role="progressbar"
+                    aria-label="Progress"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow={Math.round(100 * done())}
+                >
+                    <i style={{ transform: `scaleX(${done()})` }} data-any={done() > 0 || undefined} />
+                </div>
+                <Show when={props.session.lives !== null}>
+                    <Hearts left={props.session.lives ?? 0} />
+                </Show>
+                <Show when={isLesson()}>
+                    <PeekButton
+                        hides={isCopy()}
+                        disabled={props.session.paused}
+                        onPress={() => (isCopy() ? props.onHide() : peeking.peek())}
+                    />
+                </Show>
+            </header>
+            <Show when={isLesson()}>
+                <GroupMap session={view()} />
+            </Show>
+            <Tape session={view()} pi={props.pi} wrong={typing.wrong()} peeked={peeking.group()} />
+            <div class={styles.cue}>
+                <div class={styles.words} data-under={settled.shown() !== null || undefined}>
+                    <Show when={ask()} keyed>
+                        {(text) => (
+                            <h1 ref={(el) => onMount(() => comeIn(el, 0, "translateY(6px)", 220))}>{text}</h1>
+                        )}
+                    </Show>
+                    <button
+                        type="button"
+                        class={styles.whole}
+                        data-off={!isLesson() || !isCopy() || undefined}
+                        aria-pressed={whole()}
+                        onClick={(event) => {
+                            event.currentTarget.blur();
+                            setWhole(!whole());
+                        }}
+                    >
+                        {whole() ? "Hide the whole path" : "Show the whole path"}
+                    </button>
+                </div>
+                <Show when={settled.shown()}>
+                    {(session) => (
+                        <div class={styles.settled} data-going={settled.going() || undefined}>
+                            <p>
+                                <TickIcon />
+                                <span>{stageName(session(), session().groups ?? [])}</span>
+                            </p>
+                            <button type="button" onClick={() => props.onRepeat()}>
+                                Repeat
+                            </button>
+                            <button
+                                type="button"
+                                class={styles.go}
+                                ref={(el) => onMount(() => el.focus({ preventScroll: true }))}
+                                onClick={() => props.onCarryOn()}
+                            >
+                                Continue
+                            </button>
+                        </div>
+                    )}
+                </Show>
+            </div>
+            <div class={run.hold}>
+                <Keypad down={typing.down()} wrong={typing.wrong()} guide={guide()} onDigit={typing.type} />
+            </div>
+            <LeaveSheet
+                mode={props.session.mode}
+                open={typing.asking() && !props.leaving}
+                onStay={typing.stay}
+                onLeave={props.onEnd}
+            />
+        </main>
+    );
+}
+
+/** A block for each group with the ones asked for now lit, and the stage in words. */
+function GroupMap(props: { session: Session }) {
+    const groups = () => props.session.groups ?? [];
+
+    const lookOf = ([from, to]: readonly [number, number]): "now" | "met" | undefined => {
+        const { session } = props;
+
+        if (session.to !== null && from >= session.from && to <= session.to) {
+            return "now";
+        }
+
+        const isMet =
+            from < session.from ||
+            session.steps
+                .slice(0, session.step)
+                .some((step) => step.kind === "stage" && step.to !== null && to <= step.to);
+
+        return isMet ? "met" : undefined;
+    };
+
+    return (
+        <div class={styles.map} data-many={groups().length >= MANY || undefined}>
+            <div aria-hidden="true">
+                <For each={groups()}>{(group, i) => <i data-look={lookOf(group)}>{i() + 1}</i>}</For>
+            </div>
+            <p>{lessonLine(props.session)}</p>
+        </div>
+    );
+}

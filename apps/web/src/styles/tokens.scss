@@ -25,10 +25,16 @@
     --go-ink: #0f2400;
     --go-low: color-mix(in srgb, var(--go-edge), #000 8%);
     --link: #8fdd5c;
+    // Digits that are already known, before the ones being typed.
+    --known: color-mix(in srgb, var(--go) 62%, var(--text));
 
     // The same in every color and theme.
     --heart: #ff5a6e;
     --wrong: #f4405a;
+    --wrong-ink: #ff6b7d;
+    // The way through a group on the keypad.
+    --guide: #ff9f1c;
+    --guide-ink: var(--guide);
 
     --font-ui: "Nunito", system-ui, sans-serif;
     --font-digits: "JetBrains Mono", ui-monospace, monospace;
@@ -101,6 +107,9 @@
     --quiet: #0f6f9c;
     --gold: #a87400;
     --link: #2f7300;
+    --known: color-mix(in srgb, var(--link) 85%, var(--text));
+    --wrong-ink: #d3203c;
+    --guide-ink: #a35a00;
 
     --surface: #ffffff;
     --surface-2: #eaeef0;

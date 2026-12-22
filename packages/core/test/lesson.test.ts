@@ -225,7 +225,7 @@ describe("lessons forgive", () => {
 
 describe("the perfect pass", () => {
     test("a hundred digits; the first slip ends it and Peek does nothing", () => {
-        const play = player(startSession({ id: "p", ...passSetup(2) }));
+        const play = player(startSession({ id: "p", ...passSetup(2, []) }));
 
         expect(play.at()).toBe("type 101-200");
         expect(peek(play.session)).toBe(play.session);
@@ -233,7 +233,7 @@ describe("the perfect pass", () => {
         play.slip();
         expect(play.session).toMatchObject({ complete: false, reached: 162, slips: [163] });
         expect(play.session.endedAt).not.toBeNull();
-        expect(player(startSession({ id: "p", ...passSetup(2) })).step().session.complete).toBe(true);
+        expect(player(startSession({ id: "p", ...passSetup(2, []) })).step().session.complete).toBe(true);
     });
 });
 

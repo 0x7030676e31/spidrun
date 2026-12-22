@@ -1,0 +1,36 @@
+@use "../../styles/mixins" as *;
+
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 20px;
+    min-height: 1.4em;
+    color: var(--dim);
+    font-size: 1.0625rem;
+    font-weight: 800;
+
+    span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    b {
+        @include digits;
+
+        color: var(--text);
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1;
+    }
+
+    svg {
+        width: 1.15em;
+    }
+
+    .xp {
+        color: var(--link);
+    }
+}

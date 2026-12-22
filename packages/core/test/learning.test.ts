@@ -167,6 +167,17 @@ describe("what comes next", () => {
         });
     });
 
+    test("after the last chunk only its checkpoint is left, and it stays", () => {
+        expect(nextUp(learning({ learned: 1000, checkpoints: 99 }), {})).toEqual({
+            kind: "checkpoint",
+            index: 99,
+        });
+        expect(nextUp(learning({ learned: 1000, checkpoints: 100 }), {})).toEqual({
+            kind: "checkpoint",
+            index: 99,
+        });
+    });
+
     test("new groups use the clean stretches there are", () => {
         const clean = [[1, 25] as const, [26, 50] as const];
 

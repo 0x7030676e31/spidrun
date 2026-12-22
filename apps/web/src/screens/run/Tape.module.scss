@@ -8,9 +8,20 @@
 
     position: relative;
     flex: 1 1 0;
+    grid-area: tape;
     min-height: 84px;
     overflow: hidden;
     mask-image: linear-gradient(transparent, #000 46%);
+
+    // A perfect pass is read as one page, so only what leaves at the top fades.
+    &[data-page] {
+        min-height: 242px;
+        mask-image: linear-gradient(transparent, #000 56px);
+    }
+
+    @include low {
+        --digit: min(17px, (100vw - 340px) / 20);
+    }
 }
 
 .roll {
@@ -81,21 +92,60 @@
     }
 }
 
-.line [data-typed] {
-    animation: typed 130ms ease-out;
-}
+.line {
+    [data-look="past"] {
+        color: var(--lock-ink);
+    }
 
-// A place that was missed before keeps a red line under it.
-.line [data-fixed]::after {
-    position: absolute;
-    right: 1px;
-    bottom: 1px;
-    left: 1px;
-    height: 3px;
-    border-radius: 4px;
-    background: var(--wrong);
-    content: "";
-    opacity: 0.75;
+    [data-look="known"] {
+        color: var(--known);
+    }
+
+    [data-look="typed"],
+    [data-look="fixed"] {
+        animation: typed 130ms ease-out;
+    }
+
+    // A place that was missed keeps a red line under it.
+    [data-look="fixed"]::after {
+        position: absolute;
+        right: 1px;
+        bottom: 1px;
+        left: 1px;
+        height: 3px;
+        border-radius: 4px;
+        background: var(--wrong);
+        content: "";
+        opacity: 0.75;
+    }
+
+    [data-look="shown"],
+    [data-look="peeked"] {
+        color: color-mix(in srgb, var(--text) 72%, transparent);
+        animation: reveal 180ms ease-out;
+    }
+
+    [data-look="mended"] {
+        color: var(--wrong-ink);
+        font-weight: 800;
+        animation: mend 260ms var(--ease);
+    }
+
+    [data-look="slot"]::after {
+        position: absolute;
+        bottom: 8px;
+        left: calc(50% - 2px);
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--lock);
+        content: "";
+        animation: reveal 180ms ease-out;
+    }
+
+    [data-passed] {
+        color: var(--dim);
+    }
 }
 
 .caret {
@@ -104,7 +154,13 @@
     left: 0;
     width: var(--digit);
     height: 42px;
-    transition: transform 90ms ease-out;
+    transition:
+        transform 90ms ease-out,
+        opacity 140ms;
+
+    &[data-gone] {
+        opacity: 0;
+    }
 
     // From the end of a line to the start of the next it jumps.
     &[data-start] {
@@ -139,8 +195,21 @@
     }
 }
 
+@keyframes reveal {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes mend {
+    from {
+        opacity: 0;
+        transform: translateY(-9px);
+    }
+}
+
 @media (max-height: 620px) {
-    .tape {
+    .tape:not([data-page]) {
         min-height: 92px;
         mask-image: linear-gradient(transparent, #000 10px calc(100% - 10px), transparent);
     }
@@ -152,7 +221,8 @@
         transition: none;
     }
 
-    .line [data-typed] {
+    .line i[data-look],
+    .line i[data-look]::after {
         animation: none;
     }
 }

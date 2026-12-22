@@ -1,0 +1,124 @@
+import {
+    type Activity,
+    nextUp,
+    type Overview,
+    type Plans,
+    planFor,
+    sectionShare,
+    sectionsOf,
+} from "@spidrun/core";
+import { For, type JSX, Show } from "solid-js";
+
+import { count } from "../../lib/format";
+import { firstStep, nextStep } from "../../lib/words";
+import { NextIcon } from "../../ui/icons";
+import { Rho } from "../../ui/Rho";
+import scroll from "./Page.module.scss";
+import styles from "./Today.module.scss";
+
+interface TodayProps {
+    overview: Overview;
+    plans: Plans;
+    onStart: (activity: Activity) => void;
+    onShowKnown: () => void;
+}
+
+function greeting({ fresh, today, streak }: Overview): { title: string; text: string } {
+    if (fresh) {
+        return { title: "Hi, I'm Rho", text: "Let's learn some pi together." };
+    }
+
+    if (today.done) {
+        return { title: "Done for today", text: "Your streak is safe. More is a bonus." };
+    }
+
+    const goal = `Reach ${count(today.goal)} ${today.goal === 1 ? "digit" : "digits"} in one ranked run`;
+
+    return streak > 0
+        ? { title: "Keep your streak", text: `${goal} for day ${count(streak + 1)}.` }
+        : { title: "Start a streak", text: `${goal}.` };
+}
+
+/** Who you are today, one card for the next step, and the rest quiet. */
+export function Today(props: TodayProps) {
+    const me = () => props.overview;
+    const next = () => nextUp(me().learning, props.plans);
+    const step = () => nextStep(next(), props.plans);
+    const isFirst = () => me().learning.learned === 0 && me().learning.clean.length === 0;
+    const said = () => (isFirst() ? firstStep(props.plans) : step());
+
+    const shares = (): number[] => {
+        const up = next();
+
+        return up.kind === "lesson" && !isFirst()
+            ? sectionsOf(planFor(props.plans, up.chunk), up.chunk).map((groups) =>
+                  sectionShare(groups, me().learning.clean),
+              )
+            : [];
+    };
+
+    return (
+        <main class={scroll.page}>
+            <section class={styles.hello}>
+                <Rho mood={me().fresh ? "waving" : me().today.done ? "cheer" : "happy"} />
+                <div>
+                    <h1>{greeting(me()).title}</h1>
+                    <p>{greeting(me()).text}</p>
+                </div>
+            </section>
+            <Card main title={said().title} text={said().text} onPress={() => props.onStart(step().activity)}>
+                <Show when={shares().length > 1}>
+                    <span class={styles.sections} aria-hidden="true">
+                        <For each={shares()}>
+                            {(share) => (
+                                <i>
+                                    <u style={{ transform: `scaleX(${share})` }} />
+                                </i>
+                            )}
+                        </For>
+                    </span>
+                </Show>
+            </Card>
+            <Show
+                when={!me().fresh}
+                fallback={
+                    <button type="button" class={styles.know} onClick={() => props.onShowKnown()}>
+                        I already know some digits
+                    </button>
+                }
+            >
+                <Card
+                    title="Ranked"
+                    text={
+                        me().today.best > 0 ? `Best today ${count(me().today.best)}` : "How far can you get?"
+                    }
+                    onPress={() => props.onStart({ mode: "ranked" })}
+                />
+            </Show>
+        </main>
+    );
+}
+
+function Card(props: {
+    main?: boolean;
+    title: string;
+    text: string;
+    children?: JSX.Element;
+    onPress: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            class={styles.card}
+            data-main={props.main || undefined}
+            onClick={() => props.onPress()}
+        >
+            <span>
+                <b>{props.title}</b>
+                <small>{props.text}</small>
+                {props.children}
+            </span>
+            <NextIcon />
+        </button>
+    );
+}

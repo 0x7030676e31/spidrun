@@ -1,10 +1,10 @@
 import type { Overview } from "@spidrun/core";
 import { Show } from "solid-js";
 
-import { count } from "../lib/format";
-import { Button } from "../ui/Button";
-import { Rho } from "../ui/Rho";
-import { TopBar } from "../ui/TopBar";
+import { count } from "../../lib/format";
+import { Button } from "../../ui/Button";
+import { Rho } from "../../ui/Rho";
+import scroll from "./Page.module.scss";
 import styles from "./Ranked.module.scss";
 
 export function Ranked(props: { overview: Overview; onStart: () => void }) {
@@ -12,8 +12,7 @@ export function Ranked(props: { overview: Overview; onStart: () => void }) {
     const left = () => Math.max(0, today().goal - today().best);
 
     return (
-        <main class={styles.page}>
-            <TopBar overview={props.overview} />
+        <main class={scroll.page}>
             <section class={styles.goal}>
                 <Rho mood="running" />
                 <Show

@@ -1,16 +1,35 @@
-import { type JSX, onMount } from "solid-js";
+import { type JSX, onMount, Show } from "solid-js";
 
+import { linger } from "../lib/linger";
 import { onKey } from "./onKey";
 import styles from "./Sheet.module.scss";
 
+interface SheetProps {
+    title: string;
+    onClose: () => void;
+    children: JSX.Element;
+}
+
 /** A question from the bottom of the screen. Escape, Back and a tap beside it all mean `onClose`. */
-export function Sheet(props: { title: string; onClose: () => void; children: JSX.Element }) {
+export function Sheet(props: SheetProps & { open: boolean }) {
+    const sheet = linger(() => props.open || null, 170);
+
+    return (
+        <Show when={sheet.shown()}>
+            <Panel title={props.title} going={sheet.going()} onClose={props.onClose}>
+                {props.children}
+            </Panel>
+        </Show>
+    );
+}
+
+function Panel(props: SheetProps & { going: boolean }) {
     let dialog!: HTMLDialogElement;
 
     onMount(() => dialog.showModal());
 
     onKey((event) => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && !props.going) {
             event.preventDefault();
             props.onClose();
         }
@@ -21,6 +40,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: JSX
         <dialog
             ref={dialog}
             class={styles.sheet}
+            data-going={props.going || undefined}
             aria-label={props.title}
             onCancel={(event) => event.preventDefault()}
             onClick={(event) => event.target === dialog && props.onClose()}

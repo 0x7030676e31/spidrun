@@ -8,7 +8,7 @@ import styles from "./Hello.module.scss";
 const PI = "3.14159265358979";
 
 /** The very first screen. Pi writes itself, digit by digit, and trails off. */
-export function Hello(props: { onStart: () => void }) {
+export function Hello(props: { onStart: () => void; onShowKnown: () => void }) {
     let page!: HTMLElement;
     let rho!: HTMLDivElement;
     let digits!: HTMLParagraphElement;
@@ -38,11 +38,11 @@ export function Hello(props: { onStart: () => void }) {
         comeIn(foot, 1100, "translateY(18px)");
     });
 
-    const start = async (): Promise<void> => {
+    const leave = async (then: () => void): Promise<void> => {
         page.inert = true;
         page.dataset.leaving = "";
         await wait(170);
-        props.onStart();
+        then();
     };
 
     return (
@@ -62,8 +62,11 @@ export function Hello(props: { onStart: () => void }) {
                 </div>
             </div>
             <div ref={foot} class={styles.foot}>
-                <Button kind="main" onClick={start}>
+                <Button kind="main" onClick={() => leave(props.onStart)}>
                     Start from the beginning
+                </Button>
+                <Button kind="quiet" onClick={() => leave(props.onShowKnown)}>
+                    I already know some
                 </Button>
             </div>
         </main>

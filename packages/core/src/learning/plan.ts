@@ -2,6 +2,8 @@ import type { PiDigits } from "../pi/digits";
 import type { Span } from "../util/span";
 
 export const CHUNK = 100;
+/** All the chunks there are digits for. */
+export const CHUNKS = 1000;
 
 /** How a chunk is cut up: its sections, each a list of group sizes. They add up to 100. */
 export type Plan = readonly (readonly number[])[];

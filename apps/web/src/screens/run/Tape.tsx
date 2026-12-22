@@ -1,8 +1,8 @@
-import type { PiDigits, Session } from "@spidrun/core";
+import { covers, type PiDigits, type Session, type Span, stepOf } from "@spidrun/core";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
-import { isCalm } from "../../lib/motion";
+import { comeIn, isCalm } from "../../lib/motion";
 import styles from "./Tape.module.scss";
 
 /** Twenty digits to a line, so a hundred is always five. */
@@ -12,61 +12,106 @@ const LINE = 42;
 const LABEL = 30;
 /** Lines kept above the one being typed; older ones have long faded out. */
 const KEPT = 12;
-/** How far down the tape the line being typed sits. */
-const HEIGHT = 0.7;
 
 const lineOf = (pos: number): number => Math.floor((pos - 1) / PER_LINE);
 const topOf = (line: number): number => line * LINE + Math.floor(line / 5) * LABEL;
 const range = (from: number, to: number): number[] =>
-    Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+const within = (pos: number, span: Span | null | undefined): boolean =>
+    Boolean(span && covers(span, [pos, pos]));
 
-function Digit(props: { pos: number; pi: PiDigits; typed: boolean; slipped: boolean }) {
+/**
+ * - `past`: before what is being typed. `known`: before it, but in the same section.
+ * - `fixed`: typed after a slip. `shown`: to be copied. `peeked`: shown as help. `mended`: what the slip should have been.
+ * - `slot`: still to come.
+ */
+type Look = "past" | "known" | "typed" | "fixed" | "shown" | "peeked" | "mended" | "slot" | "";
+
+interface TapeProps {
+    session: Session;
+    pi: PiDigits;
+    wrong: number | null;
+    /** A group the player peeks at. */
+    peeked?: Span | null;
+    /** The digit that broke a perfect pass. */
+    mended?: number | null;
+}
+
+/** Where the digits that belong together start: the section in a lesson, otherwise what is typed. */
+function startOf(session: Session): number {
+    const first = session.groups?.[0]?.[0];
+
+    return session.mode === "learn" && stepOf(session).kind !== "warmup" && first !== undefined
+        ? first
+        : session.from;
+}
+
+/** The digits being typed and those before them. Laid out anew when what is asked for is somewhere else. */
+export function Tape(props: TapeProps) {
+    const start = createMemo(() => startOf(props.session));
+
     return (
-        <i data-typed={props.typed || undefined} data-fixed={(props.typed && props.slipped) || undefined}>
-            {props.typed ? props.pi.at(props.pos) : ""}
-        </i>
+        <Show when={start()} keyed>
+            {(from) => <Lines {...props} start={from} />}
+        </Show>
     );
 }
 
-function Line(props: { line: number; pi: PiDigits; reached: number; slips: ReadonlySet<number> }) {
-    const first = () => props.line * PER_LINE + 1;
-    // Lines already full stop here, so a key only touches the line it lands on.
-    const typed = createMemo(() => Math.min(PER_LINE, Math.max(0, props.reached - first() + 1)));
-
-    return (
-        <div class={styles.line} style={{ top: `${topOf(props.line)}px` }}>
-            <Show when={props.line === 0}>
-                <em>3.</em>
-            </Show>
-            <Show when={props.line > 0 && props.line % 5 === 0}>
-                <small>{count(props.line * PER_LINE)}</small>
-            </Show>
-            {[0, 10].map((start) => (
-                <span>
-                    {range(start, start + 9).map((i) => (
-                        <Digit
-                            pos={first() + i}
-                            pi={props.pi}
-                            typed={i < typed()}
-                            slipped={props.slips.has(first() + i)}
-                        />
-                    ))}
-                </span>
-            ))}
-        </div>
-    );
-}
-
-/** The digits typed so far. The line being typed keeps its height; the ones above slide up and fade. */
-export function Tape(props: { session: Session; pi: PiDigits; wrong: number | null }) {
+function Lines(props: TapeProps & { start: number }) {
     let tape!: HTMLDivElement;
     let mark!: HTMLElement;
     const [height, setHeight] = createSignal(0);
-    const next = () => Math.min(props.session.reached + 1, props.pi.length);
-    const current = createMemo(() => lineOf(next()));
-    const lines = createMemo(() => range(Math.max(0, current() - KEPT), current() + 1));
-    const slips = createMemo(() => new Set(props.session.slips));
-    const column = () => (next() - 1) % PER_LINE;
+    const { mode } = props.session;
+    const isPage = mode === "pass";
+    const hasSlots = isPage || mode === "learn" || mode === "checkpoint";
+    const session = () => props.session;
+    const next = () => Math.min(session().reached + 1, props.pi.length);
+    // The caret stays on the last digit when everything is typed.
+    const caret = () => Math.min(next(), session().to ?? next());
+    const current = createMemo(() => lineOf(caret()));
+    const slips = createMemo(() => new Set(session().slips));
+    const top = Math.max(0, lineOf(props.start) - (mode === "ranked" || mode === "place" ? KEPT : 1));
+    const lines = createMemo(() => {
+        const last = session().to;
+
+        return range(
+            Math.max(top, current() - KEPT),
+            hasSlots && last !== null ? lineOf(Math.max(last, props.start)) : current() + 1,
+        );
+    });
+
+    const lookAt = (pos: number): Look => {
+        const { from, to, reached, hint } = session();
+
+        if (pos < from) {
+            return pos < props.start ? "past" : "known";
+        }
+
+        if (pos <= reached) {
+            return mode !== "learn" && slips().has(pos) ? "fixed" : "typed";
+        }
+
+        if (pos === props.mended) {
+            return "mended";
+        }
+
+        if ((to !== null && pos > to) || (pos === reached + 1 && props.wrong !== null)) {
+            return "";
+        }
+
+        if (stepOf(session()).kind === "copy") {
+            return "shown";
+        }
+
+        return within(pos, props.peeked) || within(pos, hint) ? "peeked" : hasSlots ? "slot" : "";
+    };
+
+    /** Five lines stay where they are in a perfect pass; elsewhere the line being typed keeps its height. */
+    const rollTo = () =>
+        isPage
+            ? Math.max(38, (height() - 5 * LINE) / 2 + 12) - topOf(lineOf(props.start))
+            : height() * (hasSlots ? 0.52 : 0.7) - LINE / 2 - topOf(current());
+    const column = () => (caret() - 1) % PER_LINE;
     const place = () =>
         `translate(calc(${column()} * var(--digit) + ${column() > 9 ? 1 : 0} * var(--gap)), ${topOf(current())}px)`;
 
@@ -74,13 +119,17 @@ export function Tape(props: { session: Session; pi: PiDigits; wrong: number | nu
         const watcher = new ResizeObserver(() => setHeight(tape.clientHeight));
         watcher.observe(tape);
         onCleanup(() => watcher.disconnect());
+
+        if (session().step > 0) {
+            comeIn(tape, 0, "translateX(24px)", 240);
+        }
     });
 
     createEffect(
         on(
-            () => props.session.slips.length,
-            () => {
-                if (!isCalm()) {
+            () => session().slips.length,
+            (now, before = 0) => {
+                if (now > before && !isCalm()) {
                     mark.animate(
                         [0, -4, 3, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
                         { duration: 220 },
@@ -92,27 +141,65 @@ export function Tape(props: { session: Session; pi: PiDigits; wrong: number | nu
     );
 
     return (
-        <div ref={tape} class={styles.tape} aria-hidden="true">
+        <div ref={tape} class={styles.tape} data-page={isPage || undefined} aria-hidden="true">
             <div
                 class={styles.roll}
                 data-still={height() === 0 || undefined}
-                style={{
-                    transform: `translateY(${Math.round(height() * HEIGHT - LINE / 2 - topOf(current()))}px)`,
-                }}
+                style={{ transform: `translateY(${Math.round(rollTo())}px)` }}
             >
                 <For each={lines()}>
                     {(line) => (
-                        <Line line={line} pi={props.pi} reached={props.session.reached} slips={slips()} />
+                        <Line
+                            line={line}
+                            pi={props.pi}
+                            lookAt={lookAt}
+                            passed={session().reached >= line * PER_LINE}
+                        />
                     )}
                 </For>
                 <div
                     class={styles.caret}
+                    data-caret=""
                     style={{ transform: place() }}
                     data-start={column() === 0 || undefined}
+                    data-gone={next() !== caret() || session().endedAt !== null || undefined}
                 >
                     <b ref={mark}>{props.wrong}</b>
                 </div>
             </div>
         </div>
+    );
+}
+
+function Line(props: { line: number; pi: PiDigits; passed: boolean; lookAt: (pos: number) => Look }) {
+    const first = props.line * PER_LINE + 1;
+
+    return (
+        <div class={styles.line} style={{ top: `${topOf(props.line)}px` }}>
+            <Show when={props.line === 0}>
+                <em>3.</em>
+            </Show>
+            <Show when={props.line > 0 && props.line % 5 === 0}>
+                <small data-passed={props.passed || undefined}>{count(props.line * PER_LINE)}</small>
+            </Show>
+            {[0, 10].map((ten) => (
+                <span>
+                    {range(first + ten, first + ten + 9).map((pos) => (
+                        <Digit pos={pos} pi={props.pi} look={props.lookAt(pos)} />
+                    ))}
+                </span>
+            ))}
+        </div>
+    );
+}
+
+function Digit(props: { pos: number; pi: PiDigits; look: Look }) {
+    const look = createMemo(() => props.look);
+    const isBlank = () => look() === "" || look() === "slot" || props.pos > props.pi.length;
+
+    return (
+        <i data-pos={props.pos} data-look={look() || undefined}>
+            {isBlank() ? "" : props.pi.at(props.pos)}
+        </i>
     );
 }

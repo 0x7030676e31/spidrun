@@ -1,16 +1,16 @@
 import type { PiDigits } from "@spidrun/core";
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, For, onCleanup, onMount } from "solid-js";
 
-import type { Outcome } from "../../account/account";
 import { feedback } from "../../lib/feedback";
-import { count, duration, pace } from "../../lib/format";
+import { count } from "../../lib/format";
 import { part, play, settle, smooth } from "../../lib/timeline";
-import { Button } from "../../ui/Button";
-import { TimerIcon } from "../../ui/icons";
 import { onKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
+import { Actions } from "./Actions";
 import { arch } from "./arch";
-import styles from "./Result.module.scss";
+import type { ResultProps, TallyWords } from "./endings";
+import { Facts } from "./Facts";
+import styles from "./Tally.module.scss";
 
 /** When the whole number stands, and when everything under it does. */
 const LANDED = 1500;
@@ -25,23 +25,11 @@ function rise(el: HTMLElement, ms: number, start: number, span: number, from = 1
     el.style.transform = `translateY(${from * (1 - settle(k))}px)`;
 }
 
-interface ResultProps {
-    outcome: Outcome;
-    pi: PiDigits;
-    unsaved: boolean;
-    onSaveAgain: () => void;
-    onAgain: () => void;
-    onDone: () => void;
-}
-
-/** The end of a run. It only counts up to what was already saved, so hurrying or closing it changes nothing. */
-export function Result(props: ResultProps) {
-    const { session, run, before, after } = props.outcome;
-    const reached = session.reached;
-    const best = before.best.ranked;
-    const isBest = after.best.ranked > best;
-    const digits = reached > 0 ? props.pi.slice(1, Math.min(reached, DRAWN)) : "";
-    const places = [...count(reached)];
+/** A count of digits as the reward: a ranked run, or what was already known. It only counts up to what was already saved, so hurrying or closing it changes nothing. */
+export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) {
+    const { words, outcome } = props;
+    const digits = words.digits > 0 ? props.pi.slice(1, Math.min(words.digits, DRAWN)) : "";
+    const places = [...count(words.digits)];
     const [played, setPlayed] = createSignal(false);
     const reels: HTMLElement[] = [];
     let canvas!: HTMLCanvasElement;
@@ -100,13 +88,13 @@ export function Result(props: ResultProps) {
                 <div class={styles.arch} aria-hidden="true">
                     <canvas ref={canvas} />
                     <div ref={rho} class={styles.rho}>
-                        <Rho mood={isBest ? "cheer" : "running"} />
+                        <Rho mood={words.isGreat ? "cheer" : "running"} />
                     </div>
                 </div>
                 <output
                     class={styles.total}
                     style={{ "--fit": `${98 / (places.length * 0.56)}cqw` }}
-                    aria-label={`${count(reached)} ${reached === 1 ? "digit" : "digits"}`}
+                    aria-label={`${count(words.digits)} ${words.digits === 1 ? "digit" : "digits"}`}
                     data-stat="reached"
                 >
                     <For each={places}>
@@ -122,48 +110,15 @@ export function Result(props: ResultProps) {
                         )}
                     </For>
                 </output>
-                <h1 ref={title} data-best={isBest || undefined}>
-                    {isBest ? "New best!" : reached === 1 ? "digit" : "digits"}
+                <h1 ref={title} data-best={words.isGreat || undefined}>
+                    {words.title}
                 </h1>
-                <p ref={note}>
-                    {!isBest
-                        ? best > 0 && `Your best is ${count(best)}.`
-                        : best > 0
-                          ? `${count(reached - best)} more than before.`
-                          : "Your first one counts."}
-                </p>
+                <p ref={note}>{words.text}</p>
                 <div ref={facts} class={styles.facts}>
-                    <Show when={run?.ms}>
-                        {(ms) => (
-                            <>
-                                <span>
-                                    <TimerIcon />
-                                    <b>{duration(ms())}</b>
-                                </span>
-                                <span>
-                                    <b>{pace(reached, ms())}</b> digits/s
-                                </span>
-                            </>
-                        )}
-                    </Show>
+                    <Facts run={outcome.run} pace />
                 </div>
             </div>
-            <div class={styles.foot} data-ready={played() || undefined} inert={!played()}>
-                <Show when={props.unsaved}>
-                    <p role="alert">
-                        This run isn't saved yet. The device may be out of space.
-                        <button type="button" onClick={() => props.onSaveAgain()}>
-                            Save again
-                        </button>
-                    </p>
-                </Show>
-                <Button kind="main" onClick={() => props.onAgain()}>
-                    Play again
-                </Button>
-                <Button kind="quiet" onClick={() => props.onDone()}>
-                    Done
-                </Button>
-            </div>
+            <Actions {...props} actions={words.actions} ready={played()} />
         </main>
     );
 }

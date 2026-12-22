@@ -7,6 +7,13 @@
     }
 }
 
+// A phone on its side: too low for everything in one column.
+@mixin low {
+    @media (max-height: 480px) and (min-width: 600px) {
+        @content;
+    }
+}
+
 // Chunky key or button: a flat face on a darker bottom edge that squishes on press.
 // Colors come from --face, --face-edge and --face-ink, so a variant only swaps those.
 @mixin pressable {

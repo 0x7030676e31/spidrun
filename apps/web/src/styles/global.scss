@@ -29,12 +29,6 @@ html {
     -webkit-text-size-adjust: 100%;
 }
 
-// The app's screens don't shift when one is long enough to scroll. The public pages all scroll, and with room kept
-// for a scrollbar that isn't there their right margin would be the wider one.
-:root:not([data-welcome], [data-public-site]) {
-    scrollbar-gutter: stable;
-}
-
 body {
     margin: 0;
     background: var(--bg);

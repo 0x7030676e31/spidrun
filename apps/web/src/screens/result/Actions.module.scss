@@ -1,0 +1,32 @@
+.foot {
+    padding: var(--s3) 20px calc(20px + env(safe-area-inset-bottom));
+    opacity: 0;
+    transform: translateY(10px);
+
+    &[data-ready] {
+        opacity: 1;
+        transform: none;
+        transition:
+            opacity 220ms,
+            transform 260ms var(--ease-settle);
+    }
+
+    p {
+        margin-bottom: var(--s3);
+        color: var(--dim);
+        text-align: center;
+    }
+
+    p button {
+        min-height: 44px;
+        padding: 0 8px;
+        color: var(--quiet);
+        font-weight: 900;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .foot[data-ready] {
+        transition: none;
+    }
+}

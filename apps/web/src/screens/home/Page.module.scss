@@ -1,0 +1,11 @@
+/** A tab with ordinary content: one column that scrolls when it has to. */
+.page {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    gap: var(--s3);
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--s2) max(var(--s4), calc((100% - var(--page-width)) / 2)) var(--s6);
+}

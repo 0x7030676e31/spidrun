@@ -3,17 +3,19 @@
 .keys {
     --size: min(72px, 11.5dvh, (100vw - 52px) / 3);
 
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, var(--size));
-    gap: 10px;
+    // Everything in proportion, so what is drawn on the keys fits at any size.
+    gap: calc(var(--size) * 10 / 72);
     width: max-content;
     margin: 0 auto;
 
     button {
         @include digits;
 
-        height: calc(var(--size) - 4px);
-        margin-bottom: 4px;
+        height: calc(var(--size) * 68 / 72);
+        margin-bottom: calc(var(--size) * 4 / 72);
         border-radius: 16px;
         background: var(--key);
         box-shadow: 0 5px 0 var(--key-edge);
@@ -21,10 +23,11 @@
         touch-action: none;
         transition:
             transform 190ms var(--ease-spring),
-            box-shadow 190ms;
+            box-shadow 190ms,
+            background-color 180ms;
         user-select: none;
 
-        &:last-child {
+        &[data-digit="0"] {
             grid-column: 2;
         }
 
@@ -36,13 +39,27 @@
         }
     }
 
+    &[data-guided] button {
+        color: transparent;
+    }
+
+    [data-way] {
+        background: color-mix(in srgb, var(--guide) 15%, var(--key));
+    }
+
+    [data-next] {
+        background: color-mix(in srgb, var(--guide) 32%, var(--key));
+    }
+
     @media (max-height: 700px) {
         --size: min(72px, 10dvh, (100vw - 52px) / 3);
-
-        gap: 8px;
     }
 
     @media (max-height: 620px) {
         --size: min(72px, 8.8dvh, (100vw - 52px) / 3);
+    }
+
+    @include low {
+        --size: min(72px, (100dvh - 90px) / 4.6);
     }
 }

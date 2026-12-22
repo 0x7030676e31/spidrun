@@ -22,11 +22,74 @@ export const CloseIcon = () => (
     </Stroke>
 );
 
+export const TickIcon = () => (
+    <Stroke width={4}>
+        <path d="m5 12.5 5 5L19.5 7" />
+    </Stroke>
+);
+
+export const NextIcon = () => (
+    <Stroke width={3}>
+        <path d="m9 5 7 7-7 7" />
+    </Stroke>
+);
+
+export const BackIcon = () => (
+    <Stroke width={3}>
+        <path d="M20 12H5M11.5 5.5 5 12l6.5 6.5" />
+    </Stroke>
+);
+
+export const DownIcon = () => (
+    <Stroke width={3.5}>
+        <path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" />
+    </Stroke>
+);
+
+export const ListIcon = () => (
+    <Stroke width={3}>
+        <path d="M9.5 6H20M9.5 12H20M9.5 18H20M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+    </Stroke>
+);
+
+export const EyeIcon = () => (
+    <Stroke width={2.6}>
+        <path d="M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5s-7-2-9.5-6.5z" />
+        <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+    </Stroke>
+);
+
+export const EyeOffIcon = () => (
+    <Stroke width={2.6}>
+        <path d="M9.7 5.8A9 9 0 0 1 12 5.5c3.7 0 7 2 9.5 6.5a17 17 0 0 1-2.5 3.4M6.3 7.3A15 15 0 0 0 2.5 12c2.5 4.5 5.8 6.5 9.5 6.5a9 9 0 0 0 4.6-1.3M4 4l16 16" />
+    </Stroke>
+);
+
+export const HomeIcon = () => (
+    <Stroke>
+        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+        <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    </Stroke>
+);
+
+export const MapIcon = () => (
+    <Stroke>
+        <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" />
+        <path d="M15 5.764v15M9 3.236v15" />
+    </Stroke>
+);
+
 export const TimerIcon = () => (
     <Stroke>
         <path d="M10 2h4M12 14l3-3" />
         <circle cx="12" cy="14" r="8" />
     </Stroke>
+);
+
+export const StopIcon = () => (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="5" y="5" width="14" height="14" rx="4" />
+    </svg>
 );
 
 export const HeartIcon = () => (

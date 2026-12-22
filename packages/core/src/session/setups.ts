@@ -13,10 +13,10 @@ export function rankedSetup(): Setup {
     return { mode: "ranked", lives: LIVES, steps: [{ kind: "type", from: 1, to: null }] };
 }
 
-export function passSetup(chunk: number): Setup {
+export function passSetup(chunk: number, groups: readonly Span[]): Setup {
     const [from, to] = chunkSpan(chunk);
 
-    return { mode: "pass", lives: 1, steps: [{ kind: "type", from, to }] };
+    return { mode: "pass", lives: 1, groups, steps: [{ kind: "type", from, to }] };
 }
 
 export function practiceSetup(chunk: number, groups: readonly Span[]): Setup {
@@ -148,7 +148,7 @@ export function setupFor(
         case "place":
             return placeSetup();
         case "pass":
-            return passSetup(activity.chunk);
+            return passSetup(activity.chunk, groupsOf(plans, activity.chunk));
         case "practice":
             return practiceSetup(activity.chunk, groupsOf(plans, activity.chunk));
         case "mend":

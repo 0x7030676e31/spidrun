@@ -1,0 +1,34 @@
+.hearts {
+    display: flex;
+    flex: none;
+    gap: 5px;
+    color: var(--heart);
+
+    span {
+        transition:
+            color 300ms,
+            transform 300ms;
+    }
+
+    svg {
+        display: block;
+        width: 26px;
+    }
+
+    [data-lost] {
+        color: var(--lock);
+        transform: scale(0.86);
+
+        path + path {
+            opacity: 0;
+        }
+    }
+
+    @media (max-width: 350px) {
+        gap: 3px;
+
+        svg {
+            width: 22px;
+        }
+    }
+}

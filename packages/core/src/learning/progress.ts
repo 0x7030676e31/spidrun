@@ -1,6 +1,6 @@
 import type { Run } from "../account/run";
 import { covers, type Span, sizeOf } from "../util/span";
-import { CHUNK, chunkSpan, type Plan, type Plans, planFor, sectionsOf, spanOf } from "./plan";
+import { CHUNK, CHUNKS, chunkSpan, type Plan, type Plans, planFor, sectionsOf, spanOf } from "./plan";
 
 /** Chunks between two checkpoints. */
 export const CHECKPOINT_EVERY = 10;
@@ -80,9 +80,14 @@ export function checkpointDue({ learned, checkpoints }: Pick<Learning, "learned"
     return learned >= (checkpoints + 1) * CHECKPOINT_EVERY;
 }
 
+/** When everything is learned the last checkpoint stays. */
 export function nextUp(learning: Learning, plans: Plans): NextUp {
     if (checkpointDue(learning)) {
         return { kind: "checkpoint", index: learning.checkpoints };
+    }
+
+    if (learning.learned >= CHUNKS) {
+        return { kind: "checkpoint", index: CHUNKS / CHECKPOINT_EVERY - 1 };
     }
 
     const chunk = learning.learned + 1;

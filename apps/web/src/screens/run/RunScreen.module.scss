@@ -23,17 +23,38 @@
         opacity: 0;
         transition: opacity 130ms ease-in;
     }
+
+    // The digits and the keypad side by side.
+    @include low {
+        display: grid;
+        grid-template:
+            "bar bar" auto
+            "map hold" auto
+            "tape hold" minmax(0, 1fr)
+            "cue hold" auto / minmax(0, 1fr) 280px;
+        padding-inline: max(0px, (100% - 860px) / 2);
+
+        > :not(dialog) {
+            max-width: none;
+        }
+    }
 }
 
 .bar {
+    grid-area: bar;
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 74px;
-    padding: 0 var(--s4) 0 6px;
+    min-height: 74px;
+    padding: 4px var(--s4) 4px 6px;
+
+    &[data-peek] {
+        padding-right: 64px;
+    }
 
     @media (max-height: 620px) {
-        height: 58px;
+        min-height: 58px;
     }
 }
 
@@ -61,6 +82,10 @@
         font-weight: 800;
         line-height: 1;
         transition: text-shadow 300ms;
+
+        @media (max-height: 620px) {
+            font-size: 1.75rem;
+        }
 
         &[data-glow="1"] {
             text-shadow: 0 0 8px color-mix(in srgb, var(--go) 70%, transparent);
@@ -95,46 +120,92 @@
     text-align: right;
 }
 
-.hearts {
-    display: flex;
-    gap: 5px;
-    margin-left: 4px;
-    color: var(--heart);
+.done {
+    min-width: 56px;
+    height: 48px;
+    margin-left: auto;
+    padding: 0 8px;
+    color: var(--quiet);
+    font-size: 1.0625rem;
+    font-weight: 900;
+}
 
-    span {
-        transition:
-            color 300ms,
-            transform 300ms;
+.peek {
+    position: absolute;
+    top: 8px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    color: var(--dim);
+    transition: opacity 160ms;
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.35;
     }
 
     svg {
+        width: 28px;
+    }
+}
+
+.goal {
+    grid-area: map;
+    padding: 0 var(--s4);
+
+    > div {
+        height: 10px;
+        overflow: hidden;
+        border-radius: 99px;
+        background: var(--track);
+    }
+
+    i {
         display: block;
-        width: 26px;
+        height: 100%;
+        border-radius: 99px;
+        background: var(--go);
+        transform-origin: 0 50%;
+        transition: transform 260ms var(--ease-settle);
     }
 
-    [data-lost] {
-        color: var(--lock);
-        transform: scale(0.86);
-
-        path + path {
-            opacity: 0;
-        }
+    p {
+        margin-top: 6px;
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        line-height: 1.2;
     }
 
-    @media (max-width: 350px) {
-        gap: 3px;
-
-        svg {
-            width: 22px;
-        }
+    b {
+        color: var(--text);
+        font-weight: 900;
     }
 }
 
 .hold {
+    position: relative;
     padding: 8px var(--s4) calc(20px + env(safe-area-inset-bottom));
 
     @media (max-height: 620px) {
         padding-bottom: 10px;
+    }
+
+    @include low {
+        display: grid;
+        grid-area: hold;
+        align-content: center;
+    }
+
+    > :first-child {
+        transition: opacity 160ms;
+    }
+
+    &[data-over] > :first-child {
+        opacity: 0;
     }
 }
 
@@ -148,5 +219,9 @@
 @media (prefers-reduced-motion: reduce) {
     .run > * {
         animation: none;
+    }
+
+    .goal i {
+        transition: none;
     }
 }

@@ -211,7 +211,7 @@ describe("a section", () => {
 describe("learning a chunk", () => {
     test("the perfect pass learns it", () => {
         const some = player().sections();
-        const done = some.start(passSetup(1)).right(100).finish();
+        const done = some.start(passSetup(1, [])).right(100).finish();
 
         expect(done?.run).toMatchObject({ learned: [1], checkpoints: [], xp: 10_000 });
         expect(some.learning).toMatchObject({ learned: 1, furthest: 0 });
@@ -219,7 +219,7 @@ describe("learning a chunk", () => {
 
     test("a slip ends the pass: it pays what was typed and teaches nothing", () => {
         const some = player().sections();
-        const done = some.start(passSetup(1)).right(62).slip().finish();
+        const done = some.start(passSetup(1, [])).right(62).slip().finish();
 
         expect(done?.run).toMatchObject({ learned: [], xp: 6200 });
         expect(some.learning).toMatchObject({ learned: 0, furthest: 62 });
@@ -275,7 +275,7 @@ describe("a checkpoint", () => {
         // Ranked stops at 900, so the tenth chunk is learned alone and the checkpoint stays open.
         some.start(rankedSetup()).right(900).finish();
         some.sections();
-        some.start(passSetup(10)).right(100).finish();
+        some.start(passSetup(10, [])).right(100).finish();
 
         return some;
     };
@@ -286,7 +286,7 @@ describe("a checkpoint", () => {
 
         expect(some.learning).toMatchObject({ learned: 10, checkpoints: 0 });
         expect(from).toBe(1001);
-        expect(some.start(passSetup(11)).right(100).finish()?.run.learned).toEqual([]);
+        expect(some.start(passSetup(11, [])).right(100).finish()?.run.learned).toEqual([]);
     });
 
     test("typing its ten lines passes it", () => {

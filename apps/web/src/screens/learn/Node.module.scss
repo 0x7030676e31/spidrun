@@ -1,0 +1,204 @@
+.chunk,
+.check {
+    --face: var(--go);
+    --edge: var(--go-edge);
+
+    position: relative;
+    display: block;
+
+    b {
+        color: #fff;
+        font-size: 1.625rem;
+        font-weight: 1000;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        text-shadow:
+            0 1px 0 var(--go-low),
+            0 2px 0 var(--go-low),
+            0 3px 0 var(--go-low);
+
+        &[data-size="middle"] {
+            font-size: 1.3125rem;
+        }
+
+        &[data-size="small"] {
+            font-size: 1.0625rem;
+        }
+    }
+}
+
+// A solid cylinder: the base is the same oval with straight sides up to the face.
+.chunk {
+    width: 70px;
+    height: 65px;
+
+    &::before {
+        position: absolute;
+        inset: 28px 0 0;
+        border-radius: 0 0 35px 35px / 0 0 29px 29px;
+        background: var(--edge);
+        content: "";
+    }
+}
+
+.disc {
+    position: absolute;
+    inset: 0 0 8px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--face);
+    transition:
+        transform 190ms var(--ease-spring),
+        filter var(--t-hover) var(--ease-hover);
+
+    b {
+        position: relative;
+        top: -1px;
+    }
+}
+
+.shine {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: #fff;
+    fill-opacity: 0.24;
+}
+
+.check {
+    width: 78px;
+    height: 74px;
+
+    svg {
+        display: block;
+        width: 86px;
+        margin: -4px;
+    }
+
+    b {
+        position: absolute;
+        top: 32px;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        transition: transform 190ms var(--ease-spring);
+    }
+}
+
+.edge {
+    fill: var(--edge);
+}
+
+.face {
+    fill: var(--face);
+    transition: transform 190ms var(--ease-spring);
+}
+
+.glare {
+    fill: #fff;
+    fill-opacity: 0.24;
+}
+
+// Learned: a rim of bronze, the first medal.
+.chunk[data-state="done"] {
+    --edge: #a65d2b;
+
+    .disc {
+        box-shadow: inset 0 0 0 4px #e0955a;
+    }
+
+    .shine {
+        transform: scale(0.84);
+    }
+}
+
+.chunk[data-state="locked"],
+.check[data-state="locked"] {
+    --face: var(--track);
+    --edge: var(--key-edge);
+
+    b {
+        color: var(--lock-ink);
+        text-shadow: none;
+    }
+}
+
+// The stop is pressed through its button.
+button:active > .chunk .disc,
+button:active > .check .face {
+    transform: translateY(6px);
+    transition-duration: 50ms;
+}
+
+button:active > .check b {
+    transform: translate(-50%, calc(-50% + 6px));
+    transition-duration: 50ms;
+}
+
+@media (hover: hover) {
+    button:hover > .chunk .disc {
+        filter: brightness(1.06);
+    }
+}
+
+.ring {
+    position: absolute;
+    top: -14px;
+    left: -14px;
+    width: 98px;
+    height: 93px;
+    pointer-events: none;
+
+    path {
+        fill: none;
+        stroke: var(--lock);
+        stroke-linecap: round;
+        stroke-width: 6.5;
+    }
+
+    .arc,
+    .join {
+        stroke: var(--go);
+        stroke-dasharray: 1 2;
+        stroke-dashoffset: calc(1 - var(--done, 0));
+    }
+
+    .arc {
+        opacity: min(1, calc(var(--done) * 99));
+        transition: stroke-dashoffset 900ms cubic-bezier(0.45, 0.05, 0.25, 1);
+    }
+
+    .join {
+        opacity: 0;
+    }
+
+    &[data-whole] .join {
+        --done: 1;
+
+        opacity: 1;
+        animation: join 420ms cubic-bezier(0.45, 0.05, 0.25, 1) 500ms backwards;
+    }
+}
+
+@keyframes join {
+    from {
+        opacity: 0;
+        stroke-dashoffset: 1;
+    }
+
+    15% {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ring .arc {
+        transition: none;
+    }
+
+    .ring[data-whole] .join {
+        animation: none;
+    }
+}

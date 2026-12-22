@@ -1,6 +1,7 @@
 .sheet {
     width: 100%;
     max-width: 480px;
+    max-height: 94dvh;
     margin: auto auto 0;
     padding: 0;
     border: 2px solid var(--line);
@@ -13,6 +14,20 @@
     &::backdrop {
         background: rgb(0 0 0 / 55%);
         animation: shade 200ms;
+    }
+
+    &[data-going] {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(60px);
+        transition:
+            opacity 160ms ease-in,
+            transform 170ms ease-in;
+
+        &::backdrop {
+            opacity: 0;
+            transition: opacity 160ms ease-in;
+        }
     }
 
     h2 {
@@ -28,6 +43,7 @@
 }
 
 .panel {
+    position: relative;
     padding: var(--s5) 20px calc(var(--s5) + env(safe-area-inset-bottom));
 }
 

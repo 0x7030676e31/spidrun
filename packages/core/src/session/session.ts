@@ -51,7 +51,7 @@ export interface SessionSetup {
     lives: number | null;
     /** The lives there are again after every hundred digits. */
     refill?: number;
-    /** The player's own groups, for Peek. */
+    /** The player's own groups, for Peek and for showing the one that slipped. */
     groups?: readonly Span[];
     /** The section a lesson is about. */
     lesson?: { chunk: number; section: number };

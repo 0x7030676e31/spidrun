@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
-import { miss, openApp, openSite, type Site, stats, type } from "./browser";
+import { DIGITS, miss, openApp, openSite, type Site, stats, type } from "./browser";
 
 let site: Site;
 let context: BrowserContext;
@@ -21,8 +21,23 @@ afterEach(() => context.close());
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const TWELVE = { streak: "1", coins: "0", best: "12", level: "1", today: "12" };
 
-async function firstRun(page: Page, digits: number): Promise<void> {
+/** Past the greeting: a lesson nothing was typed in is left without a question. */
+async function goHome(page: Page): Promise<void> {
     await button(page, "Start from the beginning").click();
+    await page.getByRole("progressbar").waitFor();
+    await page.keyboard.press("Escape");
+    await button(page, "Ranked").waitFor();
+}
+
+async function toRanked(page: Page): Promise<void> {
+    await button(page, "Ranked").click();
+    await button(page, "Start a run").waitFor();
+}
+
+async function firstRun(page: Page, digits: number): Promise<void> {
+    await goHome(page);
+    await toRanked(page);
+    await button(page, "Start a run").click();
     await page.getByLabel("3 of 3 lives left").waitFor();
     await type(page, 1, digits);
 }
@@ -30,6 +45,47 @@ async function firstRun(page: Page, digits: number): Promise<void> {
 async function endRun(page: Page): Promise<void> {
     await page.keyboard.press("Escape");
     await button(page, "End run").click();
+}
+
+/** Shows `digits` from the first one, which is the quickest honest way to a path with something on it. */
+async function showKnown(page: Page, digits: number): Promise<void> {
+    await button(page, "I already know some").click();
+    await button(page, "Start").click();
+    await page.getByLabel("3 of 3 lives left").waitFor();
+    await type(page, 1, digits);
+    await button(page, "Done").click();
+    await page.locator('[data-stat="reached"]').click();
+    await button(page, "See your path").click();
+    await button(page, "Jump to other digits").waitFor();
+}
+
+/** Types whatever the lesson asks for until it is over. */
+async function finishLesson(page: Page): Promise<void> {
+    const lesson = page.getByRole("progressbar");
+
+    for (let stage = 0; stage < 60; stage++) {
+        const asked = await page.evaluate(() =>
+            [...document.querySelectorAll<HTMLElement>('[data-look="slot"], [data-look="shown"]')].map((el) =>
+                Number(el.dataset.pos),
+            ),
+        );
+
+        if (asked.length > 0) {
+            await type(page, Math.min(...asked), Math.max(...asked));
+        }
+
+        await page.waitForTimeout(500);
+
+        if (await button(page, "Continue").isVisible()) {
+            await button(page, "Continue").click();
+        }
+
+        if (!(await lesson.isVisible())) {
+            return;
+        }
+    }
+
+    throw new Error("the lesson never ended");
 }
 
 test("a first visit: type, finish, and the same numbers on every screen and after a reload", async () => {
@@ -43,7 +99,7 @@ test("a first visit: type, finish, and the same numbers on every screen and afte
     expect(await stats(page)).toEqual(TWELVE);
 
     await page.reload();
-    await button(page, "Start a run").waitFor();
+    await toRanked(page);
     expect(await stats(page)).toEqual(TWELVE);
     expect(errors).toEqual([]);
 });
@@ -80,7 +136,7 @@ describe("closing the app", () => {
         expect(await page.getByText("digits/s").count()).toBe(0);
 
         await page.reload();
-        await button(page, "Start a run").waitFor();
+        await button(page, "Ranked").waitFor();
         expect((await stats(page)).best).toBe("30");
     });
 
@@ -105,6 +161,7 @@ describe("closing the app", () => {
                 await button(page, "Done").click();
             }
 
+            await toRanked(page);
             expect(await stats(page)).toEqual(TWELVE);
         },
     );
@@ -120,7 +177,7 @@ test("a second tab leaves the first one's run alone and hears when it is done", 
     await endRun(first.page);
     await first.page.locator('[data-stat="reached"]').waitFor();
     await second.page.reload();
-    await button(second.page, "Start a run").waitFor();
+    await button(second.page, "Ranked").waitFor();
     expect((await stats(second.page)).best).toBe("15");
 
     await first.page.locator('[data-stat="reached"]').click();
@@ -150,6 +207,147 @@ test("what the old app kept is cleared, and its player still skips the website's
     ]);
 });
 
+describe("learning", () => {
+    test("a lesson left halfway keeps what was finished", async () => {
+        const { page, errors } = await openApp(site, context);
+        await button(page, "Start from the beginning").click();
+        await page.getByRole("progressbar").waitFor();
+        await type(page, 1, 5);
+        await page.waitForTimeout(500);
+        await type(page, 1, 5);
+        await button(page, "Continue").waitFor();
+        await page.keyboard.press("Escape");
+        await button(page, "Leave").last().click();
+        await button(page, "Learn").click();
+        await page.locator('button[data-state="now"]').click();
+        await button(page, "Continue section 1").waitFor();
+
+        await page.reload();
+        await button(page, "Learn").click();
+        await page.locator('button[data-state="now"]').click();
+        await button(page, "Continue section 1").waitFor();
+        expect(errors).toEqual([]);
+    });
+
+    test("the last section, a perfect pass that slips, and one that learns the chunk", async () => {
+        const { page, errors } = await openApp(site, context);
+        await showKnown(page, 175);
+        await page.getByText("1 of 10 chunks learned").waitFor();
+        await page.locator('button[data-state="now"]').click();
+        await button(page, "Continue section 4").click();
+        await page.getByRole("progressbar").waitFor();
+        await finishLesson(page);
+
+        await button(page, "Try it now").click();
+        await page.getByText("of 100").waitFor();
+        await type(page, 101, 140);
+        await miss(page, 141);
+        await page.getByRole("heading", { name: "Digit 141 is" }).waitFor();
+        await button(page, "Try again").click();
+        await page.getByText("Best 40").waitFor();
+        // The wrong digit is gone before the digits go back.
+        expect(await page.locator("[data-caret]").textContent()).toBe("");
+        await page.waitForTimeout(450);
+        await type(page, 101, 200);
+        await page.getByRole("heading", { name: "Bronze!" }).waitFor();
+        await button(page, "Continue").click();
+        await page.getByText("2 of 10 chunks learned").waitFor();
+
+        await page.reload();
+        await button(page, "Learn").click();
+        await page.getByText("2 of 10 chunks learned").waitFor();
+        expect(errors).toEqual([]);
+    });
+
+    test("practice closed halfway shows what was typed", async () => {
+        const first = await openApp(site, context);
+        await showKnown(first.page, 100);
+        await first.page.close();
+
+        const { page, errors } = await openApp(site, context);
+        await button(page, "Learn").click();
+        await page.locator('button[data-state="done"]').first().click();
+        await button(page, "Practice").click();
+        await page.getByText("of 100").waitFor();
+        await type(page, 1, 30);
+        await page.waitForTimeout(150);
+        await page.reload();
+
+        await page.getByRole("heading", { name: "Good start" }).waitFor();
+        await page.getByText("30 digits of chunk 1.").waitFor();
+        await button(page, "Continue").click();
+        await button(page, "Learn").waitFor();
+        expect(errors).toEqual([]);
+    });
+
+    test("groups are checked, saved and kept", async () => {
+        const { page, errors } = await openApp(site, context);
+        await goHome(page);
+        await button(page, "Learn").click();
+        const edit = async (): Promise<void> => {
+            const bubble = button(page, "Edit groups");
+
+            if (!(await bubble.isVisible())) {
+                await page.locator('button[data-state="now"]').click();
+            }
+
+            await bubble.click();
+        };
+        const box = page.getByLabel("Groups", { exact: true });
+        const mine = `${DIGITS.slice(0, 10)} ${DIGITS.slice(10, 50)}\n${DIGITS.slice(50, 100)}`;
+
+        await edit();
+        await box.fill(mine.replace("1", "2"));
+        await page.getByText("Digit 1 should be 1.").waitFor();
+        await button(page, "Cancel").click();
+        await button(page, "Discard").click();
+        await box.waitFor({ state: "detached" });
+
+        await edit();
+        await box.fill(mine);
+        await page.getByText("2 sections, 3 groups").waitFor();
+        await button(page, "Save").click();
+        await box.waitFor({ state: "detached" });
+
+        // Nothing was typed yet, so the app still says hello.
+        await page.reload();
+        await goHome(page);
+        await button(page, "Learn").click();
+        await edit();
+        expect(await box.inputValue()).toBe(mine);
+        expect(errors).toEqual([]);
+    });
+
+    test("Peek is in the same corner everywhere", async () => {
+        const { page } = await openApp(site, context);
+        const corner = async (): Promise<number[]> => {
+            const box = await page
+                .getByRole("button", { name: /^(Peek at this group|Hide the digits)$/ })
+                .boundingBox();
+
+            return box ? [(page.viewportSize()?.width ?? 0) - box.x, box.y] : [];
+        };
+        await showKnown(page, 100);
+
+        for (const width of [320, 412]) {
+            await page.setViewportSize({ width, height: 740 });
+            await page.locator('button[data-state="done"]').first().click();
+            await button(page, "Practice").click();
+            await button(page, "Peek at this group").waitFor();
+            await page.waitForTimeout(300);
+            expect(await corner()).toEqual([54, 8]);
+            await page.keyboard.press("Escape");
+
+            await page.locator('button[data-state="now"]').click();
+            await button(page, "Start section 1").click();
+            await page.getByRole("progressbar").waitFor();
+            await page.waitForTimeout(300);
+            expect(await corner()).toEqual([54, 8]);
+            await page.keyboard.press("Escape");
+        }
+    });
+});
+
 test("every screen fits small and large windows", async () => {
     const { page } = await openApp(site, context);
     const sizes = [
@@ -164,18 +362,25 @@ test("every screen fits small and large windows", async () => {
         for (const [width, height] of sizes) {
             await page.setViewportSize({ width, height });
             await page.waitForTimeout(60);
-            const outside = await page.evaluate(() =>
-                [...document.querySelectorAll("button, h1, output, [data-stat]")]
-                    .map((el) => ({ text: el.textContent, box: el.getBoundingClientRect() }))
+            const outside = await page.evaluate(() => {
+                // What a list scrolls to may be below the window, but never beside it.
+                const scrolls = (el: Element | null): boolean =>
+                    el !== null &&
+                    ((/auto|scroll/.test(getComputedStyle(el).overflowY) &&
+                        el.scrollHeight > el.clientHeight) ||
+                        scrolls(el.parentElement));
+
+                return [...document.querySelectorAll("button, h1, output, [data-stat]")]
+                    .filter((el) => el.closest("dialog:not([open])") === null)
+                    .map((el) => ({ el, box: el.getBoundingClientRect() }))
                     .filter(
-                        ({ box }) =>
+                        ({ el, box }) =>
                             box.left < -1 ||
-                            box.top < -1 ||
                             box.right > innerWidth + 1 ||
-                            box.bottom > innerHeight + 1,
+                            ((box.top < -1 || box.bottom > innerHeight + 1) && !scrolls(el)),
                     )
-                    .map(({ text }) => text),
-            );
+                    .map(({ el }) => el.textContent);
+            });
 
             expect(outside, `${name} at ${width}×${height}`).toEqual([]);
             expect(
@@ -183,12 +388,56 @@ test("every screen fits small and large windows", async () => {
                 `${name} scrolls at ${width}×${height}`,
             ).toBeLessThanOrEqual(0);
         }
+
+        await page.setViewportSize({ width: 412, height: 860 });
     };
 
     await page.waitForTimeout(1600);
     await check("hello");
-    await page.setViewportSize({ width: 412, height: 860 });
-    await firstRun(page, 25);
+    await button(page, "I already know some").click();
+    await check("before showing");
+    await button(page, "Start").click();
+    await type(page, 1, 175);
+    await check("showing");
+    await button(page, "Done").click();
+    await page.locator('[data-stat="reached"]').click();
+    await page.waitForTimeout(400);
+    await check("shown");
+    await button(page, "See your path").click();
+    await page.waitForTimeout(1200);
+    await check("path");
+    await button(page, "Jump to other digits").click();
+    await page.waitForTimeout(300);
+    await check("jump");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    await page.locator('button[data-state="now"]').click();
+    await check("bubble");
+    await button(page, "Edit groups").click();
+    await page.waitForTimeout(300);
+    await check("editor");
+    await button(page, "Cancel").click();
+    await page.waitForTimeout(300);
+    await button(page, "Today").click();
+    await page.waitForTimeout(300);
+    await check("today");
+    await page.getByRole("button", { name: /^Chunk 2/ }).click();
+    await page.getByRole("progressbar").waitFor();
+    await check("lesson");
+    await finishLesson(page);
+    await page.waitForTimeout(700);
+    await check("offer");
+    await button(page, "Try it now").click();
+    await type(page, 101, 140);
+    await check("pass");
+    await miss(page, 141);
+    await page.waitForTimeout(700);
+    await check("slip");
+    await page.keyboard.press("Escape");
+    await toRanked(page);
+    await button(page, "Start a run").click();
+    await page.getByLabel("3 of 3 lives left").waitFor();
+    await type(page, 1, 25);
     await check("run");
     await endRun(page);
     await page.locator('[data-stat="reached"]').click();

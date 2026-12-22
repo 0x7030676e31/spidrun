@@ -1,0 +1,127 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    max-width: calc(var(--page-width) + 32px);
+    margin: 0 auto;
+    padding-top: env(safe-area-inset-top);
+}
+
+.middle {
+    display: grid;
+    flex: 1;
+    grid-template-areas:
+        "art"
+        "words"
+        "facts";
+    align-content: safe center;
+    justify-items: center;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px var(--s5);
+    text-align: center;
+
+    h1 {
+        font-size: 1.875rem;
+        font-weight: 1000;
+        line-height: 1.2;
+        text-wrap: balance;
+    }
+
+    p {
+        max-width: 21em;
+        margin: 6px auto 0;
+        color: var(--dim);
+        font-size: 1.0625rem;
+        text-wrap: balance;
+    }
+
+    .note {
+        margin-top: 18px;
+        font-size: 1rem;
+    }
+
+    @media (max-height: 620px) {
+        padding-block: 8px;
+
+        h1 {
+            font-size: 1.5rem;
+        }
+
+        .note {
+            margin-top: 10px;
+        }
+    }
+
+    // The picture beside the words.
+    @include low {
+        grid-template: "art words" auto "art facts" auto / auto auto;
+        align-items: center;
+        justify-content: center;
+        justify-items: start;
+        column-gap: 28px;
+        text-align: left;
+
+        p {
+            margin-inline: 0;
+        }
+    }
+}
+
+.words {
+    grid-area: words;
+}
+
+.art {
+    display: grid;
+    grid-area: art;
+    place-items: center;
+    width: min(200px, 28dvh);
+    aspect-ratio: 1;
+    margin-bottom: 18px;
+    transform-origin: 50% 90%;
+
+    > svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
+
+    // The chunk itself, much larger than on the path.
+    > span {
+        scale: 1.75;
+    }
+
+    @media (max-height: 700px) {
+        margin-bottom: 10px;
+
+        > span {
+            scale: 1.35;
+        }
+    }
+
+    @media (max-height: 620px) {
+        width: 20dvh;
+
+        > span {
+            scale: 1;
+        }
+    }
+
+    @include low {
+        width: 34dvh;
+        margin: 0;
+    }
+}
+
+.facts {
+    grid-area: facts;
+    margin-top: 24px;
+
+    @media (max-height: 620px) {
+        margin-top: 12px;
+    }
+}
