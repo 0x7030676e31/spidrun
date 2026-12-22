@@ -103,6 +103,11 @@ button {
     }
 }
 
+// No Mercy, also where a screen has just gone and the next is still to come.
+:root[data-heat] body {
+    background: #240809;
+}
+
 // See lib/focusRing.ts.
 :root[data-touch] :focus-visible {
     outline: none;

@@ -4,11 +4,16 @@ import { type Level, levelAt } from "../progression/level";
 import type { DayKey } from "../util/day";
 import { isRanked, type Run } from "./run";
 
+/** Runs from digit 1 to look back on, in each mode. */
+const RECENT = 7;
+
 /** The numbers every screen shows. Always worked out from the saved runs, never saved itself. */
 export interface Overview {
     level: Level;
     coins: number;
     best: Record<"ranked" | "mercy", number>;
+    /** How far the last few went, oldest first. */
+    recent: Record<"ranked" | "mercy", number[]>;
     today: { goal: number; best: number; done: boolean };
     streak: number;
     learning: Learning;
@@ -33,11 +38,18 @@ export function overview(runs: readonly Run[], today: DayKey): Overview {
     }
 
     const done = daysDone(runs);
+    const recent = (mode: "ranked" | "mercy"): number[] =>
+        runs
+            .filter((run) => run.mode === mode)
+            .sort((a, b) => a.at - b.at)
+            .slice(-RECENT)
+            .map((run) => run.to);
 
     return {
         level: levelAt(Math.floor(xp / 100)),
         coins: Math.floor(coins / 100),
         best,
+        recent: { ranked: recent("ranked"), mercy: recent("mercy") },
         today: { goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
         streak: streakOn(done, today),
         learning: learningOf(runs),

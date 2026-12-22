@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createPiDigits, nextUp, overview, type Plans, type Run, type Session } from "@spidrun/core";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { type Account, openAccount } from "../src/account/account";
 import type { LiveSessions, News } from "../src/account/live";
@@ -440,6 +440,63 @@ test("the day moving on changes today and keeps the rest", async () => {
     expect(account.overview().today).toEqual({ goal: 10, best: 0, done: false });
     expect(account.overview().streak).toBe(1);
     expect(overview((await store.load()).runs, day)).toEqual(account.overview());
+});
+
+describe("time running out in No Mercy", () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    async function three(store: Store) {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const account = await open(store);
+        account.begin({ mode: "mercy" });
+
+        for (const digit of [1, 4, 1]) {
+            account.type(digit);
+            account.wait(200);
+        }
+
+        return account;
+    }
+
+    test("ends it without a key, once, at the moment it was empty", async () => {
+        const store = memory();
+        const account = await three(store);
+        account.wait(9000);
+        await vi.advanceTimersByTimeAsync(9200);
+        expect(account.outcome()).toBeNull();
+
+        // Hours later: the phone was asleep.
+        account.wait(3 * 3_600_000);
+        await vi.advanceTimersByTimeAsync(10_000);
+
+        const { run } = account.outcome() ?? {};
+        expect(run).toMatchObject({ mode: "mercy", to: 3 });
+        expect(run?.ms).toBeGreaterThan(10_300);
+        expect(run?.ms).toBeLessThan(10_410);
+        expect(store.saves).toBe(1);
+        expect(account.overview().best).toEqual({ ranked: 0, mercy: 3 });
+    });
+
+    test("ends it at a key that comes too late", async () => {
+        const store = memory();
+        const account = await three(store);
+        account.wait(20_000);
+
+        expect(account.type(5)).toBe("ignored");
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(account.outcome()?.run).toMatchObject({ to: 3 });
+        expect(store.saves).toBe(1);
+    });
+
+    test("leaving after it ran out counts the time until then", async () => {
+        const account = await three(memory());
+        account.wait(60_000);
+        await account.end();
+
+        expect(account.outcome()?.run?.ms).toBeLessThan(10_410);
+    });
 });
 
 /** Every mode has to finish through the account, or the screens drift apart again. */

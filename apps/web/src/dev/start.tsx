@@ -3,7 +3,7 @@ import { render } from "solid-js/web";
 
 import type { Account } from "../account/account";
 import { openStore } from "../account/store";
-import type { Tab } from "../screens/home/Home";
+import type { Place, Tab } from "../screens/home/Home";
 import { typeAlong } from "./autopilot";
 import { DevTools } from "./DevTools";
 import { applyLook } from "./look";
@@ -51,6 +51,7 @@ export interface Dev {
     /** The record to open, when it isn't the device's own. */
     record: string | null;
     tab: Tab | undefined;
+    place: Place | undefined;
     /** Call once the app is on the screen. */
     show: (account: Account, pi: PiDigits) => void;
 }
@@ -66,6 +67,10 @@ export async function startDev(now: number): Promise<Dev> {
         .find(({ name, player: whose }) => name === asked && whose === player);
     sessionStorage.removeItem(NEXT);
 
+    if (scene?.mercy !== undefined) {
+        localStorage.setItem("spidrun:no-mercy", scene.mercy ? "1" : "0");
+    }
+
     if (player !== null && asked !== null) {
         await forget(RECORD);
         const store = openStore(RECORD);
@@ -78,6 +83,7 @@ export async function startDev(now: number): Promise<Dev> {
     return {
         record: player && RECORD,
         tab: scene?.tab,
+        place: scene?.place,
         show(account, pi) {
             const root = document.createElement("div");
             document.body.append(root);

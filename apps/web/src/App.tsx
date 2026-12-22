@@ -18,7 +18,7 @@ import { goAway, isCalm, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
 import { pressSeen } from "./lib/press";
 import { Hello } from "./screens/Hello";
-import { Home, type Tab } from "./screens/home/Home";
+import { Home, type Place, type Tab } from "./screens/home/Home";
 import { ChunkFace, partsOf } from "./screens/learn/Node";
 import { Prep } from "./screens/Prep";
 import { type Ending, endingOf } from "./screens/result/endings";
@@ -26,6 +26,7 @@ import { type Spot, spotsOnScreen } from "./screens/result/gather";
 import { MedalPage } from "./screens/result/MedalPage";
 import { Page } from "./screens/result/Page";
 import { Tally } from "./screens/result/Tally";
+import { Room } from "./screens/room/Room";
 import { LessonScreen } from "./screens/run/LessonScreen";
 import { RunScreen } from "./screens/run/RunScreen";
 import { Rho } from "./ui/Rho";
@@ -39,6 +40,7 @@ interface AppProps {
     pi: PiDigits;
     now: () => number;
     tab?: Tab;
+    place?: Place;
     /** What holds the app, to fade one screen out before the next. */
     root: Element;
 }
@@ -48,7 +50,8 @@ export function App(props: AppProps) {
     const { account } = props;
     const [greeted, setGreeted] = createSignal(!account.overview().fresh);
     const [tab, setTab] = createSignal<Tab>(props.tab ?? "today");
-    const [preparing, setPreparing] = createSignal(false);
+    const [place, setPlace] = createSignal<Place | null>(props.place ?? null);
+    const [isHot, setHot] = createSignal(false);
     const [news, setNews] = createSignal<News | null>(null);
     const [leaving, setLeaving] = createSignal(false);
     const [spots, setSpots] = createSignal<Spot[]>([]);
@@ -84,7 +87,7 @@ export function App(props: AppProps) {
     const begin = (activity: Activity): void => {
         batch(() => {
             setGreeted(true);
-            setPreparing(false);
+            setPlace(null);
             setNews(null);
             account.begin(activity);
         });
@@ -111,7 +114,7 @@ export function App(props: AppProps) {
     };
 
     const close = (): void => void leave(putAway);
-    const showKnown = (): void => void leave(() => setPreparing(true));
+    const open = (next: Place | null): void => void leave(() => setPlace(next));
 
     /** Whether a slip in a perfect pass is told on the run's own screen. */
     const staysOn = (kind: Ending["kind"] | undefined): boolean =>
@@ -159,6 +162,12 @@ export function App(props: AppProps) {
 
         await moveOn(now, now.kind === "medal" && !isCalm() ? spotsOnScreen() : []);
     };
+
+    // Behind every screen, so red fades to red.
+    createEffect(() => {
+        const isRed = showing() ? false : (account.session()?.mode ?? (isHot() ? "mercy" : "")) === "mercy";
+        document.documentElement.toggleAttribute("data-heat", isRed);
+    });
 
     createEffect(on(account.outcome, () => void settle(), { defer: true }));
 
@@ -208,7 +217,7 @@ export function App(props: AppProps) {
                         setTab(next);
                     }}
                     onStart={start}
-                    onShowKnown={showKnown}
+                    onOpen={open}
                     onRegroup={account.regroup}
                 />
             }
@@ -296,16 +305,22 @@ export function App(props: AppProps) {
                     />
                 )}
             </Match>
-            <Match when={preparing()}>
-                <Prep
-                    onStart={() => start({ mode: "place" })}
-                    onBack={() => void leave(() => setPreparing(false))}
+            <Match when={place() === "known"}>
+                <Prep onStart={() => start({ mode: "place" })} onBack={() => open(null)} />
+            </Match>
+            <Match when={place() === "room"}>
+                <Room
+                    overview={account.overview()}
+                    pi={props.pi}
+                    onHeat={setHot}
+                    onStart={(mode) => start({ mode })}
+                    onBack={() => open(null)}
                 />
             </Match>
             <Match when={!greeted()}>
                 <Hello
                     onStart={() => start({ mode: "learn", chunk: 1, section: 0 })}
-                    onShowKnown={showKnown}
+                    onShowKnown={() => open("known")}
                 />
             </Match>
         </Switch>

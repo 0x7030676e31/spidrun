@@ -6,6 +6,7 @@ import {
     type KeyEffect,
     type PiDigits,
     type Plans,
+    reserveAt,
     type Session,
     type Span,
 } from "@spidrun/core";
@@ -25,6 +26,7 @@ import { Keypad } from "./Keypad";
 import { LeaveSheet } from "./LeaveSheet";
 import { PeekButton } from "./PeekButton";
 import { usePeek } from "./peeking";
+import { Reserve } from "./Reserve";
 import styles from "./RunScreen.module.scss";
 import { Slipped } from "./Slipped";
 import { Tape } from "./Tape";
@@ -34,6 +36,10 @@ import { useTyping } from "./typing";
 const GLOWS = [25, 50, 100];
 /** Pace means nothing before this. */
 const PACE_AFTER = 2000;
+/** From here on the time left turns red. */
+const LOW = 0.35;
+/** Numbers from here on are set smaller where there is little room. */
+const LONG = 10_000;
 
 interface RunScreenProps {
     session: Session;
@@ -62,8 +68,18 @@ export function RunScreen(props: RunScreenProps) {
     const peeking = usePeek(props);
     const view = useRewind(() => props.session);
     const [passed, setPassed] = createSignal(0);
+    const [isLow, setLow] = createSignal(false);
     const mode = () => props.session.mode;
     const typed = () => view().reached - view().from + 1;
+    /** The big number is where in pi the player is, so what is typed here is said under it. */
+    const under = (): string =>
+        mode() === "pass"
+            ? `of ${CHUNK}`
+            : view().from > 1
+              ? `${count(typed())} typed`
+              : typed() === 1
+                ? "digit"
+                : "digits";
     const inRow = () => view().reached - (view().slips.at(-1) ?? view().from) + 1;
     const glow = createMemo(() => GLOWS.filter((digits) => inRow() >= digits).length);
     const missing = () => (props.slipped ? props.session.reached + 1 : null);
@@ -92,6 +108,7 @@ export function RunScreen(props: RunScreenProps) {
         const { startedAt, endedAt } = props.session;
 
         setPassed(startedAt === null ? 0 : (endedAt ?? props.now()) - startedAt);
+        setLow((reserveAt(props.session, endedAt ?? props.now()) ?? 1) < LOW);
     };
 
     onMount(() => {
@@ -100,7 +117,11 @@ export function RunScreen(props: RunScreenProps) {
     });
 
     return (
-        <main class={styles.run} data-leaving={props.leaving || undefined}>
+        <main
+            class={styles.run}
+            data-leaving={props.leaving || undefined}
+            data-mercy={mode() === "mercy" || undefined}
+        >
             <header class={styles.bar} data-peek={mode() === "practice" || undefined}>
                 <button
                     type="button"
@@ -112,11 +133,13 @@ export function RunScreen(props: RunScreenProps) {
                 </button>
                 <Show when={!(__DEV_UI__ && mode() === "pass" && isDesign("pass", "ring"))}>
                     <output class={styles.count} aria-live="off">
-                        <b data-glow={glow()}>{count(typed())}</b>
-                        <span>{view().to !== null ? `of ${CHUNK}` : typed() === 1 ? "digit" : "digits"}</span>
+                        <b data-glow={glow()} data-long={view().reached >= LONG || undefined}>
+                            {count(mode() === "pass" ? typed() : view().reached)}
+                        </b>
+                        <span>{under()}</span>
                     </output>
                 </Show>
-                <Show when={mode() === "ranked" || mode() === "practice"}>
+                <Show when={["ranked", "mercy", "practice"].includes(mode())}>
                     <div class={styles.pace}>
                         <time>{duration(passed())}</time>
                         <Show when={passed() > PACE_AFTER}>
@@ -132,13 +155,16 @@ export function RunScreen(props: RunScreenProps) {
                         Done
                     </button>
                 </Show>
-                <Show when={props.session.lives !== null && mode() !== "pass"}>
+                <Show when={props.session.lives !== null && mode() !== "pass" && mode() !== "mercy"}>
                     <Hearts left={props.session.lives ?? 0} />
                 </Show>
                 <Show when={mode() === "practice"}>
                     <PeekButton disabled={props.session.endedAt !== null} onPress={peeking.peek} />
                 </Show>
             </header>
+            <Show when={mode() === "mercy"}>
+                <Reserve session={props.session} now={props.now} low={isLow()} />
+            </Show>
             <Show when={mode() === "place"}>
                 <div class={styles.goal}>
                     <div>

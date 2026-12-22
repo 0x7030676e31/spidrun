@@ -12,6 +12,9 @@ import { Today } from "./Today";
 
 export type Tab = "today" | "learn" | "ranked";
 
+/** A screen in front of the tabs, before something is typed. */
+export type Place = "known" | "room";
+
 const TABS = [
     { id: "today", name: "Today", icon: HomeIcon },
     { id: "learn", name: "Learn", icon: MapIcon },
@@ -26,7 +29,7 @@ interface HomeProps {
     news: News | null;
     onTab: (tab: Tab) => void;
     onStart: (activity: Activity) => void;
-    onShowKnown: () => void;
+    onOpen: (place: Place) => void;
     onRegroup: (chunk: number, plan: Plan) => Promise<void>;
 }
 
@@ -72,7 +75,7 @@ export function Home(props: HomeProps) {
                                 overview={props.overview}
                                 plans={props.plans}
                                 onStart={props.onStart}
-                                onShowKnown={props.onShowKnown}
+                                onOpen={props.onOpen}
                             />
                         </Match>
                         <Match when={props.tab === "learn"}>
@@ -82,15 +85,12 @@ export function Home(props: HomeProps) {
                                 pi={props.pi}
                                 news={props.news}
                                 onStart={props.onStart}
-                                onShowKnown={props.onShowKnown}
+                                onShowKnown={() => props.onOpen("known")}
                                 onRegroup={props.onRegroup}
                             />
                         </Match>
                         <Match when={props.tab === "ranked"}>
-                            <Ranked
-                                overview={props.overview}
-                                onStart={() => props.onStart({ mode: "ranked" })}
-                            />
+                            <Ranked overview={props.overview} onOpen={props.onOpen} />
                         </Match>
                     </Switch>
                 </div>

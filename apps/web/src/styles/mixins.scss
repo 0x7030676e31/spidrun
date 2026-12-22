@@ -140,3 +140,21 @@
     font-family: var(--font-digits);
     font-variant-numeric: tabular-nums;
 }
+
+// No Mercy's red, the same in both themes and with every color the player picks.
+@mixin heat {
+    --bg: #240809;
+    --line: rgb(255 190 170 / 26%);
+    --text: #fff;
+    --dim: #ffc2b0;
+    --track: rgb(0 0 0 / 30%);
+    --key: #43201a;
+    --key-edge: #2a100c;
+    --lock: rgb(255 190 170 / 26%);
+    --lock-ink: #b98577;
+    --quiet: #ffb59e;
+    --gold: #ffd257;
+    --go: #f0401c;
+    --go-edge: #93200a;
+    --go-low: #93200a;
+}

@@ -1,6 +1,6 @@
 import type { Activity } from "@spidrun/core";
 
-import type { Tab } from "../screens/home/Home";
+import type { Place, Tab } from "../screens/home/Home";
 import type { Typing } from "./autopilot";
 import type { PlayerId } from "./players";
 
@@ -9,6 +9,9 @@ export interface Scene {
     name: string;
     player: PlayerId;
     tab?: Tab;
+    place?: Place;
+    /** Which mode was picked last in the room. */
+    mercy?: boolean;
     activity?: Activity;
     typing?: Typing;
 }
@@ -59,6 +62,13 @@ export const SCENES: Record<string, readonly Scene[]> = {
             activity: { mode: "checkpoint", index: 0 },
             typing: { to: 30, slips: 3 },
         },
+    ],
+    "No Mercy": [
+        { name: "Room, Ranked", player: "month", place: "room", mercy: false },
+        { name: "Room, No Mercy", player: "month", place: "room", mercy: true },
+        { name: "Room, never played", player: "new", place: "room", mercy: true },
+        { name: "Typing", player: "month", activity: { mode: "mercy" }, typing: { to: 48 } },
+        { name: "Beaten", player: "week", activity: { mode: "mercy" }, typing: { to: 131, slips: 1 } },
     ],
     "Runs from digit 1": [
         { name: "Show what you know", player: "new", activity: { mode: "place" }, typing: { to: 95 } },

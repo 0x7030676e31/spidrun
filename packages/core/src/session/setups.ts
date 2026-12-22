@@ -13,6 +13,10 @@ export function rankedSetup(): Setup {
     return { mode: "ranked", lives: LIVES, steps: [{ kind: "type", from: 1, to: null }] };
 }
 
+export function mercySetup(): Setup {
+    return { mode: "mercy", lives: 1, drains: true, steps: [{ kind: "type", from: 1, to: null }] };
+}
+
 export function passSetup(chunk: number, groups: readonly Span[]): Setup {
     const [from, to] = chunkSpan(chunk);
 
@@ -119,7 +123,7 @@ export function mendSetup(position: number, all: readonly Span[]): Setup {
 
 /** What the player chose to do. */
 export type Activity =
-    | { mode: "ranked" | "place" }
+    | { mode: "ranked" | "mercy" | "place" }
     | { mode: "pass" | "practice"; chunk: number }
     | { mode: "learn"; chunk: number; section: number }
     | { mode: "mend"; position: number }
@@ -145,6 +149,8 @@ export function setupFor(
     switch (activity.mode) {
         case "ranked":
             return rankedSetup();
+        case "mercy":
+            return mercySetup();
         case "place":
             return placeSetup();
         case "pass":

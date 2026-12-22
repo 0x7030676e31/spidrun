@@ -4,10 +4,11 @@ import { Show } from "solid-js";
 import { count } from "../../lib/format";
 import { Button } from "../../ui/Button";
 import { Rho } from "../../ui/Rho";
+import type { Place } from "./Home";
 import scroll from "./Page.module.scss";
 import styles from "./Ranked.module.scss";
 
-export function Ranked(props: { overview: Overview; onStart: () => void }) {
+export function Ranked(props: { overview: Overview; onOpen: (place: Place) => void }) {
     const today = () => props.overview.today;
     const left = () => Math.max(0, today().goal - today().best);
 
@@ -44,7 +45,7 @@ export function Ranked(props: { overview: Overview; onStart: () => void }) {
                     </div>
                 </Show>
             </section>
-            <Button kind="main" onClick={() => props.onStart()}>
+            <Button kind="main" onClick={() => props.onOpen("room")}>
                 Start a run
             </Button>
         </main>

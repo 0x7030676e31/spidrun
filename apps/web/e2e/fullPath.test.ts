@@ -38,6 +38,7 @@ async function firstRun(page: Page, digits: number): Promise<void> {
     await goHome(page);
     await toRanked(page);
     await button(page, "Start a run").click();
+    await button(page, "Start").click();
     await page.getByLabel("3 of 3 lives left").waitFor();
     await type(page, 1, digits);
 }
@@ -121,6 +122,52 @@ test("three slips end a run, and a tap hurries its result", async () => {
     await button(page, "Start a run").waitFor();
     expect((await stats(page)).best).toBe("5");
     expect(errors).toEqual([]);
+});
+
+describe("No Mercy", () => {
+    const start = async (page: Page): Promise<void> => {
+        await goHome(page);
+        await toRanked(page);
+        await button(page, "Start a run").click();
+        await page.getByRole("radio", { name: "No Mercy" }).click();
+        await button(page, "Bring it on").click();
+        await page.locator("[data-caret]").waitFor();
+    };
+
+    test("one slip ends it, and it keeps a best of its own and the last pick", async () => {
+        const { page, errors } = await openApp(site, context);
+        await start(page);
+        await type(page, 1, 14);
+        await miss(page, 15);
+        await page.getByRole("heading", { name: "New best!" }).waitFor();
+        await page.locator('[data-stat="reached"]').click();
+        await button(page, "Done").click();
+        await button(page, "Start a run").waitFor();
+        expect(await stats(page)).toMatchObject({ best: "0", streak: "1" });
+
+        await page.reload();
+        await toRanked(page);
+        await button(page, "Start a run").click();
+        await button(page, "Bring it on").waitFor();
+        await page.getByRole("img", { name: "Last runs: 14" }).waitFor();
+        await page.keyboard.press("ArrowLeft");
+        await button(page, "Start").waitFor();
+        await page.getByText("Your runs will show up here.").waitFor();
+        await page.keyboard.press("Escape");
+        await button(page, "Start a run").waitFor();
+        expect(errors).toEqual([]);
+    });
+
+    test("time runs out by itself, also while it asks about leaving", async () => {
+        const { page, errors } = await openApp(site, context);
+        await start(page);
+        await type(page, 1, 5);
+        await page.keyboard.press("Escape");
+        await button(page, "End run").waitFor();
+        await page.getByText("Time ran out.").waitFor({ timeout: 13_000 });
+        expect((await stats(page)).reached).toBe("5");
+        expect(errors).toEqual([]);
+    }, 25_000);
 });
 
 describe("closing the app", () => {
@@ -268,7 +315,7 @@ describe("learning", () => {
         await button(page, "Learn").click();
         await page.locator('button[data-state="done"]').first().click();
         await button(page, "Practice").click();
-        await page.getByText("of 100").waitFor();
+        await button(page, "Peek at this group").waitFor();
         await type(page, 1, 30);
         await page.waitForTimeout(150);
         await page.reload();
@@ -437,6 +484,18 @@ test("every screen fits small and large windows", async () => {
     await page.keyboard.press("Escape");
     await toRanked(page);
     await button(page, "Start a run").click();
+    await page.waitForTimeout(300);
+    await check("room");
+    await page.getByRole("radio", { name: "No Mercy" }).click();
+    await page.waitForTimeout(600);
+    await check("room, No Mercy");
+    await button(page, "Bring it on").click();
+    await page.getByRole("heading", { name: "One mistake" }).waitFor({ state: "detached" });
+    // Changing the window's size takes longer than No Mercy gives.
+    await page.keyboard.press("Escape");
+    await button(page, "Start a run").click();
+    await page.getByRole("radio", { name: "Ranked" }).click();
+    await button(page, "Start").click();
     await page.getByLabel("3 of 3 lives left").waitFor();
     await type(page, 1, 25);
     await check("run");

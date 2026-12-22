@@ -1,4 +1,4 @@
-import { covers, type PiDigits, type Session, type Span, stepOf } from "@spidrun/core";
+import { covers, isRanked, type PiDigits, type Session, type Span, stepOf } from "@spidrun/core";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 
 import { isDesign } from "../../dev/designs";
@@ -71,7 +71,7 @@ function Lines(props: TapeProps & { start: number }) {
     const caret = () => Math.min(next(), session().to ?? next());
     const current = createMemo(() => lineOf(caret()));
     const slips = createMemo(() => new Set(session().slips));
-    const top = Math.max(0, lineOf(props.start) - (mode === "ranked" || mode === "place" ? KEPT : 1));
+    const top = Math.max(0, lineOf(props.start) - (isRanked(mode) || mode === "place" ? KEPT : 1));
     const lines = createMemo(() => {
         const last = session().to;
 

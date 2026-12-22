@@ -13,6 +13,7 @@ import { count } from "../../lib/format";
 import { firstStep, nextStep } from "../../lib/words";
 import { NextIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
+import type { Place } from "./Home";
 import scroll from "./Page.module.scss";
 import styles from "./Today.module.scss";
 
@@ -20,7 +21,7 @@ interface TodayProps {
     overview: Overview;
     plans: Plans;
     onStart: (activity: Activity) => void;
-    onShowKnown: () => void;
+    onOpen: (place: Place) => void;
 }
 
 function greeting({ fresh, today, streak }: Overview): { title: string; text: string } {
@@ -82,7 +83,7 @@ export function Today(props: TodayProps) {
             <Show
                 when={!me().fresh}
                 fallback={
-                    <button type="button" class={styles.know} onClick={() => props.onShowKnown()}>
+                    <button type="button" class={styles.know} onClick={() => props.onOpen("known")}>
                         I already know some digits
                     </button>
                 }
@@ -92,7 +93,7 @@ export function Today(props: TodayProps) {
                     text={
                         me().today.best > 0 ? `Best today ${count(me().today.best)}` : "How far can you get?"
                     }
-                    onPress={() => props.onStart({ mode: "ranked" })}
+                    onPress={() => props.onOpen("room")}
                 />
             </Show>
         </main>

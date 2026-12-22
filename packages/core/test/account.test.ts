@@ -119,6 +119,7 @@ describe("the overview", () => {
             learning: { learned: 0, checkpoints: 0, clean: [], furthest: 0 },
             fresh: true,
             best: { ranked: 0, mercy: 0 },
+            recent: { ranked: [], mercy: [] },
             today: { goal: 10, best: 0, done: false },
             streak: 0,
         });

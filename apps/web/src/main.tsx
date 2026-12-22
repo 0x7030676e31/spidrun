@@ -46,7 +46,10 @@ async function start(): Promise<void> {
             day: (at = now()) => dayKeyFor(new Date(at), 0),
         });
 
-        render(() => <App account={account} pi={pi} now={now} tab={dev?.tab} root={root} />, root);
+        render(
+            () => <App account={account} pi={pi} now={now} tab={dev?.tab} place={dev?.place} root={root} />,
+            root,
+        );
         dev?.show(account, pi);
     } catch (error) {
         console.error("could not start", error);

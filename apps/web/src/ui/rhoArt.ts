@@ -1,4 +1,4 @@
-export type RhoMood = "happy" | "waving" | "running" | "cheer" | "thinking";
+export type RhoMood = "happy" | "waving" | "running" | "cheer" | "thinking" | "angry";
 
 const INK = "#35241d";
 const GLINT = "#fff5df";
@@ -7,8 +7,8 @@ const SHADE = "#bc733d";
 const EAR = "#f3a18a";
 const CREAM = "#ffe4b9";
 const BLUSH = "#f0866b";
-const BAND = "#58cc02";
-const BAND_SHADE = "#328a10";
+const GREEN: Band = { face: "#58cc02", shade: "#328a10", pi: "#efffcf" };
+const RED: Band = { face: "#ff3d1f", shade: "#b5210c", pi: "#ffe3d6" };
 
 const BODY =
     "M60 26C82 26 98 37 102 55C107 75 99 92 85 99C73 105 48 105 35 99C20 92 13 74 18 55C22 37 39 26 60 26Z";
@@ -36,11 +36,18 @@ const paw = (x: number, y: number, angle: number): string =>
 const arm = (d: string, x: number, y: number, angle: number): string =>
     line(d, 11, SHADE) + line(d, 8.4, FUR) + paw(x, y, angle);
 
+interface Band {
+    face: string;
+    shade: string;
+    pi: string;
+}
+
 interface Mood {
     behind?: string;
     face: string;
     front?: string;
     around?: string;
+    band?: Band;
 }
 
 const MOODS: Record<RhoMood, Mood> = {
@@ -60,6 +67,11 @@ const MOODS: Record<RhoMood, Mood> = {
     thinking: {
         face: eyes(1.5, -2) + line("M56 78Q61 76 65 78", 2.5),
         front: paw(37, 86, 46) + paw(73, 86, -31),
+    },
+    angry: {
+        face: eyes(0, 1, 5) + line("M38 52L51 57M69 57L82 52M53 80Q60 75 67 80", 3.3),
+        front: paw(52, 91, 20) + paw(68, 90, 158),
+        band: RED,
     },
     cheer: {
         behind:
@@ -82,7 +94,7 @@ const RUNNING_FEET =
 
 /** What goes inside Rho's `<svg viewBox="0 0 120 120">`, for the app and the public pages alike. */
 export function rhoArt(mood: RhoMood): string {
-    const { behind = "", face, front = "", around = "" } = MOODS[mood];
+    const { behind = "", face, front = "", around = "", band = GREEN } = MOODS[mood];
     const running = mood === "running";
 
     return [
@@ -90,8 +102,8 @@ export function rhoArt(mood: RhoMood): string {
         running ? `<g opacity="0.55">${line("M7 72H16M4 82H14", 3, "var(--dim)")}</g>` : "",
         running ? '<g transform="translate(-4 0) rotate(7 60 68)">' : "<g>",
         ear(27) + ear(93),
-        area("M98 49C104 44 110 42 116.5 42.5L112.5 47L117 50.5C110 52.5 104 53.5 98 54Z", BAND_SHADE),
-        area("M98 53C105 54 111 58 114 64L109 63L110 68.5C104 65.5 100 61.5 97 58Z", BAND),
+        area("M98 49C104 44 110 42 116.5 42.5L112.5 47L117 50.5C110 52.5 104 53.5 98 54Z", band.shade),
+        area("M98 53C105 54 111 58 114 64L109 63L110 68.5C104 65.5 100 61.5 97 58Z", band.face),
         running ? RUNNING_FEET : FEET,
         behind,
         area(BODY, SHADE, 'transform="translate(0 3)"') + area(BODY, FUR),
@@ -101,9 +113,9 @@ export function rhoArt(mood: RhoMood): string {
         ),
         `<g opacity="0.55" fill="${BLUSH}"><ellipse cx="38.5" cy="74.5" rx="4.4" ry="2.5"/><ellipse cx="81.5" cy="74.5" rx="4.4" ry="2.5"/></g>`,
         area("M55.5 69.8Q60 68.5 64.5 69.8L61.3 73.3Q60 74.4 58.7 73.3Z", INK),
-        area(HEADBAND, BAND_SHADE, 'transform="translate(0 2.6)"') + area(HEADBAND, BAND),
-        line("M55 41.5Q60 40.7 66 41.5M57.8 41.2L57.1 45M63.3 41.2V44Q63.3 45 64.5 44.8", 1.7, "#efffcf"),
-        `<ellipse cx="99.6" cy="51.6" rx="3.6" ry="4.6" fill="${BAND_SHADE}"/>`,
+        area(HEADBAND, band.shade, 'transform="translate(0 2.6)"') + area(HEADBAND, band.face),
+        line("M55 41.5Q60 40.7 66 41.5M57.8 41.2L57.1 45M63.3 41.2V44Q63.3 45 64.5 44.8", 1.7, band.pi),
+        `<ellipse cx="99.6" cy="51.6" rx="3.6" ry="4.6" fill="${band.shade}"/>`,
         face + front,
         "</g>",
         around,

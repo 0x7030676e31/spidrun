@@ -8,6 +8,7 @@ import {
     nextUp,
     type Plans,
     planFor,
+    ranOut,
 } from "@spidrun/core";
 
 import type { Outcome } from "../../account/account";
@@ -64,23 +65,25 @@ export type Ending =
 const DONE: readonly Action[] = [{ label: "Continue" }];
 
 function afterRanked({ session, before, after }: Outcome): Ending {
-    const { reached } = session;
-    const best = before.best.ranked;
-    const isBest = after.best.ranked > best;
+    const { mode, reached } = session;
+    const kind = mode === "mercy" ? "mercy" : "ranked";
+    const best = before.best[kind];
+    const isBest = after.best[kind] > best;
+    const rest = isBest
+        ? best > 0
+            ? `${count(reached - best)} more than before.`
+            : "Your first one counts."
+        : best > 0
+          ? `Your best${kind === "mercy" ? " in No Mercy" : ""} is ${count(best)}.`
+          : "";
 
     return {
         kind: "tally",
         digits: reached,
         isGreat: isBest,
         title: isBest ? "New best!" : reached === 1 ? "digit" : "digits",
-        text: !isBest
-            ? best > 0
-                ? `Your best is ${count(best)}.`
-                : ""
-            : best > 0
-              ? `${count(reached - best)} more than before.`
-              : "Your first one counts.",
-        actions: [{ label: "Play again", activity: { mode: "ranked" } }, { label: "Done" }],
+        text: `${ranOut(session) ? "Time ran out. " : ""}${rest}`,
+        actions: [{ label: "Play again", activity: { mode: kind } }, { label: "Done" }],
     };
 }
 

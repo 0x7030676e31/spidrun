@@ -18,6 +18,8 @@ import {
     press,
     type Run,
     repeat,
+    runOut,
+    runsOutAt,
     type Session,
     setupFor,
     startSession,
@@ -121,6 +123,7 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
     const [waiting, setWaiting] = createSignal<readonly Run[]>([]);
     const totals = createRoot(() => createMemo(() => overview(runs(), today())));
     let release = (): void => {};
+    let alarm: ReturnType<typeof setTimeout> | undefined;
 
     const add = (run: Run): void => {
         setRuns((all) => (all.some((known) => known.id === run.id) ? all : [...all, run]));
@@ -166,6 +169,30 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
 
             setOutcome({ session: ended, run: null, before: same, after: same, ...finished });
         });
+    };
+
+    /** Waits for the time reserve to run out, in case no key comes before. */
+    const watchTime = (): void => {
+        clearTimeout(alarm);
+        const current = session();
+        const out = current?.endedAt === null ? runsOutAt(current) : null;
+
+        if (current && out !== null) {
+            alarm = setTimeout(() => {
+                const late = runOut(current, now());
+
+                if (session() !== current) {
+                    return;
+                }
+
+                if (late === current) {
+                    watchTime();
+                } else {
+                    setSession(late);
+                    void finish(late);
+                }
+            }, out - now());
+        }
     };
 
     const checkDay = (): void => {
@@ -220,11 +247,12 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
 
             const typed = press(current, pi, digit, now());
 
-            if (typed.effect === "ignored") {
+            if (typed.session === current) {
                 return "ignored";
             }
 
             setSession(typed.session);
+            watchTime();
 
             if (typed.session.endedAt === null) {
                 drafts.keep(typed.session);
@@ -247,7 +275,8 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
                 return;
             }
 
-            const ended = endSession(current, now());
+            const at = now();
+            const ended = endSession(runOut(current, at), at);
             setSession(ended);
             await finish(ended);
         },

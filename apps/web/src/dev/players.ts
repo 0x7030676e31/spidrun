@@ -53,10 +53,12 @@ interface Progress {
     checkpoints?: number;
     /** Best ranked run on each day before today, oldest first. Every one reached that day's goal. */
     ranked?: readonly number[];
+    /** Yesterday's No Mercy runs, oldest first. */
+    mercy?: readonly number[];
 }
 
 function runsOf(
-    { learned, sections = 0, checkpoints, ranked = [] }: Progress,
+    { learned, sections = 0, checkpoints, ranked = [], mercy = [] }: Progress,
     today: DayKey,
     now: number,
 ): Run[] {
@@ -86,6 +88,7 @@ function runsOf(
                 coins: 2000,
             });
         }),
+        ...mercy.map((best, i) => run("mercy", [1, best], { ...old, at: old.at + i, goal: best })),
     ];
 }
 
@@ -98,8 +101,18 @@ const MONTH = upTo(23).map((day) => Math.round(900 + 700 * Math.sin(day * 1.7) *
 
 export const PLAYERS = {
     new: { name: "First visit", runs: () => [] },
-    week: player("First week, chunk 4", { learned: 3, sections: 1, ranked: [31, 44, 40, 73, 118, 130] }),
-    month: player("A month in, chunk 18", { learned: 17, sections: 3, ranked: MONTH }),
+    week: player("First week, chunk 4", {
+        learned: 3,
+        sections: 1,
+        ranked: [31, 44, 40, 73, 118, 130],
+        mercy: [12, 57],
+    }),
+    month: player("A month in, chunk 18", {
+        learned: 17,
+        sections: 3,
+        ranked: MONTH,
+        mercy: [88, 141, 64, 268, 120],
+    }),
     ready: player("Ready for a perfect pass", { learned: 17, sections: 4, ranked: MONTH }),
     checkpoint: player("At a checkpoint", { learned: 10, checkpoints: 0, ranked: [310, 402, 388] }),
     all: player("Knows all 100,000", { learned: 1000, ranked: [9400] }),

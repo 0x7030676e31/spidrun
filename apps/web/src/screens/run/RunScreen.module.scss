@@ -24,6 +24,15 @@
         transition: opacity 130ms ease-in;
     }
 
+    &[data-mercy] {
+        @include heat;
+
+        --go: #ff6a3c;
+
+        background: linear-gradient(#4a0f0c, #210909 46%);
+        color: var(--text);
+    }
+
     // The digits and the keypad side by side.
     @include low {
         display: grid;
@@ -85,6 +94,12 @@
 
         @media (max-height: 620px) {
             font-size: 1.75rem;
+        }
+
+        &[data-long] {
+            @media (max-width: 380px) {
+                font-size: 1.5rem;
+            }
         }
 
         &[data-glow="1"] {

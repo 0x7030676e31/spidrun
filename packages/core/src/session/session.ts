@@ -1,5 +1,6 @@
 import type { PiDigits } from "../pi/digits";
 import { covers, type Span } from "../util/span";
+import { refilled, runOut } from "./reserve";
 
 export type Mode =
     | "learn"
@@ -51,6 +52,8 @@ export interface SessionSetup {
     lives: number | null;
     /** The lives there are again after every hundred digits. */
     refill?: number;
+    /** Time runs out unless right digits keep coming. */
+    drains?: boolean;
     /** The player's own groups, for Peek and for showing the one that slipped. */
     groups?: readonly Span[];
     /** The section a lesson is about. */
@@ -98,6 +101,8 @@ export interface Session extends SessionSetup {
     startedAt: number | null;
     lastKeyAt: number | null;
     lockedUntil: number;
+    /** What was left of the time reserve at the last key, from 1 to 0. Null in modes without one. */
+    reserve: number | null;
     endedAt: number | null;
     /** Everything asked for was typed. */
     complete: boolean;
@@ -158,6 +163,7 @@ export function startSession(setup: SessionSetup, now = 0): Session {
         startedAt: null,
         lastKeyAt: null,
         lockedUntil: 0,
+        reserve: setup.drains ? 1 : null,
         endedAt: null,
         complete: false,
         timed: true,
@@ -297,7 +303,7 @@ function miss(session: Session, pos: number, now: number): { session: Session; e
     };
 }
 
-/** Types one key at `now` (ms). An ignored key returns the same session. */
+/** Types one key at `now` (ms). An ignored key returns the same session, or an ended one if time ran out before it. */
 export function press(
     session: Session,
     pi: PiDigits,
@@ -306,6 +312,12 @@ export function press(
 ): { session: Session; effect: KeyEffect } {
     if (session.endedAt !== null || session.paused || now < session.lockedUntil) {
         return { session, effect: "ignored" };
+    }
+
+    const late = runOut(session, now);
+
+    if (late !== session) {
+        return { session: late, effect: "ignored" };
     }
 
     const pos = session.reached + 1;
@@ -322,6 +334,7 @@ export function press(
         startedAt,
         reached: pos,
         lastKeyAt: now,
+        reserve: refilled(session, now),
         lives: full && session.refill !== undefined ? session.refill : session.lives,
         splits:
             full && session.steps.length === 1
