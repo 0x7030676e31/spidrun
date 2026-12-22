@@ -1,0 +1,226 @@
+import { describe, expect, test } from "vitest";
+
+import {
+    createPiDigits,
+    endSession,
+    finishSession,
+    goalOn,
+    levelAt,
+    levelCost,
+    type Mode,
+    overview,
+    paid,
+    press,
+    type Run,
+    startSession,
+    xpToReach,
+} from "../src";
+
+const run = (day: string, to: number, over: Partial<Run> = {}): Run => ({
+    id: `${day}:${to}:${over.mode ?? "ranked"}`,
+    mode: "ranked",
+    day,
+    at: Date.parse(`${day}T12:00:00Z`),
+    from: 1,
+    to,
+    ms: to * 400,
+    slips: [],
+    splits: [],
+    goal: 10,
+    xp: 0,
+    coins: 0,
+    ...over,
+});
+
+describe("levels", () => {
+    test("the cost and the way to level 1000", () => {
+        expect([levelCost(1), levelCost(2), levelCost(42)]).toEqual([400, 450, 2450]);
+        expect(xpToReach(1000)).toBe(25_324_650);
+    });
+
+    test.each([
+        [0, 1, 0],
+        [399, 1, 399],
+        [400, 2, 0],
+        [849, 2, 449],
+        [850, 3, 0],
+        [25_324_649, 999, 50_299],
+        [25_324_650, 1000, 0],
+    ])("%i XP is level %i with %i into it", (xp, level, into) => {
+        expect(levelAt(xp)).toMatchObject({ level, into });
+    });
+});
+
+describe("what digits pay, in hundredths", () => {
+    test.each<[Mode, number]>([
+        ["learn", 100],
+        ["practice", 100],
+        ["review", 120],
+        ["sequence", 120],
+        ["ranked", 125],
+        ["mercy", 150],
+    ])("%s", (mode, xp) => {
+        expect(paid(mode, 1)).toEqual({ xp, coins: 1 });
+    });
+
+    test("cutting a session in pieces pays the same", () => {
+        const pieces = Array.from({ length: 7 }, () => paid("ranked", 13).xp).reduce((a, b) => a + b);
+
+        expect(pieces).toBe(paid("ranked", 91).xp);
+    });
+});
+
+describe("the day's goal", () => {
+    test("it is half the best run, rounded up, and at least 10", () => {
+        expect(goalOn([], "2026-12-22")).toBe(10);
+        expect(goalOn([run("2026-12-21", 15)], "2026-12-22")).toBe(10);
+        expect(goalOn([run("2026-12-21", 1843)], "2026-12-22")).toBe(922);
+    });
+
+    test("today's record only counts tomorrow", () => {
+        const runs = [run("2026-12-21", 100), run("2026-12-22", 900)];
+
+        expect(goalOn(runs, "2026-12-22")).toBe(50);
+        expect(goalOn(runs, "2026-12-23")).toBe(450);
+    });
+
+    test("it looks at the last 30 days with a run, so a break doesn't reset it", () => {
+        expect(goalOn([run("2025-01-01", 800)], "2026-12-22")).toBe(400);
+
+        const month = Array.from({ length: 30 }, (_, i) =>
+            run(`2026-11-${String(i + 1).padStart(2, "0")}`, 100),
+        );
+        expect(goalOn([run("2026-10-01", 800), ...month], "2026-12-22")).toBe(50);
+    });
+
+    test("No Mercy counts and practice doesn't", () => {
+        const runs = [
+            run("2026-12-20", 300, { mode: "mercy" }),
+            run("2026-12-21", 9000, { mode: "practice" }),
+        ];
+
+        expect(goalOn(runs, "2026-12-22")).toBe(150);
+    });
+});
+
+describe("the overview", () => {
+    test("a new player", () => {
+        expect(overview([], "2026-12-22")).toEqual({
+            level: { level: 1, into: 0, needs: 400 },
+            coins: 0,
+            best: { ranked: 0, mercy: 0 },
+            today: { goal: 10, best: 0, done: false },
+            streak: 0,
+        });
+    });
+
+    test("modes keep their own best", () => {
+        const { best } = overview(
+            [run("2026-12-20", 300, { mode: "mercy" }), run("2026-12-21", 200)],
+            "2026-12-22",
+        );
+
+        expect(best).toEqual({ ranked: 200, mercy: 300 });
+    });
+
+    test("the streak counts days whose goal one run reached, and waits for today", () => {
+        const runs = [run("2026-12-18", 20), run("2026-12-20", 20), run("2026-12-21", 20)];
+
+        expect(overview(runs, "2026-12-22")).toMatchObject({ streak: 2, today: { done: false } });
+        expect(overview([...runs, run("2026-12-22", 20)], "2026-12-22")).toMatchObject({
+            streak: 3,
+            today: { done: true },
+        });
+        expect(overview(runs, "2026-12-23").streak).toBe(0);
+    });
+
+    test("several short runs don't add up to the goal", () => {
+        const runs = [run("2026-12-22", 6), run("2026-12-22", 7, { id: "again" })];
+
+        expect(overview(runs, "2026-12-22")).toMatchObject({ streak: 0, today: { best: 7, done: false } });
+    });
+
+    test("a run is judged by the goal it was played for, whatever arrives later", () => {
+        const played = run("2026-12-22", 60, { goal: 50 });
+        const late = run("2026-12-21", 5000, { goal: 50 });
+
+        expect(overview([played, late], "2026-12-22").streak).toBe(2);
+    });
+
+    test("the order runs arrive in makes no difference", () => {
+        const runs = [
+            run("2026-12-20", 40),
+            run("2026-12-21", 400),
+            run("2026-12-22", 90, { mode: "mercy" }),
+        ];
+
+        expect(overview([...runs].reverse(), "2026-12-22")).toEqual(overview(runs, "2026-12-22"));
+    });
+});
+
+describe("finishing", () => {
+    const pi = createPiDigits("1".repeat(1000));
+    const typed = (mode: Mode, n: number, from = 1) => {
+        let s = startSession({ id: `s-${mode}-${n}`, mode, from, to: null, lives: 3 });
+
+        for (let i = 0; i < n; i++) {
+            s = press(s, pi, 1, 1000 + i * 100).session;
+        }
+
+        return endSession(s, 1000 + n * 100);
+    };
+    const when = { day: "2026-12-22", at: 1_766_400_000_000 };
+
+    test("it gives the run to save and the account before and after", () => {
+        const done = finishSession([], typed("ranked", 400), when);
+
+        expect(done?.run).toMatchObject({
+            mode: "ranked",
+            from: 1,
+            to: 400,
+            ms: 40_000,
+            goal: 10,
+            xp: 50_000,
+            coins: 400,
+        });
+        expect(done?.before).toEqual(overview([], when.day));
+        expect(done?.after).toEqual(overview(done ? [done.run] : [], when.day));
+        expect(done?.after).toMatchObject({
+            level: { level: 2, into: 100 },
+            coins: 4,
+            best: { ranked: 400 },
+            streak: 1,
+        });
+    });
+
+    test("finishing the same session again saves nothing twice", () => {
+        const session = typed("ranked", 50);
+        const first = finishSession([], session, when);
+        const again = finishSession(first ? [first.run] : [], session, when);
+
+        expect(again).toBeNull();
+    });
+
+    test("nothing typed is nothing to save", () => {
+        expect(
+            finishSession(
+                [],
+                endSession(startSession({ id: "e", mode: "ranked", from: 1, to: null, lives: 3 }), 5),
+                when,
+            ),
+        ).toBeNull();
+    });
+
+    test("a session still going can't be finished", () => {
+        expect(() =>
+            finishSession([], startSession({ id: "e", mode: "ranked", from: 1, to: null, lives: 3 }), when),
+        ).toThrow();
+    });
+
+    test("practice has no goal and sets no record", () => {
+        const done = finishSession([], typed("practice", 80, 101), when);
+
+        expect(done?.run).toMatchObject({ from: 101, to: 180, goal: null });
+        expect(done?.after).toMatchObject({ best: { ranked: 0, mercy: 0 }, streak: 0, today: { best: 0 } });
+    });
+});
