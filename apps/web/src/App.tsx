@@ -75,21 +75,20 @@ export function App(props: AppProps) {
 
     let isGoing = false;
 
-    /** What was pressed springs back while its screen goes, and only then comes what it asked for. */
+    /** The screen goes at once, with what was pressed still springing back, and then comes what it asked for. */
     const leave = async (then: () => void): Promise<void> => {
         if (isGoing) {
             return;
         }
 
         isGoing = true;
-        await pressSeen();
         const back = await goAway(props.root);
         then();
         back();
         isGoing = false;
     };
 
-    /** The same for a press that leaves its screen where it is. */
+    /** For a press that leaves its screen where it is: a very quick one is seen first. */
     const stay = (then: () => void): void => {
         void pressSeen().then(then);
     };

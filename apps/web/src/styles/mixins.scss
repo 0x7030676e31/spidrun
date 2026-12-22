@@ -7,9 +7,8 @@
     }
 }
 
-// Held down. `data-pressed` comes from lib/press.ts, which also sees taps too quick for `:active`.
+// Held down, as lib/press.ts says. Never `:active`, which Android keeps on after the finger has left.
 @mixin pressed {
-    &:active,
     &[data-pressed] {
         @content;
     }
@@ -19,16 +18,15 @@
 @mixin raised($edge, $depth: 5px) {
     box-shadow: 0 $depth 0 $edge;
     transition:
-        transform 190ms var(--ease-spring),
-        box-shadow 190ms var(--ease-spring),
-        filter 190ms var(--ease-settle);
+        transform var(--t-press) var(--ease),
+        box-shadow var(--t-press) var(--ease),
+        filter var(--t-press) var(--ease);
 
     @include pressed {
         box-shadow: 0 0 0 $edge;
         filter: brightness(0.9);
         opacity: 1;
-        transform: translateY($depth) scale(0.985);
-        transition-duration: 40ms;
+        transform: translateY($depth) scale(0.97);
     }
 }
 
@@ -52,14 +50,13 @@
     width: 100%;
     text-align: left;
     transition:
-        background-color 160ms,
-        transform 190ms var(--ease-settle);
+        background-color var(--t-press),
+        transform var(--t-press) var(--ease);
 
     @include pressed {
         background: var(--track);
         opacity: 1;
         transform: scale(0.98);
-        transition-duration: 40ms;
     }
 
     &:focus-visible {

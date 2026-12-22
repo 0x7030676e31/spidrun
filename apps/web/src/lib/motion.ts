@@ -31,7 +31,7 @@ export async function goAway(screen: Element): Promise<() => void> {
         return () => {};
     }
 
-    const going = screen.animate({ opacity: [1, 0] }, { duration: 120, fill: "forwards", easing: "ease-in" });
+    const going = screen.animate({ opacity: [1, 0] }, { duration: 80, fill: "forwards", easing: "ease-in" });
     await going.finished;
 
     return () => going.cancel();

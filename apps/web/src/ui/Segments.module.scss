@@ -38,12 +38,11 @@
         font-weight: 900;
         transition:
             color 180ms,
-            transform 190ms var(--ease-settle);
+            transform var(--t-press) var(--ease);
 
         @include pressed {
             opacity: 1;
             transform: scale(0.94);
-            transition-duration: 40ms;
         }
     }
 

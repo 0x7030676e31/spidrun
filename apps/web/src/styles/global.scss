@@ -87,14 +87,14 @@ button {
     font: inherit;
     touch-action: manipulation;
     transition:
-        transform 190ms var(--ease-spring),
-        opacity 190ms;
+        transform var(--t-press) var(--ease),
+        opacity var(--t-press);
+    user-select: none;
 
     // Text and icons have no edge to go down onto.
     @include pressed {
         opacity: 0.6;
         transform: scale(0.94);
-        transition-duration: 40ms;
     }
 
     &:focus-visible {

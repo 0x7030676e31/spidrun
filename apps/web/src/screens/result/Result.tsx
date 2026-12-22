@@ -4,7 +4,6 @@ import { createSignal, Show } from "solid-js";
 import type { Outcome } from "../../account/account";
 import { slipWords } from "../../dev/designs/slipWords";
 import { goAway } from "../../lib/motion";
-import { pressSeen } from "../../lib/press";
 import { Rho } from "../../ui/Rho";
 import { ChunkFace, partsOf } from "../learn/Node";
 import { type Action, NEXT, type ResultPage, type ResultProps } from "./endings";
@@ -43,7 +42,6 @@ export function Result(props: Props) {
         }
 
         isGoing = true;
-        await pressSeen();
         const back = await goAway(holder);
         setAt(at() + 1);
         back();

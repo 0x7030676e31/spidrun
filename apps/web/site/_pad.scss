@@ -26,8 +26,8 @@
         span {
             grid-area: 1 / 1;
             transition:
-                transform 190ms var(--ease-spring),
-                box-shadow 190ms,
+                transform var(--t-press) var(--ease),
+                box-shadow var(--t-press),
                 background-color 150ms;
         }
 
@@ -45,7 +45,7 @@
             z-index: 2;
         }
 
-        &:active,
+        &[data-pressed],
         &[data-down] {
             &::before {
                 box-shadow: 0 0 0 var(--key-edge);
@@ -54,7 +54,6 @@
             &::before,
             span {
                 transform: translateY(5px);
-                transition-duration: 30ms;
             }
         }
 

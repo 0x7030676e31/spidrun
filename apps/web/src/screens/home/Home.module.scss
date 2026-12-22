@@ -51,8 +51,8 @@
         line-height: 1.2;
         transition:
             color 160ms,
-            transform 190ms var(--ease-spring),
-            opacity 190ms;
+            transform var(--t-press) var(--ease),
+            opacity var(--t-press);
 
         &:focus-visible {
             outline-offset: -4px;
@@ -122,8 +122,8 @@
             transition:
                 color 160ms,
                 background-color 160ms,
-                transform 190ms var(--ease-spring),
-                opacity 190ms;
+                transform var(--t-press) var(--ease),
+                opacity var(--t-press);
 
             @include hover {
                 background: var(--track);

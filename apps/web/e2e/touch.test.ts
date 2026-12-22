@@ -107,6 +107,48 @@ test("a finger that scrolls presses nothing", async () => {
     );
 });
 
+test("a tap that slides a little counts once, and one that slides off doesn't", async () => {
+    const { page, errors } = await openApp(site, context);
+    await page.waitForTimeout(1600);
+    const touch = await context.newCDPSession(page);
+
+    const slide = async (name: string, across: number, down: number): Promise<void> => {
+        const box = await button(page, name).boundingBox();
+        const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+        const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+
+        for (let step = 1; step <= 4; step++) {
+            const at = { x: x + (across * step) / 4, y: y + (down * step) / 4 };
+            await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [at] });
+        }
+
+        await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await page.waitForTimeout(400);
+    };
+
+    await slide("Start from the beginning", 0, -160);
+    await button(page, "Start from the beginning").waitFor();
+    await slide("Start from the beginning", 40, 4);
+    await page.getByRole("progressbar").waitFor();
+    await page.keyboard.press("Escape");
+
+    await page.evaluate(() => {
+        const seen = { clicks: 0 };
+        document.addEventListener("click", () => seen.clicks++, true);
+        Object.assign(window, { seen });
+    });
+    await button(page, "Learn").tap();
+    await slide("Ranked", 24, 0);
+    await button(page, "Start a run").waitFor();
+    expect(await page.evaluate(() => (window as unknown as { seen: { clicks: number } }).seen.clicks)).toBe(
+        2,
+    );
+    expect(await page.locator("[data-pressed]").count()).toBe(0);
+    expect(errors).toEqual([]);
+});
+
 test("focus rings are only for a keyboard", async () => {
     const { page } = await openApp(site, context);
     await button(page, "Start from the beginning").tap();

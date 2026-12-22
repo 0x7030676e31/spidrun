@@ -52,7 +52,7 @@
     border-radius: 50%;
     background: var(--face);
     transition:
-        transform 190ms var(--ease-spring),
+        transform var(--t-press) var(--ease),
         filter var(--t-hover) var(--ease-hover);
 
     b {
@@ -85,7 +85,7 @@
         top: 32px;
         left: 50%;
         transform: translate(-50%, -50%);
-        transition: transform 190ms var(--ease-spring);
+        transition: transform var(--t-press) var(--ease);
     }
 }
 
@@ -96,7 +96,7 @@
 .face {
     fill: var(--face);
     transition:
-        transform 190ms var(--ease-spring),
+        transform var(--t-press) var(--ease),
         filter var(--t-hover) var(--ease-hover);
 }
 
@@ -136,12 +136,10 @@ button {
         > .check .face {
             filter: brightness(0.9);
             transform: translateY(7px);
-            transition-duration: 40ms;
         }
 
         > .check b {
             transform: translate(-50%, calc(-50% + 7px));
-            transition-duration: 40ms;
         }
     }
 }

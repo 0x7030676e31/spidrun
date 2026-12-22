@@ -43,7 +43,9 @@ export function useTyping(props: TypingProps): Typing {
             setWrong(effect === "wrong" ? digit : null);
         }
 
-        if (effect === "wrong") {
+        if (effect === "right") {
+            feedback("key");
+        } else if (effect === "wrong") {
             feedback("wrong");
         }
     };

@@ -22,9 +22,9 @@
         font-size: calc(var(--size) * 0.42);
         touch-action: none;
         transition:
-            transform 190ms var(--ease-spring),
-            box-shadow 190ms,
-            filter 190ms,
+            transform var(--t-press) var(--ease),
+            box-shadow var(--t-press),
+            filter var(--t-press),
             background-color 180ms;
         user-select: none;
 
@@ -32,14 +32,12 @@
             grid-column: 2;
         }
 
-        &:active,
         &[data-pressed],
         &[data-down] {
             box-shadow: none;
             filter: brightness(0.88);
             opacity: 1;
             transform: translateY(5px) scale(0.97);
-            transition-duration: 30ms;
         }
     }
 

@@ -21,7 +21,7 @@
         0 0 3px color-mix(in srgb, var(--go-low) 45%, transparent);
 
     @include hover {
-        &:not([data-pressed], :active) {
+        &:not([data-pressed]) {
             filter: brightness(1.06);
         }
     }

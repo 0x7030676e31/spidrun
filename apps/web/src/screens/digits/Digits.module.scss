@@ -92,7 +92,7 @@
     height: 48px;
     transition:
         opacity 160ms,
-        transform 190ms var(--ease-spring);
+        transform var(--t-press) var(--ease);
 
     @include pressed {
         transform: scale(0.86);
