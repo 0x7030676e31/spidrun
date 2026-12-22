@@ -178,6 +178,10 @@ test("every screen fits small and large windows", async () => {
             );
 
             expect(outside, `${name} at ${width}×${height}`).toEqual([]);
+            expect(
+                await page.evaluate(() => document.documentElement.scrollHeight - innerHeight),
+                `${name} scrolls at ${width}×${height}`,
+            ).toBeLessThanOrEqual(0);
         }
     };
 
