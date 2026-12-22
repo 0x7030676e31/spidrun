@@ -3,16 +3,19 @@ import { covers, type Span } from "../util/span";
 import type { SequenceAbout } from "./drills";
 import { refilled, runOut } from "./reserve";
 
-export type Mode =
-    | "learn"
-    | "pass"
-    | "checkpoint"
-    | "practice"
-    | "place"
-    | "review"
-    | "sequence"
-    | "ranked"
-    | "mercy";
+export const MODES = [
+    "learn",
+    "pass",
+    "checkpoint",
+    "practice",
+    "place",
+    "review",
+    "sequence",
+    "ranked",
+    "mercy",
+] as const;
+
+export type Mode = (typeof MODES)[number];
 
 /** Modes where the player may look at a group. */
 export const PEEKS: ReadonlySet<Mode> = new Set(["learn", "practice", "review", "sequence"]);

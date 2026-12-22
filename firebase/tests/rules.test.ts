@@ -1,15 +1,26 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
     assertFails,
     assertSucceeds,
     initializeTestEnvironment,
     type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { arrayRemove, arrayUnion, deleteDoc, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import {
+    deleteDoc,
+    doc,
+    type Firestore,
+    getDoc,
+    serverTimestamp,
+    setDoc,
+    Timestamp,
+    updateDoc,
+    writeBatch,
+} from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, test } from "vitest";
 
-const RULES_PATH = fileURLToPath(new URL("../firestore.rules", import.meta.url));
+const RULES_PATH = new URL("../firestore.rules", import.meta.url).pathname;
+const MONTH = "accounts/alice/runs/2026-12";
+const PLANS = "accounts/alice/settings/plans";
 
 let env: RulesTestEnvironment;
 
@@ -28,90 +39,149 @@ afterAll(async () => {
     await env.cleanup();
 });
 
-function db(uid: string | null) {
-    return uid === null
-        ? env.unauthenticatedContext().firestore()
-        : env.authenticatedContext(uid).firestore();
+function db(uid: string | null): Firestore {
+    const context = uid === null ? env.unauthenticatedContext() : env.authenticatedContext(uid);
+
+    return context.firestore() as unknown as Firestore;
 }
 
-async function seedLog(uid: string, runs: string[]): Promise<void> {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-        await setDoc(doc(ctx.firestore(), `users/${uid}/log/2026-12`), { runs });
-    });
+const month = (runs: unknown) => ({ runs, at: serverTimestamp() });
+const setting = (rev: number, value: unknown = "{}") => ({ value, rev, at: serverTimestamp() });
+const entry = (rev: number, over: object = {}) => ({
+    kind: "claim",
+    coins: 50,
+    items: [],
+    rev,
+    at: serverTimestamp(),
+    ...over,
+});
+
+/** Alice with an account, one run, her groups and one claim. */
+async function alice(): Promise<Firestore> {
+    const own = db("alice");
+    await setDoc(doc(own, "accounts/alice"), { v: 1, rev: 0 });
+    await setDoc(doc(own, MONTH), month({ a: "1" }));
+    await setDoc(doc(own, PLANS), setting(1));
+    await claim(own, "level:2", 1);
+
+    return own;
 }
 
-describe("profile and log access", () => {
-    test("owner can write and read their profile and log", async () => {
-        const alice = db("alice");
+function claim(own: Firestore, name: string, rev: number, over: object = {}): Promise<void> {
+    const batch = writeBatch(own);
+    batch.update(doc(own, "accounts/alice"), { rev });
+    batch.set(doc(own, `accounts/alice/ledger/${name}`), entry(rev, over));
 
-        await assertSucceeds(setDoc(doc(alice, "users/alice"), { goal: 3500 }));
-        await assertSucceeds(getDoc(doc(alice, "users/alice")));
-        await assertSucceeds(setDoc(doc(alice, "users/alice/log/2026-12"), { runs: ["AQID"] }));
-        await assertSucceeds(getDoc(doc(alice, "users/alice/log/2026-12")));
+    return batch.commit();
+}
+
+describe("who may see an account", () => {
+    test("its owner", async () => {
+        const own = await alice();
+
+        for (const path of ["accounts/alice", MONTH, PLANS, "accounts/alice/ledger/level:2"]) {
+            await assertSucceeds(getDoc(doc(own, path)));
+        }
     });
 
-    test("another user cannot read or write alice's data", async () => {
-        await seedLog("alice", ["AQID"]);
-        const bob = db("bob");
+    test("nobody else, signed in or not", async () => {
+        await alice();
 
-        await assertFails(getDoc(doc(bob, "users/alice")));
-        await assertFails(setDoc(doc(bob, "users/alice"), { goal: 1 }));
-        await assertFails(getDoc(doc(bob, "users/alice/log/2026-12")));
-        await assertFails(updateDoc(doc(bob, "users/alice/log/2026-12"), { runs: arrayUnion("X") }));
+        for (const other of [db("bob"), db(null)]) {
+            for (const path of ["accounts/alice", MONTH, PLANS, "accounts/alice/ledger/level:2"]) {
+                await assertFails(getDoc(doc(other, path)));
+                await assertFails(deleteDoc(doc(other, path)));
+            }
+
+            await assertFails(setDoc(doc(other, MONTH), month({ b: "2" }), { merge: true }));
+            await assertFails(setDoc(doc(other, PLANS), setting(2)));
+        }
     });
 
-    test("unauthenticated access is denied", async () => {
-        const anon = db(null);
+    test("nothing outside accounts can be written", async () => {
+        const own = await alice();
 
-        await assertFails(getDoc(doc(anon, "users/alice")));
-        await assertFails(setDoc(doc(anon, "users/alice/log/2026-12"), { runs: [] }));
-    });
-
-    test("top-level paths outside users/ are denied", async () => {
-        const alice = db("alice");
-
-        await assertFails(setDoc(doc(alice, "leaderboard/x"), { digits: 99_999 }));
-        await assertFails(getDoc(doc(alice, "leaderboard/x")));
-    });
-
-    test("other subcollections under a user are denied", async () => {
-        await assertFails(setDoc(doc(db("alice"), "users/alice/runs/r1"), { digits: 1 }));
+        await assertFails(setDoc(doc(own, "users/alice"), { goal: 1 }));
+        await assertFails(setDoc(doc(own, "leaderboard/x"), { digits: 99_999 }));
+        await assertFails(setDoc(doc(own, "accounts/alice/other/x"), { digits: 1 }));
     });
 });
 
-describe("log is append-only", () => {
-    test("arrayUnion append succeeds", async () => {
-        await seedLog("alice", ["AQID"]);
+describe("runs", () => {
+    test("can be added, and sent again unchanged", async () => {
+        const own = await alice();
 
-        await assertSucceeds(
-            updateDoc(doc(db("alice"), "users/alice/log/2026-12"), { runs: arrayUnion("BAUG") }),
-        );
+        await assertSucceeds(setDoc(doc(own, MONTH), month({ b: "2" }), { merge: true }));
+        await assertSucceeds(setDoc(doc(own, MONTH), month({ a: "1", b: "2" }), { merge: true }));
     });
 
-    test("an update removing an entry fails", async () => {
-        await seedLog("alice", ["AQID", "BAUG"]);
+    test("can't be changed, dropped or removed", async () => {
+        const own = await alice();
 
-        await assertFails(
-            updateDoc(doc(db("alice"), "users/alice/log/2026-12"), { runs: arrayRemove("AQID") }),
-        );
+        await assertFails(setDoc(doc(own, MONTH), month({ a: "999" }), { merge: true }));
+        await assertFails(setDoc(doc(own, MONTH), month({ b: "2" })));
+        await assertFails(deleteDoc(doc(own, MONTH)));
     });
 
-    test("an update adding another field fails", async () => {
-        await seedLog("alice", ["AQID"]);
+    test("need an account, the server's time and the right shape", async () => {
+        await assertFails(setDoc(doc(db("bob"), "accounts/bob/runs/2026-12"), month({ a: "1" })));
 
-        await assertFails(updateDoc(doc(db("alice"), "users/alice/log/2026-12"), { note: "x" }));
+        const own = await alice();
+        const next = doc(own, "accounts/alice/runs/2027-01");
+        await assertFails(setDoc(next, { runs: { a: "1" }, at: Timestamp.fromMillis(1) }));
+        await assertFails(setDoc(next, month(["a"])));
+        await assertFails(setDoc(next, { ...month({ a: "1" }), note: "x" }));
+    });
+});
+
+describe("settings", () => {
+    test("take the next change only, so a device that missed one is refused", async () => {
+        const own = await alice();
+
+        await assertSucceeds(setDoc(doc(own, PLANS), setting(2, '{"1":[[50,50]]}')));
+        await assertFails(setDoc(doc(own, PLANS), setting(2, '{"1":[[100]]}')));
+        await assertFails(setDoc(doc(own, PLANS), setting(9)));
+        await assertFails(setDoc(doc(own, PLANS), setting(3, { 1: "x" })));
+        await assertFails(deleteDoc(doc(own, PLANS)));
+    });
+});
+
+describe("the ledger", () => {
+    test("takes an entry together with the next count", async () => {
+        const own = await alice();
+
+        await assertSucceeds(claim(own, "level:3", 2));
     });
 
-    test("creating a log doc with extra fields or non-array runs fails", async () => {
-        const alice = db("alice");
+    test("refuses an entry alone, a count alone twice, and a device that is behind", async () => {
+        const own = await alice();
 
-        await assertFails(setDoc(doc(alice, "users/alice/log/2026-12"), { runs: [], extra: 1 }));
-        await assertFails(setDoc(doc(alice, "users/alice/log/2026-11"), { runs: "AQID" }));
+        await assertFails(setDoc(doc(own, "accounts/alice/ledger/level:3"), entry(2)));
+        await assertFails(claim(own, "level:3", 1));
+        await assertFails(claim(own, "level:3", 5));
+        await assertFails(claim(own, "level:3", 2, { coins: 1.5 }));
+        await assertFails(claim(own, "level:3", 2, { kind: "gift" }));
     });
 
-    test("owner cannot delete a log doc (no delete-and-recreate around append-only)", async () => {
-        await seedLog("alice", ["AQID"]);
+    test("never changes what is in it", async () => {
+        const own = await alice();
 
-        await assertFails(deleteDoc(doc(db("alice"), "users/alice/log/2026-12")));
+        await assertFails(claim(own, "level:2", 2));
+        await assertFails(updateDoc(doc(own, "accounts/alice/ledger/level:2"), { coins: 5000 }));
+        await assertFails(deleteDoc(doc(own, "accounts/alice/ledger/level:2")));
+    });
+});
+
+describe("a deleted account", () => {
+    test("lets its parts go, and takes nothing new", async () => {
+        const own = await alice();
+        await assertSucceeds(deleteDoc(doc(own, "accounts/alice")));
+
+        await assertFails(setDoc(doc(own, MONTH), month({ late: "1" }), { merge: true }));
+        await assertFails(setDoc(doc(own, PLANS), setting(2)));
+
+        for (const path of [MONTH, PLANS, "accounts/alice/ledger/level:2"]) {
+            await assertSucceeds(deleteDoc(doc(own, path)));
+        }
     });
 });

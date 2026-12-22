@@ -2,27 +2,81 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid;
-    }
+    match /accounts/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
 
-    // Profile: settings, frontier and a cached summary. Private to its owner.
-    match /users/{uid} {
-      allow read, write: if isOwner(uid);
+      function root() {
+        return /databases/$(database)/documents/accounts/$(uid);
+      }
 
-      // Monthly run log: { runs: string[] } of packed run records. Append-only.
-      match /log/{month} {
-        // No delete: delete-and-recreate would get around append-only.
-        allow read: if isOwner(uid);
+      // Parts can only go once the account itself has gone, so nothing can be added back afterwards.
+      function removed() {
+        return owner() && !existsAfter(root());
+      }
 
-        allow create: if isOwner(uid)
-          && request.resource.data.keys().hasOnly(['runs'])
-          && request.resource.data.runs is list;
+      // `rev` counts changes to the ledger. A device may only add to it after seeing every earlier entry.
+      allow read, delete: if owner();
 
-        allow update: if isOwner(uid)
-          && request.resource.data.keys().hasOnly(['runs'])
-          && request.resource.data.runs is list
-          && request.resource.data.runs.hasAll(resource.data.runs);
+      allow create: if owner()
+        && request.resource.data.keys().hasOnly(['v', 'rev'])
+        && request.resource.data.v == 1
+        && request.resource.data.rev == 0;
+
+      allow update: if owner()
+        && request.resource.data.keys().hasOnly(['v', 'rev'])
+        && request.resource.data.v == resource.data.v
+        && request.resource.data.rev == resource.data.rev + 1;
+
+      // A month of packed runs by id. Runs are added, never changed or taken out.
+      match /runs/{part} {
+        function shape() {
+          return request.resource.data.keys().hasOnly(['runs', 'at'])
+            && request.resource.data.runs is map
+            && request.resource.data.at == request.time;
+        }
+
+        function onlyAdds() {
+          let changes = request.resource.data.runs.diff(resource.data.runs);
+
+          return changes.removedKeys().size() == 0 && changes.changedKeys().size() == 0;
+        }
+
+        allow read: if owner();
+        allow create: if owner() && shape() && existsAfter(root());
+        allow update: if owner() && shape() && onlyAdds() && exists(root());
+        allow delete: if removed();
+      }
+
+      // Settings that can be changed on several devices. A device that missed a change is refused.
+      match /settings/{name} {
+        function shape() {
+          return request.resource.data.keys().hasOnly(['value', 'rev', 'at'])
+            && request.resource.data.value is string
+            && request.resource.data.at == request.time;
+        }
+
+        allow read: if owner();
+        allow create: if owner() && shape() && request.resource.data.rev == 1 && existsAfter(root());
+        allow update: if owner() && shape() && request.resource.data.rev == resource.data.rev + 1 && exists(root());
+        allow delete: if removed();
+      }
+
+      // Claims and purchases, each under the name of what it is, so the same one can't exist twice.
+      match /ledger/{entry} {
+        allow read: if owner();
+
+        allow create: if owner()
+          && request.resource.data.keys().hasOnly(['kind', 'coins', 'items', 'rev', 'at'])
+          && request.resource.data.kind in ['claim', 'buy']
+          && request.resource.data.coins is int
+          && request.resource.data.items is list
+          && request.resource.data.at == request.time
+          && request.resource.data.rev == get(root()).data.rev + 1
+          && getAfter(root()).data.rev == request.resource.data.rev;
+
+        allow delete: if removed();
       }
     }
   }
