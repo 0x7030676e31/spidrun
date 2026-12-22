@@ -117,6 +117,7 @@ describe("the overview", () => {
             level: { level: 1, into: 0, needs: 400 },
             coins: 0,
             learning: { learned: 0, checkpoints: 0, clean: [], furthest: 0 },
+            fresh: true,
             best: { ranked: 0, mercy: 0 },
             today: { goal: 10, best: 0, done: false },
             streak: 0,

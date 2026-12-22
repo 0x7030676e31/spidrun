@@ -12,6 +12,8 @@ export interface Overview {
     today: { goal: number; best: number; done: boolean };
     streak: number;
     learning: Learning;
+    /** Nothing was ever saved. */
+    fresh: boolean;
 }
 
 export function overview(runs: readonly Run[], today: DayKey): Overview {
@@ -39,5 +41,6 @@ export function overview(runs: readonly Run[], today: DayKey): Overview {
         today: { goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
         streak: streakOn(done, today),
         learning: learningOf(runs),
+        fresh: runs.length === 0,
     };
 }

@@ -8,7 +8,9 @@ import {
     EASE,
     endSession,
     hide,
+    lessonPlace,
     lessonSetup,
+    mendSetup,
     passSetup,
     peek,
     placeSetup,
@@ -296,5 +298,67 @@ describe("starting", () => {
 
     test("a section that isn't there is refused", () => {
         expect(() => first(1, 1)).toThrow(RangeError);
+    });
+});
+
+describe("the place in a lesson", () => {
+    const at = (session: Session) => {
+        const { stage, stages, next } = lessonPlace(session);
+
+        return [stage, stages, next?.kind ?? null, next?.from ?? null];
+    };
+
+    test("copying belongs to its stage, and the next one is named", () => {
+        const some = player(lesson());
+
+        expect(at(some.session)).toEqual([1, 5, "stage", 26]);
+        some.right(5);
+        expect(at(some.session)).toEqual([1, 5, "copy", 31]);
+    });
+
+    test("stages from an earlier lesson stay in the count", () => {
+        expect(at(lesson([[26, 35]]))).toEqual([4, 5, "stage", 36]);
+    });
+
+    test("a warm-up isn't a stage", () => {
+        expect(at(lesson([], [21, 25]))).toEqual([0, 5, "copy", 26]);
+    });
+
+    test("the extra practice shows once something slipped", () => {
+        const clean = lesson([
+            [26, 35],
+            [36, 40],
+        ]);
+        expect(at(clean)).toEqual([5, 5, null, null]);
+
+        const slipped = player(clean);
+        slipped.slip();
+        slipped.right(15);
+        expect(at(slipped.session)).toEqual([5, 7, "weakest", 26]);
+    });
+});
+
+describe("mending a group", () => {
+    const spans = (position: number) =>
+        mendSetup(position, GROUPS).steps.map(({ kind, from, to }) => [kind, from, to]);
+
+    test("it's seen, asked for, and joined to the one before it, or after the first", () => {
+        expect(spans(33)).toEqual([
+            ["copy", 31, 35],
+            ["stage", 31, 35],
+            ["stage", 26, 35],
+        ]);
+        expect(spans(26).at(-1)).toEqual(["stage", 26, 35]);
+        expect(mendSetup(50, [[1, 100]]).steps).toHaveLength(2);
+    });
+
+    test("it ends with its last stage, also after a slip", () => {
+        const some = player(startSession({ id: "m", ...mendSetup(33, GROUPS) }));
+        some.right(5);
+        some.slip();
+        some.right(5).right(5);
+        expect(some.session.paused).toBe(true);
+        some.apply(carryOn).right(10);
+        expect(some.session.complete).toBe(true);
     });
 });

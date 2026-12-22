@@ -8,6 +8,7 @@ export * from "./pi/compute";
 export * from "./pi/digits";
 export * from "./progression/earning";
 export * from "./progression/level";
+export * from "./session/lessonPlace";
 export * from "./session/session";
 export * from "./session/setups";
 export * from "./util/day";

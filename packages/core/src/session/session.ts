@@ -248,11 +248,10 @@ function finishStep(session: Session, now: number): Session {
         return goTo(done, session.step + 1, now);
     }
 
-    const extraOnly = session.steps.slice(session.step + 1).every((step) => step.kind !== "stage");
+    const later = session.steps.slice(session.step + 1);
+    const over = later.length === 0 || (!session.stumbled && later.every((step) => step.kind !== "stage"));
 
-    return extraOnly && !session.stumbled
-        ? { ...done, complete: true, endedAt: now }
-        : { ...done, paused: true };
+    return over ? { ...done, complete: true, endedAt: now } : { ...done, paused: true };
 }
 
 function openTry(session: Session): Try {

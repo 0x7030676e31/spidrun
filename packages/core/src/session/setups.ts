@@ -1,4 +1,4 @@
-import { chunkSpan, type Plans, planFor, sectionsOf } from "../learning/plan";
+import { chunkOf, chunkSpan, type Plans, planFor, sectionsOf, spanOf } from "../learning/plan";
 import { CHECKPOINT_EVERY, isClean, type Learning, stagesOf } from "../learning/progress";
 import type { Span } from "../util/span";
 import type { SessionSetup, Step } from "./session";
@@ -92,12 +92,40 @@ export function lessonSetup({ chunk, section, groups, before, clean }: LessonAbo
     };
 }
 
+/** The group that broke a perfect pass: seen, from memory, and then together with a neighbor. */
+export function mendSetup(position: number, all: readonly Span[]): Setup {
+    const at = all.findIndex(([from, to]) => position >= from && position <= to);
+    const group = all[at];
+
+    if (!group) {
+        throw new RangeError(`digit ${position} is in none of the groups`);
+    }
+
+    const before = all[at - 1];
+    const after = all[at + 1];
+    const pair = before ? [before, group] : after ? [group, after] : [group];
+    const steps: Step[] = [
+        { kind: "copy", from: group[0], to: group[1] },
+        { kind: "stage", from: group[0], to: group[1] },
+    ];
+
+    if (pair.length > 1) {
+        const [from, to] = spanOf(pair);
+        steps.push({ kind: "stage", from, to });
+    }
+
+    return { mode: "learn", lives: null, groups: pair, steps };
+}
+
 /** What the player chose to do. */
 export type Activity =
     | { mode: "ranked" | "place" }
     | { mode: "pass" | "practice"; chunk: number }
     | { mode: "learn"; chunk: number; section: number }
+    | { mode: "mend"; position: number }
     | { mode: "checkpoint"; index: number };
+
+const groupsOf = (plans: Plans, chunk: number): Span[] => sectionsOf(planFor(plans, chunk), chunk).flat();
 
 /** The group just before a section, wherever it is; null before the first digit. */
 function groupBefore(plans: Plans, chunk: number, section: number): Span | null {
@@ -122,10 +150,9 @@ export function setupFor(
         case "pass":
             return passSetup(activity.chunk);
         case "practice":
-            return practiceSetup(
-                activity.chunk,
-                sectionsOf(planFor(plans, activity.chunk), activity.chunk).flat(),
-            );
+            return practiceSetup(activity.chunk, groupsOf(plans, activity.chunk));
+        case "mend":
+            return mendSetup(activity.position, groupsOf(plans, chunkOf(activity.position)));
         case "checkpoint":
             return checkpointSetup(activity.index, random);
         case "learn": {
