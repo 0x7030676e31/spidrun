@@ -345,7 +345,7 @@ export function App(props: AppProps) {
         const kinds = pages().map(({ kind }) => kind);
         const session = account.session();
 
-        if (showing()) {
+        if (showing() && account.outcome()) {
             return `result: ${kinds.join(", ")}`;
         }
 
@@ -448,9 +448,11 @@ export function App(props: AppProps) {
                         invites={inviteAs() === "card" && wantsInvite()}
                         onInvited={() => setInvited(true)}
                         onTab={(next) => {
-                            setNews(null);
-                            setPlace(null);
-                            setTab(next);
+                            batch(() => {
+                                setNews(null);
+                                setPlace(null);
+                                setTab(next);
+                            });
                         }}
                         onStart={start}
                         onOpen={open}
