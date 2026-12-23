@@ -80,7 +80,7 @@ export function Streak(props: StreakProps) {
                     </div>
                     <Rewards streak={me().streak} longest={me().longest} />
                     <p class={styles.note}>
-                        Rho keeps each headband for good. Every other hundredth day brings a Prism chest and
+                        Rho keeps each headband for good. Days 200, 300 and so on each bring a Prism chest and
                         250 decimals.
                     </p>
                 </section>
