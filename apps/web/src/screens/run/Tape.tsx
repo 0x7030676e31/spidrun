@@ -1,5 +1,6 @@
 import {
     covers,
+    cursorOf,
     isPrompt,
     isRanked,
     type Mode,
@@ -34,9 +35,9 @@ const within = (pos: number, span: Span | null | undefined): boolean =>
 /**
  * - `past`: before what is being typed. `known`: before it, but in the same section.
  * - `fixed`: typed after a slip. `shown`: to be copied. `peeked`: shown as help. `mended`: what the slip should have been.
- * - `slot`: still to come.
+ * - `slot`: still to come. `ahead`: typed, but not checked yet.
  */
-type Look = "past" | "known" | "typed" | "fixed" | "shown" | "peeked" | "mended" | "slot" | "";
+type Look = "past" | "known" | "typed" | "fixed" | "shown" | "peeked" | "mended" | "slot" | "ahead" | "";
 
 interface TapeProps {
     session: Session;
@@ -83,7 +84,8 @@ function Lines(props: TapeProps & { start: number }) {
     const isPage = () => mode === "pass" && !(__DEV_UI__ && !isDesign("pass", "lines"));
     const hasSlots = () => isPage() || STEPWISE.has(mode);
     const session = () => props.session;
-    const next = () => Math.min(session().reached + 1, props.pi.length);
+    const next = () => Math.min(cursorOf(session()), props.pi.length);
+    const ahead = (pos: number) => session().pending[pos - session().reached - 1]?.digit;
     // The caret stays on the last digit when everything is typed.
     const caret = () => Math.min(next(), session().to ?? next());
     const current = createMemo(() => lineAt(caret()));
@@ -95,7 +97,9 @@ function Lines(props: TapeProps & { start: number }) {
 
         return range(
             Math.max(top, current() - KEPT),
-            hasSlots() && last !== null ? lineAt(Math.max(last, props.start)) : current() + 1,
+            hasSlots() && last !== null
+                ? lineAt(Math.max(last, props.start))
+                : Math.max(current(), lineAt(session().reached + session().pending.length)) + 1,
         );
     });
 
@@ -116,6 +120,10 @@ function Lines(props: TapeProps & { start: number }) {
 
         if ((to !== null && pos > to) || (pos === reached + 1 && props.wrong !== null)) {
             return "";
+        }
+
+        if (ahead(pos) !== undefined) {
+            return "ahead";
         }
 
         if (stepOf(session()).kind === "copy") {
@@ -180,6 +188,7 @@ function Lines(props: TapeProps & { start: number }) {
                             origin={origin}
                             pi={props.pi}
                             lookAt={lookAt}
+                            ahead={ahead}
                             passed={session().reached >= line * PER_LINE}
                         />
                     )}
@@ -205,6 +214,8 @@ interface LineProps {
     pi: PiDigits;
     passed: boolean;
     lookAt: (pos: number) => Look;
+    /** The digit typed ahead at a place. */
+    ahead: (pos: number) => number | undefined;
 }
 
 function Line(props: LineProps) {
@@ -221,7 +232,7 @@ function Line(props: LineProps) {
             {[0, 10].map((ten) => (
                 <span>
                     {range(first + ten, first + ten + 9).map((pos) => (
-                        <Digit pos={pos} pi={props.pi} look={props.lookAt(pos)} />
+                        <Digit pos={pos} pi={props.pi} look={props.lookAt(pos)} ahead={props.ahead(pos)} />
                     ))}
                 </span>
             ))}
@@ -229,13 +240,13 @@ function Line(props: LineProps) {
     );
 }
 
-function Digit(props: { pos: number; pi: PiDigits; look: Look }) {
+function Digit(props: { pos: number; pi: PiDigits; look: Look; ahead: number | undefined }) {
     const look = createMemo(() => props.look);
     const isBlank = () => look() === "" || look() === "slot" || props.pos > props.pi.length;
 
     return (
         <i data-pos={props.pos} data-look={look() || undefined}>
-            {isBlank() ? "" : props.pi.at(props.pos)}
+            {isBlank() ? "" : look() === "ahead" ? props.ahead : props.pi.at(props.pos)}
         </i>
     );
 }

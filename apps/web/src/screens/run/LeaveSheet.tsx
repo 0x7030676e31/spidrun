@@ -9,13 +9,16 @@ interface Words {
     title: string;
     text: string;
     leave: string;
+    /** Every digit counts, also when it ends here. */
+    each?: true;
 }
 
-const RUN: Words = { title: "End this run?", text: "It counts up to here.", leave: "End run" };
+const RUN: Words = { title: "End this run?", text: "It counts up to here.", leave: "End run", each: true };
 const PRACTICE: Words = {
     title: "Leave practice?",
     text: "You keep the XP for what you typed.",
     leave: "Leave",
+    each: true,
 };
 
 const WORDS: Record<Mode, Words> = {
@@ -29,6 +32,7 @@ const WORDS: Record<Mode, Words> = {
         title: "Leave the perfect pass?",
         text: "Your sections stay done, and you keep the XP for what you typed.",
         leave: "Leave",
+        each: true,
     },
     checkpoint: {
         title: "Leave the checkpoint?",
@@ -39,10 +43,17 @@ const WORDS: Record<Mode, Words> = {
         title: "Stop here?",
         text: "Every hundred you finished counts as learned.",
         leave: "That's all I know",
+        each: true,
     },
 };
 
-export function LeaveSheet(props: { mode: Mode; open: boolean; onStay: () => void; onLeave: () => void }) {
+export function LeaveSheet(props: {
+    mode: Mode;
+    open: boolean;
+    unchecked: boolean;
+    onStay: () => void;
+    onLeave: () => void;
+}) {
     const words = () => WORDS[props.mode];
     const [keyboard, setKeyboard] = createSignal(false);
 
@@ -51,6 +62,7 @@ export function LeaveSheet(props: { mode: Mode; open: boolean; onStay: () => voi
             when={!keyboard()}
             fallback={
                 <KeyboardOver
+                    hint="A new input starts with your next run."
                     onBack={() => {
                         setKeyboard(false);
                         props.onStay();
@@ -59,7 +71,10 @@ export function LeaveSheet(props: { mode: Mode; open: boolean; onStay: () => voi
             }
         >
             <Sheet open={props.open} title={words().title} onClose={props.onStay}>
-                <p>{words().text}</p>
+                <p>
+                    {words().text}
+                    <Show when={props.unchecked && words().each}> What you haven't checked doesn't.</Show>
+                </p>
                 <Button kind="main" onClick={() => props.onStay()}>
                     Keep going
                 </Button>

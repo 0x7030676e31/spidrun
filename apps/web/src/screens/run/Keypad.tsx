@@ -1,15 +1,22 @@
-import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 
 import { ORDERS, PAD, type Pad } from "../../lib/keypadPath";
 import { isCalm } from "../../lib/motion";
 import { padLook } from "../../lib/settings";
+import { DeleteIcon, TickIcon } from "../../ui/icons";
 import { Guide, type GuideProps, useWalk } from "./Guide";
 import styles from "./Keypad.module.scss";
+import type { Tool } from "./typing";
+
+const TOOL_NAMES: Record<Tool, string> = { back: "Delete", check: "Check" };
+const SPOTS = ["left", "middle", "right"] as const;
 
 interface KeypadProps {
     /** The key held on a real keyboard, drawn as pressed here too. */
-    down: number | null;
+    down: number | Tool | null;
     onDigit: (digit: number) => void;
+    /** Adds Delete and Check beside the zero, for Runway. */
+    onTool?: (tool: Tool) => void;
     /** Shows the way through a group on the keys. */
     guide?: GuideProps | null;
     /** The wrong key just pressed. */
@@ -19,6 +26,26 @@ interface KeypadProps {
 export function Keypad(props: KeypadProps) {
     let keys!: HTMLDivElement;
     const [wide, setWide] = createSignal<number>(PAD.width);
+    const zero = () => (props.onTool && padLook().zero === "wide" ? "middle" : padLook().zero);
+    /** The keys from the top left. */
+    const layout = createMemo((): (number | Tool)[] => {
+        const digits = [...ORDERS[padLook().order]].map(Number);
+
+        if (!props.onTool) {
+            return [...digits, 0];
+        }
+
+        const tools: Tool[] = padLook().check === "left" ? ["check", "back"] : ["back", "check"];
+
+        return [...digits, ...SPOTS.map((spot) => (spot === zero() ? 0 : (tools.shift() ?? "back")))];
+    });
+    const pressKey = (key: number | Tool): void => {
+        if (typeof key === "number") {
+            props.onDigit(key);
+        } else {
+            props.onTool?.(key);
+        }
+    };
     const pad = (): Pad => {
         const look = padLook();
         const width = look.keys === "wide" ? wide() : PAD.width;
@@ -28,14 +55,14 @@ export function Keypad(props: KeypadProps) {
             height: PAD.height,
             pitch: (width + PAD.pitch - PAD.key) / 3,
             order: ORDERS[look.order],
-            zero: look.zero,
+            zero: zero(),
         };
     };
     const guide = () => props.guide ?? null;
     const at = useWalk(guide);
     const isWhole = () => Boolean(guide()?.whole) && at() === 0;
     const next = () => guide()?.digits.charAt(at()) || null;
-    const isOnWay = (digit: number) => isWhole() && Boolean(guide()?.digits.includes(String(digit)));
+    const isOnWay = (digit: number | Tool) => isWhole() && Boolean(guide()?.digits.includes(String(digit)));
 
     onMount(() => {
         // Wide keys are as wide as the screen makes them, and what is drawn on them has to know.
@@ -74,28 +101,30 @@ export function Keypad(props: KeypadProps) {
             data-size={padLook().size}
             data-keys={padLook().keys}
             data-place={padLook().place}
-            data-zero={padLook().zero}
+            data-zero={props.onTool ? "row" : zero()}
         >
-            <For each={[...ORDERS[padLook().order], "0"].map(Number)}>
-                {(digit) => (
+            <For each={layout()}>
+                {(key) => (
                     <button
                         type="button"
-                        data-digit={digit}
-                        data-down={props.down === digit || undefined}
-                        data-next={next() === String(digit) || undefined}
-                        data-way={isOnWay(digit) || undefined}
+                        data-digit={typeof key === "number" ? key : undefined}
+                        data-tool={typeof key === "string" ? key : undefined}
+                        aria-label={typeof key === "string" ? TOOL_NAMES[key] : undefined}
+                        data-down={props.down === key || undefined}
+                        data-next={next() === String(key) || undefined}
+                        data-way={isOnWay(key) || undefined}
                         // At the touch, not at the lift: fast typing overlaps keys.
                         onPointerDown={(event) => {
                             if (event.button === 0) {
                                 event.preventDefault();
-                                props.onDigit(digit);
+                                pressKey(key);
                             }
                         }}
                         // A screen reader or Enter clicks without a pointer, which counts no taps.
-                        onClick={(event) => event.detail === 0 && props.onDigit(digit)}
+                        onClick={(event) => event.detail === 0 && pressKey(key)}
                         onContextMenu={(event) => event.preventDefault()}
                     >
-                        {digit}
+                        {key === "back" ? <DeleteIcon /> : key === "check" ? <TickIcon /> : key}
                     </button>
                 )}
             </For>

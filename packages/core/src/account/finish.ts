@@ -142,6 +142,7 @@ export function finishSession(
     const run: Run = {
         id: session.id,
         mode: session.mode,
+        ...(session.input === "runway" ? { input: session.input } : {}),
         ...when,
         from: Math.min(...earned.map(([from]) => from)),
         to: Math.max(...earned.map(([, to]) => to)),

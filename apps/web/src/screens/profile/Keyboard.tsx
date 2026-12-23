@@ -1,12 +1,23 @@
+import type { Input } from "@spidrun/core";
 import { createSignal, For, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 
 import { feedback } from "../../lib/feedback";
-import { PAD_OPTIONS, type PadLook, padLook, setPadLook } from "../../lib/settings";
+import {
+    FIRST_PAD,
+    INPUTS,
+    input,
+    PAD_OPTIONS,
+    type PadLook,
+    padLook,
+    setInput,
+    setPadLook,
+} from "../../lib/settings";
 import { BackBar } from "../../ui/BackBar";
 import { onKey } from "../../ui/onKey";
 import { Segments } from "../../ui/Segments";
 import { Keypad } from "../run/Keypad";
+import type { Tool } from "../run/typing";
 import styles from "./Keyboard.module.scss";
 
 const NAMES: { [Name in keyof PadLook]: { title: string; options: Record<PadLook[Name], string> } } = {
@@ -15,20 +26,31 @@ const NAMES: { [Name in keyof PadLook]: { title: string; options: Record<PadLook
     keys: { title: "Keys", options: { square: "Square", wide: "Wide" } },
     place: { title: "Place", options: { left: "Left", middle: "Middle", right: "Right" } },
     zero: { title: "Zero", options: { left: "Left", middle: "Middle", right: "Right", wide: "Wide" } },
+    check: { title: "Check key", options: { left: "Left", right: "Right" } },
+};
+
+export const INPUT_NAMES: Record<Input, string> = { classic: "Classic", runway: "Runway" };
+
+const INPUT_TEXTS: Record<Input, string> = {
+    classic: "Every digit counts the moment you press it.",
+    runway: "Type ahead, fix what you like, then check it all at once.",
 };
 
 /** The keypad's own settings above the keypad itself, so every change shows at once and at its real size. */
-export function Keyboard(props: { onBack: () => void }) {
-    const [down, setDown] = createSignal<number | null>(null);
+export function Keyboard(props: { hint?: string; onBack: () => void }) {
+    const [down, setDown] = createSignal<number | Tool | null>(null);
+    const isRunway = () => input() === "runway";
     const names = () =>
         (Object.keys(NAMES) as (keyof PadLook)[]).filter(
-            (name) => name !== "place" || padLook().keys === "square",
+            (name) => (name !== "place" || padLook().keys === "square") && (name !== "check" || isRunway()),
         );
 
     onKey((event) => {
         if (/^\d$/.test(event.key) && !event.repeat) {
             setDown(Number(event.key));
             feedback("key");
+        } else if (isRunway() && event.key === "Backspace") {
+            setDown("back");
         }
     });
 
@@ -45,10 +67,28 @@ export function Keyboard(props: { onBack: () => void }) {
         <main class={styles.keyboard}>
             <BackBar title="Keyboard" onBack={props.onBack} />
             <div class={styles.options}>
+                <div class={styles.option}>
+                    <b aria-hidden="true">Input</b>
+                    <Segments
+                        title="Input"
+                        bare
+                        options={INPUTS}
+                        name={(id) => INPUT_NAMES[id]}
+                        picked={input()}
+                        onPick={setInput}
+                    />
+                    <p>
+                        {INPUT_TEXTS[input()]} {props.hint}
+                    </p>
+                </div>
                 <For each={names()}>{(name) => <Option name={name} />}</For>
             </div>
             <div class={styles.hold}>
-                <Keypad down={down()} onDigit={() => feedback("key")} />
+                <Keypad
+                    down={down()}
+                    onDigit={() => feedback("key")}
+                    onTool={isRunway() ? () => feedback("key") : undefined}
+                />
             </div>
         </main>
     );
@@ -56,6 +96,12 @@ export function Keyboard(props: { onBack: () => void }) {
 
 function Option<Name extends keyof PadLook>(props: { name: Name }) {
     const { title, options } = NAMES[props.name];
+    /** Runway's row has no room for a wide zero. */
+    const open = () =>
+        PAD_OPTIONS[props.name].filter(
+            (id) => id !== "wide" || props.name !== "zero" || input() === "classic",
+        );
+    const picked = () => open().find((id) => id === padLook()[props.name]) ?? FIRST_PAD[props.name];
 
     return (
         <div class={styles.option}>
@@ -63,17 +109,17 @@ function Option<Name extends keyof PadLook>(props: { name: Name }) {
             <Segments<PadLook[Name]>
                 title={title}
                 bare
-                options={PAD_OPTIONS[props.name]}
+                options={open()}
                 name={(id) => options[id]}
-                picked={padLook()[props.name]}
+                picked={picked()}
                 onPick={(id) => setPadLook({ ...padLook(), [props.name]: id })}
             />
         </div>
     );
 }
 
-/** The same in front of a run, which waits behind it. */
-export function KeyboardOver(props: { onBack: () => void }) {
+/** The same in front of another screen, which stays as it is behind it. */
+export function KeyboardOver(props: { hint?: string; onBack: () => void }) {
     let dialog!: HTMLDialogElement;
 
     onMount(() => dialog.showModal());
@@ -93,7 +139,7 @@ export function KeyboardOver(props: { onBack: () => void }) {
                 aria-label="Keyboard"
                 onCancel={(event) => event.preventDefault()}
             >
-                <Keyboard onBack={props.onBack} />
+                <Keyboard hint={props.hint} onBack={props.onBack} />
             </dialog>
         </Portal>
     );

@@ -6,8 +6,9 @@ import { comeIn, isCalm } from "../../lib/motion";
 import { remember } from "../../lib/remember";
 import { Button } from "../../ui/Button";
 import { BackIcon, HeartIcon } from "../../ui/icons";
-import { onKey } from "../../ui/onKey";
+import { onEscape, onKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
+import { PadLine } from "../profile/PadLine";
 import styles from "./Room.module.scss";
 import { drawRings, ringsHalf } from "./rings";
 
@@ -91,11 +92,13 @@ export function Room(props: RoomProps) {
         ),
     );
 
+    onEscape(() => props.onBack());
+
     onKey((event) => {
-        if (event.key === "Escape") {
-            event.preventDefault();
-            props.onBack();
-        } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        if (
+            (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+            !document.querySelector("dialog[open]")
+        ) {
             event.preventDefault();
             pick(event.key === "ArrowRight" ? "mercy" : "ranked");
             choice.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
@@ -182,6 +185,7 @@ export function Room(props: RoomProps) {
                 <Button kind="main" onClick={() => props.onStart(mode())}>
                     {isHard() ? "Bring it on" : "Start"}
                 </Button>
+                <PadLine fixed={isHard()} />
             </div>
         </main>
     );

@@ -2,14 +2,18 @@ import {
     type Activity,
     carryOn,
     changePlan,
+    check,
     chunkOf,
     closeInterrupted,
+    cursorOf,
     type DayKey,
     endSession,
     type Finish,
     finishSession,
     groupsOf,
     hide,
+    type Input,
+    inputFor,
     type KeyEffect,
     type Overview,
     overview,
@@ -29,6 +33,8 @@ import {
     settlePlans,
     setupFor,
     startSession,
+    type Typed,
+    takeBack,
 } from "@spidrun/core";
 import { type Accessor, batch, createMemo, createRoot, createSignal } from "solid-js";
 
@@ -71,8 +77,12 @@ export interface Account {
     outcome: Accessor<Outcome | null>;
     /** True while a finished run couldn't be written to the device. */
     unsaved: Accessor<boolean>;
-    begin(activity: Activity): void;
+    /** Typed in Classic unless `input` says otherwise. */
+    begin(activity: Activity, input?: Input): void;
     type(digit: number): KeyEffect;
+    /** In Runway: checks what was typed ahead, or deletes the last of it. */
+    check(): KeyEffect;
+    takeBack(): void;
     /** Shows the group being typed; it won't count this time. */
     peek(): void;
     /** Done looking at a new group. */
@@ -246,6 +256,32 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         }
     };
 
+    /** For digits: they can also end the session. */
+    const enter = (make: (session: Session, now: number) => Typed): KeyEffect => {
+        const current = session();
+
+        if (current === null) {
+            return "ignored";
+        }
+
+        const typed = make(current, now());
+
+        if (typed.session === current) {
+            return "ignored";
+        }
+
+        setSession(typed.session);
+        watchTime();
+
+        if (typed.session.endedAt === null) {
+            drafts.keep(typed.session);
+        } else {
+            void finish(typed.session);
+        }
+
+        return typed.effect;
+    };
+
     live.listen(hear);
 
     const typing = saved.drafts.length > 0 ? await live.held() : new Set<string>();
@@ -265,10 +301,10 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         checkDay,
         everything: () => ({ runs: runs(), plans: plans().plans, prefs: prefs().prefs }),
 
-        begin(activity) {
+        begin(activity, input = "classic") {
             const { learning, recall } = totals();
             const rules = setupFor(activity, { learning, recall, plans: plans().plans, random });
-            const started = startSession({ id: id(), ...rules }, now());
+            const started = startSession({ id: id(), ...rules, input: inputFor(rules.mode, input) }, now());
 
             release = live.hold(started.id);
             batch(() => {
@@ -277,32 +313,10 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
             });
         },
 
-        type(digit) {
-            const current = session();
-
-            if (current === null) {
-                return "ignored";
-            }
-
-            const typed = press(current, pi, digit, now());
-
-            if (typed.session === current) {
-                return "ignored";
-            }
-
-            setSession(typed.session);
-            watchTime();
-
-            if (typed.session.endedAt === null) {
-                drafts.keep(typed.session);
-            } else {
-                void finish(typed.session);
-            }
-
-            return typed.effect;
-        },
-
-        peek: () => change((current) => peek(current, groupsOf(plans().plans, chunkOf(current.reached + 1)))),
+        type: (digit) => enter((current, at) => press(current, pi, digit, at)),
+        check: () => enter((current, at) => check(current, pi, at)),
+        takeBack: () => change(takeBack),
+        peek: () => change((current) => peek(current, groupsOf(plans().plans, chunkOf(cursorOf(current))))),
         hide: () => change(hide),
         carryOn: () => change(carryOn),
         repeat: () => change(repeat),

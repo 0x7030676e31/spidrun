@@ -19,7 +19,7 @@ import { isNative } from "./lib/platform";
 import { pressSeen } from "./lib/press";
 import { remember } from "./lib/remember";
 import { saveFile } from "./lib/saveFile";
-import { theme } from "./lib/settings";
+import { input, theme } from "./lib/settings";
 import { syncWords } from "./lib/syncWords";
 import { applyTheme } from "./lib/theme";
 import { AccountPage } from "./screens/account/AccountPage";
@@ -152,7 +152,7 @@ export function App(props: AppProps) {
             setGreeted(true);
             setPlace(null);
             setNews(null);
-            account.begin(activity);
+            account.begin(activity, input());
         });
     };
 
@@ -411,6 +411,8 @@ export function App(props: AppProps) {
                             pi={props.pi}
                             leaving={leaving()}
                             onDigit={account.type}
+                            onCheck={account.check}
+                            onTakeBack={account.takeBack}
                             onEnd={() => void account.end()}
                             onPeek={account.peek}
                             onHide={account.hide}
@@ -432,6 +434,8 @@ export function App(props: AppProps) {
                             plans={account.plans()}
                             lit={lit()}
                             onDigit={account.type}
+                            onCheck={account.check}
+                            onTakeBack={account.takeBack}
                             onEnd={() => void account.end()}
                             onPeek={account.peek}
                             // At once, so no digit typed right after it is lost. The panel shows the press as it goes.

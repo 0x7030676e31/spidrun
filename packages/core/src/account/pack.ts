@@ -29,6 +29,7 @@ export function packRun(run: Run): string {
         run.bonus,
         run.learned,
         run.checkpoints,
+        ...(run.input ? [run.input] : []),
     ]);
 }
 
@@ -41,7 +42,7 @@ export function unpackRun(id: string, packed: unknown): Run | null {
     }
 
     const [, mode, day, at, from, to, ms, goal, xp, coins, ...lists] = fields as unknown[];
-    const [slips, splits, earned, clean, aided, bonus, learned, checkpoints] = lists;
+    const [slips, splits, earned, clean, aided, bonus, learned, checkpoints, input] = lists;
 
     return isMode(mode) &&
         typeof day === "string" &&
@@ -53,6 +54,7 @@ export function unpackRun(id: string, packed: unknown): Run | null {
         ? ({
               id,
               mode,
+              ...(input === "runway" ? { input } : {}),
               day,
               at,
               from,

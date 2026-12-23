@@ -4,6 +4,7 @@ import { render } from "solid-js/web";
 import type { Where } from "../App";
 import type { Account } from "../account/account";
 import { deleteStore, openStore } from "../account/store";
+import { input } from "../lib/settings";
 import type { Person } from "../sync/identity";
 import type { Names } from "../sync/membership";
 import { typeAlong } from "./autopilot";
@@ -166,7 +167,7 @@ export async function startDev(now: number): Promise<Dev> {
             }
 
             if (scene?.activity) {
-                account.begin(scene.activity);
+                account.begin(scene.activity, scene.input ?? input());
 
                 if (scene.typing) {
                     const { typing } = scene;

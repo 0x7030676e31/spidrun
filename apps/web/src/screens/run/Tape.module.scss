@@ -132,6 +132,11 @@
         opacity: 0.75;
     }
 
+    [data-look="ahead"] {
+        color: var(--quiet);
+        animation: typed 130ms ease-out;
+    }
+
     [data-look="shown"],
     [data-look="peeked"] {
         color: color-mix(in srgb, var(--text) 72%, transparent);

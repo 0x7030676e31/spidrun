@@ -17,6 +17,9 @@ export const MODES = [
 
 export type Mode = (typeof MODES)[number];
 
+/** Classic takes every digit as it is typed. Runway holds them until the player checks them all at once. */
+export type Input = "classic" | "runway";
+
 /** Modes where the player may look at a group. */
 export const PEEKS: ReadonlySet<Mode> = new Set(["learn", "practice", "review", "sequence"]);
 
@@ -65,6 +68,8 @@ export interface SessionSetup {
     groups?: readonly Span[];
     /** A digit to reach, where it stops and asks whether to go on. */
     aim?: number;
+    /** Classic when left out. */
+    input?: Input;
     /** What a sequence asks for, to go on with more of the same. */
     sequence?: SequenceAbout;
     /** The section a lesson is about. */
@@ -81,6 +86,12 @@ export interface Try {
     aided: Span[];
 }
 
+/** A digit typed ahead, and when. */
+export interface Pending {
+    digit: number;
+    at: number;
+}
+
 /** One session being typed. Plain data, so it can be saved as it is after every key. */
 export interface Session extends SessionSetup {
     /** Index in `steps` of what is being typed, and its digits. */
@@ -89,6 +100,10 @@ export interface Session extends SessionSetup {
     to: number | null;
     /** The last digit typed right; `from - 1` before the first. */
     reached: number;
+    /** In Runway, the digits typed after `reached` and not checked yet. */
+    pending: readonly Pending[];
+    /** The first of those was checked and is wrong. The next digit takes its place. */
+    flagged: boolean;
     /** Tries that are over. Copied digits are never one. */
     tries: Try[];
     /** Every position typed wrong so far, in order; a position repeats when it was missed again. */
@@ -121,8 +136,17 @@ export interface Session extends SessionSetup {
     timed: boolean;
 }
 
-/** `forgiven` is a wrong key that doesn't count. */
-export type KeyEffect = "right" | "wrong" | "forgiven" | "ignored";
+/** `forgiven` is a wrong key that doesn't count, and `held` one that waits for its check. */
+export type KeyEffect = "right" | "wrong" | "held" | "forgiven" | "ignored";
+
+export interface Typed {
+    session: Session;
+    effect: KeyEffect;
+}
+
+export function inputFor(mode: Mode, wanted: Input): Input {
+    return mode === "mercy" ? "classic" : wanted;
+}
 
 export function stepOf(session: Session): Step {
     const step = session.steps[session.step];
@@ -138,6 +162,8 @@ export function stepOf(session: Session): Step {
 function freshTry(from: number, now: number) {
     return {
         reached: from - 1,
+        pending: [],
+        flagged: false,
         missed: [],
         aided: [],
         hint: null,
@@ -158,6 +184,10 @@ export function startSession(setup: SessionSetup, now = 0): Session {
         if (!Number.isInteger(from) || from < 1 || (to !== null && (!Number.isInteger(to) || to < from))) {
             throw new RangeError(`no digits to type from ${from} to ${to}`);
         }
+    }
+
+    if (setup.input !== undefined && setup.input !== inputFor(setup.mode, setup.input)) {
+        throw new RangeError(`${setup.mode} can't be typed in ${setup.input}`);
     }
 
     return {
@@ -275,11 +305,12 @@ function openTry(session: Session): Try {
     return { from: session.from, to: session.reached, slips: session.missed, aided: session.aided };
 }
 
+/** What was checked was never a finger running ahead. */
 function forgives(session: Session): boolean {
-    return session.mode === "learn";
+    return session.mode === "learn" && session.input !== "runway";
 }
 
-function miss(session: Session, pos: number, now: number): { session: Session; effect: KeyEffect } {
+function miss(session: Session, pos: number, now: number): Typed {
     if (forgives(session)) {
         if (now < session.fresh.until && session.reached - session.from + 1 <= EASE.digits) {
             const until = Math.min(session.fresh.end, Math.max(session.fresh.until, now + EASE.more));
@@ -314,15 +345,41 @@ function miss(session: Session, pos: number, now: number): { session: Session; e
     };
 }
 
+/** Takes the next digit, which is right and was typed at `at`. */
+function take(session: Session, pi: PiDigits, at: number, now: number): Session {
+    const pos = session.reached + 1;
+    const startedAt = session.startedAt ?? at;
+    const full = (pos - session.from + 1) % SPLIT === 0;
+    const spent = session.splits.reduce((sum, ms) => sum + ms, 0);
+    const typed: Session = {
+        ...session,
+        startedAt,
+        reached: pos,
+        lastKeyAt: at,
+        reserve: refilled(session, at),
+        lives: full && session.refill !== undefined ? session.refill : session.lives,
+        splits:
+            full && session.steps.length === 1 ? [...session.splits, at - startedAt - spent] : session.splits,
+    };
+
+    if (pos === (session.to ?? pi.length)) {
+        return finishStep(typed, now);
+    }
+
+    return pos === session.aim ? { ...typed, paused: true } : typed;
+}
+
+const isShut = (session: Session, now: number): boolean =>
+    session.endedAt !== null || session.paused || now < session.lockedUntil;
+
 /** Types one key at `now` (ms). An ignored key returns the same session, or an ended one if time ran out before it. */
-export function press(
-    session: Session,
-    pi: PiDigits,
-    key: number,
-    now: number,
-): { session: Session; effect: KeyEffect } {
-    if (session.endedAt !== null || session.paused || now < session.lockedUntil) {
+export function press(session: Session, pi: PiDigits, key: number, now: number): Typed {
+    if (isShut(session, now)) {
         return { session, effect: "ignored" };
+    }
+
+    if (session.input === "runway") {
+        return hold(session, pi, key, now);
     }
 
     const late = runOut(session, now);
@@ -333,31 +390,72 @@ export function press(
 
     const pos = session.reached + 1;
 
-    if (pi.at(pos) !== key) {
-        return miss(session, pos, now);
+    return pi.at(pos) === key
+        ? { effect: "right", session: take(session, pi, now, now) }
+        : miss(session, pos, now);
+}
+
+/** The digit the next key types. In Runway that is after everything typed ahead, or at the digit found wrong. */
+export function cursorOf(session: Session): number {
+    return session.reached + 1 + (session.flagged ? 0 : session.pending.length);
+}
+
+/** Typing ahead goes no further than what is asked for, or than a goal still to come. */
+function hold(session: Session, pi: PiDigits, digit: number, now: number): Typed {
+    const { aim, reached, pending } = session;
+    const last = Math.min(session.to ?? pi.length, aim !== undefined && aim > reached ? aim : pi.length);
+
+    if (cursorOf(session) > last) {
+        return { session, effect: "ignored" };
     }
 
-    const startedAt = session.startedAt ?? now;
-    const full = (pos - session.from + 1) % SPLIT === 0;
-    const spent = session.splits.reduce((sum, ms) => sum + ms, 0);
-    const typed: Session = {
-        ...session,
-        startedAt,
-        reached: pos,
-        lastKeyAt: now,
-        reserve: refilled(session, now),
-        lives: full && session.refill !== undefined ? session.refill : session.lives,
-        splits:
-            full && session.steps.length === 1
-                ? [...session.splits, now - startedAt - spent]
-                : session.splits,
+    const typed = { digit, at: now };
+
+    return {
+        effect: "held",
+        session: {
+            ...session,
+            startedAt: session.startedAt ?? now,
+            pending: session.flagged ? [typed, ...pending.slice(1)] : [...pending, typed],
+            flagged: false,
+        },
     };
+}
 
-    if (pos === (session.to ?? pi.length)) {
-        return { effect: "right", session: finishStep(typed, now) };
+/** Deletes the last digit typed ahead. The same session when there is none. */
+export function takeBack(session: Session): Session {
+    const pending = session.pending.slice(0, -1);
+
+    return session.pending.length === 0 || session.endedAt !== null
+        ? session
+        : { ...session, pending, flagged: session.flagged && pending.length > 0 };
+}
+
+/** Checks what was typed ahead, up to the first wrong digit. Everything after that one stays for later. */
+export function check(session: Session, pi: PiDigits, now: number): Typed {
+    if (isShut(session, now) || session.flagged || session.pending.length === 0) {
+        return { session, effect: "ignored" };
     }
 
-    return { effect: "right", session: pos === session.aim ? { ...typed, paused: true } : typed };
+    let next: Session = { ...session, pending: [] };
+
+    for (const [i, { digit, at }] of session.pending.entries()) {
+        const pos = next.reached + 1;
+
+        if (pi.at(pos) !== digit) {
+            const missed = miss(next, pos, now);
+
+            return {
+                ...missed,
+                session: { ...missed.session, pending: session.pending.slice(i), flagged: true },
+            };
+        }
+
+        // A digit put right is typed later than the ones that were waiting behind it.
+        next = take(next, pi, Math.max(at, next.lastKeyAt ?? at), now);
+    }
+
+    return { effect: "right", session: next.complete ? { ...next, endedAt: next.lastKeyAt } : next };
 }
 
 /** The aim was just reached. The clock stands still until the player has chosen. */
@@ -379,7 +477,8 @@ export function peek(session: Session, groups?: readonly Span[]): Session {
         return session;
     }
 
-    const group = groupAt(session, session.reached + 1, session.groups ?? groups);
+    const at = Math.min(cursorOf(session), session.to ?? Number.POSITIVE_INFINITY);
+    const group = groupAt(session, at, session.groups ?? groups);
 
     return session.aided.some((known) => covers(known, group))
         ? session

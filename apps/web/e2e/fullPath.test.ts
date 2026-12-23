@@ -517,7 +517,7 @@ test("every screen fits small and large windows", async () => {
     await page.getByRole("button", { name: /^Review/ }).click();
     await page.waitForTimeout(400);
     await check("review");
-    await page.getByRole("button", { name: /Change$/ }).click();
+    await page.getByRole("button", { name: /^Chunk .*Change$/ }).click();
     await page.waitForTimeout(400);
     await check("choosing a chunk");
     await page.keyboard.press("Escape");

@@ -1,5 +1,6 @@
 import {
     chunkOf,
+    cursorOf,
     isPrompt,
     type KeyEffect,
     lessonPlace,
@@ -36,6 +37,8 @@ interface LessonScreenProps {
     pi: PiDigits;
     leaving: boolean;
     onDigit: (digit: number) => KeyEffect;
+    onCheck: () => KeyEffect;
+    onTakeBack: () => void;
     onEnd: () => void;
     onPeek: () => void;
     onHide: () => void;
@@ -90,15 +93,16 @@ export function LessonScreen(props: LessonScreenProps) {
     const settled = linger(() => (props.session.paused ? props.session : null), 140);
 
     const guide = createMemo((): GuideProps | null => {
-        const { from, to, reached } = view();
+        const { from, to } = view();
+        const next = cursorOf(view());
         const group = peeking.group();
 
         if (group) {
-            return { digits: props.pi.slice(...group), at: reached + 1 - group[0], walks: peeking.times() };
+            return { digits: props.pi.slice(...group), at: next - group[0], walks: peeking.times() };
         }
 
         return isCopy() && to !== null
-            ? { digits: props.pi.slice(from, to), at: reached + 1 - from, whole: whole() }
+            ? { digits: props.pi.slice(from, to), at: next - from, whole: whole() }
             : null;
     });
 
@@ -184,11 +188,18 @@ export function LessonScreen(props: LessonScreenProps) {
                 </Show>
             </div>
             <div class={run.hold}>
-                <Keypad down={typing.down()} wrong={typing.wrong()} guide={guide()} onDigit={typing.type} />
+                <Keypad
+                    down={typing.down()}
+                    wrong={typing.wrong()}
+                    guide={guide()}
+                    onDigit={typing.type}
+                    onTool={typing.use}
+                />
             </div>
             <LeaveSheet
                 mode={props.session.mode}
                 open={typing.asking() && !props.leaving}
+                unchecked={props.session.pending.length > 0}
                 onStay={typing.stay}
                 onLeave={props.onEnd}
             />

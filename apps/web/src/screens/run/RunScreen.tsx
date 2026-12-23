@@ -3,6 +3,7 @@ import {
     CHUNK,
     chunkOf,
     covers,
+    cursorOf,
     type KeyEffect,
     type PiDigits,
     type Plans,
@@ -61,6 +62,8 @@ interface RunScreenProps {
     /** Passed, and waiting for Continue before the medal. */
     lit: boolean;
     onDigit: (digit: number) => KeyEffect;
+    onCheck: () => KeyEffect;
+    onTakeBack: () => void;
     onEnd: () => void;
     onPeek: () => void;
     /** Past the goal that was just reached. */
@@ -107,11 +110,17 @@ export function RunScreen(props: RunScreenProps) {
         return (
             group && {
                 digits: props.pi.slice(...group),
-                at: view().reached + 1 - group[0],
+                at: cursorOf(view()) - group[0],
                 walks: peeking.times(),
             }
         );
     });
+
+    /** Done says that what was typed ahead is meant to count. */
+    const finish = (): void => {
+        props.onCheck();
+        props.onEnd();
+    };
 
     const tick = (): void => {
         const { startedAt, endedAt, lastKeyAt } = props.session;
@@ -161,7 +170,7 @@ export function RunScreen(props: RunScreenProps) {
                     <p class={styles.pace}>Best {props.furthest}</p>
                 </Show>
                 <Show when={mode() === "place"}>
-                    <button type="button" class={styles.done} onClick={() => props.onEnd()}>
+                    <button type="button" class={styles.done} onClick={finish}>
                         Done
                     </button>
                 </Show>
@@ -200,7 +209,13 @@ export function RunScreen(props: RunScreenProps) {
                 class={styles.hold}
                 data-over={waits(props.session) ? "late" : props.slipped !== null || props.lit || undefined}
             >
-                <Keypad down={typing.down()} wrong={typing.wrong()} guide={guide()} onDigit={typing.type} />
+                <Keypad
+                    down={typing.down()}
+                    wrong={typing.wrong()}
+                    guide={guide()}
+                    onDigit={typing.type}
+                    onTool={typing.use}
+                />
                 <Reached session={props.session} onCarryOn={props.onCarryOn} onFinish={props.onEnd} />
                 <Slipped
                     outcome={props.slipped}
@@ -219,6 +234,7 @@ export function RunScreen(props: RunScreenProps) {
             <LeaveSheet
                 mode={mode()}
                 open={typing.asking() && !props.leaving}
+                unchecked={props.session.pending.length > 0}
                 onStay={typing.stay}
                 onLeave={props.onEnd}
             />

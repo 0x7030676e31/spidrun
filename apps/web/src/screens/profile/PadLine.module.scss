@@ -1,0 +1,23 @@
+@use "../../styles/mixins" as *;
+
+.line {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    color: var(--dim);
+    font-weight: 800;
+
+    b {
+        color: var(--quiet);
+        font-weight: 900;
+    }
+
+    &:disabled {
+        opacity: 1;
+    }
+
+    @media (max-height: 640px) {
+        margin-top: 2px;
+    }
+}

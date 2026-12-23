@@ -1,5 +1,6 @@
 import type { JSX } from "solid-js";
 
+import { PadLine } from "../screens/profile/PadLine";
 import { BackBar } from "./BackBar";
 import { Button } from "./Button";
 import { Rho } from "./Rho";
@@ -33,6 +34,7 @@ export function SetupPage(props: SetupPageProps) {
                 <Button kind="main" onClick={() => props.onStart()}>
                     Start
                 </Button>
+                <PadLine />
             </footer>
         </main>
     );

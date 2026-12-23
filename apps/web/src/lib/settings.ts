@@ -1,3 +1,5 @@
+import type { Input } from "@spidrun/core";
+
 import { remember, rememberAs } from "./remember";
 
 /** What the player set on this device only. The goal and the color follow them everywhere and live in their account. */
@@ -23,6 +25,10 @@ export const [showsTime, setShowsTime] = remember("show-time", true);
 /** How far the player's goal still is, in Ranked. */
 export const [showsGoal, setShowsGoal] = remember("show-goal", false);
 
+export const INPUTS: readonly Input[] = ["classic", "runway"];
+/** How digits are entered, from the next session on. No Mercy is always Classic. */
+export const [input, setInput] = rememberAs<Input>("input", "classic", oneOf(INPUTS));
+
 export interface PadLook {
     /** Which row is on top: 1 2 3 or 7 8 9. */
     order: "phone" | "calculator";
@@ -30,7 +36,10 @@ export interface PadLook {
     keys: "square" | "wide";
     /** Where square keys stand. Wide ones take the whole width. */
     place: "left" | "middle" | "right";
+    /** Runway shares its row with two more keys, so there it is never wide. */
     zero: "left" | "middle" | "right" | "wide";
+    /** Which of the two is Runway's Check. The other one deletes. */
+    check: "left" | "right";
 }
 
 export const PAD_OPTIONS: { [Name in keyof PadLook]: readonly PadLook[Name][] } = {
@@ -39,6 +48,7 @@ export const PAD_OPTIONS: { [Name in keyof PadLook]: readonly PadLook[Name][] } 
     keys: ["square", "wide"],
     place: ["left", "middle", "right"],
     zero: ["left", "middle", "right", "wide"],
+    check: ["left", "right"],
 };
 
 export const FIRST_PAD: PadLook = {
@@ -47,6 +57,7 @@ export const FIRST_PAD: PadLook = {
     keys: "square",
     place: "middle",
     zero: "middle",
+    check: "right",
 };
 
 /** Anything it can't read is as it was at first. */
@@ -62,6 +73,7 @@ export function readPad(kept: unknown): PadLook {
         keys: pick("keys"),
         place: pick("place"),
         zero: pick("zero"),
+        check: pick("check"),
     };
 }
 

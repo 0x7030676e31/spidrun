@@ -1,4 +1,4 @@
-import { covers, type Session, type Span } from "@spidrun/core";
+import { covers, cursorOf, type Session, type Span } from "@spidrun/core";
 import { type Accessor, batch, createEffect, createSignal, on } from "solid-js";
 
 interface Peeking {
@@ -15,7 +15,7 @@ export function usePeek(props: { session: Session; onPeek: () => void }): Peekin
 
     createEffect(
         on(
-            () => [props.session.reached, props.session.step, props.session.tries.length],
+            () => [cursorOf(props.session), props.session.step, props.session.tries.length].join(),
             () => setGroup(null),
             { defer: true },
         ),
@@ -27,7 +27,7 @@ export function usePeek(props: { session: Session; onPeek: () => void }): Peekin
         peek() {
             props.onPeek();
 
-            const at = props.session.reached + 1;
+            const at = Math.min(cursorOf(props.session), props.session.to ?? Number.POSITIVE_INFINITY);
             const shown = props.session.aided.find((span) => covers(span, [at, at]));
 
             if (shown) {

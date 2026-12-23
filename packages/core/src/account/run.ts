@@ -7,6 +7,8 @@ export interface Run {
     /** The session's own id, so the same session can't be saved twice. */
     id: string;
     mode: Mode;
+    /** Left out for Classic. */
+    input?: "runway";
     /** The game day it was finished on, and the moment. */
     day: DayKey;
     at: number;

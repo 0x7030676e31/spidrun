@@ -76,8 +76,28 @@
         --zero: 1 / -1;
     }
 
-    &[data-guided] button {
+    // Beside Delete and Check, the keys stand in the order they come.
+    &[data-zero="row"] {
+        --zero: auto;
+    }
+
+    &[data-guided] [data-digit] {
         color: transparent;
+    }
+
+    svg:only-child {
+        width: 44%;
+        margin: auto;
+    }
+
+    [data-tool="check"] {
+        background: var(--go);
+        box-shadow: 0 5px 0 var(--go-edge);
+        color: #fff;
+
+        svg {
+            filter: drop-shadow(0 1px 0 var(--go-low));
+        }
     }
 
     [data-way] {

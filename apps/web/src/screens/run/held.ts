@@ -26,7 +26,7 @@ export function useHeld(session: Accessor<Session>): Accessor<Session> {
                     return;
                 }
 
-                setView({ ...before, reached: before.to ?? before.reached });
+                setView({ ...before, pending: [], reached: before.to ?? before.reached });
                 const timer = setTimeout(() => setView(session()), STEP_MS);
                 onCleanup(() => clearTimeout(timer));
             },
@@ -54,7 +54,12 @@ export function useRewind(session: Accessor<Session>): Accessor<Session> {
                 const length = 110 + Math.min(260, 6 * typed);
                 const back = play(
                     length,
-                    (ms) => setView({ ...now, reached: before.reached - Math.round((typed * ms) / length) }),
+                    (ms) =>
+                        setView({
+                            ...now,
+                            pending: [],
+                            reached: before.reached - Math.round((typed * ms) / length),
+                        }),
                     () => setView(session()),
                 );
                 onCleanup(back.stop);

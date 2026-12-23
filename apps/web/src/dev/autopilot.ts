@@ -7,6 +7,8 @@ export interface Typing {
     to: number | "end";
     /** Wrong digits after those. */
     slips?: number;
+    /** In Runway, digits typed after all that and left unchecked. */
+    ahead?: number;
 }
 
 /** Between two keys, in ms. */
@@ -19,9 +21,18 @@ let turn = 0;
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Presses keys the way a keyboard does, so the screens can't tell the difference. */
-function press(digit: number): void {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: String(digit), cancelable: true }));
-    window.dispatchEvent(new KeyboardEvent("keyup", { key: String(digit) }));
+function press(digit: number, more: readonly number[] = []): void {
+    for (const key of [digit, ...more]) {
+        tap(String(key));
+    }
+
+    tap("Enter");
+}
+
+/** Enter does nothing in Classic. */
+function tap(key: string): void {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key, cancelable: true }));
+    window.dispatchEvent(new KeyboardEvent("keyup", { key }));
 }
 
 export function stopTyping(): void {
@@ -29,7 +40,11 @@ export function stopTyping(): void {
 }
 
 /** Types into the open session until it is done, over, or something else is asked for. */
-export async function typeAlong(account: Account, pi: PiDigits, { to, slips = 0 }: Typing): Promise<void> {
+export async function typeAlong(
+    account: Account,
+    pi: PiDigits,
+    { to, slips = 0, ahead = 0 }: Typing,
+): Promise<void> {
     const mine = ++turn;
     const id = account.session()?.id;
     let typed = 0;
@@ -43,6 +58,10 @@ export async function typeAlong(account: Account, pi: PiDigits, { to, slips = 0 
 
     for (let now = session(); now !== null; now = session()) {
         if (to !== "end" && typed >= to && slipped >= slips) {
+            for (let i = 0; i < ahead && !now.flagged; i++) {
+                tap(String(pi.at(now.reached + 1 + i)));
+            }
+
             return;
         }
 
@@ -54,7 +73,10 @@ export async function typeAlong(account: Account, pi: PiDigits, { to, slips = 0 
             typed += account.session()?.lastKeyAt === lastKeyAt ? 0 : 1;
         } else {
             const { slips: before } = now;
-            press((pi.at(now.reached + 1) + 4) % 10);
+            const more = Array.from({ length: now.input === "runway" ? ahead : 0 }, (_, i) =>
+                pi.at(now.reached + 2 + i),
+            );
+            press((pi.at(now.reached + 1) + 4) % 10, more);
             slipped += account.session()?.slips.length === before.length ? 0 : 1;
             await pause(AFTER_SLIP);
         }

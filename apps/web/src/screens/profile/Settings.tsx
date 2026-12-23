@@ -5,6 +5,7 @@ import { canBuzz, feedback } from "../../lib/feedback";
 import { comeIn } from "../../lib/motion";
 import {
     buzzStrength,
+    input,
     padLook,
     setBuzzStrength,
     setShowsGoal,
@@ -20,6 +21,7 @@ import { Segments } from "../../ui/Segments";
 import { Switch } from "../../ui/Switch";
 import scroll from "../home/Page.module.scss";
 import { Colors } from "./Colors";
+import { INPUT_NAMES } from "./Keyboard";
 import { PageHead } from "./PageHead";
 import rows from "./Rows.module.scss";
 import styles from "./Settings.module.scss";
@@ -54,7 +56,10 @@ export function Settings(props: SettingsProps) {
                             <KeysIcon />
                             <span class={rows.two}>
                                 <b>Keyboard</b>
-                                <small>{padLook().order === "phone" ? "1 2 3 on top" : "7 8 9 on top"}</small>
+                                <small>
+                                    {INPUT_NAMES[input()]}, {padLook().order === "phone" ? "1 2 3" : "7 8 9"}{" "}
+                                    on top
+                                </small>
                             </span>
                             <NextIcon />
                         </button>

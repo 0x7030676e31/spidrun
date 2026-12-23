@@ -1,4 +1,4 @@
-import { type Activity, xpToReach } from "@spidrun/core";
+import { type Activity, type Input, xpToReach } from "@spidrun/core";
 
 import type { Place, Tab } from "../screens/home/Home";
 import type { SignInProblem } from "../sync/identity";
@@ -34,6 +34,8 @@ export interface Scene {
     mercy?: boolean;
     activity?: Activity;
     typing?: Typing;
+    /** As picked in the settings when left out. */
+    input?: Input;
     /** One page of a result on its own, with made-up numbers. */
     page?: { kind: "level"; xp: readonly [before: number, after: number] } | { kind: "streak"; days: number };
 }
@@ -90,6 +92,37 @@ export const SCENES: Record<string, readonly Scene[]> = {
             typing: { to: "end" },
         },
         { name: "Practice", player: "ready", activity: { mode: "practice", chunk: 18 } },
+    ],
+    Runway: [
+        {
+            name: "Runway, typing ahead",
+            player: "month",
+            activity: { mode: "ranked" },
+            input: "runway",
+            typing: { to: 34, ahead: 12 },
+        },
+        {
+            name: "Runway, found wrong",
+            player: "month",
+            activity: { mode: "ranked" },
+            input: "runway",
+            typing: { to: 34, slips: 1, ahead: 7 },
+        },
+        { name: "Runway, lesson", player: "month", activity: LAST, input: "runway" },
+        {
+            name: "Runway, section done",
+            player: "week",
+            activity: { mode: "learn", chunk: 4, section: 1 },
+            input: "runway",
+            typing: { to: "end" },
+        },
+        {
+            name: "Runway, perfect pass",
+            player: "ready",
+            activity: PASS,
+            input: "runway",
+            typing: { to: 62, slips: 1 },
+        },
     ],
     Practice: [
         { name: "Look up digits", player: "month", place: "digits" },
