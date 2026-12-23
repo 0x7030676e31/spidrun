@@ -1,4 +1,5 @@
 import type { PiDigits } from "../pi/digits";
+import type { Doubles } from "../rewards/boosters";
 import { covers, type Span } from "../util/span";
 import type { SequenceAbout } from "./drills";
 import { refilled, runOut } from "./reserve";
@@ -74,6 +75,8 @@ export interface SessionSetup {
     sequence?: SequenceAbout;
     /** The section a lesson is about. */
     lesson?: { chunk: number; section: number };
+    /** The boosters that were on when it began. They last until it ends. */
+    boosts?: readonly Doubles[];
 }
 
 /** One try at a stretch of digits from memory. */

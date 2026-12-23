@@ -49,6 +49,16 @@ describe("a packed run", () => {
         });
     });
 
+    test("keeps what was doubled, with and without Runway", () => {
+        for (const run of [
+            { ...RUN, boosted: { xp: 81_250 } },
+            { ...RUN, boosted: { coin: 0 }, input: "runway" as const },
+            { ...RUN, boosted: { xp: 1, coin: 2 } },
+        ]) {
+            expect(unpackRun("a", packRun(run))).toEqual(run);
+        }
+    });
+
     test("is left alone when it can't be read", () => {
         const later = packRun(RUN).replace("[1,", "[2,");
 

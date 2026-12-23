@@ -16,5 +16,7 @@ export const chestName = (tier: Tier, many = 1): string =>
 
 export const chestCount = (many: number): string => `${count(many)} ${many === 1 ? "chest" : "chests"}`;
 
+export const boosterCount = (many: number): string => `${count(many)} ${many === 1 ? "booster" : "boosters"}`;
+
 export const boostName = (boost: Boost): string => (boost.startsWith("xp") ? "Double XP" : "Double decimals");
 export const boostMinutes = (boost: Boost): number => Number(boost.slice(-2));

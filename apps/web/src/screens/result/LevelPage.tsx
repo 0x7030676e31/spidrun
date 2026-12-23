@@ -52,6 +52,8 @@ export function LevelPage(
     props: Omit<ResultProps, "outcome"> & {
         outcome: Record<"before" | "after", { level: Level }>;
         pi: PiDigits;
+        /** Its XP was doubled. */
+        doubled?: boolean;
         /** Only the moment of a tenth level that was reached before. */
         again?: boolean;
     },
@@ -344,7 +346,9 @@ export function LevelPage(
                         <i ref={spent} class={styles.spent} />
                     </div>
                     <p>
-                        <b data-stat="xp">+{count(bar().given)} XP</b>
+                        <b data-stat="xp">
+                            +{count(bar().given)} XP{props.doubled ? ", doubled" : ""}
+                        </b>
                         <span>
                             {count(left())} to level {count(level() + 1)}
                         </span>

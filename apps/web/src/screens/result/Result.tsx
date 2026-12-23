@@ -106,7 +106,13 @@ export function Result(props: Props) {
                                 <MedalPage {...own} text={page.text} spots={at() === 0 ? props.spots : []} />
                             );
                         case "level":
-                            return <LevelPage {...own} pi={props.pi} />;
+                            return (
+                                <LevelPage
+                                    {...own}
+                                    pi={props.pi}
+                                    doubled={own.outcome.run?.boosted?.xp !== undefined}
+                                />
+                            );
                         case "streak":
                             return <StreakPage {...own} pi={props.pi} />;
                         case "quests":

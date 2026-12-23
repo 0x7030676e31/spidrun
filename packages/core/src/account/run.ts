@@ -1,3 +1,4 @@
+import type { Boosted } from "../rewards/boosters";
 import type { Mode } from "../session/session";
 import type { DayKey } from "../util/day";
 import type { Span } from "../util/span";
@@ -35,6 +36,8 @@ export interface Run {
     /** What it paid, in hundredths. Kept, so a later change of balance never rewrites the past. */
     xp: number;
     coins: number;
+    /** Left out when no booster was on. */
+    boosted?: Boosted;
 }
 
 /** Runs from the first digit that set records, count for the goal and keep the streak. */

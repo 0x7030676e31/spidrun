@@ -1,4 +1,6 @@
-import type { Boost } from "@spidrun/core";
+import { type Boost, type Doubles, doublesOf } from "@spidrun/core";
+
+export const BOOST_COLOR: Record<Doubles, string> = { xp: "#58cc02", coin: "#ffc21a" };
 
 /** A streak freeze: a block of ice. */
 export const FreezeArt = () => (
@@ -23,7 +25,7 @@ const JUICE = {
     },
 } as const;
 
-/** A flask with what it doubles inside. */
+/** A flask with what it doubles inside. Its parts are named, so it can be opened. */
 export function BoostArt(props: { boost: Boost }) {
     const isXp = () => props.boost.startsWith("xp");
     const juice = () => JUICE[props.boost.endsWith("30") ? "full" : "half"];
@@ -35,8 +37,10 @@ export function BoostArt(props: { boost: Boost }) {
                 fill="#8fa3af"
                 fill-opacity="0.34"
             />
-            <path d={juice().shade} fill={isXp() ? "#3f9a00" : "#d28a00"} />
-            <path d={juice().face} fill={isXp() ? "#58cc02" : "#ffc21a"} />
+            <g data-part="juice">
+                <path d={juice().shade} fill={isXp() ? "#3f9a00" : "#d28a00"} />
+                <path d={juice().face} fill={BOOST_COLOR[doublesOf(props.boost)]} />
+            </g>
             <path
                 d="M11.5 27c1.3-2.8 3.5-4.8 6.5-6"
                 fill="none"
@@ -45,21 +49,25 @@ export function BoostArt(props: { boost: Boost }) {
                 stroke-width="2.6"
                 stroke-linecap="round"
             />
-            <g transform="translate(2.6 2.6) scale(0.89)">
-                {isXp() ? (
-                    <path d="M25.8 23.5L17 35.5h6l-1.6 8.5L31 31.5h-6.2z" fill="#fff" />
-                ) : (
-                    <path
-                        d="M16.5 30q7.5-1.6 15.5 0M20.8 29.7l-1.2 11M28 29.7v8.8q.1 2 2.4 1.7"
-                        fill="none"
-                        stroke="#fff"
-                        stroke-width="3"
-                        stroke-linecap="round"
-                    />
-                )}
+            <g data-part="sign">
+                <g transform="translate(2.6 2.6) scale(0.89)">
+                    {isXp() ? (
+                        <path d="M25.8 23.5L17 35.5h6l-1.6 8.5L31 31.5h-6.2z" fill="#fff" />
+                    ) : (
+                        <path
+                            d="M16.5 30q7.5-1.6 15.5 0M20.8 29.7l-1.2 11M28 29.7v8.8q.1 2 2.4 1.7"
+                            fill="none"
+                            stroke="#fff"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                        />
+                    )}
+                </g>
             </g>
-            <rect x="15.5" y="2" width="17" height="8" rx="3.2" fill="#b9793f" />
-            <rect x="15.5" y="2" width="17" height="4.4" rx="2.2" fill="#d99a5b" />
+            <g data-part="cork">
+                <rect x="15.5" y="2" width="17" height="8" rx="3.2" fill="#b9793f" />
+                <rect x="15.5" y="2" width="17" height="4.4" rx="2.2" fill="#d99a5b" />
+            </g>
         </svg>
     );
 }

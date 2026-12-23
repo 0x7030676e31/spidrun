@@ -9,7 +9,8 @@ import {
     sectionsDone,
 } from "../learning/progress";
 import { paid } from "../progression/earning";
-import type { Entry } from "../rewards/ledger";
+import { boostedBy, boostersOf } from "../rewards/boosters";
+import { type Entry, ledgerOf } from "../rewards/ledger";
 import { type Session, type Try, triesOf } from "../session/session";
 import type { DayKey } from "../util/day";
 import { covers, type Span, sizeOf, without } from "../util/span";
@@ -139,7 +140,9 @@ export function finishSession(
     const before = learningOf(runs);
     const bonus = sectionBonus(runs, session, before, clean);
     const total = (spans: readonly Span[]): number => spans.reduce((sum, span) => sum + sizeOf(span), 0);
-    const pay = paid(session.mode, total(earned), total(bonus));
+    const { boosts = [], startedAt } = session;
+    const pay = paid(session.mode, total(earned), { bonus: total(bonus), boosts });
+    const lasted = startedAt === null ? 0 : session.endedAt - startedAt;
 
     const run: Run = {
         id: session.id,
@@ -158,6 +161,9 @@ export function finishSession(
         bonus,
         ...proven(before, session, clean, plans),
         ...pay,
+        ...(boosts.length > 0
+            ? { boosted: boostedBy(boosts, lasted, boostersOf(runs, ledgerOf(entries ?? []))) }
+            : {}),
     };
 
     return {

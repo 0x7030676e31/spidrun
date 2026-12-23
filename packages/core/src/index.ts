@@ -15,6 +15,7 @@ export * from "./pi/search";
 export * from "./progression/earning";
 export * from "./progression/gem";
 export * from "./progression/level";
+export * from "./rewards/boosters";
 export * from "./rewards/chests";
 export * from "./rewards/ledger";
 export * from "./rewards/quests";

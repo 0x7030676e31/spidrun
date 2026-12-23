@@ -2,6 +2,7 @@ import { daysDone, goalOn, streakOn } from "../days/goal";
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
 import { type Level, levelAt, levelCoins, levelPay } from "../progression/level";
+import { type Boosters, boostersOf } from "../rewards/boosters";
 import { type Chest, chestsFrom, claimedChests, openingId, readExtra, TIERS } from "../rewards/chests";
 import { type Entry, type Ledger, ledgerOf } from "../rewards/ledger";
 import { type Quests, questsOf } from "../rewards/quests";
@@ -26,6 +27,7 @@ export interface Overview {
     quests: Quests;
     /** Those waiting to be opened, the plainest first. */
     chests: readonly Chest[];
+    boosters: Boosters;
     /** Days off the streak forgives. */
     freezes: number;
     /** Nothing was ever saved. */
@@ -84,6 +86,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
         recall: recallOf(runs),
         quests: questsOf(runs, ledger, today),
         chests: chestsLeft(level.level, ledger),
+        boosters: boostersOf(runs, ledger),
         freezes: entries.flatMap(({ items }) => items).filter((item) => readExtra(item)?.kind === "freeze")
             .length,
         fresh: runs.length === 0,

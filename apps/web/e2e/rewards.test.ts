@@ -3,7 +3,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 
 import { openApp, openSite, type Site, stats } from "./browser";
-import { button, endRun, firstRun, pastResult } from "./steps";
+import { button, endRun, firstRun, nextPage, pastResult } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -180,5 +180,32 @@ test("the inventory opens everything at once but the Crown", async () => {
     await coinsReach(page, 130);
     expect(await page.getByRole("button", { name: /chest/ }).allTextContents()).toHaveLength(1);
     await button(page, "Crown chest").waitFor();
+    expect(errors).toEqual([]);
+});
+
+test("a booster is started once, doubles a run and keeps the time that wasn't used", async () => {
+    const { page, errors } = await openApp(site, context);
+    await playOnce(page);
+    await earn(page, [{ id: "open:earned", kind: "claim", coins: 0, items: ["ups:000", "xp15"] }]);
+    await toInventory(page);
+    await page.getByRole("button", { name: /^Double XP/ }).click();
+    await button(page, "Start 15 minutes").click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await page.getByText("15:00 left").waitFor();
+    expect(await page.getByRole("button", { name: /^Double XP/ }).count()).toBe(0);
+
+    await page.reload();
+    await button(page, "Ranked").click();
+    await button(page, "Start a run").click();
+    await button(page, "Start").click();
+    await page.getByLabel("3 of 3 lives left").waitFor();
+    await page.keyboard.type("1415926535");
+    await page.waitForTimeout(1200);
+    await endRun(page);
+    await nextPage(page);
+    await page.getByText("+25 XP, doubled").waitFor();
+    await pastResult(page, "Done");
+    await toInventory(page);
+    await page.getByText(/^14:5\d left$/).waitFor();
     expect(errors).toEqual([]);
 });

@@ -3,7 +3,7 @@ import { onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
-import { chestCount } from "../../lib/rewardWords";
+import { boosterCount, chestCount } from "../../lib/rewardWords";
 import type { SyncWords } from "../../lib/syncWords";
 import { type Person, PROVIDERS } from "../../sync/identity";
 import { Bar } from "../../ui/Bar";
@@ -32,6 +32,16 @@ interface ProfileProps {
 export function Profile(props: ProfileProps) {
     let page!: HTMLElement;
     const level = () => props.overview.level;
+    /** What the inventory is worth opening for. */
+    const inside = (): string => {
+        const { chests, boosters } = props.overview;
+
+        return chests.length > 0
+            ? chestCount(chests.length)
+            : boosters.held.length > 0
+              ? boosterCount(boosters.held.length)
+              : "";
+    };
 
     onMount(() => {
         for (const [i, part] of [...page.children].entries()) {
@@ -77,7 +87,7 @@ export function Profile(props: ProfileProps) {
                 <button type="button" onClick={() => props.onOpen("inventory")}>
                     <GiftIcon />
                     <b class={rows.two}>Inventory</b>
-                    <Show when={props.overview.chests.length}>{(many) => <em>{chestCount(many())}</em>}</Show>
+                    <Show when={inside()}>{(words) => <em>{words()}</em>}</Show>
                     <NextIcon />
                 </button>
             </section>

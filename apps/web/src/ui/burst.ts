@@ -3,14 +3,13 @@ import { between } from "../lib/random";
 import styles from "./burst.module.scss";
 
 const DIGITS = "314159265358";
-const COLORS = ["#ffc21a", "var(--text)"];
 const FRAMES = 30;
 /** In px and seconds. */
 const GRAVITY = 620;
 const LONG = 1400;
 
-/** Digits thrown out of the middle of `el`, with a few words that rise out of it. They live on after it is gone. */
-export function burst(el: Element, words: string): void {
+/** Digits thrown out of the middle of `el`, and words that rise out of it, if any. They live on after it is gone. */
+export function burst(el: Element, words = "", color = "#ffc21a"): void {
     if (isCalm()) {
         return;
     }
@@ -28,7 +27,7 @@ export function burst(el: Element, words: string): void {
         const spin = between(-35, 35);
         const spark = document.createElement("i");
         spark.textContent = digit;
-        spark.style.color = COLORS[i % COLORS.length] ?? "";
+        spark.style.color = i % 2 === 0 ? color : "var(--text)";
         holder.append(spark);
         spark.animate(
             Array.from({ length: FRAMES + 1 }, (_, frame) => {

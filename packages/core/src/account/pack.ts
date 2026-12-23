@@ -1,4 +1,5 @@
 import { CHUNK, type Plan, type Plans } from "../learning/plan";
+import type { Boosted } from "../rewards/boosters";
 import { MODES, type Mode } from "../session/session";
 import type { Span } from "../util/span";
 import type { Run } from "./run";
@@ -7,6 +8,8 @@ import type { Run } from "./run";
 export const PACK_FORMAT = 1;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+const CLASSIC = "classic";
 
 /** A run as one short text, without its id. The same run always gives the same text. */
 export function packRun(run: Run): string {
@@ -29,7 +32,8 @@ export function packRun(run: Run): string {
         run.bonus,
         run.learned,
         run.checkpoints,
-        ...(run.input ? [run.input] : []),
+        ...(run.input || run.boosted ? [run.input ?? CLASSIC] : []),
+        ...(run.boosted ? [[run.boosted.xp ?? null, run.boosted.coin ?? null]] : []),
     ]);
 }
 
@@ -42,7 +46,7 @@ export function unpackRun(id: string, packed: unknown): Run | null {
     }
 
     const [, mode, day, at, from, to, ms, goal, xp, coins, ...lists] = fields as unknown[];
-    const [slips, splits, earned, clean, aided, bonus, learned, checkpoints, input] = lists;
+    const [slips, splits, earned, clean, aided, bonus, learned, checkpoints, input, boosted] = lists;
 
     return isMode(mode) &&
         typeof day === "string" &&
@@ -71,8 +75,19 @@ export function unpackRun(id: string, packed: unknown): Run | null {
               checkpoints,
               xp,
               coins,
+              ...readBoosted(boosted),
           } as Run)
         : null;
+}
+
+function readBoosted(value: unknown): { boosted?: Boosted } {
+    if (!Array.isArray(value)) {
+        return {};
+    }
+
+    const [xp, coin] = value as unknown[];
+
+    return { boosted: { ...(isNumber(xp) ? { xp } : {}), ...(isNumber(coin) ? { coin } : {}) } };
 }
 
 export function packPlans(plans: Plans): string {

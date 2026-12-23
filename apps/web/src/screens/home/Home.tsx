@@ -1,6 +1,7 @@
-import type { Activity, Chest, Overview, PiDigits, Plan, Plans, Prefs, Run } from "@spidrun/core";
+import type { Activity, Booster, Chest, Overview, PiDigits, Plan, Plans, Prefs, Run } from "@spidrun/core";
 import { createEffect, For, Match, on, Switch } from "solid-js";
 
+import type { Reply } from "../../account/account";
 import { comeIn } from "../../lib/motion";
 import type { News } from "../../lib/news";
 import type { SyncWords } from "../../lib/syncWords";
@@ -73,6 +74,7 @@ interface HomeProps extends QuestActions {
     person: Person | null;
     onRegroup: (chunk: number, plan: Plan) => Promise<void>;
     halfOpen: readonly HalfOpen[];
+    onBoost: (booster: Booster) => Promise<Reply>;
     onChests: (chests: readonly Chest[]) => void;
 }
 
@@ -142,6 +144,8 @@ export function Home(props: HomeProps) {
                                 chests={props.overview.chests}
                                 half={props.halfOpen}
                                 onOpen={props.onChests}
+                                boosters={props.overview.boosters}
+                                onBoost={props.onBoost}
                                 onBack={() => props.onOpen("profile")}
                             />
                         </Match>

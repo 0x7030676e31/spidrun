@@ -4,6 +4,11 @@
     padding-top: 22px;
 }
 
+// Without a gap of its own, so nothing moves when it comes and goes.
+.running {
+    margin-bottom: calc(-1 * var(--s3));
+}
+
 .title {
     display: flex;
     align-items: center;

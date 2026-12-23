@@ -1,0 +1,141 @@
+@use "../../styles/mixins" as *;
+
+.running {
+    margin-bottom: 34px;
+    padding: 0 16px;
+    border: 2px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--plate);
+}
+
+.one {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+
+    svg {
+        display: block;
+        width: 40px;
+        height: 44px;
+    }
+
+    p {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 12px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+    }
+
+    p > span {
+        color: var(--dim);
+    }
+}
+
+.bar {
+    display: block;
+    height: 12px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--track);
+
+    i {
+        display: block;
+        min-width: 12px;
+        height: 100%;
+        border-radius: 6px;
+        background: var(--fill);
+    }
+}
+
+.held {
+    padding-top: 30px;
+
+    h2 {
+        margin-bottom: 12px;
+        font-size: 1.1875rem;
+        font-weight: 1000;
+    }
+
+    em {
+        color: var(--dim);
+    }
+}
+
+.flask {
+    flex: none;
+
+    svg {
+        display: block;
+        width: 40px;
+        height: 44px;
+    }
+}
+
+.booster {
+    text-align: center;
+
+    p {
+        margin: 12px 0 20px;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        text-wrap: balance;
+    }
+
+    .trouble {
+        margin: 0;
+        padding-top: 12px;
+    }
+}
+
+.art {
+    display: grid;
+    place-items: center;
+    height: 104px;
+    margin-top: 10px;
+
+    svg {
+        display: block;
+        height: 96px;
+        overflow: visible;
+        transform-origin: 50% 92%;
+    }
+
+    [data-part="juice"] {
+        transform-origin: 50% 90%;
+        transform-box: view-box;
+    }
+
+    [data-part="cork"] {
+        transform-origin: 50% 50%;
+        transform-box: fill-box;
+    }
+}
+
+.twice {
+    position: fixed;
+    inset: auto;
+    display: grid;
+    place-items: center;
+    width: 120px;
+    height: 120px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: var(--color);
+    font-size: 4rem;
+    font-weight: 1000;
+    line-height: 1;
+    pointer-events: none;
+    text-shadow:
+        0 3px 0 rgb(0 0 0 / 30%),
+        0 0 22px color-mix(in srgb, var(--color) 45%, transparent);
+    will-change: transform;
+}

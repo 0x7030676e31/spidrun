@@ -71,6 +71,17 @@ const quests = (day: DayKey, ...items: string[]): Entry => ({
 const chests =
     (...tiers: Tier[]) =>
     (): Entry[] => [{ id: "dev", kind: "claim", coins: 0, items: tiers.map(chestItem) }];
+const OPENED: Entry = {
+    id: "open:before",
+    kind: "claim",
+    coins: 100,
+    items: ["ups:000", "xp15", "xp15", "xp30", "coin15"],
+};
+/** Fifteen minutes of double XP that are on already. */
+const ON: Entry[] = [
+    { id: "open:on", kind: "claim", coins: 0, items: ["xp15"] },
+    { id: "use:open:on", kind: "claim", coins: 0, items: ["use:xp15"] },
+];
 const LAST: Activity = { mode: "learn", chunk: 18, section: 3 };
 
 export const SCENES: Record<string, readonly Scene[]> = {
@@ -143,6 +154,27 @@ export const SCENES: Record<string, readonly Scene[]> = {
             player: "week",
             place: "inventory",
             ledger: chests("plain", "plain", "silver", "gold", "gold", "prism", "crown"),
+        },
+        { name: "Boosters", player: "week", place: "inventory", ledger: () => [OPENED] },
+        {
+            name: "Boosters, one on",
+            player: "week",
+            place: "inventory",
+            ledger: () => [...chests("plain")(), OPENED, ...ON],
+        },
+        {
+            name: "Boosters, no connection",
+            player: "week",
+            place: "inventory",
+            account: { signedIn: true, mood: "away" },
+            ledger: () => [OPENED],
+        },
+        {
+            name: "Boosters, a doubled run",
+            player: "week",
+            ledger: () => ON,
+            activity: { mode: "ranked" },
+            typing: { to: 57, slips: 3 },
         },
         { name: "Inventory, empty", player: "week", place: "inventory" },
         {

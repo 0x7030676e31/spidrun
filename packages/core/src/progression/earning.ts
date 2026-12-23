@@ -1,3 +1,4 @@
+import type { Doubles } from "../rewards/boosters";
 import type { Mode } from "../session/session";
 
 /** XP for one digit in hundredths, so 1.25 stays exact however a session is cut up. */
@@ -23,7 +24,17 @@ export interface Pay {
     coins: number;
 }
 
-/** `bonus` is how many digits pay the extra XP of a finished section. */
-export function paid(mode: Mode, digits: number, bonus = 0): Pay {
-    return { xp: XP_PER_DIGIT[mode] * digits + SECTION_BONUS * bonus, coins: COINS_PER_DIGIT * digits };
+interface Extras {
+    /** How many digits pay the extra XP of a finished section. */
+    bonus?: number;
+    boosts?: readonly Doubles[];
+}
+
+export function paid(mode: Mode, digits: number, { bonus = 0, boosts = [] }: Extras = {}): Pay {
+    const times = (kind: Doubles): number => (boosts.includes(kind) ? 2 : 1);
+
+    return {
+        xp: times("xp") * (XP_PER_DIGIT[mode] * digits + SECTION_BONUS * bonus),
+        coins: times("coin") * COINS_PER_DIGIT * digits,
+    };
 }

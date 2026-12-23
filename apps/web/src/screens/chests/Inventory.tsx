@@ -1,12 +1,14 @@
-import { type Chest, TAPS, TIERS, type Tier } from "@spidrun/core";
-import { For, onMount, Show } from "solid-js";
+import { type Booster, type Boosters, type Chest, type Doubles, TAPS, TIERS, type Tier } from "@spidrun/core";
+import { createSignal, For, onMount, Show } from "solid-js";
 
+import type { Reply } from "../../account/account";
 import { comeIn } from "../../lib/motion";
 import { chestCount, chestName, TIER_NAMES } from "../../lib/rewardWords";
 import { ChestArt } from "../../ui/chestArt";
 import { Rho } from "../../ui/Rho";
 import scroll from "../home/Page.module.scss";
 import { PageHead } from "../profile/PageHead";
+import { BoosterRows, Running, useRunning } from "./Boosters";
 import styles from "./Inventory.module.scss";
 
 /** A chest that was tapped but isn't open yet. */
@@ -22,12 +24,17 @@ interface InventoryProps {
     chests: readonly Chest[];
     half: readonly HalfOpen[];
     onOpen: (chests: readonly Chest[]) => void;
+    boosters: Boosters;
+    onBoost: (booster: Booster) => Promise<Reply>;
     onBack: () => void;
 }
 
-/** What waits to be opened. */
+/** What waits to be opened or started, and the boosters that are on. */
 export function Inventory(props: InventoryProps) {
     let page!: HTMLElement;
+    const running = useRunning(() => props.boosters);
+    /** One that was just started, before its time is there. */
+    const [coming, setComing] = createSignal<Doubles | null>(null);
     const shut = () => props.chests.filter(({ id }) => props.half.every(({ chest }) => chest.id !== id));
     const piles = () =>
         TIERS.map((tier) => ({ tier, chests: shut().filter((chest) => chest.tier === tier) })).filter(
@@ -46,6 +53,9 @@ export function Inventory(props: InventoryProps) {
         <>
             <PageHead title="Inventory" onBack={props.onBack} />
             <main ref={page} class={`${scroll.page} ${styles.inventory}`}>
+                <div class={styles.running}>
+                    <Running ones={running} coming={coming()} />
+                </div>
                 <div class={styles.title}>
                     <h2>Chests</h2>
                     <Show when={pile().length > 1}>
@@ -95,6 +105,17 @@ export function Inventory(props: InventoryProps) {
                         </For>
                     </div>
                 </Show>
+                <div>
+                    <BoosterRows
+                        boosters={props.boosters}
+                        ones={running}
+                        onStart={props.onBoost}
+                        onComing={(kind) => {
+                            page.scrollTop = 0;
+                            setComing(kind);
+                        }}
+                    />
+                </div>
             </main>
         </>
     );

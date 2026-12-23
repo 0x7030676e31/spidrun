@@ -1,5 +1,7 @@
 import {
     type Activity,
+    type Booster,
+    boostsOn,
     type Chest,
     carryOn,
     changePlan,
@@ -44,6 +46,7 @@ import {
     type Swap,
     settlePlans,
     setupFor,
+    startOf,
     startSession,
     swapFor,
     TAPS,
@@ -140,6 +143,8 @@ export interface Account {
     tapped(chest: Chest, taps: number): void;
     /** Opens several without tapping, one after another, and tells which of them it got to. */
     openAll(chests: readonly Chest[]): Promise<{ opened: Opened[]; reply: Reply }>;
+    /** Starts a booster, or adds its time to one of its kind. */
+    boost(booster: Booster): Promise<Reply>;
     /** Takes in what another device played or changed, once this one has saved it. */
     receive(news: News): void;
     /** All there is, for the player to keep a copy of. */
@@ -433,9 +438,18 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         everything: () => ({ runs: runs(), plans: plans().plans, prefs: prefs().prefs, entries: entries() }),
 
         begin(activity, input = "classic") {
-            const { learning, recall } = totals();
+            const { learning, recall, boosters } = totals();
+            const boosts = boostsOn(boosters);
             const rules = setupFor(activity, { learning, recall, plans: plans().plans, random });
-            const started = startSession({ id: id(), ...rules, input: inputFor(rules.mode, input) }, now());
+            const started = startSession(
+                {
+                    id: id(),
+                    ...rules,
+                    input: inputFor(rules.mode, input),
+                    ...(boosts.length > 0 ? { boosts } : {}),
+                },
+                now(),
+            );
 
             release = live.hold(started.id);
             batch(() => {
@@ -564,6 +578,13 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
 
             return { opened, reply: "done" };
         },
+
+        boost: (booster) =>
+            secure(() => {
+                const isHeld = totals().boosters.held.some(({ id }) => id === booster.id);
+
+                return isHeld ? startOf(booster) : null;
+            }),
 
         receive(news) {
             hear(news);
