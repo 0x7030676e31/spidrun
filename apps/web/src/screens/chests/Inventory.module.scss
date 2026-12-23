@@ -9,27 +9,6 @@
     margin-bottom: calc(-1 * var(--s3));
 }
 
-.title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s3);
-    min-height: 44px;
-
-    h2 {
-        font-size: 1.1875rem;
-        font-weight: 1000;
-    }
-
-    button {
-        min-height: 44px;
-        padding: 0 4px;
-        color: var(--quiet);
-        font-size: 1.0625rem;
-        font-weight: 900;
-    }
-}
-
 .shelf {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.25rem), 1fr));

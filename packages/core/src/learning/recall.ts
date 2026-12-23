@@ -1,6 +1,6 @@
 import type { Run } from "../account/run";
 import { addDays, type DayKey } from "../util/day";
-import { covers, type Span } from "../util/span";
+import { covers, type Span, without } from "../util/span";
 import { chunkOf, chunkSpan } from "./plan";
 
 /** Days until a chunk comes back, after one flawless recall, two on different days, and so on. */
@@ -29,7 +29,13 @@ export interface Recall {
     chunks: readonly ChunkRecall[];
     /** Weak places anywhere in pi, the latest first. */
     weak: readonly Weak[];
+    /** Finished reviews of chunks that were due. */
+    reviews: number;
 }
+
+/** Whether a run is a review that got through all of the chunk. */
+export const isReviewOf = ({ mode, earned, aided }: Run, chunk: number): boolean =>
+    mode === "review" && without(chunkSpan(chunk), [...earned, ...aided]).length === 0;
 
 export function dueOn({ due }: ChunkRecall, day: DayKey): boolean {
     return due <= day;
@@ -59,6 +65,7 @@ export function recallOf(runs: readonly Run[]): Recall {
     /** Positions in the order they last went wrong. */
     const weak = new Map<number, Weak>();
     const known = new Map<number, { last: DayKey; due: DayKey; level: number; raised: DayKey | null }>();
+    let reviews = 0;
 
     const spoil = (position: number, peeked: boolean): void => {
         weak.delete(position);
@@ -95,6 +102,7 @@ export function recallOf(runs: readonly Run[]): Recall {
                 continue;
             }
 
+            reviews += at.due <= run.day && isReviewOf(run, chunk) ? 1 : 0;
             at.last = run.day;
 
             if (wrong.some((one) => overlaps(one, span))) {
@@ -129,5 +137,5 @@ export function recallOf(runs: readonly Run[]): Recall {
                 a.chunk - b.chunk,
         );
 
-    return { chunks, weak: latest };
+    return { chunks, weak: latest, reviews };
 }

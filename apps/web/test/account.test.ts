@@ -713,6 +713,28 @@ describe("quests and chests", () => {
         expect(account.overview()).toMatchObject({ chests, coins });
     });
 
+    test("achievements pay once for each step, also without a connection", async () => {
+        const { account } = await busy(away);
+        const { achievements, coins } = account.overview();
+
+        // 45 in a row and 225 in all are both short of their first step.
+        expect(await account.collect(achievements)).toEqual([]);
+
+        account.begin({ mode: "ranked" });
+
+        for (const digit of DIGITS) {
+            account.type(Number(digit));
+        }
+
+        // All the digits there are, so it ends by itself.
+        await vi.waitFor(() => expect(account.outcome()).not.toBeNull());
+        const reached = await account.collect(account.overview().achievements);
+        expect(reached.map(({ id }) => id)).toEqual(["feat:digits:250", "feat:day:250", "feat:row:50"]);
+        expect(account.overview().coins - coins).toBe(75);
+        expect(await account.collect(account.overview().achievements)).toEqual([]);
+        expect(await account.collect(achievements)).toEqual([]);
+    });
+
     test("a swap is free once, then costs, and never more than there is", async () => {
         const store = memory();
         const span: [number, number] = [1, 1700];

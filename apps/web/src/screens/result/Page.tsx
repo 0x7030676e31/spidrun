@@ -1,4 +1,3 @@
-import type { Run } from "@spidrun/core";
 import { createSignal, type JSX, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
@@ -12,8 +11,15 @@ import styles from "./Page.module.scss";
 /** When the buttons can be pressed, so a digit typed too much never presses one. */
 const READY = 620;
 
+interface PageProps extends ResultProps {
+    words: PageWords;
+    art: JSX.Element;
+    /** It is about what comes next, so it doesn't say how the session went. */
+    isNext?: boolean;
+}
+
 /** A result in a few words under a picture. */
-export function Page(props: ResultProps & { words: PageWords; art: JSX.Element; run: Run | null }) {
+export function Page(props: PageProps) {
     let art!: HTMLDivElement;
     let words!: HTMLDivElement;
     let facts!: HTMLDivElement;
@@ -58,7 +64,7 @@ export function Page(props: ResultProps & { words: PageWords; art: JSX.Element; 
                     <Show when={props.words.note}>{(note) => <p class={styles.note}>{note()}</p>}</Show>
                 </div>
                 <div ref={facts} class={styles.facts}>
-                    <Facts run={props.run} />
+                    <Facts outcome={props.outcome} without={props.isNext} />
                 </div>
             </div>
             <Actions {...props} ready={ready()} />

@@ -22,12 +22,13 @@ import {
 
 const pi = createPiDigits(Array.from({ length: 5000 }, (_, i) => (i * 7 + 3) % 10).join(""));
 const WHEN = { day: "2026-12-22", at: 1 };
-const NONE: Recall = { chunks: [], weak: [] };
+const NONE: Recall = { chunks: [], weak: [], reviews: 0 };
 const starts = (setup: { steps: readonly { from: number }[] }): number[] =>
     setup.steps.map(({ from }) => from);
 const weakAt = (...positions: number[]): Recall => ({
     chunks: [],
     weak: positions.map((position) => ({ position, peeked: false })),
+    reviews: 0,
 });
 
 /** Types the whole session, with a wrong key first at each of `slips` and a Peek at each of `peeks`. */
@@ -143,6 +144,7 @@ describe("complete the sequence", () => {
 describe("review", () => {
     const chunks = (...list: [chunk: number, weak?: number][]): Recall => ({
         weak: [],
+        reviews: 0,
         chunks: list.map(([chunk, weak]) => ({
             chunk,
             weak: weak === undefined ? null : { position: weak, peeked: false },

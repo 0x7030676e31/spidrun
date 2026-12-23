@@ -1,4 +1,5 @@
 import {
+    type Achievement,
     type Activity,
     type Booster,
     boostsOn,
@@ -39,6 +40,7 @@ import {
     type Roll,
     type Run,
     repeat,
+    rewardsOf,
     rollChest,
     rollOf,
     runOut,
@@ -139,6 +141,8 @@ export interface Account {
     prefer(change: Partial<Prefs>): Promise<void>;
     /** Takes the reward of finished quests. A chest goes to the others that wait. */
     claim(quests: readonly Quest[]): Promise<void>;
+    /** Takes what achievements pay for the steps that were reached, and answers with it. */
+    collect(achievements: readonly Achievement[]): Promise<readonly Entry[]>;
     /** What would come instead of a quest of today, if anything. */
     swapFor(quest: Quest): Swap | null;
     /** Puts that in its place, for what it costs. */
@@ -266,6 +270,17 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         changed?.();
 
         return standing;
+    };
+
+    /** For rewards of a fixed amount, which need no one's word. Empty when the device can't keep them. */
+    const take = async (rewards: readonly Entry[]): Promise<readonly Entry[]> => {
+        try {
+            return await record(rewards);
+        } catch (error) {
+            console.warn("could not claim", error);
+
+            return [];
+        }
     };
 
     /** The quests of a day are settled by the first thing that depends on them. */
@@ -531,13 +546,10 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
             }
         },
 
-        async claim(quests) {
-            try {
-                await record(quests.filter((quest) => quest.done && !quest.claimed).map(claimOf));
-            } catch (error) {
-                console.warn("could not claim", error);
-            }
+        claim: async (quests) => {
+            await take(quests.filter((quest) => quest.done && !quest.claimed).map(claimOf));
         },
+        collect: (achievements) => take(achievements.flatMap(rewardsOf)),
 
         swapFor: (quest) => swapFor(runs(), ledgerOf(entries()), quest),
 

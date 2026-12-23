@@ -56,7 +56,7 @@ export function Inventory(props: InventoryProps) {
                 <div class={styles.running}>
                     <Running ones={running} coming={coming()} />
                 </div>
-                <div class={styles.title}>
+                <div class={scroll.title}>
                     <h2>Chests</h2>
                     <Show when={pile().length > 1}>
                         <button type="button" onClick={() => props.onOpen(pile())}>

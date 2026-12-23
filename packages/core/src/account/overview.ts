@@ -2,6 +2,7 @@ import { daysDone, goalOn, longestIn, streakOn } from "../days/goal";
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
 import { type Level, levelAt, levelCoins, levelPay } from "../progression/level";
+import { type Achievement, achievementsOf } from "../rewards/achievements";
 import { type Boosters, boostersOf } from "../rewards/boosters";
 import { type Chest, chestsFrom, claimedChests, openingId, readExtra, TIERS } from "../rewards/chests";
 import { type Entry, type Ledger, ledgerOf } from "../rewards/ledger";
@@ -26,6 +27,7 @@ export interface Overview {
     /** What needs a review. */
     recall: Recall;
     quests: Quests;
+    achievements: readonly Achievement[];
     /** Those waiting to be opened, the plainest first. */
     chests: readonly Chest[];
     boosters: Boosters;
@@ -71,6 +73,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
     const traded = entries.reduce((sum, entry) => sum + entry.coins, 0);
     const done = daysDone(runs);
     const learning = learningOf(runs);
+    const recall = recallOf(runs);
     const recent = (mode: "ranked" | "mercy"): number[] =>
         runs
             .filter((run) => run.mode === mode)
@@ -87,8 +90,12 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
         today: { day: today, goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
         streak: streakOn(done, today),
         learning,
-        recall: recallOf(runs),
+        recall,
         quests: questsOf(runs, ledger, today),
+        achievements: achievementsOf(runs, ledger, {
+            learned: learning.learned,
+            reviews: recall.reviews,
+        }),
         chests: chestsLeft(level.level, ledger),
         boosters: boostersOf(runs, ledger),
         freezes: entries.flatMap(({ items }) => items).filter((item) => readExtra(item)?.kind === "freeze")

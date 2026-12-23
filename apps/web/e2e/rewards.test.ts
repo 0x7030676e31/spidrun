@@ -210,6 +210,30 @@ test("a booster is started once, doubles a run and keeps the time that wasn't us
     expect(errors).toEqual([]);
 });
 
+test("achievements are told after a run, claimed together, and claimed only once", async () => {
+    const { page, errors } = await openApp(site, context);
+    await firstRun(page, 60);
+    await endRun(page);
+    expect(await page.getByText("Without a slip").textContent()).toContain("50");
+    await pastResult(page, "Done");
+
+    await page.getByRole("button", { name: /^Profile/ }).click();
+    const before = await coins(page);
+    await page.getByRole("button", { name: "Achievements 1 to claim" }).click();
+    await page.getByRole("button", { name: "Claim Without a slip" }).click();
+    await page.getByRole("dialog").getByText("+25").waitFor();
+    await page.getByRole("dialog").getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Claim Without a slip" }).waitFor({ state: "detached" });
+    await expect.poll(() => coins(page)).toBe(before + 25);
+
+    await page.reload();
+    await page.getByRole("button", { name: /^Profile/ }).click();
+    await page.getByRole("button", { name: "Achievements", exact: true }).click();
+    await page.getByRole("button", { name: "Without a slip, every step" }).click();
+    await page.getByRole("img", { name: "Claimed" }).waitFor();
+    expect(errors).toEqual([]);
+});
+
 test("something to wear is tried on, bought and put on, and is still on after a reload", async () => {
     const { page, errors } = await openApp(site, context);
     await playOnce(page);

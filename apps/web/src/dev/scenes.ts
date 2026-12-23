@@ -216,6 +216,12 @@ export const SCENES: Record<string, readonly Scene[]> = {
             chests: "all",
         },
     ],
+    Achievements: [
+        { name: "Achievements", player: "month", place: "achievements" },
+        { name: "Achievements, first week", player: "week", place: "achievements" },
+        { name: "Achievements, first visit", player: "new", place: "achievements" },
+        { name: "Achievements, a year in", player: "year", place: "achievements" },
+    ],
     Wardrobe: [
         { name: "Wardrobe", player: "month", place: "wardrobe" },
         {

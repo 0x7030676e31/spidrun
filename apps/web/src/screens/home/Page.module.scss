@@ -10,3 +10,25 @@
     overflow-y: auto;
     padding: var(--s2) max(var(--s4), calc((100% - var(--page-width)) / 2)) var(--s6);
 }
+
+/** A heading with a button at its end. */
+.title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    min-height: 44px;
+
+    h2 {
+        font-size: 1.1875rem;
+        font-weight: 1000;
+    }
+
+    button {
+        min-height: 44px;
+        padding: 0 4px;
+        color: var(--quiet);
+        font-size: 1.0625rem;
+        font-weight: 900;
+    }
+}

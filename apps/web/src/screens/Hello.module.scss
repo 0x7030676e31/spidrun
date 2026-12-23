@@ -8,11 +8,19 @@
     max-width: var(--page-width);
     margin: 0 auto;
     padding-top: env(safe-area-inset-top);
+
+    // The buttons are beside the words, where both have room.
+    @include low {
+        flex-direction: row;
+        align-items: center;
+        max-width: 800px;
+    }
 }
 
 .middle {
     display: grid;
     flex: 1;
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
     justify-items: center;
     min-height: 0;
@@ -44,6 +52,7 @@
     @include digits;
 
     display: flex;
+    max-width: 100%;
     margin-top: 22px;
     padding-left: 44px;
     font-size: 1.375rem;
@@ -64,6 +73,10 @@
 
     > button + button + button {
         margin-top: 0;
+    }
+
+    @include low {
+        flex: 1;
     }
 }
 

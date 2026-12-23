@@ -285,7 +285,7 @@ describe("starting", () => {
             { mode: "learn", chunk, section },
             {
                 learning: { learned: 0, checkpoints: 0, clean: [], furthest: 0 },
-                recall: { chunks: [], weak: [] },
+                recall: { chunks: [], weak: [], reviews: 0 },
                 plans: { 1: [[60, 40]], 2: DEFAULT_PLAN },
                 random: () => 0,
             },

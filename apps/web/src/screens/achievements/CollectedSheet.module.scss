@@ -1,0 +1,15 @@
+.art {
+    width: min(112px, 15dvh);
+    margin: 0 auto;
+
+    svg {
+        display: block;
+        width: 100%;
+    }
+}
+
+.tiles {
+    max-height: 44dvh;
+    overflow-y: auto;
+    margin-bottom: 22px;
+}

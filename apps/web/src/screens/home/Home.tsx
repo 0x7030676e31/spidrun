@@ -1,7 +1,9 @@
 import type {
+    Achievement,
     Activity,
     Booster,
     Chest,
+    Entry,
     ItemId,
     Overview,
     PiDigits,
@@ -21,6 +23,7 @@ import type { Person } from "../../sync/identity";
 import { BarsIcon, HomeIcon, MapIcon, TimerIcon } from "../../ui/icons";
 import { TopBar } from "../../ui/TopBar";
 import { SyncLine } from "../account/SyncLine";
+import { Achievements } from "../achievements/Achievements";
 import { type HalfOpen, Inventory } from "../chests/Inventory";
 import { Learn } from "../learn/Learn";
 import { Levels } from "../profile/Levels";
@@ -36,7 +39,7 @@ import { Today } from "./Today";
 export type Tab = "today" | "learn" | "ranked" | "stats";
 
 /** Opened from the portrait, in the same frame as the tabs. */
-const PAGES = ["profile", "levels", "inventory", "wardrobe", "settings"] as const;
+const PAGES = ["profile", "levels", "achievements", "inventory", "wardrobe", "settings"] as const;
 export type Page = (typeof PAGES)[number];
 
 /** A screen in front of the tabs. */
@@ -91,6 +94,7 @@ interface HomeProps extends QuestActions {
     worn: Worn;
     onBuy: (item: ItemId) => Promise<Reply>;
     onChests: (chests: readonly Chest[]) => void;
+    onCollect: (achievements: readonly Achievement[]) => Promise<readonly Entry[]>;
 }
 
 export function Home(props: HomeProps) {
@@ -151,6 +155,16 @@ export function Home(props: HomeProps) {
                             <Levels
                                 level={props.overview.level}
                                 pi={props.pi}
+                                onBack={() => props.onOpen("profile")}
+                            />
+                        </Match>
+                        <Match when={props.page === "achievements"}>
+                            <Achievements
+                                achievements={props.overview.achievements}
+                                chests={props.overview.chests}
+                                onCollect={props.onCollect}
+                                onChests={props.onChests}
+                                onWardrobe={() => props.onOpen("wardrobe")}
                                 onBack={() => props.onOpen("profile")}
                             />
                         </Match>

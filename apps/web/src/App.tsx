@@ -427,6 +427,7 @@ export function App(props: AppProps) {
                         onSwap={account.swap}
                         halfOpen={halfOpen()}
                         onChests={setChests}
+                        onCollect={account.collect}
                         onBoost={account.boost}
                         worn={account.worn()}
                         onBuy={account.buy}

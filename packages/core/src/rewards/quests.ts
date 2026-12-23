@@ -2,7 +2,7 @@ import { isRanked, type Run } from "../account/run";
 import { digitsIn } from "../days/dayLog";
 import { CHUNK, chunkOf, chunkSpan } from "../learning/plan";
 import { CHECKPOINT_EVERY, learningOf } from "../learning/progress";
-import { dueOn, recallOf } from "../learning/recall";
+import { dueOn, isReviewOf, recallOf } from "../learning/recall";
 import { PROMPT } from "../session/drills";
 import { SPLIT } from "../session/session";
 import { addDays, type DayKey } from "../util/day";
@@ -73,7 +73,7 @@ const total = (spans: readonly Span[]): number => spans.reduce((sum, span) => su
 const most = (values: readonly number[]): number => values.reduce((a, b) => Math.max(a, b), 0);
 
 /** The longest stretch that follows in pi and was typed without a slip. */
-const rowIn = (runs: readonly Run[]): number => most(runs.flatMap((run) => run.clean.map(sizeOf)));
+export const rowIn = (runs: readonly Run[]): number => most(runs.flatMap((run) => run.clean.map(sizeOf)));
 
 /** The fastest hundred digits in a row, in ms, without a Peek. */
 export function quickestIn(runs: readonly Run[]): number | null {
@@ -129,12 +129,7 @@ function chunksIn(runs: readonly Run[]): Set<number> {
 
 /** Due chunks whose review got through all of the chunk. */
 const reviewsIn = (runs: readonly Run[], due: readonly number[]): number =>
-    due.filter((chunk) =>
-        runs.some(
-            ({ mode, earned, aided }) =>
-                mode === "review" && without(chunkSpan(chunk), [...earned, ...aided]).length === 0,
-        ),
-    ).length;
+    due.filter((chunk) => runs.some((run) => isReviewOf(run, chunk))).length;
 
 /** Different places that were right the first time. A slip or a Peek leaves less than the whole prompt clean. */
 const placesIn = (runs: readonly Run[]): number =>

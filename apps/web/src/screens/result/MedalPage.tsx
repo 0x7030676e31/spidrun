@@ -54,7 +54,7 @@ export function MedalPage(props: ResultProps & { text: string; spots: readonly S
             <div class={styles.panel}>
                 <h1>Bronze!</h1>
                 <p>{props.text}</p>
-                <Facts run={props.outcome.run} />
+                <Facts outcome={props.outcome} />
                 <Actions {...props} ready={ready()} />
             </div>
         </main>

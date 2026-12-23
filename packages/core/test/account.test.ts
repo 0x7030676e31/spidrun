@@ -114,7 +114,7 @@ describe("the day's goal", () => {
 
 describe("the overview", () => {
     test("a new player", () => {
-        const { quests, ...rest } = overview([], "2026-12-22");
+        const { quests, achievements: _, ...rest } = overview([], "2026-12-22");
 
         expect(quests).toMatchObject({ today: [{ now: 0 }, { now: 0 }, { now: 0 }], earlier: [] });
         expect(rest).toEqual({
@@ -125,7 +125,7 @@ describe("the overview", () => {
             level: { level: 1, into: 0, needs: 400 },
             coins: 0,
             learning: { learned: 0, checkpoints: 0, clean: [], furthest: 0 },
-            recall: { chunks: [], weak: [] },
+            recall: { chunks: [], weak: [], reviews: 0 },
             fresh: true,
             best: { ranked: 0, mercy: 0 },
             recent: { ranked: [], mercy: [] },

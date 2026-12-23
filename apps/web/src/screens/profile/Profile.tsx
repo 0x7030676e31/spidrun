@@ -1,4 +1,4 @@
-import { CHUNK, type Overview, type Prefs } from "@spidrun/core";
+import { CHUNK, claimable, type Overview, type Prefs } from "@spidrun/core";
 import { onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
@@ -8,7 +8,7 @@ import type { SyncWords } from "../../lib/syncWords";
 import { type Person, PROVIDERS } from "../../sync/identity";
 import { Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
-import { GearIcon, GiftIcon, NextIcon, PersonIcon, ShirtIcon } from "../../ui/icons";
+import { AwardIcon, GearIcon, GiftIcon, NextIcon, PersonIcon, ShirtIcon } from "../../ui/icons";
 import { onEscape } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import scroll from "../home/Page.module.scss";
@@ -25,7 +25,9 @@ interface ProfileProps {
     sync: SyncWords | null;
     canSignIn: boolean;
     onPrefer: (change: Partial<Prefs>) => void;
-    onOpen: (place: "levels" | "inventory" | "wardrobe" | "settings" | "account" | null) => void;
+    onOpen: (
+        place: "levels" | "achievements" | "inventory" | "wardrobe" | "settings" | "account" | null,
+    ) => void;
 }
 
 /** Everything about the player that isn't about one day or one run. */
@@ -42,6 +44,8 @@ export function Profile(props: ProfileProps) {
               ? boosterCount(boosters.held.length)
               : "";
     };
+
+    const toClaim = () => props.overview.achievements.reduce((sum, one) => sum + claimable(one).length, 0);
 
     onMount(() => {
         for (const [i, part] of [...page.children].entries()) {
@@ -84,6 +88,12 @@ export function Profile(props: ProfileProps) {
                 onPick={(goal) => props.onPrefer({ goal })}
             />
             <section class={rows.rows}>
+                <button type="button" onClick={() => props.onOpen("achievements")}>
+                    <AwardIcon />
+                    <b class={rows.two}>Achievements</b>
+                    <Show when={toClaim()}>{(steps) => <em>{count(steps())} to claim</em>}</Show>
+                    <NextIcon />
+                </button>
                 <button type="button" onClick={() => props.onOpen("inventory")}>
                     <GiftIcon />
                     <b class={rows.two}>Inventory</b>

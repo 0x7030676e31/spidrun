@@ -77,21 +77,13 @@ export function Result(props: Props) {
                         case "tally":
                             return <Tally {...own} words={page} pi={props.pi} />;
                         case "page":
-                            return (
-                                <Page
-                                    {...own}
-                                    words={page}
-                                    run={outcome.run}
-                                    art={<Rho mood={page.mood} />}
-                                />
-                            );
+                            return <Page {...own} words={page} art={<Rho mood={page.mood} />} />;
                         case "offer":
                             return (
                                 <Page
                                     {...own}
                                     words={page}
-                                    // It is about what comes next, not about how the session went.
-                                    run={null}
+                                    isNext
                                     art={
                                         <ChunkFace
                                             chunk={page.chunk}
@@ -123,7 +115,6 @@ export function Result(props: Props) {
                                     {...own}
                                     actions={slipWords(outcome, props.pi).actions}
                                     words={slipWords(outcome, props.pi)}
-                                    run={outcome.run}
                                     art={<Rho mood="thinking" />}
                                 />
                             ) : null;
