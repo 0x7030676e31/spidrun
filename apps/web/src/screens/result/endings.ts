@@ -437,25 +437,6 @@ export function actionsOf(ending: Ending): readonly Action[] {
     return "actions" in ending ? ending.actions : NEXT;
 }
 
-function medalFor(chunks: readonly number[]): ResultPage[] {
-    const [first, last] = [chunks[0], chunks.at(-1)];
-
-    if (first === undefined || last === undefined) {
-        return [];
-    }
-
-    return [
-        {
-            kind: "medal",
-            chunk: first,
-            text:
-                first === last
-                    ? `Chunk ${count(first)} is learned.`
-                    : `Chunks ${count(first)}–${count(last)} are learned.`,
-        },
-    ];
-}
-
 /** Whether a quest was finished that wasn't before. */
 function hasNewQuest({ before, after }: Outcome): boolean {
     const were = new Set(before.quests.today.filter(({ done }) => done).map(({ id }) => id));
@@ -465,7 +446,7 @@ function hasNewQuest({ before, after }: Outcome): boolean {
 
 /** Everything worth a page, in order. A page with nothing to say is left out, so there may be none. */
 export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
-    const { run, before, after } = outcome;
+    const { before, after } = outcome;
     const isUp = after.level.level > before.level.level;
     const earned = isUp || after.level.into > before.level.into;
     const xp: ResultPage[] = earned ? [{ kind: "level" }] : [];
@@ -480,14 +461,7 @@ export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
             // Nothing was finished, so only what doesn't happen every time gets a page.
             return [...(isUp ? xp : []), ...medals, ...streak, ...quests];
         case "tally":
-            return [
-                ending,
-                ...xp,
-                ...(run?.mode === "place" ? [] : medalFor(run?.learned ?? [])),
-                ...medals,
-                ...streak,
-                ...quests,
-            ];
+            return [ending, ...xp, ...medals, ...streak, ...quests];
         case "offer":
             // What it asks is answered last.
             return [...xp, ...medals, ...streak, ...quests, ending];

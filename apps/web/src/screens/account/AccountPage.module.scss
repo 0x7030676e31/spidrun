@@ -11,6 +11,8 @@
     animation: enter 240ms var(--ease-settle);
 
     > div {
+        @include one-by-one;
+
         flex: 1;
         min-height: 0;
         overflow-y: auto;

@@ -13,7 +13,7 @@ import type {
     Run,
     Worn,
 } from "@spidrun/core";
-import { createEffect, For, Match, on, Switch } from "solid-js";
+import { createEffect, createMemo, For, Match, on, Switch } from "solid-js";
 
 import type { Reply } from "../../account/account";
 import { comeIn } from "../../lib/motion";
@@ -49,6 +49,8 @@ export type Place =
     | "keyboard"
     | "known"
     | "room"
+    /** The room with No Mercy picked. */
+    | "mercy"
     | "free"
     | "review"
     | "sequence"
@@ -104,7 +106,7 @@ interface HomeProps extends QuestActions {
 
 export function Home(props: HomeProps) {
     let content!: HTMLDivElement;
-    const shown = () => props.page ?? props.tab;
+    const shown = createMemo(() => props.page ?? props.tab);
     const at = (id: Tab | Page): number => ORDER.indexOf(id);
 
     createEffect(

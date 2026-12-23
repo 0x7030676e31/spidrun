@@ -159,10 +159,6 @@ export async function startDev(now: number): Promise<Dev> {
         .find(({ name, player: whose }) => name === asked && whose === player);
     sessionStorage.removeItem(NEXT);
 
-    if (scene?.mercy !== undefined) {
-        localStorage.setItem("spidrun:no-mercy", scene.mercy ? "1" : "0");
-    }
-
     const account = { ...scene?.account };
 
     if (player !== null) {

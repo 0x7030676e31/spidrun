@@ -189,7 +189,7 @@ function EraseSheet(props: AskProps & { person: Person }) {
             <Unfold when={problem()}>
                 {(text) => (
                     <p class={styles.problem} role="alert">
-                        {text}
+                        {text()}
                     </p>
                 )}
             </Unfold>

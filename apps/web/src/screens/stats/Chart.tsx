@@ -213,6 +213,15 @@ export function Chart(props: ChartProps) {
                     </button>
                 </Show>
             </div>
+            <Segments
+                bare
+                kind="plain"
+                title="How far back"
+                options={RANGES}
+                name={(id) => RANGE_NAMES[id]}
+                picked={range()}
+                onPick={setRange}
+            />
             <div
                 ref={plot}
                 class={styles.plot}
@@ -285,15 +294,6 @@ export function Chart(props: ChartProps) {
                     )}
                 </Index>
             </div>
-            <Segments
-                bare
-                kind="plain"
-                title="How far back"
-                options={RANGES}
-                name={(id) => RANGE_NAMES[id]}
-                picked={range()}
-                onPick={setRange}
-            />
         </section>
     );
 }

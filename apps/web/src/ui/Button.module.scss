@@ -1,6 +1,7 @@
 @use "../styles/mixins" as *;
 
 .main,
+.second,
 .quiet {
     display: block;
     width: 100%;
@@ -25,6 +26,16 @@
             filter: brightness(1.06);
         }
     }
+}
+
+.second {
+    @include raised(var(--key-edge));
+
+    min-height: 52px;
+    margin-bottom: 1px;
+    padding: 0 10px;
+    border-radius: var(--r-control);
+    background: var(--key);
 }
 
 .quiet {

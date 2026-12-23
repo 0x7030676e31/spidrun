@@ -1,9 +1,13 @@
 import type { Mode } from "@spidrun/core";
 import { createSignal, Show } from "solid-js";
 
+import { input } from "../../lib/settings";
 import { Button } from "../../ui/Button";
+import { KeysIcon, NextIcon } from "../../ui/icons";
 import { Sheet } from "../../ui/Sheet";
-import { KeyboardOver } from "../profile/Keyboard";
+import { INPUT_NAMES, KeyboardOver } from "../profile/Keyboard";
+import rows from "../profile/Rows.module.scss";
+import styles from "./LeaveSheet.module.scss";
 
 interface Words {
     title: string;
@@ -75,24 +79,33 @@ export function LeaveSheet(props: {
                     {words().text}
                     <Show when={props.unchecked && words().each}> What you haven't checked doesn't.</Show>
                 </p>
-                <Button kind="main" onClick={() => props.onStay()}>
-                    Keep going
-                </Button>
-                <Button
-                    kind="quiet"
-                    onClick={() => {
-                        props.onStay();
-                        props.onLeave();
-                    }}
-                >
-                    {words().leave}
-                </Button>
                 {/* No Mercy's time runs out before anything could be picked. */}
                 <Show when={props.mode !== "mercy"}>
-                    <Button kind="quiet" onClick={() => setKeyboard(true)}>
-                        Keyboard settings
-                    </Button>
+                    <div class={`${rows.rows} ${styles.keyboard}`}>
+                        <button type="button" onClick={() => setKeyboard(true)}>
+                            <KeysIcon />
+                            <span class={rows.two}>
+                                <b>Keyboard</b>
+                                <small>{INPUT_NAMES[input()]}</small>
+                            </span>
+                            <NextIcon />
+                        </button>
+                    </div>
                 </Show>
+                <div class={styles.choice}>
+                    <Button
+                        kind="second"
+                        onClick={() => {
+                            props.onStay();
+                            props.onLeave();
+                        }}
+                    >
+                        {words().leave}
+                    </Button>
+                    <Button kind="main" onClick={() => props.onStay()}>
+                        Keep going
+                    </Button>
+                </div>
             </Sheet>
         </Show>
     );

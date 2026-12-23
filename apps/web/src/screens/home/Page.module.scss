@@ -3,6 +3,8 @@
     display: grid;
     flex: 1;
     grid-template-columns: minmax(0, 1fr);
+    // Or a section with a height of its own would be squeezed down to it by the ones that follow.
+    grid-auto-rows: max-content;
     align-content: start;
     gap: var(--s3);
     width: 100%;

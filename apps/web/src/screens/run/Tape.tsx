@@ -2,7 +2,6 @@ import {
     covers,
     cursorOf,
     isPrompt,
-    isRanked,
     type Mode,
     type PiDigits,
     PROMPT,
@@ -15,6 +14,7 @@ import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Sh
 import { isDesign } from "../../dev/designs";
 import { count } from "../../lib/format";
 import { comeIn, isCalm } from "../../lib/motion";
+import { whenChanged } from "../../lib/whenChanged";
 import styles from "./Tape.module.scss";
 
 /** Twenty digits to a line, so a hundred is always five. */
@@ -24,9 +24,19 @@ const LINE = 42;
 const LABEL = 30;
 /** Lines kept above the one being typed; older ones have long faded out. */
 const KEPT = 12;
+/** Where the first line sits and how far down it goes from there, in parts of the height. After that the lines move up. */
+const FIRST_AT = 0.3;
+const LOWEST_AT = 0.6;
+/** Lines are drawn this far above and below what is seen, in parts of the height. */
+const SPARE = 0.6;
 
 const lineOf = (pos: number): number => Math.floor((pos - 1) / PER_LINE);
 const topOf = (line: number): number => line * LINE + Math.floor(line / 5) * LABEL;
+const lineAtTop = (y: number): number => {
+    const block = 5 * LINE + LABEL;
+
+    return Math.max(0, Math.floor(y / block) * 5 + Math.min(4, Math.floor((y % block) / LINE)));
+};
 const range = (from: number, to: number): number[] =>
     Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 const within = (pos: number, span: Span | null | undefined): boolean =>
@@ -74,8 +84,13 @@ export function Tape(props: TapeProps) {
 
 function Lines(props: TapeProps & { start: number }) {
     let tape!: HTMLDivElement;
+    let roll!: HTMLDivElement;
     let mark!: HTMLElement;
     const [height, setHeight] = createSignal(0);
+    /** How far the lines are scrolled, where they can be. */
+    const [seen, setSeen] = createSignal(0);
+    /** The player scrolled up to look at what is already typed. */
+    const [isBack, setBack] = createSignal(false);
     const { mode } = props.session;
     /** Ten digits and the ten that follow, in the middle of a line of their own. */
     const isShort = isPrompt(props.session);
@@ -83,6 +98,8 @@ function Lines(props: TapeProps & { start: number }) {
     const lineAt = (pos: number): number => lineOf(pos - origin);
     const isPage = () => mode === "pass" && !(__DEV_UI__ && !isDesign("pass", "lines"));
     const hasSlots = () => isPage() || STEPWISE.has(mode);
+    /** Everything typed can be looked at again; the next key goes back to where it is typed. */
+    const scrolls = !hasSlots();
     const session = () => props.session;
     const next = () => Math.min(cursorOf(session()), props.pi.length);
     const ahead = (pos: number) => session().pending[pos - session().reached - 1]?.digit;
@@ -91,15 +108,39 @@ function Lines(props: TapeProps & { start: number }) {
     const current = createMemo(() => lineAt(caret()));
     // The same place can be asked for again, and then only this time matters.
     const slips = createMemo(() => new Set(isShort ? session().missed : session().slips));
-    const top = Math.max(0, lineAt(props.start) - (isRanked(mode) || mode === "place" ? KEPT : 1));
+    const startLine = lineAt(props.start);
+    /** Five lines stay where they are in a perfect pass; in a lesson the line being typed keeps its height. */
+    const rollTo = () =>
+        isPage()
+            ? Math.max(38, (height() - 5 * LINE) / 2 + 12) - topOf(startLine)
+            : height() * 0.52 - LINE / 2 - topOf(current());
+
+    /** Above the very first line. */
+    const room = () => Math.round(FIRST_AT * height() - LINE / 2);
+    /** Where the line being typed is seen. */
+    const lineTop = () =>
+        Math.min(room() + topOf(current()) - topOf(startLine), Math.round(LOWEST_AT * height() - LINE / 2));
+    /** How far to scroll for that, which is also as far as it goes. */
+    const target = createMemo(() => (scrolls ? room() + topOf(current()) - lineTop() : 0));
+
     const lines = createMemo(() => {
         const last = session().to;
 
+        if (scrolls) {
+            const spare = SPARE * height();
+
+            return range(
+                lineAtTop(Math.max(0, seen() - room() - spare)),
+                Math.min(
+                    lineAtTop(seen() - room() + height() + spare),
+                    Math.max(current(), lineAt(session().reached + session().pending.length)) + 1,
+                ),
+            );
+        }
+
         return range(
-            Math.max(top, current() - KEPT),
-            hasSlots() && last !== null
-                ? lineAt(Math.max(last, props.start))
-                : Math.max(current(), lineAt(session().reached + session().pending.length)) + 1,
+            Math.max(0, startLine - 1, current() - KEPT),
+            last === null ? current() + 1 : lineAt(Math.max(last, props.start)),
         );
     });
 
@@ -133,14 +174,48 @@ function Lines(props: TapeProps & { start: number }) {
         return within(pos, props.peeked) || within(pos, hint) ? "peeked" : hasSlots() ? "slot" : "";
     };
 
-    /** Five lines stay where they are in a perfect pass; elsewhere the line being typed keeps its height. */
-    const rollTo = () =>
-        isPage()
-            ? Math.max(38, (height() - 5 * LINE) / 2 + 12) - topOf(lineAt(props.start))
-            : height() * (hasSlots() ? 0.52 : 0.7) - LINE / 2 - topOf(current());
+    const follow = (glides: boolean): void => {
+        const from = new DOMMatrix(getComputedStyle(roll).transform).m42 - tape.scrollTop;
+        const most = SPARE * height();
+        const by = Math.max(-most, Math.min(most, from + target()));
+
+        // Without this a flick that is still going would carry on from here.
+        tape.style.overflowY = "hidden";
+        tape.scrollTop = target();
+        tape.style.overflowY = "";
+        setSeen(target());
+        setBack(false);
+
+        if (glides && by !== 0 && !isCalm()) {
+            roll.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], {
+                duration: 360,
+                easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+            });
+        }
+    };
     const column = () => (caret() - origin - 1) % PER_LINE;
     const place = () =>
         `translate(calc(${column()} * var(--digit) + ${column() > 9 ? 1 : 0} * var(--gap)), ${topOf(current())}px)`;
+
+    if (scrolls) {
+        createEffect(
+            on([target, height], ([, now], before) => {
+                if (before?.[1] === now || !isBack()) {
+                    follow(before?.[1] === now);
+                }
+            }),
+        );
+
+        whenChanged(
+            // Runway only checks later, so there a key is one more digit ahead.
+            () => `${session().lastKeyAt} ${session().pending.length}`,
+            () => {
+                if (isBack()) {
+                    follow(true);
+                }
+            },
+        );
+    }
 
     onMount(() => {
         const watcher = new ResizeObserver(() => setHeight(tape.clientHeight));
@@ -152,19 +227,16 @@ function Lines(props: TapeProps & { start: number }) {
         }
     });
 
-    createEffect(
-        on(
-            () => session().slips.length,
-            (now, before = 0) => {
-                if (now > before && !isCalm()) {
-                    mark.animate(
-                        [0, -4, 3, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-                        { duration: 220 },
-                    );
-                }
-            },
-            { defer: true },
-        ),
+    whenChanged(
+        () => session().slips.length,
+        (now, before = 0) => {
+            if (now > before && !isCalm()) {
+                mark.animate(
+                    [0, -4, 3, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+                    { duration: 220 },
+                );
+            }
+        },
     );
 
     return (
@@ -172,14 +244,29 @@ function Lines(props: TapeProps & { start: number }) {
             ref={tape}
             class={styles.tape}
             data-page={isPage() || undefined}
+            data-scrolls={scrolls || undefined}
+            data-back={isBack() || undefined}
+            style={
+                scrolls ? { "--fade": `${isBack() ? 28 : Math.max(0, Math.round(0.8 * lineTop()))}px` } : {}
+            }
+            tabIndex={scrolls ? -1 : undefined}
+            onScroll={() => {
+                setSeen(tape.scrollTop);
+                setBack(tape.scrollTop < target() - 4);
+            }}
             data-short={isShort || undefined}
             data-done={(session().reached === session().to && session().endedAt === null) || undefined}
             aria-hidden="true"
         >
             <div
+                ref={roll}
                 class={styles.roll}
                 data-still={height() === 0 || undefined}
-                style={{ transform: `translateY(${Math.round(rollTo())}px)` }}
+                style={
+                    scrolls
+                        ? { top: `${room()}px`, height: `${target() - room() + height()}px` }
+                        : { transform: `translateY(${Math.round(rollTo())}px)` }
+                }
             >
                 <For each={lines()}>
                     {(line) => (

@@ -7,6 +7,9 @@ import styles from "./Hello.module.scss";
 
 const PI = "3.14159265358979";
 
+/** The opening plays once. Coming back from another screen only fades it in. */
+let isKnown = false;
+
 interface HelloProps {
     onStart: () => void;
     onShowKnown: () => void;
@@ -16,12 +19,20 @@ interface HelloProps {
 
 /** The very first screen. Pi writes itself, digit by digit, and trails off. */
 export function Hello(props: HelloProps) {
+    let page!: HTMLElement;
     let rho!: HTMLDivElement;
     let digits!: HTMLParagraphElement;
     let words!: HTMLDivElement;
     let foot!: HTMLDivElement;
 
     onMount(() => {
+        if (isKnown) {
+            comeIn(page, 0, "translateX(-16px)", 240);
+            return;
+        }
+
+        isKnown = true;
+
         if (isCalm()) {
             return;
         }
@@ -45,7 +56,7 @@ export function Hello(props: HelloProps) {
     });
 
     return (
-        <main class={styles.page}>
+        <main ref={page} class={styles.page}>
             <div class={styles.middle}>
                 <div ref={rho} class={styles.rho}>
                     <Rho mood="waving" />

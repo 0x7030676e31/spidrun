@@ -1,6 +1,7 @@
-import { createEffect, For, on, Show } from "solid-js";
+import { For, Show } from "solid-js";
 
 import { comeIn } from "../lib/motion";
+import { whenChanged } from "../lib/whenChanged";
 import styles from "./Choices.module.scss";
 
 export interface Choice<Id extends string> {
@@ -69,7 +70,7 @@ function Row(props: { choice: Choice<string> | undefined; picked: boolean; onPic
     let value!: HTMLElement;
     const text = () => (props.choice?.asks ? "Choose" : props.choice?.value);
 
-    createEffect(on(text, () => comeIn(value, 0, "translateY(6px)", 220), { defer: true }));
+    whenChanged(text, () => comeIn(value, 0, "translateY(6px)", 220));
 
     return (
         // biome-ignore lint/a11y/useSemanticElements: a radio input can't be a whole row that also opens a sheet.

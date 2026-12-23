@@ -1,5 +1,5 @@
 import { BOOSTS, type Booster, DOUBLES, type Doubles, type Boosters as Held } from "@spidrun/core";
-import { createSignal, For } from "solid-js";
+import { createSignal, For, Index, Show } from "solid-js";
 
 import type { Reply } from "../../account/account";
 import { feedback } from "../../lib/feedback";
@@ -133,9 +133,9 @@ export function BoosterRows(
                     <section class={styles.held}>
                         <h2>Boosters</h2>
                         <div class={rows.rows}>
-                            <For each={shown}>
-                                {(pile) => <Pile pile={pile} onOpen={(booster) => setLooking(booster)} />}
-                            </For>
+                            <Index each={shown()}>
+                                {(pile) => <Pile pile={pile()} onOpen={(booster) => setLooking(booster)} />}
+                            </Index>
                         </div>
                     </section>
                 )}
@@ -163,21 +163,23 @@ export function BoosterRows(
 }
 
 function Pile(props: { pile: readonly Booster[]; onOpen: (booster: Booster) => void }) {
-    const [first] = props.pile;
-
     return (
-        first && (
-            <button type="button" onClick={() => props.onOpen(first)}>
-                <span class={styles.flask}>
-                    <BoostArt boost={first.boost} />
-                </span>
-                <span class={rows.two}>
-                    <b>{boostName(first.boost)}</b>
-                    <small>{boostMinutes(first.boost)} minutes</small>
-                </span>
-                {props.pile.length > 1 && <em>{props.pile.length} left</em>}
-                <NextIcon />
-            </button>
-        )
+        <Show when={props.pile[0]}>
+            {(first) => (
+                <button type="button" onClick={() => props.onOpen(first())}>
+                    <span class={styles.flask}>
+                        <BoostArt boost={first().boost} />
+                    </span>
+                    <span class={rows.two}>
+                        <b>{boostName(first().boost)}</b>
+                        <small>{boostMinutes(first().boost)} minutes</small>
+                    </span>
+                    <Show when={props.pile.length > 1}>
+                        <em>{props.pile.length} left</em>
+                    </Show>
+                    <NextIcon />
+                </button>
+            )}
+        </Show>
     );
 }

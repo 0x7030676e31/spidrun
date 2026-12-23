@@ -1,10 +1,12 @@
 import type { DayKey, DayLog } from "@spidrun/core";
-import { createEffect, createSignal, on, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 
 import { addMonths, type MonthKey, monthName, monthOf, weekOf, yearOf } from "../../lib/calendar";
 import { EASE_OUT, isCalm } from "../../lib/motion";
+import { whenChanged } from "../../lib/whenChanged";
 import { NextIcon } from "../../ui/icons";
 import { FreezeArt } from "../../ui/rewardArt";
+import { Swap } from "../../ui/Unfold";
 import styles from "./Calendar.module.scss";
 import { Day } from "./Day";
 import { Month } from "./Month";
@@ -56,37 +58,11 @@ export function Calendar(props: CalendarProps) {
     const isLast = () =>
         isYear() ? yearOf(month()) >= yearOf(props.today) : month() >= monthOf(props.today);
 
-    /** Changes the day under the grid and lets the page below follow its new height. */
-    const show = (next: DayKey | null): void => {
-        const before = box.offsetHeight;
-        setDay(next);
-        const after = box.offsetHeight;
-
-        if (isCalm()) {
-            return;
-        }
-
-        if (before !== after) {
-            box.animate([{ height: `${before}px` }, { height: `${after}px` }], {
-                duration: 220,
-                easing: EASE_OUT,
-            });
-        }
-
-        box.firstElementChild?.animate(
-            [
-                { opacity: 0, transform: "translateY(4px)" },
-                { opacity: 1, transform: "none" },
-            ],
-            { duration: 200, easing: "ease-out" },
-        );
-    };
-
-    const comeFrom = (from: string): void => {
+    const comeFrom = (from: number): void => {
         if (!isCalm()) {
             view.animate(
                 [
-                    { opacity: 0, transform: from },
+                    { opacity: 0, transform: `translateX(${from}px)` },
                     { opacity: 1, transform: "none" },
                 ],
                 { duration: 240, easing: EASE_OUT },
@@ -104,20 +80,19 @@ export function Calendar(props: CalendarProps) {
         const [oldest, newest] = [monthOf(props.first), monthOf(props.today)];
 
         if (day() !== null) {
-            show(null);
+            setDay(null);
         }
 
         setMonth([oldest, to, newest].sort()[1] ?? to);
-        comeFrom(`translateX(${step * 28}px)`);
+        comeFrom(step * 28);
     };
 
-    const look = (year: boolean): void => {
+    const lookAt = (year: boolean): void => {
         if (year && day() !== null) {
-            show(null);
+            setDay(null);
         }
 
         setYear(year);
-        comeFrom("scale(0.97)");
     };
 
     let touch: Touch | undefined;
@@ -137,19 +112,16 @@ export function Calendar(props: CalendarProps) {
     };
 
     // A day that has gone out of view would leave its list behind.
-    createEffect(
-        on(
-            () => props.today,
-            () => day() === null && setMonth(monthOf(props.today)),
-            { defer: true },
-        ),
+    whenChanged(
+        () => props.today,
+        () => day() === null && setMonth(monthOf(props.today)),
     );
 
     props.ref({
         open(key) {
             setMonth(monthOf(key));
             setYear(false);
-            show(key);
+            setDay(key);
             box.scrollIntoView({ block: "center", behavior: isCalm() ? "auto" : "smooth" });
         },
     });
@@ -171,7 +143,7 @@ export function Calendar(props: CalendarProps) {
                                 ? `${yearOf(month())}, show a month`
                                 : `${monthName(month())} ${yearOf(month())}, show the year`
                         }
-                        onClick={() => look(!isYear())}
+                        onClick={() => lookAt(!isYear())}
                     >
                         {isYear() ? yearOf(month()) : `${monthName(month())} ${yearOf(month())}`}
                         <NextIcon />
@@ -189,66 +161,73 @@ export function Calendar(props: CalendarProps) {
                 }}
                 onTouchEnd={(event) => swipe(event.changedTouches[0])}
             >
-                <Show
-                    when={isYear()}
-                    fallback={
-                        <Month
-                            month={month()}
-                            today={props.today}
-                            picked={day()}
-                            markOf={(key) => (isFull(key) ? "full" : markOf(key))}
-                            isBest={(key) => props.log.days.get(key)?.record != null}
-                            onPick={(key) => show(day() === key ? null : key)}
-                        />
+                <Swap value={isYear() ? "year" : "month"}>
+                    {(look) =>
+                        look === "month" ? (
+                            <>
+                                <Month
+                                    month={month()}
+                                    today={props.today}
+                                    picked={day()}
+                                    markOf={(key) => (isFull(key) ? "full" : markOf(key))}
+                                    isBest={(key) => props.log.days.get(key)?.record != null}
+                                    onPick={(key) => setDay(day() === key ? null : key)}
+                                />
+                                <Legend />
+                            </>
+                        ) : (
+                            <>
+                                <Year
+                                    year={yearOf(month())}
+                                    first={monthOf(props.first)}
+                                    last={monthOf(props.today)}
+                                    markOf={markOf}
+                                    onPick={(next) => {
+                                        setMonth(next);
+                                        setYear(false);
+                                        title.focus({ preventScroll: true });
+                                    }}
+                                />
+                                <Legend year />
+                            </>
+                        )
                     }
-                >
-                    <Year
-                        year={yearOf(month())}
-                        first={monthOf(props.first)}
-                        last={monthOf(props.today)}
-                        markOf={markOf}
-                        onPick={(next) => {
-                            setMonth(next);
-                            look(false);
-                            title.focus({ preventScroll: true });
-                        }}
-                    />
-                </Show>
+                </Swap>
             </div>
-            <ul class={styles.key} aria-hidden="true">
-                <Show when={!isYear()}>
-                    <li>
-                        <i data-mark="full" />
-                        Full week
-                    </li>
-                </Show>
-                <li>
-                    <i data-mark="done" data-small={isYear() || undefined} />
-                    Streak day
-                </li>
-                <li>
-                    <Show when={isYear()} fallback={<FreezeArt />}>
-                        <i data-mark="frozen" data-small />
-                    </Show>
-                    Streak frozen
-                </li>
-                <li>
-                    <i data-mark="played" data-small={isYear() || undefined} />
-                    Played, goal missed
-                </li>
-            </ul>
             <div ref={box} class={styles.fold}>
-                <Show when={day()}>
+                <Swap value={day()}>
                     {(key) => (
-                        <Day
-                            log={props.log}
-                            key={key()}
-                            today={props.today}
-                            frozen={props.forgiven.has(key())}
-                        />
+                        <Day log={props.log} key={key} today={props.today} frozen={props.forgiven.has(key)} />
                     )}
-                </Show>
+                </Swap>
             </div>
         </section>
+    );
+}
+
+function Legend(props: { year?: boolean }) {
+    return (
+        <ul class={styles.key} aria-hidden="true">
+            <Show when={!props.year}>
+                <li>
+                    <i data-mark="full" />
+                    Full week
+                </li>
+            </Show>
+            <li>
+                <i data-mark="done" data-small={props.year} />
+                Streak day
+            </li>
+            <li>
+                <Show when={props.year} fallback={<FreezeArt />}>
+                    <i data-mark="frozen" data-small />
+                </Show>
+                Streak frozen
+            </li>
+            <li>
+                <i data-mark="played" data-small={props.year} />
+                Played, goal missed
+            </li>
+        </ul>
     );
 }

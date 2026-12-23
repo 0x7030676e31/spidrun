@@ -1,7 +1,8 @@
 import type { KeyEffect, Session } from "@spidrun/core";
-import { type Accessor, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
+import { type Accessor, createSignal, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
+import { whenChanged } from "../../lib/whenChanged";
 import { onKey } from "../../ui/onKey";
 
 /** The two keys Runway adds. */
@@ -35,12 +36,9 @@ export function useTyping(props: TypingProps): Typing {
     const [down, setDown] = createSignal<number | Tool | null>(null);
     const [asking, setAsking] = createSignal(false);
 
-    createEffect(
-        on(
-            () => props.session.id,
-            () => setWrong(null),
-            { defer: true },
-        ),
+    whenChanged(
+        () => props.session.id,
+        () => setWrong(null),
     );
 
     const isRunway = () => props.session.input === "runway";

@@ -8,7 +8,7 @@ import {
     sectionShare,
     sectionsOf,
 } from "@spidrun/core";
-import { For, type JSX, Show } from "solid-js";
+import { Index, type JSX, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { firstStep, nextStep } from "../../lib/words";
@@ -81,13 +81,13 @@ export function Today(props: TodayProps) {
             <Card main title={said().title} text={said().text} onPress={() => props.onStart(step().activity)}>
                 <Show when={shares().length > 1}>
                     <span class={styles.sections} aria-hidden="true">
-                        <For each={shares()}>
+                        <Index each={shares()}>
                             {(share) => (
                                 <i>
-                                    <u style={{ transform: `scaleX(${share})` }} />
+                                    <u style={{ transform: `scaleX(${share()})` }} />
                                 </i>
                             )}
-                        </For>
+                        </Index>
                     </span>
                 </Show>
             </Card>

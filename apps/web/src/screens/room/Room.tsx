@@ -1,9 +1,9 @@
 import type { Overview, PiDigits } from "@spidrun/core";
-import { createEffect, createMemo, For, on, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { comeIn, isCalm } from "../../lib/motion";
-import { remember } from "../../lib/remember";
+import { whenChanged } from "../../lib/whenChanged";
 import { Button } from "../../ui/Button";
 import { BackIcon, HeartIcon } from "../../ui/icons";
 import { onEscape, onKey } from "../../ui/onKey";
@@ -26,6 +26,8 @@ const RING_DIGITS = 400;
 interface RoomProps {
     overview: Overview;
     pi: PiDigits;
+    /** Opened for a No Mercy run. */
+    hard: boolean;
     /** No Mercy is picked, so everything around the room turns red too. */
     onHeat: (isHot: boolean) => void;
     onStart: (mode: RoomMode) => void;
@@ -50,7 +52,7 @@ export function Room(props: RoomProps) {
     let history!: HTMLElement;
     let choice!: HTMLDivElement;
     let start!: HTMLDivElement;
-    const [isHard, setHard] = remember("no-mercy", false);
+    const [isHard, setHard] = createSignal(props.hard);
     const mode = (): RoomMode => (isHard() ? "mercy" : "ranked");
     const pick = (next: RoomMode): void => {
         if (next !== mode()) {
@@ -60,37 +62,31 @@ export function Room(props: RoomProps) {
 
     createEffect(() => props.onHeat(isHard()));
 
-    createEffect(
-        on(
-            isHard,
-            (hard) => {
-                if (isCalm()) {
-                    return;
-                }
+    whenChanged(isHard, (hard) => {
+        if (isCalm()) {
+            return;
+        }
 
-                who.animate(
-                    hard
-                        ? [
-                              { transform: "scale(0.82, 0.74)" },
-                              { transform: "scale(1.1, 1.14)", offset: 0.4 },
-                              { transform: "scale(0.98)", offset: 0.72 },
-                              { transform: "none" },
-                          ]
-                        : [
-                              { transform: "scale(0.92)" },
-                              { transform: "scale(1.03)", offset: 0.5 },
-                              { transform: "none" },
-                          ],
-                    { duration: hard ? 480 : 340, easing: "ease-out" },
-                );
+        who.animate(
+            hard
+                ? [
+                      { transform: "scale(0.82, 0.74)" },
+                      { transform: "scale(1.1, 1.14)", offset: 0.4 },
+                      { transform: "scale(0.98)", offset: 0.72 },
+                      { transform: "none" },
+                  ]
+                : [
+                      { transform: "scale(0.92)" },
+                      { transform: "scale(1.03)", offset: 0.5 },
+                      { transform: "none" },
+                  ],
+            { duration: hard ? 480 : 340, easing: "ease-out" },
+        );
 
-                for (const part of [...words.children, history]) {
-                    comeIn(part, hard ? 120 : 0, "translateY(6px)", 260);
-                }
-            },
-            { defer: true },
-        ),
-    );
+        for (const part of [...words.children, history]) {
+            comeIn(part, hard ? 120 : 0, "translateY(6px)", 260);
+        }
+    });
 
     onEscape(() => props.onBack());
 

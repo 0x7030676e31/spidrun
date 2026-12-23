@@ -9,12 +9,11 @@ import {
     type Session,
     stepOf,
 } from "@spidrun/core";
-import { createMemo, For, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { linger } from "../../lib/linger";
 import { comeIn } from "../../lib/motion";
-import { remember } from "../../lib/remember";
 import { lessonAsk, lessonLine, stageName } from "../../lib/words";
 import { CloseIcon, TickIcon } from "../../ui/icons";
 import type { GuideProps } from "./Guide";
@@ -80,7 +79,7 @@ export function LessonScreen(props: LessonScreenProps) {
     const typing = useTyping(props);
     const peeking = usePeek(props);
     const view = useHeld(() => props.session);
-    const [whole, setWhole] = remember("whole-path", false);
+    const [whole, setWhole] = createSignal(false);
     const isLesson = () => props.session.mode === "learn";
     const isCopy = () => stepOf(view()).kind === "copy";
     const done = createMemo((most: number) => Math.max(most, progress(props.session)), 0);

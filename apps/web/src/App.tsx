@@ -332,8 +332,10 @@ export function App(props: AppProps) {
         await moveOn(now.kind === "medal" && !isCalm() ? spotsOnScreen() : []);
     };
 
+    const isRoom = () => place() === "room" || place() === "mercy";
+
     const isRed = createMemo((): boolean => {
-        const mode = account.session()?.mode ?? (place() === "room" && isHot() ? "mercy" : null);
+        const mode = account.session()?.mode ?? (isRoom() && isHot() ? "mercy" : null);
 
         return !showing() && mode === "mercy";
     });
@@ -540,8 +542,9 @@ export function App(props: AppProps) {
                 <Match when={place() === "known"}>
                     <Prep onStart={() => start({ mode: "place" })} onBack={() => open(null)} />
                 </Match>
-                <Match when={place() === "room"}>
+                <Match when={isRoom()}>
                     <Room
+                        hard={place() === "mercy"}
                         overview={account.overview()}
                         pi={props.pi}
                         onHeat={setHot}

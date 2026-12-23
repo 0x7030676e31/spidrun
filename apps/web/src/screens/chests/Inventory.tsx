@@ -1,5 +1,5 @@
 import { type Booster, type Boosters, type Chest, type Doubles, TAPS, TIERS, type Tier } from "@spidrun/core";
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createSignal, Index, onMount, Show } from "solid-js";
 
 import type { Reply } from "../../account/account";
 import { comeIn } from "../../lib/motion";
@@ -77,33 +77,33 @@ export function Inventory(props: InventoryProps) {
                     }
                 >
                     <div class={styles.shelf}>
-                        <For each={props.half}>
-                            {({ chest, taps, tier }) => (
+                        <Index each={props.half}>
+                            {(half) => (
                                 <button
                                     type="button"
                                     data-half
-                                    aria-label={`${chestName(tier)}, ${left(taps)}`}
-                                    onClick={() => props.onOpen([chest])}
+                                    aria-label={`${chestName(half().tier)}, ${left(half().taps)}`}
+                                    onClick={() => props.onOpen([half().chest])}
                                 >
-                                    <ChestArt tier={tier} />
-                                    <b>{TIER_NAMES[tier]}</b>
-                                    <small>{left(taps)}</small>
+                                    <ChestArt tier={half().tier} />
+                                    <b>{TIER_NAMES[half().tier]}</b>
+                                    <small>{left(half().taps)}</small>
                                 </button>
                             )}
-                        </For>
-                        <For each={piles()}>
-                            {({ tier, chests }) => (
+                        </Index>
+                        <Index each={piles()}>
+                            {(pile) => (
                                 <button
                                     type="button"
-                                    aria-label={chestName(tier, chests.length)}
-                                    onClick={() => props.onOpen(chests.slice(0, 1))}
+                                    aria-label={chestName(pile().tier, pile().chests.length)}
+                                    onClick={() => props.onOpen(pile().chests.slice(0, 1))}
                                 >
-                                    <ChestArt tier={tier} />
-                                    <b>{TIER_NAMES[tier]}</b>
-                                    <small>{chestCount(chests.length)}</small>
+                                    <ChestArt tier={pile().tier} />
+                                    <b>{TIER_NAMES[pile().tier]}</b>
+                                    <small>{chestCount(pile().chests.length)}</small>
                                 </button>
                             )}
-                        </For>
+                        </Index>
                     </div>
                 </Show>
                 <div>

@@ -99,7 +99,7 @@ export function Learn(props: LearnProps) {
     const [editing, setEditing] = createSignal<number | null>(null);
     // The ring first shows the sections as they were, and then fills up to what is done now.
     const [caught, setCaught] = createSignal(news === null);
-    const bubble = linger(open, 130);
+    const bubble = linger(open, 135);
     const units = () => shownUnits(at());
 
     const drawn = createMemo(

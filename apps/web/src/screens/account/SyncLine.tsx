@@ -11,11 +11,11 @@ export function SyncLine(props: { words: SyncWords | null; onOpen: () => void })
                 <button
                     type="button"
                     class={styles.line}
-                    data-trouble={words.trouble ?? undefined}
+                    data-trouble={words().trouble ?? undefined}
                     onClick={() => props.onOpen()}
                 >
-                    {words.trouble === "fail" ? <AlertIcon /> : <WaitIcon />}
-                    <span>{words.title}</span>
+                    {words().trouble === "fail" ? <AlertIcon /> : <WaitIcon />}
+                    <span>{words().title}</span>
                     <NextIcon />
                 </button>
             )}

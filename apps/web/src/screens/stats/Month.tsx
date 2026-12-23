@@ -51,6 +51,7 @@ interface MonthProps {
 /** Every day of a month, from Monday to Sunday. */
 export function Month(props: MonthProps) {
     const days = () => daysOf(props.month);
+    const rows = () => Math.ceil((weekdayOf(`${props.month}-01`) + days().length) / 7);
     const label = (day: DayKey): string =>
         [`${dateOf(day)} ${monthName(day)}`, MARK_WORDS[props.markOf(day)], props.isBest(day) && "new best"]
             .filter(Boolean)
@@ -61,7 +62,10 @@ export function Month(props: MonthProps) {
             <div class={styles.week} aria-hidden="true">
                 <For each={WEEKDAYS}>{(name) => <span>{name[0]}</span>}</For>
             </div>
-            <div class={styles.month}>
+            <div
+                class={styles.month}
+                style={{ "--fifth": Number(rows() > 4), "--sixth": Number(rows() > 5) }}
+            >
                 <For each={bandsOf(days(), props.markOf)}>
                     {(band) => (
                         <i

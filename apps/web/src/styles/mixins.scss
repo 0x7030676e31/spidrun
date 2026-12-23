@@ -222,3 +222,31 @@
     --go-edge: #93200a;
     --go-low: #93200a;
 }
+
+// What a page is made of comes up one after another while the page itself comes in.
+@mixin one-by-one {
+    @keyframes one-by-one {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+    }
+
+    > * {
+        animation: one-by-one 320ms var(--ease-settle) backwards;
+
+        @for $i from 1 through 8 {
+            &:nth-child(#{$i}) {
+                animation-delay: #{20ms + 34ms * $i};
+            }
+        }
+
+        &:nth-child(n + 9) {
+            animation-delay: 320ms;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+    }
+}

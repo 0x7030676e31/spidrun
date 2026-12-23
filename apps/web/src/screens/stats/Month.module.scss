@@ -14,10 +14,15 @@
 }
 
 .month {
-    grid-auto-rows: 42px;
+    // Always six rows, so one more or less of them closes or opens smoothly.
+    grid-template-rows: repeat(4, var(--row)) calc(var(--fifth) * var(--row)) calc(var(--sixth) * var(--row));
+    row-gap: 0;
+    transition: grid-template-rows 220ms var(--ease-settle);
+
+    --row: 46px;
 
     > i {
-        margin: 2px;
+        margin: 4px 2px;
         border-radius: 99px;
         background: var(--band);
 
@@ -172,6 +177,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .month,
     .month b,
     .month b::before {
         transition: none;

@@ -1,0 +1,15 @@
+.keyboard {
+    margin-bottom: 18px;
+}
+
+// Side by side while both fit. Otherwise staying comes first, right under what is said.
+.choice {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    gap: 12px;
+
+    button {
+        flex: 1 1 8.5rem;
+        width: auto;
+    }
+}

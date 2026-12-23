@@ -1,0 +1,103 @@
+.meter {
+    display: grid;
+    grid-area: map;
+    gap: 8px;
+    padding: 0 var(--s4) 6px;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.bar {
+    height: 10px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--track);
+
+    // Slid out rather than scaled, so its end stays round.
+    i {
+        display: block;
+        height: 100%;
+        border-radius: 99px;
+        background: #ffc21a;
+        transition:
+            transform 260ms var(--ease-settle),
+            background-color 260ms;
+    }
+
+    &[data-full] i {
+        background: var(--go);
+    }
+}
+
+.cells {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: center;
+
+    > * {
+        display: grid;
+        justify-items: center;
+        text-align: center;
+    }
+
+    > * + * {
+        border-left: 2px solid var(--line);
+    }
+
+    b {
+        display: grid;
+        place-items: center;
+        height: 1.35rem;
+        font-size: 1.0625rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+        line-height: 1.2;
+    }
+
+    span {
+        color: var(--dim);
+        font-size: 0.8125rem;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    svg {
+        width: 1.125rem;
+    }
+
+    [data-met] {
+        animation: met 300ms var(--ease-settle);
+
+        b {
+            color: var(--link);
+        }
+    }
+
+    button {
+        align-content: center;
+        min-height: 44px;
+        color: var(--quiet);
+        font-size: 1.0625rem;
+        font-weight: 900;
+    }
+}
+
+@keyframes met {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bar i {
+        transition: none;
+    }
+
+    .cells [data-met] {
+        animation: none;
+    }
+}

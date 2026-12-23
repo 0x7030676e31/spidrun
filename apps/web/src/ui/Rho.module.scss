@@ -1,0 +1,23 @@
+// He breathes wherever he stands, so the app never looks frozen.
+.rho {
+    animation: breathe 3.6s ease-in-out infinite;
+    transform-origin: 50% 88%;
+
+    // Each keeps its own middle, also when both close at once.
+    [data-eyes] {
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+}
+
+@keyframes breathe {
+    50% {
+        scale: 1.018 0.975;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rho {
+        animation: none;
+    }
+}

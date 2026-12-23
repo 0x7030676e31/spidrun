@@ -14,12 +14,18 @@
 
     p {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
-        gap: var(--s3);
+        gap: 0 var(--s3);
         color: var(--dim);
         font-size: 0.9375rem;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
+    }
+
+    // Each count stays whole. Without room for both, the second goes under the first.
+    .track + p span {
+        white-space: nowrap;
     }
 
     b {
@@ -31,6 +37,36 @@
         display: block;
         width: 100%;
         overflow: visible;
+    }
+
+    // Done for today, so the plate is lit and there is no bar left to fill.
+    &[data-reached] {
+        padding: 14px var(--s4) 14px 14px;
+        border: 2px solid color-mix(in srgb, var(--go) 55%, transparent);
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--go) 16%, var(--bg));
+
+        h1 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+
+            svg {
+                flex: none;
+                width: 26px;
+                height: 26px;
+                padding: 5px;
+                border-radius: 50%;
+                background: var(--go);
+                color: #fff;
+                animation: tick 320ms var(--ease-spring) 180ms backwards;
+            }
+        }
+
+        p {
+            color: var(--text);
+        }
     }
 
     @media (max-width: 350px) {
@@ -55,5 +91,26 @@
         height: 100%;
         border-radius: 99px;
         background: var(--go);
+        animation: fill 480ms var(--ease-settle) 160ms backwards;
+    }
+}
+
+@keyframes fill {
+    from {
+        width: 0;
+    }
+}
+
+@keyframes tick {
+    from {
+        opacity: 0;
+        transform: scale(0.3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .track i,
+    .goal[data-reached] h1 svg {
+        animation: none;
     }
 }

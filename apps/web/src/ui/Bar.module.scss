@@ -17,6 +17,7 @@
         border-radius: inherit;
         background: var(--go);
         transition: width 520ms var(--ease-settle);
+        animation: fill 480ms var(--ease-settle) 160ms backwards;
 
         // A little is seen as a round dot.
         &[data-any] {
@@ -25,8 +26,15 @@
     }
 }
 
+@keyframes fill {
+    from {
+        width: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .bar i {
+        animation: none;
         transition: none;
     }
 }

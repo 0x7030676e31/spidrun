@@ -21,7 +21,8 @@ const ear = (x: number): string => dot(x, 34.5, 12.5, SHADE) + dot(x, 32, 12, FU
 const eye = (x: number, y: number, ry: number): string =>
     `<ellipse cx="${x}" cy="${y}" rx="5.6" ry="${ry}" fill="${INK}"/><circle cx="${x + 1.5}" cy="${y - 2}" r="1.6" fill="${GLINT}"/>`;
 
-const eyes = (dx = 0, dy = 0, ry = 6): string => eye(46 + dx, 62 + dy, ry) + eye(74 + dx, 62 + dy, ry);
+const eyes = (dx = 0, dy = 0, ry = 6): string =>
+    `<g data-eyes>${eye(46 + dx, 62 + dy, ry)}${eye(74 + dx, 62 + dy, ry)}</g>`;
 
 /** The shadow drops straight down whatever way the paw turns. */
 const paw = (x: number, y: number, angle: number): string =>

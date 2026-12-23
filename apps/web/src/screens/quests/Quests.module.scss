@@ -115,6 +115,7 @@
         @include small-go;
 
         flex: none;
+        animation: come 320ms var(--ease-spring);
     }
 }
 
@@ -141,7 +142,8 @@
             linear-gradient(rgb(255 255 255 / 30%), rgb(255 255 255 / 30%)) 7px 3px / calc(100% - 14px) 3px
                 no-repeat,
             var(--quest);
-        transition: width 620ms var(--ease-settle);
+        transition: width 900ms var(--ease-settle);
+        animation: fill 480ms var(--ease-settle) 160ms backwards;
 
         &[data-any] {
             min-width: 14px;
@@ -149,8 +151,26 @@
     }
 }
 
+@keyframes come {
+    from {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+}
+
+@keyframes fill {
+    from {
+        width: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .name button {
+        animation: none;
+    }
+
     .bar i {
+        animation: none;
         transition: none;
     }
 }

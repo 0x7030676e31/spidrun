@@ -1,8 +1,9 @@
 import { type Activity, nextReview, type Overview, reviewOthers } from "@spidrun/core";
-import { createEffect, createSignal, For, on, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
+import { whenChanged } from "../../lib/whenChanged";
 import { listOf, whyReview } from "../../lib/words";
 import { BlanksIcon, TickIcon } from "../../ui/icons";
 import { Medal } from "../../ui/Medal";
@@ -104,12 +105,9 @@ export function Review(props: ReviewProps) {
 function Words(props: { name: string; text: string }) {
     let words!: HTMLSpanElement;
 
-    createEffect(
-        on(
-            () => props.name + props.text,
-            () => comeIn(words, 0, "translateY(6px)", 220),
-            { defer: true },
-        ),
+    whenChanged(
+        () => props.name + props.text,
+        () => comeIn(words, 0, "translateY(6px)", 220),
     );
 
     return (

@@ -1,5 +1,12 @@
 @use "../../styles/mixins" as *;
 
+// The fade at the top changes while looking back, and only a registered length can move.
+@property --fade {
+    inherits: false;
+    initial-value: 0px;
+    syntax: "<length>";
+}
+
 .tape {
     @include digits;
 
@@ -12,6 +19,15 @@
     min-height: 84px;
     overflow: hidden;
     mask-image: linear-gradient(transparent, #000 46%);
+
+    &[data-scrolls] {
+        overflow: hidden auto;
+        mask-image: linear-gradient(transparent, #000 var(--fade) calc(100% - 14px), transparent);
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        touch-action: pan-y;
+        transition: --fade 300ms;
+    }
 
     // A perfect pass is read as one page, so only what leaves at the top fades.
     &[data-page] {
@@ -143,6 +159,17 @@
         animation: reveal 180ms ease-out;
     }
 
+    // Help comes digit by digit, the way it is walked on the keypad.
+    [data-look="peeked"] {
+        animation: peek 300ms var(--ease-settle) backwards;
+
+        @for $i from 2 through 10 {
+            &:nth-child(#{$i}) {
+                animation-delay: #{32ms * ($i - 1)};
+            }
+        }
+    }
+
     [data-look="mended"] {
         color: var(--wrong-ink);
         font-weight: 800;
@@ -219,6 +246,18 @@
     }
 }
 
+@keyframes peek {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    60% {
+        opacity: 1;
+        transform: translateY(-3px);
+    }
+}
+
 @keyframes mend {
     from {
         opacity: 0;
@@ -227,13 +266,14 @@
 }
 
 @media (max-height: 620px) {
-    .tape:not([data-page]) {
+    .tape:not([data-page], [data-scrolls]) {
         min-height: 92px;
         mask-image: linear-gradient(transparent, #000 10px calc(100% - 10px), transparent);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .tape[data-scrolls],
     .roll,
     .caret,
     .tape[data-short][data-done] {

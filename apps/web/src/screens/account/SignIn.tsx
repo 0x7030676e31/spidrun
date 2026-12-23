@@ -79,7 +79,7 @@ export function SignIn(props: SignInProps) {
                     </button>
                 )}
             </For>
-            <Unfold when={problem()}>{(words) => <p role="alert">{words}</p>}</Unfold>
+            <Unfold when={problem()}>{(words) => <p role="alert">{words()}</p>}</Unfold>
         </div>
     );
 }

@@ -1,9 +1,10 @@
 import { CHUNK, findTyped, type Overview, type PiDigits, type Plans } from "@spidrun/core";
-import { createEffect, createMemo, createSignal, on, onMount, Show } from "solid-js";
+import { createMemo, createSignal, onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { EASE_OUT, isCalm } from "../../lib/motion";
 import { rememberAs } from "../../lib/remember";
+import { whenChanged } from "../../lib/whenChanged";
 import { BackBar } from "../../ui/BackBar";
 import { Choices } from "../../ui/Choices";
 import { CloseIcon, GroupsIcon, NextIcon, SearchIcon } from "../../ui/icons";
@@ -207,7 +208,7 @@ export function Digits(props: DigitsProps) {
     });
 
     // The marks are where they were, but their lines may not be.
-    createEffect(on(view, () => toMark(false), { defer: true }));
+    whenChanged(view, () => toMark(false));
 
     return (
         <main class={styles.page}>

@@ -38,6 +38,13 @@
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
         gap: 2px;
+
+        // As tall as six weeks, whatever the month, so a year is as tall as any other.
+        &::after {
+            grid-area: 6 / 1;
+            aspect-ratio: 1;
+            content: "";
+        }
     }
 
     i {

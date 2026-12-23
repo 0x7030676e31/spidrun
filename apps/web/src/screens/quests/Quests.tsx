@@ -36,7 +36,7 @@ export function Quests(props: QuestsProps) {
         <section class={styles.quests}>
             <h2>Quests</h2>
             <Unfold when={quests().earlier.length > 0 ? quests().earlier : null}>
-                {(earlier) => <Earlier quests={earlier} onClaim={props.onClaim} />}
+                {(earlier) => <Earlier quests={earlier()} onClaim={props.onClaim} />}
             </Unfold>
             <ul class={styles.list}>
                 <Index each={quests().today}>

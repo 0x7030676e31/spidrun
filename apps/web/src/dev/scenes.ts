@@ -50,8 +50,6 @@ export interface Scene {
     chests?: "first" | "all";
     /** Taps the only chest had before. */
     tapped?: number;
-    /** Which mode was picked last in the room. */
-    mercy?: boolean;
     activity?: Activity;
     typing?: Typing;
     /** As picked in the settings when left out. */
@@ -430,9 +428,9 @@ export const SCENES: Record<string, readonly Scene[]> = {
         },
     ],
     "No Mercy": [
-        { name: "Room, Ranked", player: "month", place: "room", mercy: false },
-        { name: "Room, No Mercy", player: "month", place: "room", mercy: true },
-        { name: "Room, never played", player: "new", place: "room", mercy: true },
+        { name: "Room, Ranked", player: "month", place: "room" },
+        { name: "Room, No Mercy", player: "month", place: "mercy" },
+        { name: "Room, never played", player: "new", place: "mercy" },
         { name: "Typing", player: "month", activity: { mode: "mercy" }, typing: { to: 48 } },
         { name: "Beaten", player: "week", activity: { mode: "mercy" }, typing: { to: 131, slips: 1 } },
     ],

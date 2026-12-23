@@ -103,7 +103,7 @@ function Inside(
             <Unfold when={trouble()}>
                 {(words) => (
                     <p class={styles.trouble} role="alert">
-                        {words}
+                        {words()}
                     </p>
                 )}
             </Unfold>

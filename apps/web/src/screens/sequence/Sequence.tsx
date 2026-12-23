@@ -2,7 +2,6 @@ import { type Activity, CHUNK, type Overview, type PiDigits, PROMPT, promptRoom 
 import { createSignal } from "solid-js";
 
 import { count } from "../../lib/format";
-import { rememberAs } from "../../lib/remember";
 import { Choices } from "../../ui/Choices";
 import { NumberSheet } from "../../ui/NumberSheet";
 import { Segments } from "../../ui/Segments";
@@ -11,29 +10,15 @@ import { Switch } from "../../ui/Switch";
 
 const COUNTS = [5, 10, 20] as const;
 
-/** How it was last set up. `own` is what the player typed: the digit it starts after and the last one it asks for. */
-interface Kept {
+/** What is picked. `own` is what the player typed: the digit it starts after and the last one it asks for. */
+interface Setup {
     from: "learned" | "own";
     own: readonly [after: number, to: number] | null;
     count: (typeof COUNTS)[number];
     weak: boolean;
 }
 
-const FIRST: Kept = { from: "learned", own: null, count: 10, weak: true };
-
-function readKept(value: unknown): Kept | null {
-    if (typeof value !== "object" || value === null) {
-        return null;
-    }
-
-    const { from, own, count, weak } = { ...FIRST, ...value };
-    const isPart =
-        own === null || (Array.isArray(own) && own.length === 2 && own.every((n) => Number.isInteger(n)));
-
-    return ["learned", "own"].includes(from) && isPart && COUNTS.includes(count) && typeof weak === "boolean"
-        ? { from, own, count, weak }
-        : null;
-}
+const FIRST: Setup = { from: "learned", own: null, count: 10, weak: true };
 
 interface SequenceProps {
     overview: Overview;
@@ -44,7 +29,7 @@ interface SequenceProps {
 
 /** Before a sequence: which digits it asks for, and how many times. */
 export function Sequence(props: SequenceProps) {
-    const [kept, setKept] = rememberAs("sequence", FIRST, readKept);
+    const [setup, setSetup] = createSignal<Setup>(FIRST);
     const [asking, setAsking] = createSignal<"from" | "to" | null>(null);
     /** The start of a new part, until its end is typed too. */
     const [start, setStart] = createSignal(0);
@@ -52,11 +37,11 @@ export function Sequence(props: SequenceProps) {
     const learned = () => Math.min(last, props.overview.learning.learned * CHUNK);
 
     const own = () => {
-        const { own } = kept();
+        const { own } = setup();
 
         return own && own[0] >= 0 && own[1] <= last && promptRoom(...own) ? own : null;
     };
-    const from = () => (own() ? kept().from : "learned");
+    const from = () => (own() ? setup().from : "learned");
     const part = (): readonly [number, number] =>
         (from() === "own" ? own() : null) ?? [0, Math.max(CHUNK, learned())];
     /** Ten are shown before ten are asked for. */
@@ -70,7 +55,7 @@ export function Sequence(props: SequenceProps) {
                 text="You see ten digits of pi and type the ten that follow."
                 onStart={() => {
                     const [after, to] = part();
-                    props.onStart({ mode: "sequence", after, to, count: kept().count, weak: kept().weak });
+                    props.onStart({ mode: "sequence", after, to, count: setup().count, weak: setup().weak });
                 }}
                 onBack={props.onBack}
             >
@@ -90,18 +75,18 @@ export function Sequence(props: SequenceProps) {
                             asks: own() === null,
                         },
                     ]}
-                    onPick={(id) => (id === "own" ? setAsking("from") : setKept({ ...kept(), from: id }))}
+                    onPick={(id) => (id === "own" ? setAsking("from") : setSetup({ ...setup(), from: id }))}
                 />
                 <Segments
                     title="How many"
                     options={COUNTS}
-                    picked={kept().count}
-                    onPick={(count) => setKept({ ...kept(), count })}
+                    picked={setup().count}
+                    onPick={(count) => setSetup({ ...setup(), count })}
                 />
                 <Switch
                     name="More where you slip"
-                    on={kept().weak}
-                    onChange={(weak) => setKept({ ...kept(), weak })}
+                    on={setup().weak}
+                    onChange={(weak) => setSetup({ ...setup(), weak })}
                 />
             </SetupPage>
             <NumberSheet
@@ -131,7 +116,7 @@ export function Sequence(props: SequenceProps) {
                           : `${count(n - start())} digits to pick from`
                 }
                 onPick={(to) => {
-                    setKept({ ...kept(), from: "own", own: [start(), to] });
+                    setSetup({ ...setup(), from: "own", own: [start(), to] });
                     setAsking(null);
                 }}
                 onClose={() => setAsking(null)}

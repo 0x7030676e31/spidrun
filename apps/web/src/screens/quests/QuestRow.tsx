@@ -1,13 +1,19 @@
 import { QUEST_PAY, type Quest } from "@spidrun/core";
-import { createEffect, on, Show } from "solid-js";
+import { Show } from "solid-js";
 
+import { counting } from "../../lib/counting";
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
 import { comeIn, isCalm } from "../../lib/motion";
 import { QUEST_LOOK, questName, questPlace } from "../../lib/questLook";
+import { whenChanged } from "../../lib/whenChanged";
 import { burst } from "../../ui/burst";
 import { TickIcon } from "../../ui/icons";
+import { Unfold } from "../../ui/Unfold";
 import styles from "./Quests.module.scss";
+
+/** How long a bar takes to fill, in ms. The styles have it too. */
+export const FILL = 900;
 
 interface QuestRowProps {
     quest: Quest;
@@ -26,6 +32,10 @@ export function QuestIcon(props: { quest: Pick<Quest, "kind">; done?: boolean })
 
 /** How far it is. */
 export function QuestBar(props: { quest: Quest }) {
+    const now = counting(() => props.quest.now, FILL);
+    const place = () =>
+        questPlace(props.quest.kind === "speed" ? props.quest : { ...props.quest, now: now() });
+
     return (
         <span class={styles.rest}>
             <span class={styles.bar} aria-hidden="true">
@@ -34,7 +44,9 @@ export function QuestBar(props: { quest: Quest }) {
                     style={{ width: `${100 * props.quest.share}%` }}
                 />
             </span>
-            <em>{questPlace(props.quest)}</em>
+            <em data-full={questPlace({ ...props.quest, now: props.quest.target })}>
+                <span>{place()}</span>
+            </em>
         </span>
     );
 }
@@ -46,31 +58,25 @@ export function QuestRow(props: QuestRowProps) {
     const isReady = () => quest().done && !quest().claimed;
     const pay = () => QUEST_PAY[quest().level];
 
-    createEffect(
-        on(
-            () => quest().kind,
-            () => comeIn(row, 0, "translateX(18px)", 300),
-            { defer: true },
-        ),
+    whenChanged(
+        () => quest().kind,
+        () => comeIn(row, 0, "translateX(18px)", 300),
     );
 
-    createEffect(
-        on(
-            () => quest().claimed,
-            (isClaimed) => {
-                if (isClaimed && !isCalm()) {
-                    row.querySelector(`.${styles.icon}`)?.animate(
-                        [
-                            { transform: "scale(0.6)" },
-                            { transform: "scale(1.16)", offset: 0.5 },
-                            { transform: "none" },
-                        ],
-                        { duration: 360, easing: "ease-out" },
-                    );
-                }
-            },
-            { defer: true },
-        ),
+    whenChanged(
+        () => quest().claimed,
+        (isClaimed) => {
+            if (isClaimed && !isCalm()) {
+                row.querySelector(`.${styles.icon}`)?.animate(
+                    [
+                        { transform: "scale(0.6)" },
+                        { transform: "scale(1.16)", offset: 0.5 },
+                        { transform: "none" },
+                    ],
+                    { duration: 360, easing: "ease-out" },
+                );
+            }
+        },
     );
 
     return (
@@ -87,7 +93,12 @@ export function QuestRow(props: QuestRowProps) {
                         <QuestIcon quest={quest()} done={quest().claimed} />
                         <span class={styles.words}>
                             <span class={styles.name}>
-                                <b>{questName(quest())}</b>
+                                <span>
+                                    <b>{questName(quest())}</b>
+                                    <Unfold when={quest().done ? null : quest()}>
+                                        {(open) => <QuestBar quest={open()} />}
+                                    </Unfold>
+                                </span>
                                 <Show when={isReady()}>
                                     <button
                                         type="button"
@@ -109,9 +120,6 @@ export function QuestRow(props: QuestRowProps) {
                                     <em>Done</em>
                                 </Show>
                             </span>
-                            <Show when={!quest().done}>
-                                <QuestBar quest={quest()} />
-                            </Show>
                         </span>
                     </div>
                 }

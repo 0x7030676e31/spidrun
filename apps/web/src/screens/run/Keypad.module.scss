@@ -1,5 +1,12 @@
 @use "../../styles/mixins" as *;
 
+// Registered, so another size grows into place.
+@property --size {
+    inherits: true;
+    initial-value: 72px;
+    syntax: "<length>";
+}
+
 .keys {
     --most: 72px;
     --size: min(var(--most), 11.5dvh, (100vw - 52px) / 3);
@@ -11,6 +18,11 @@
     gap: calc(var(--size) * 10 / 72);
     width: max-content;
     margin: 0 auto;
+    transition: --size 200ms var(--ease-settle);
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
 
     &[data-size="s"] {
         --most: 60px;
@@ -84,6 +96,13 @@
 
     &[data-guided] [data-digit] {
         color: transparent;
+    }
+
+    // The digits drawn over the keys go down with them.
+    @for $digit from 0 through 9 {
+        &:has([data-digit="#{$digit}"]:is([data-pressed], [data-down])) text[data-key="#{$digit}"] {
+            transform: translateY(5px);
+        }
     }
 
     svg:only-child {

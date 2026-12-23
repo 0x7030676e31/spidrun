@@ -1,19 +1,21 @@
 import type { Overview, Quest } from "@spidrun/core";
-import { createSignal, For, onCleanup, onMount } from "solid-js";
+import { type Accessor, createSignal, For, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { comeIn, isCalm } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { onKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
-import { QuestRow } from "../quests/QuestRow";
+import { FILL, QuestRow } from "../quests/QuestRow";
 import quests from "../quests/Quests.module.scss";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
 import styles from "./QuestPage.module.scss";
 
-/** As long as a bar takes to fill. */
-const FILL = 640;
+/** The page is there and read before the first bar moves. */
+const FIRST_LOOK = 1000;
+/** A breath between a full bar and what it brings. */
+const FULL_LOOK = 180;
 
 /** The quests a session moved, at least one of them to its end. Each fills up, and then it can be claimed right here. */
 export function QuestPage(
@@ -34,19 +36,21 @@ export function QuestPage(
     const moved = after.quests.today.filter((quest) => quest.share > was(quest).share);
     const done = moved.filter((quest) => quest.done).length;
     const show = startShow();
-    const [filled, setFilled] = createSignal(isCalm());
-    const [ready, setReady] = createSignal(isCalm());
+    /** Rows that have filled up, and rows that can be claimed: one after another. */
+    const [filled, setFilled] = createSignal(isCalm() ? moved.length : 0);
+    const [paid, setPaid] = createSignal(isCalm() ? moved.length : 0);
+    const ready = () => paid() === moved.length;
     let art!: HTMLDivElement;
     let words!: HTMLHeadingElement;
     let list!: HTMLUListElement;
 
-    const now = (quest: Quest): Quest => {
-        if (!filled()) {
+    const now = (quest: Quest, i: Accessor<number>): Quest => {
+        if (i() >= filled()) {
             return was(quest);
         }
 
         // Full first, and only then it pays.
-        return ready()
+        return i() < paid()
             ? (props.overview.quests.today.find(({ id }) => id === quest.id) ??
                   props.overview.quests.earlier.find(({ id }) => id === quest.id) ?? {
                       ...quest,
@@ -55,12 +59,7 @@ export function QuestPage(
             : { ...quest, done: false };
     };
 
-    const run = async (): Promise<void> => {
-        await show.rest(620);
-        setFilled(true);
-        await show.rest(FILL);
-        setReady(true);
-        feedback("score");
+    const hop = (): void => {
         art.animate(
             [
                 { transform: "none" },
@@ -71,6 +70,21 @@ export function QuestPage(
             ],
             { duration: isCalm() ? 0 : 560, easing: "ease-out" },
         );
+    };
+
+    const run = async (): Promise<void> => {
+        await show.rest(FIRST_LOOK);
+
+        for (const [i, quest] of moved.entries()) {
+            setFilled(i + 1);
+            await show.rest(FILL + (quest.done ? FULL_LOOK : 0));
+            setPaid(i + 1);
+
+            if (quest.done) {
+                feedback("score");
+                hop();
+            }
+        }
     };
 
     onMount(() => {
@@ -105,7 +119,7 @@ export function QuestPage(
                 <h1 ref={words}>{done === 1 ? "Quest done!" : `${done} quests done!`}</h1>
                 <ul ref={list} class={quests.list}>
                     <For each={moved}>
-                        {(quest) => <QuestRow quest={now(quest)} onClaim={props.onClaim} />}
+                        {(quest, i) => <QuestRow quest={now(quest, i)} onClaim={props.onClaim} />}
                     </For>
                 </ul>
             </div>

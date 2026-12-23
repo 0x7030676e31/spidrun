@@ -14,12 +14,15 @@ import styles from "./ChestScreen.module.scss";
 import { LootTiles } from "./LootTiles";
 import { CHEST_LIGHT } from "./looks";
 import { type Loot, lootIn } from "./loot";
-import { type ChestScene, chestScene } from "./scene";
+import { type ChestScene, COINS_AFTER, chestScene } from "./scene";
 
 /** The better the chest, the more coins fly out of it. */
 const COINS_SHOWN: Record<Tier, number> = { plain: 10, silver: 14, gold: 18, prism: 24, crown: 32 };
 /** The account usually answers sooner than this, in ms. */
-const PATIENCE = 500;
+const PATIENCE = 900;
+/** The chest is seen shaking from the last tap before it opens, and longer when that tap made it better. */
+const LAST_TAP = 420;
+const LAST_TURN = 700;
 const AROUND = 92;
 
 interface ChestScreenProps {
@@ -257,7 +260,7 @@ export function ChestScreen(props: ChestScreenProps) {
                 tile.setAttribute("data-hidden", "");
             }
 
-            comeIn(first, 0, "scale(0.7)", 220);
+            comeIn(first, COINS_AFTER, "scale(0.7)", 260);
             back?.burst(CHEST_LIGHT[tier()].shine);
             await pour(first, roll.coins);
 
@@ -344,7 +347,7 @@ export function ChestScreen(props: ChestScreenProps) {
         }
 
         if (before + 1 === TAPS) {
-            void finish(held, turns ? 420 : 170);
+            void finish(held, turns ? LAST_TURN : LAST_TAP);
         }
     };
 

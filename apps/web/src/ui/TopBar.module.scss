@@ -93,12 +93,6 @@ button.stat {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .badge {
-        animation: none;
-    }
-}
-
 .face {
     position: absolute;
     inset: 3px;
@@ -135,4 +129,10 @@ button.stat {
 
 .badge[data-trouble="fail"] {
     color: var(--gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .badge {
+        animation: none;
+    }
 }

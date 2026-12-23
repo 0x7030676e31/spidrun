@@ -145,7 +145,6 @@
 
 // As wide as the card, so the line above it reaches both sides.
 .fold {
-    overflow: hidden;
     margin: 14px -14px -14px;
 
     @media (max-width: 360px) {

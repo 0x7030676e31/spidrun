@@ -1,5 +1,5 @@
 import { type MedalId, type Plans, planFor, type Span, sectionsOf, sizeOf, spanOf } from "@spidrun/core";
-import { createUniqueId, For, Show } from "solid-js";
+import { createUniqueId, Index, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { isBright, metalStyle } from "../../lib/medalLook";
@@ -113,13 +113,13 @@ function Ring(props: { parts: readonly Part[] }) {
             data-whole={isWhole() || undefined}
             aria-hidden="true"
         >
-            <For each={arcs()}>{({ path }) => <path d={path} />}</For>
-            <For each={arcs()}>
-                {({ path, done }) => (
-                    <path class={styles.arc} d={path} pathLength="1" style={{ "--done": done }} />
+            <Index each={arcs()}>{(arc) => <path d={arc().path} />}</Index>
+            <Index each={arcs()}>
+                {(arc) => (
+                    <path class={styles.arc} d={arc().path} pathLength="1" style={{ "--done": arc().done }} />
                 )}
-            </For>
-            <For each={arcs()}>{({ join }) => <path class={styles.join} d={join} pathLength="1" />}</For>
+            </Index>
+            <Index each={arcs()}>{(arc) => <path class={styles.join} d={arc().join} pathLength="1" />}</Index>
         </svg>
     );
 }

@@ -49,24 +49,6 @@
     }
 }
 
-.bar {
-    grid-area: bar;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 74px;
-    padding: 4px var(--s4) 4px 6px;
-
-    &[data-peek] {
-        padding-right: 64px;
-    }
-
-    @media (max-height: 620px) {
-        min-height: 58px;
-    }
-}
-
 .close {
     display: grid;
     flex: none;
@@ -78,71 +60,6 @@
     svg {
         width: 26px;
     }
-}
-
-.count {
-    display: grid;
-    gap: 3px;
-
-    b {
-        @include digits;
-
-        font-size: 2.25rem;
-        font-weight: 800;
-        line-height: 1;
-        transition: text-shadow 300ms;
-
-        @media (max-height: 620px) {
-            font-size: 1.75rem;
-        }
-
-        &[data-long] {
-            @media (max-width: 380px) {
-                font-size: 1.5rem;
-            }
-        }
-
-        &[data-glow="1"] {
-            text-shadow: 0 0 8px color-mix(in srgb, var(--go) 70%, transparent);
-        }
-
-        &[data-glow="2"] {
-            text-shadow: 0 0 14px color-mix(in srgb, var(--go) 80%, transparent);
-        }
-
-        &[data-glow="3"] {
-            text-shadow: 0 0 22px color-mix(in srgb, var(--go) 90%, transparent);
-        }
-    }
-
-    span {
-        color: var(--dim);
-        font-size: 0.9375rem;
-        font-weight: 800;
-        line-height: 1.2;
-    }
-}
-
-.pace {
-    display: grid;
-    gap: 5px;
-    margin-left: auto;
-    color: var(--dim);
-    font-size: 0.9375rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: 800;
-    line-height: 1.2;
-    text-align: right;
-}
-
-.done {
-    min-width: 56px;
-    height: 48px;
-    margin-left: auto;
-    padding: 0 8px;
-    color: var(--quiet);
-    font-size: 1.0625rem;
-    font-weight: 900;
 }
 
 .peek {
@@ -165,6 +82,14 @@
 
     svg {
         width: 28px;
+        animation: look 220ms var(--ease-settle);
+    }
+}
+
+@keyframes look {
+    from {
+        opacity: 0;
+        transform: scale(0.88);
     }
 }
 
@@ -203,7 +128,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .run > * {
+    .run > *,
+    .peek svg {
         animation: none;
     }
 }

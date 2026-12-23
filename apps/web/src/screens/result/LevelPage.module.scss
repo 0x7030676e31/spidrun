@@ -291,6 +291,7 @@
     .lift,
     .around,
     .words,
+    [data-flooded] .words,
     .words p,
     .words b {
         transition: none;

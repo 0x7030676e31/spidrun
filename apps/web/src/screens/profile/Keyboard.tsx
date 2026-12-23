@@ -3,6 +3,7 @@ import { createSignal, For, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 
 import { feedback } from "../../lib/feedback";
+import { isCalm } from "../../lib/motion";
 import {
     FIRST_PAD,
     INPUTS,
@@ -17,6 +18,7 @@ import { BackBar } from "../../ui/BackBar";
 import { onKey } from "../../ui/onKey";
 import { openModal } from "../../ui/openModal";
 import { Segments } from "../../ui/Segments";
+import { Unfold } from "../../ui/Unfold";
 import { Keypad } from "../run/Keypad";
 import type { Tool } from "../run/typing";
 import styles from "./Keyboard.module.scss";
@@ -41,10 +43,8 @@ const INPUT_TEXTS: Record<Input, string> = {
 export function Keyboard(props: { hint?: string; onBack: () => void }) {
     const [down, setDown] = createSignal<number | Tool | null>(null);
     const isRunway = () => input() === "runway";
-    const names = () =>
-        (Object.keys(NAMES) as (keyof PadLook)[]).filter(
-            (name) => (name !== "place" || padLook().keys === "square") && (name !== "check" || isRunway()),
-        );
+    const fits = (name: keyof PadLook): boolean =>
+        (name !== "place" || padLook().keys === "square") && (name !== "check" || isRunway());
 
     onKey((event) => {
         if (/^\d$/.test(event.key) && !event.repeat) {
@@ -82,7 +82,13 @@ export function Keyboard(props: { hint?: string; onBack: () => void }) {
                         {INPUT_TEXTS[input()]} {props.hint}
                     </p>
                 </div>
-                <For each={names()}>{(name) => <Option name={name} />}</For>
+                <For each={Object.keys(NAMES) as (keyof PadLook)[]}>
+                    {(name) => (
+                        <div>
+                            <Unfold when={fits(name) || null}>{() => <Option name={name} />}</Unfold>
+                        </div>
+                    )}
+                </For>
             </div>
             <div class={styles.hold}>
                 <Keypad
@@ -123,12 +129,34 @@ function Option<Name extends keyof PadLook>(props: { name: Name }) {
 export function KeyboardOver(props: { hint?: string; onBack: () => void }) {
     let dialog!: HTMLDialogElement;
 
+    let isGoing = false;
+
     onMount(() => openModal(dialog));
+
+    const goBack = async (): Promise<void> => {
+        if (isGoing) {
+            return;
+        }
+
+        isGoing = true;
+
+        if (!isCalm()) {
+            await dialog.animate(
+                [
+                    { opacity: 1, transform: "none" },
+                    { opacity: 0, transform: "translateX(24px)" },
+                ],
+                { duration: 150, easing: "ease-in", fill: "forwards" },
+            ).finished;
+        }
+
+        props.onBack();
+    };
 
     onKey((event) => {
         if (event.key === "Escape") {
             event.preventDefault();
-            props.onBack();
+            void goBack();
         }
     });
 
@@ -140,7 +168,7 @@ export function KeyboardOver(props: { hint?: string; onBack: () => void }) {
                 aria-label="Keyboard"
                 onCancel={(event) => event.preventDefault()}
             >
-                <Keyboard hint={props.hint} onBack={props.onBack} />
+                <Keyboard hint={props.hint} onBack={() => void goBack()} />
             </dialog>
         </Portal>
     );

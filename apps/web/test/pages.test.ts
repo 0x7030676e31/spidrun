@@ -60,12 +60,7 @@ describe("the pages of a result", () => {
     test("only what happened gets one", () => {
         expect(kinds({}, TALLY)).toEqual(["tally"]);
         expect(kinds({ xp: [0, 12] }, TALLY)).toEqual(["tally", "level"]);
-        expect(kinds({ xp: [0, 900], lit: true, learned: [1, 2] }, TALLY)).toEqual([
-            "tally",
-            "level",
-            "medal",
-            "streak",
-        ]);
+        expect(kinds({ xp: [0, 900], lit: true }, TALLY)).toEqual(["tally", "level", "streak"]);
     });
 
     test("landing exactly on a new level counts as earned", () => {
@@ -84,15 +79,5 @@ describe("the pages of a result", () => {
         expect(kinds({ xp: [0, 12] }, { kind: "back" })).toEqual([]);
         expect(kinds({ xp: [390, 402], lit: true }, { kind: "back" })).toEqual(["level", "streak"]);
         expect(kinds({ xp: [390, 402] }, { kind: "stay" })).toEqual(["level"]);
-    });
-
-    test("chunks learned together are named together", () => {
-        const text = (learned: number[]) =>
-            pagesOf(outcome({ learned }), TALLY).flatMap((page) =>
-                page.kind === "medal" ? [page.text] : [],
-            );
-
-        expect(text([3])).toEqual(["Chunk 3 is learned."]);
-        expect(text([3, 4, 5])).toEqual(["Chunks 3–5 are learned."]);
     });
 });

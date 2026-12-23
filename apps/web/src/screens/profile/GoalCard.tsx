@@ -17,6 +17,7 @@ interface GoalCardProps {
 /** How many digits the player wants to recite in one run. */
 export function GoalCard(props: GoalCardProps) {
     const [asking, setAsking] = createSignal(false);
+    const [planted, setPlanted] = createSignal<number | null>(null);
     const aim = () => aimOf(props.prefs, props.best);
 
     const says = (typed: number | null): string => {
@@ -42,8 +43,8 @@ export function GoalCard(props: GoalCardProps) {
                     <b data-stat="goal">{count(aim().at)}</b> digits
                 </p>
                 <div class={styles.pole}>
-                    <Show when={aim().at} keyed>
-                        <Flag />
+                    <Show when={planted()} keyed fallback={<Flag />}>
+                        <Flag planted />
                     </Show>
                 </div>
                 <div class={styles.way}>
@@ -66,6 +67,7 @@ export function GoalCard(props: GoalCardProps) {
                 says={says}
                 onPick={(goal) => {
                     props.onPick(goal);
+                    setPlanted(goal);
                     setAsking(false);
                 }}
                 onClose={() => setAsking(false)}

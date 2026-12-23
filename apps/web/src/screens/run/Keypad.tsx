@@ -11,6 +11,7 @@ import {
 } from "solid-js";
 
 import { ORDERS, PAD, type Pad } from "../../lib/keypadPath";
+import { linger } from "../../lib/linger";
 import { isCalm } from "../../lib/motion";
 import { padLook } from "../../lib/settings";
 import { DeleteIcon, TickIcon } from "../../ui/icons";
@@ -72,7 +73,8 @@ export function Keypad(props: KeypadProps) {
         };
     };
     const guide = () => props.guide ?? null;
-    const at = useWalk(guide);
+    const { at, walking } = useWalk(guide);
+    const way = linger(() => guide()?.digits ?? null, 180);
     const isWhole = () => Boolean(guide()?.whole) && at() === 0;
     const next = () => guide()?.digits.charAt(at()) || null;
     const isOnWay = (digit: number | Tool) => isWhole() && Boolean(guide()?.digits.includes(String(digit)));
@@ -142,8 +144,17 @@ export function Keypad(props: KeypadProps) {
                     </button>
                 )}
             </For>
-            <Show when={guide()?.digits} keyed>
-                {(digits) => <Guide digits={digits} at={at()} whole={isWhole()} pad={pad()} />}
+            <Show when={way.shown()} keyed>
+                {(digits) => (
+                    <Guide
+                        digits={digits}
+                        at={way.going() ? digits.length : at()}
+                        whole={isWhole()}
+                        walking={walking()}
+                        pad={pad()}
+                        going={way.going()}
+                    />
+                )}
             </Show>
         </div>
     );

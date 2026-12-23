@@ -1,8 +1,11 @@
 .flag {
     display: block;
     width: 100%;
-    animation: plant 420ms var(--ease-settle);
     transform-origin: 20% 95%;
+
+    &[data-planted] {
+        animation: plant 420ms var(--ease-settle);
+    }
 }
 
 @keyframes plant {
@@ -17,7 +20,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .flag {
+    .flag[data-planted] {
         animation: none;
     }
 }

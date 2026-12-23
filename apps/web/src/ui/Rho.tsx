@@ -1,6 +1,9 @@
 import { FIRST_WORN, type Worn } from "@spidrun/core";
-import { type Accessor, createContext, useContext } from "solid-js";
+import { type Accessor, createContext, onCleanup, onMount, useContext } from "solid-js";
 
+import { isCalm } from "../lib/motion";
+import { between } from "../lib/random";
+import styles from "./Rho.module.scss";
 import { type RhoMood, rhoArt } from "./rhoArt";
 import { costumeOf } from "./wearArt";
 
@@ -14,11 +17,32 @@ export function Rho(props: {
     worn?: Worn;
     class?: string;
 }) {
+    let rho!: SVGSVGElement;
     const wearing = useContext(Wearing);
+
+    onMount(() => {
+        let next: ReturnType<typeof setTimeout>;
+
+        // One at a time rather than an endless animation, which would keep the whole page drawing.
+        const blink = (): void => {
+            if (!isCalm() && !document.hidden) {
+                rho.querySelector("[data-eyes]")?.animate(
+                    [{ transform: "none" }, { transform: "scaleY(0.08)" }, { transform: "none" }],
+                    { duration: 210 },
+                );
+            }
+
+            next = setTimeout(blink, between(3500, 7500));
+        };
+
+        next = setTimeout(blink, between(1500, 5000));
+        onCleanup(() => clearTimeout(next));
+    });
 
     return (
         <svg
-            class={props.class}
+            ref={rho}
+            class={props.class ? `${styles.rho} ${props.class}` : styles.rho}
             viewBox="0 0 120 120"
             aria-hidden="true"
             data-mood={props.mood}

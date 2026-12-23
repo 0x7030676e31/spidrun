@@ -156,7 +156,7 @@ export function keyColors(id: ItemId | null): Record<string, string> {
               "--key-edge": colors.edge,
               "--key-ink": colors.ink,
               "--guide": colors.guide,
-              "--guide-ink": colors.guideInk,
+              "--guide-on": colors.guideInk,
           }
         : {};
 }

@@ -74,6 +74,9 @@ const PILE: readonly (readonly [number, number, number])[] = [
     [99, 52, -0.2],
 ];
 
+/** The lid is up and the light is out before the first coin flies, in ms. */
+export const COINS_AFTER = 380;
+
 const COIN = 96;
 
 /** The coin as a picture; turning a vector drawing anew for every coin is slow. */
@@ -765,7 +768,7 @@ export function chestScene(
                     const long = between(0.88, 1.16);
 
                     return {
-                        t: -0.05 - (i / many) * 0.42,
+                        t: -COINS_AFTER / 1000 - (i / many) * 0.42,
                         long,
                         from,
                         x: from[0],

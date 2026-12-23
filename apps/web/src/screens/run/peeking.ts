@@ -1,5 +1,7 @@
 import { covers, cursorOf, type Session, type Span } from "@spidrun/core";
-import { type Accessor, batch, createEffect, createSignal, on } from "solid-js";
+import { type Accessor, batch, createSignal } from "solid-js";
+
+import { whenChanged } from "../../lib/whenChanged";
 
 interface Peeking {
     /** The group on show, until typing goes on. */
@@ -13,12 +15,9 @@ export function usePeek(props: { session: Session; onPeek: () => void }): Peekin
     const [group, setGroup] = createSignal<Span | null>(null);
     const [times, setTimes] = createSignal(0);
 
-    createEffect(
-        on(
-            () => [cursorOf(props.session), props.session.step, props.session.tries.length].join(),
-            () => setGroup(null),
-            { defer: true },
-        ),
+    whenChanged(
+        () => [cursorOf(props.session), props.session.step, props.session.tries.length].join(),
+        () => setGroup(null),
     );
 
     return {

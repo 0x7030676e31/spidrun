@@ -6,7 +6,6 @@ import { count } from "../../lib/format";
 import { linger } from "../../lib/linger";
 import { QUEST_LOOK, questName } from "../../lib/questLook";
 import { payOf } from "../../lib/questWords";
-import { remember } from "../../lib/remember";
 import { Button } from "../../ui/Button";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon } from "../../ui/icons";
@@ -21,7 +20,7 @@ import type { QuestActions } from "./Quests";
 const DOORS: Record<Exclude<QuestKind, "learn">, { place: Place; label: string }> = {
     digits: { place: "free", label: "Practice" },
     run: { place: "room", label: "Go to Ranked" },
-    mercy: { place: "room", label: "Go to No Mercy" },
+    mercy: { place: "mercy", label: "Go to No Mercy" },
     row: { place: "room", label: "Go to Ranked" },
     speed: { place: "free", label: "Practice" },
     review: { place: "review", label: "Review" },
@@ -60,7 +59,6 @@ const questNameOr = (quest: Quest | null): string => (quest ? questName(quest) :
 
 function Inside(props: Omit<QuestSheetProps, "quest"> & { quest: Quest }) {
     const { quest } = props;
-    const [, setHard] = remember("no-mercy", false);
     const [trouble, setTrouble] = createSignal<string | null>(null);
     const [busy, setBusy] = createSignal(false);
     // As it was when the sheet came up: it goes away while its swap is already done.
@@ -73,10 +71,6 @@ function Inside(props: Omit<QuestSheetProps, "quest"> & { quest: Quest }) {
         if (quest.kind === "learn") {
             props.onStart(props.lesson);
             return;
-        }
-
-        if (quest.kind === "mercy" || quest.kind === "run") {
-            setHard(quest.kind === "mercy");
         }
 
         props.onOpen(DOORS[quest.kind].place);
@@ -133,7 +127,7 @@ function Inside(props: Omit<QuestSheetProps, "quest"> & { quest: Quest }) {
             <Unfold when={trouble()}>
                 {(words) => (
                     <p class={styles.trouble} role="alert">
-                        {words}
+                        {words()}
                     </p>
                 )}
             </Unfold>

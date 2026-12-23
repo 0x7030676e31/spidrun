@@ -8,6 +8,19 @@
     overflow: visible;
     animation: show 200ms ease-out;
     pointer-events: none;
+
+    &[data-going] {
+        opacity: 0;
+        transition: opacity 180ms ease-out;
+    }
+}
+
+.look {
+    transition: opacity 180ms ease-out;
+
+    &[data-off] {
+        opacity: 0;
+    }
 }
 
 .digit {
@@ -18,52 +31,58 @@
     font-size: 30.24px;
     font-weight: 700;
     text-anchor: middle;
-    transition: fill 120ms var(--late, 0ms);
+    transition:
+        fill 90ms var(--late, 0ms),
+        transform var(--t-press) var(--ease);
 
     &[data-lit] {
-        fill: var(--guide-ink, #1a1207);
+        fill: var(--guide-on, #1a1207);
     }
 }
 
-.move {
-    opacity: 0;
+.way {
     stroke: var(--guide);
     stroke-linecap: round;
-    stroke-width: 4.3;
-    transition: opacity 160ms;
+    stroke-width: 8.8;
 
-    &[data-way="ahead"] {
-        opacity: 0.55;
-    }
-
-    &[data-way="back"] {
-        opacity: 0.75;
-        stroke-width: 9.4;
+    &[data-ahead] {
+        stroke-width: 4.3;
     }
 }
 
 .head {
     fill: var(--guide);
-    transition:
-        transform 170ms cubic-bezier(0.2, 0.8, 0.3, 1),
-        opacity 160ms;
-
-    &[data-gone] {
-        opacity: 0;
-    }
 }
 
-.ring {
+.ring,
+.wait {
     fill: none;
     opacity: 0;
     stroke: var(--guide);
     stroke-width: 3;
-    animation: ring 320ms ease-out;
     transform-box: fill-box;
     transform-origin: center;
 }
 
+.ring {
+    --far: 2;
+
+    animation: ring 300ms cubic-bezier(0.2, 0.7, 0.3, 1);
+
+    &[data-last] {
+        --far: 3.4;
+
+        animation-duration: 460ms;
+    }
+}
+
+.wait {
+    animation: wait 1800ms ease-out 900ms infinite;
+}
+
 .times {
+    animation: pop 180ms var(--ease-settle);
+
     circle {
         fill: var(--guide);
         stroke: var(--bg);
@@ -72,7 +91,7 @@
 
     text {
         dominant-baseline: central;
-        fill: var(--guide-ink, #1a1207);
+        fill: var(--guide-on, #1a1207);
         font-size: 14px;
         font-weight: 900;
         text-anchor: middle;
@@ -89,6 +108,18 @@
     animation: draw var(--beat) linear calc(var(--i) * var(--beat)) backwards;
 }
 
+// Runs along the finished path again and again, so its order can be followed where lines cross.
+.comet {
+    fill: none;
+    opacity: 0;
+    stroke: #fff1d0;
+    stroke-dasharray: 0.5px calc(1px * var(--all) + 1px);
+    stroke-dashoffset: 0.5px;
+    stroke-linecap: round;
+    stroke-width: 5.8;
+    animation: run calc(700ms + var(--all) * 300ms) linear calc(400ms + var(--all) * var(--beat)) infinite;
+}
+
 .start {
     fill: none;
     stroke: var(--guide);
@@ -97,12 +128,21 @@
 
 .end {
     fill: var(--guide);
-    animation: show 140ms ease-out calc(var(--all) * var(--beat)) backwards;
+    animation: pop 180ms var(--ease-settle) calc(var(--all) * var(--beat)) backwards;
+    transform-box: fill-box;
+    transform-origin: center;
 }
 
 @keyframes show {
     from {
         opacity: 0;
+    }
+}
+
+@keyframes pop {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
     }
 }
 
@@ -114,7 +154,20 @@
 
     to {
         opacity: 0;
-        transform: scale(2);
+        transform: scale(var(--far));
+    }
+}
+
+@keyframes wait {
+    from {
+        opacity: 0.8;
+        transform: none;
+    }
+
+    60%,
+    to {
+        opacity: 0;
+        transform: scale(1.6);
     }
 }
 
@@ -129,17 +182,37 @@
     }
 }
 
+@keyframes run {
+    from {
+        opacity: 0;
+        stroke-dashoffset: 0.5px;
+    }
+
+    4%,
+    84% {
+        opacity: 0.95;
+    }
+
+    88%,
+    to {
+        opacity: 0;
+        stroke-dashoffset: calc(-1px * var(--all));
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .guide,
     .ring,
+    .wait,
+    .times,
     .drawn,
     .end {
         animation: none;
     }
 
-    .digit,
-    .move,
-    .head {
+    .guide[data-going],
+    .look,
+    .digit {
         transition: none;
     }
 }
