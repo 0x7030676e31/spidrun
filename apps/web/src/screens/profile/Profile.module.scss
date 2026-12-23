@@ -1,0 +1,145 @@
+@use "../../styles/mixins" as *;
+
+.profile {
+    gap: 40px;
+    padding-top: 22px;
+
+    @media (max-height: 640px) {
+        gap: 28px;
+        padding-top: 10px;
+    }
+}
+
+.me {
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+
+    > span {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 76px;
+        height: 76px;
+        overflow: hidden;
+        border-radius: 50%;
+        background: var(--key);
+    }
+
+    svg {
+        width: 70px;
+        transform: translateY(5px);
+    }
+
+    > div {
+        flex: 1;
+        min-width: 0;
+    }
+
+    h1 {
+        overflow-wrap: anywhere;
+    }
+
+    p {
+        margin-top: 2px;
+        color: var(--dim);
+        font-weight: 800;
+    }
+
+    @media (max-width: 350px) {
+        gap: 10px;
+
+        > span {
+            width: 60px;
+            height: 60px;
+        }
+
+        svg {
+            width: 55px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+        }
+    }
+}
+
+.gem {
+    flex: none;
+    width: 44px;
+}
+
+.rows {
+    @include rows;
+
+    background: var(--plate);
+
+    button {
+        @include row-button;
+
+        min-height: 66px;
+        padding: 10px 14px;
+    }
+
+    b {
+        font-size: 1.0625rem;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    em {
+        color: var(--quiet);
+        font-size: 0.9375rem;
+        font-style: normal;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    small {
+        display: block;
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-weight: 800;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    [data-trouble="fail"] {
+        color: var(--gold);
+    }
+
+    button > svg {
+        flex: none;
+        width: 32px;
+        color: var(--quiet);
+
+        &:last-child {
+            width: 20px;
+            color: var(--dim);
+        }
+    }
+}
+
+.two {
+    flex: 1;
+    min-width: 0;
+}
+
+// It belongs to the player above it.
+.me + .rows {
+    margin-top: -16px;
+}
+
+.far {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 9px;
+    min-width: 0;
+
+    > :last-child {
+        flex: 1 0 100%;
+    }
+}

@@ -1,0 +1,95 @@
+import { CHUNK, type Overview, type Prefs } from "@spidrun/core";
+import { onMount, Show } from "solid-js";
+
+import { count } from "../../lib/format";
+import { comeIn } from "../../lib/motion";
+import type { SyncWords } from "../../lib/syncWords";
+import { type Person, PROVIDERS } from "../../sync/identity";
+import { Bar } from "../../ui/Bar";
+import { Gem } from "../../ui/Gem";
+import { NextIcon, PersonIcon } from "../../ui/icons";
+import { onEscape } from "../../ui/onKey";
+import { Rho } from "../../ui/Rho";
+import scroll from "../home/Page.module.scss";
+import { GoalCard } from "./GoalCard";
+import styles from "./Profile.module.scss";
+
+interface ProfileProps {
+    overview: Overview;
+    prefs: Prefs;
+    /** Null for a guest. */
+    person: Person | null;
+    /** What to tell about the copy in the account. Null when all is well. */
+    sync: SyncWords | null;
+    canSignIn: boolean;
+    onPrefer: (change: Partial<Prefs>) => void;
+    onOpen: (place: "levels" | "account" | null) => void;
+}
+
+/** Everything about the player that isn't about one day or one run. */
+export function Profile(props: ProfileProps) {
+    let page!: HTMLElement;
+    const level = () => props.overview.level;
+
+    onMount(() => {
+        for (const [i, part] of [...page.children].entries()) {
+            comeIn(part, 60 + 40 * i, "translateY(14px)", 260);
+        }
+    });
+
+    onEscape(() => props.onOpen(null));
+
+    return (
+        <main ref={page} class={`${scroll.page} ${styles.profile}`}>
+            <section class={styles.me}>
+                <span>
+                    <Rho mood="happy" />
+                </span>
+                <div>
+                    <h1>{props.person?.name ?? "Your profile"}</h1>
+                    <p>{count(props.overview.learning.learned * CHUNK)} digits learned</p>
+                </div>
+            </section>
+            <section class={styles.rows}>
+                <button type="button" class={styles.level} onClick={() => props.onOpen("levels")}>
+                    <span class={styles.gem}>
+                        <Gem level={level().level} />
+                    </span>
+                    <span class={styles.far}>
+                        <b>Level {count(level().level)}</b>
+                        <em>{count(level().needs - level().into)} XP to go</em>
+                        <Bar share={level().into / level().needs} />
+                    </span>
+                    <NextIcon />
+                </button>
+            </section>
+            <GoalCard
+                prefs={props.prefs}
+                best={props.overview.best.ranked}
+                onPick={(goal) => props.onPrefer({ goal })}
+            />
+            <Show when={props.canSignIn}>
+                <section class={styles.rows}>
+                    <button type="button" onClick={() => props.onOpen("account")}>
+                        <PersonIcon />
+                        <span class={styles.two}>
+                            <b>Account</b>
+                            <Show when={props.person}>
+                                {(person) => (
+                                    <small data-trouble={props.sync?.trouble ?? undefined}>
+                                        {props.sync?.title ??
+                                            `Signed in with ${PROVIDERS[person().provider]}`}
+                                    </small>
+                                )}
+                            </Show>
+                        </span>
+                        <Show when={!props.person}>
+                            <em>Sign in</em>
+                        </Show>
+                        <NextIcon />
+                    </button>
+                </section>
+            </Show>
+        </main>
+    );
+}

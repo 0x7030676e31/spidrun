@@ -26,7 +26,7 @@ import { InvitePage, InviteSheet } from "./screens/account/Invite";
 import { Digits } from "./screens/digits/Digits";
 import { Free } from "./screens/free/Free";
 import { Hello } from "./screens/Hello";
-import { Home, type Place, type Tab } from "./screens/home/Home";
+import { Home, isPage, type Place, type Tab } from "./screens/home/Home";
 import { Prep } from "./screens/Prep";
 import { actionsOf, type Ending, endingOf, pagesOf, type ResultPage } from "./screens/result/endings";
 import { type Spot, spotsOnScreen } from "./screens/result/gather";
@@ -226,7 +226,17 @@ export function App(props: AppProps) {
     };
 
     const close = (): void => void leave(putAway);
-    const open = (next: Place | null): void => void leave(() => setPlace(next));
+
+    /** Pages in the frame of the tabs change inside it; any other screen takes the place of all of it. */
+    const open = (next: Place | null): void => {
+        const isInside = (at: string | null): boolean => at === null || isPage(at);
+
+        if (isInside(next) && isInside(place())) {
+            setPlace(next);
+        } else {
+            void leave(() => setPlace(next));
+        }
+    };
 
     /** Whether a slip in a perfect pass is told on the run's own screen. */
     const staysOn = (kind: Ending["kind"] | undefined): boolean =>
@@ -344,6 +354,7 @@ export function App(props: AppProps) {
                 fallback={
                     <Home
                         tab={tab()}
+                        page={pageAt(place())}
                         overview={account.overview()}
                         runs={account.everything().runs}
                         plans={account.plans()}
@@ -356,11 +367,15 @@ export function App(props: AppProps) {
                         onInvited={() => setInvited(true)}
                         onTab={(next) => {
                             setNews(null);
+                            setPlace(null);
                             setTab(next);
                         }}
                         onStart={start}
                         onOpen={open}
                         onRegroup={account.regroup}
+                        prefs={account.prefs()}
+                        onPrefer={account.prefer}
+                        person={member.person}
                     />
                 }
             >
@@ -433,6 +448,7 @@ export function App(props: AppProps) {
                 <Match when={place() === "free"}>
                     <Free
                         overview={account.overview()}
+                        goal={account.prefs().goal}
                         pi={props.pi}
                         onStart={start}
                         onBack={() => open(null)}
@@ -468,7 +484,7 @@ export function App(props: AppProps) {
                         onErase={member.erase}
                         onTryAgain={() => void sync?.refresh()}
                         onDownload={isNative() ? undefined : download}
-                        onBack={() => open(null)}
+                        onBack={() => open(isNew() ? null : "profile")}
                     />
                 </Match>
                 <Match when={place() === "invite" && inviteAs() === "page"}>
@@ -509,6 +525,8 @@ export function App(props: AppProps) {
         </>
     );
 }
+
+const pageAt = (place: string | null) => (isPage(place) ? place : null);
 
 const chunkIn = (activity: Activity | null): number | null =>
     activity && "chunk" in activity ? activity.chunk : null;

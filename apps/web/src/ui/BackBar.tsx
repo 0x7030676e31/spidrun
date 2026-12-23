@@ -2,7 +2,7 @@ import type { JSX } from "solid-js";
 
 import styles from "./BackBar.module.scss";
 import { BackIcon } from "./icons";
-import { onKey } from "./onKey";
+import { onEscape } from "./onKey";
 
 interface BackBarProps {
     title: string;
@@ -13,13 +13,7 @@ interface BackBarProps {
 
 /** The top of a screen that was opened from another one. Escape and Android's Back do the same as its arrow. */
 export function BackBar(props: BackBarProps) {
-    onKey((event) => {
-        // A sheet in front takes its own.
-        if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) {
-            event.preventDefault();
-            props.onBack();
-        }
-    });
+    onEscape(() => props.onBack());
 
     return (
         <header class={styles.bar}>

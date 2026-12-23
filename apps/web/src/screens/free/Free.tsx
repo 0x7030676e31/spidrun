@@ -11,7 +11,7 @@ import { SetupPage } from "../../ui/SetupPage";
 interface Kept {
     from: "start" | "learned" | "own";
     own: number | null;
-    to: "none" | "own";
+    to: "none" | "mine" | "own";
     aim: number | null;
 }
 
@@ -28,7 +28,7 @@ function readKept(value: unknown): Kept | null {
     const { from, own, to, aim } = { ...FIRST, ...value };
 
     return ["start", "learned", "own"].includes(from) &&
-        ["none", "own"].includes(to) &&
+        ["none", "mine", "own"].includes(to) &&
         isDigit(own) &&
         isDigit(aim)
         ? { from, own, to, aim }
@@ -37,6 +37,8 @@ function readKept(value: unknown): Kept | null {
 
 interface FreeProps {
     overview: Overview;
+    /** The one from the profile, once it was picked. */
+    goal: number | null;
     pi: PiDigits;
     onStart: (activity: Activity) => void;
     onBack: () => void;
@@ -63,7 +65,12 @@ export function Free(props: FreeProps) {
 
         return aim !== null && aim > after() && aim <= last ? aim : null;
     };
-    const aim = () => (kept().to === "own" ? typedAim() : null);
+    const myAim = () => {
+        const { goal } = props;
+
+        return goal !== null && goal > after() && goal <= last ? goal : null;
+    };
+    const aim = () => (kept().to === "own" ? typedAim() : kept().to === "mine" ? myAim() : null);
 
     return (
         <>
@@ -95,12 +102,22 @@ export function Free(props: FreeProps) {
                 />
                 <Choices
                     title="Goal"
-                    picked={aim() === null ? "none" : "own"}
+                    picked={aim() === null ? "none" : kept().to}
                     choices={[
                         { id: "none", name: "No goal" },
+                        ...(props.goal !== null
+                            ? ([
+                                  {
+                                      id: "mine",
+                                      name: "Your goal",
+                                      value: count(props.goal),
+                                      off: myAim() === null,
+                                  },
+                              ] as const)
+                            : []),
                         {
                             id: "own",
-                            name: "A digit to reach",
+                            name: props.goal === null ? "A digit to reach" : "Another goal",
                             value: count(typedAim() ?? 0),
                             asks: typedAim() === null,
                         },

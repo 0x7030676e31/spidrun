@@ -11,3 +11,36 @@
         text-anchor: middle;
     }
 }
+
+.glints {
+    fill: var(--glint);
+
+    path {
+        animation: glint 5.2s ease-in-out infinite;
+        transform: scale(0);
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    path + path {
+        animation-delay: 2.1s;
+    }
+}
+
+@keyframes glint {
+    0%,
+    78%,
+    100% {
+        transform: scale(0);
+    }
+
+    88% {
+        transform: scale(1.15) rotate(40deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glints path {
+        animation: none;
+    }
+}

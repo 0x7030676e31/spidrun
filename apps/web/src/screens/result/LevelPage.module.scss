@@ -197,6 +197,10 @@
         transition: color 400ms;
     }
 
+    [data-again] & {
+        visibility: hidden;
+    }
+
     [data-phase="up"] & :is(p, b) {
         color: var(--text);
     }

@@ -14,8 +14,7 @@ interface TopBarProps {
     overview: Overview;
     /** What to say on the portrait about the copy in the account, if anything. */
     sync: SyncWords | null;
-    /** Missing in a build that has nowhere to sign in to. */
-    onAccount?: () => void;
+    onProfile: () => void;
 }
 
 export function TopBar(props: TopBarProps) {
@@ -49,11 +48,10 @@ export function TopBar(props: TopBarProps) {
                 type="button"
                 class={styles.me}
                 style={{ "--into": `${(100 * me().level.into) / me().level.needs}%` }}
-                aria-label={["Account", `level ${me().level.level}`, props.sync?.title]
+                aria-label={["Profile", `level ${me().level.level}`, props.sync?.title]
                     .filter(Boolean)
                     .join(", ")}
-                disabled={!props.onAccount}
-                onClick={() => props.onAccount?.()}
+                onClick={() => props.onProfile()}
             >
                 <span class={styles.face}>
                     <Rho mood="happy" />

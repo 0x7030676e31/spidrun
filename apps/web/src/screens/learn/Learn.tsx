@@ -1,6 +1,7 @@
 import {
     type Activity,
     CHECKPOINT_EVERY,
+    chunkOf,
     type Learning,
     nextUp,
     type PiDigits,
@@ -16,6 +17,7 @@ import { isCalm } from "../../lib/motion";
 import type { News } from "../../lib/news";
 import { play, smooth } from "../../lib/timeline";
 import { digitsOf } from "../../lib/words";
+import { Flag } from "../../ui/Flag";
 import { DownIcon, ListIcon } from "../../ui/icons";
 import { onKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
@@ -50,6 +52,8 @@ interface LearnProps {
     pi: PiDigits;
     /** What the last session changed. Shown once, when the path appears. */
     news: News | null;
+    /** The player's own goal in digits, once they picked one. */
+    goal: number | null;
     onStart: (activity: Activity) => void;
     onShowKnown: () => void;
     onRegroup: (chunk: number, plan: Plan) => Promise<void>;
@@ -232,6 +236,7 @@ export function Learn(props: LearnProps) {
                                 at={at()}
                                 parts={parts()}
                                 open={open()}
+                                goalIn={props.goal === null ? null : chunkOf(props.goal)}
                                 onLight={light}
                                 onOpen={(stop) =>
                                     setOpen((now) => (now && sameStop(now, stop) ? null : stop))
@@ -339,6 +344,8 @@ interface UnitProps {
     at: Stop;
     parts: readonly Part[];
     open: Stop | null;
+    /** The chunk with the player's goal in it, where a flag stands. */
+    goalIn: number | null;
     onLight: (el: HTMLElement, stop: Stop) => void;
     onOpen: (stop: Stop) => void;
 }
@@ -361,6 +368,7 @@ function Unit(props: UnitProps) {
             <For each={stops}>
                 {(stop) => {
                     const state = createMemo(() => stateOf(stop, props.learning, props.at));
+                    const hasGoal = () => "chunk" in stop && stop.chunk === props.goalIn;
 
                     return (
                         <button
@@ -368,7 +376,7 @@ function Unit(props: UnitProps) {
                             ref={(el) => onMount(() => props.onLight(el, stop))}
                             class={styles.stop}
                             style={{ top: `${stopTop(stop)}px`, "--x": `${stopX(stop)}px` }}
-                            aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}`}
+                            aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}${hasGoal() ? ", your goal" : ""}`}
                             aria-expanded={props.open !== null && sameStop(props.open, stop)}
                             data-state={state()}
                             onClick={() => props.onOpen(stop)}
@@ -382,6 +390,11 @@ function Unit(props: UnitProps) {
                             ) : (
                                 <CheckpointFace index={stop.checkpoint} state={state()} />
                             )}
+                            <Show when={hasGoal()}>
+                                <span class={styles.flag}>
+                                    <Flag />
+                                </span>
+                            </Show>
                         </button>
                     );
                 }}

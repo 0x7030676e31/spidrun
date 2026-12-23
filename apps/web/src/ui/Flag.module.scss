@@ -1,0 +1,23 @@
+.flag {
+    display: block;
+    width: 100%;
+    animation: plant 420ms var(--ease-settle);
+    transform-origin: 20% 95%;
+}
+
+@keyframes plant {
+    from {
+        opacity: 0;
+        transform: translateY(-26px) rotate(14deg);
+    }
+
+    70% {
+        transform: rotate(-5deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flag {
+        animation: none;
+    }
+}

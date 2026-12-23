@@ -28,6 +28,8 @@ export interface Scene {
     tab?: Tab;
     place?: Place | "invite";
     account?: PretendAccount;
+    /** The player's own goal, in digits. */
+    goal?: number;
     /** Which mode was picked last in the room. */
     mercy?: boolean;
     activity?: Activity;
@@ -60,6 +62,21 @@ export const SCENES: Record<string, readonly Scene[]> = {
     Stats: [
         { name: "Stats, a year in", player: "year", tab: "stats" },
         { name: "Stats, first week", player: "week", tab: "stats" },
+    ],
+    Profile: [
+        { name: "Profile", player: "month", place: "profile", goal: 2500 },
+        { name: "Profile, goal reached", player: "month", place: "profile", goal: 100 },
+        { name: "Profile, first week", player: "week", place: "profile" },
+        {
+            name: "Profile, signed in",
+            player: "month",
+            place: "profile",
+            account: { signedIn: true, unsent: 3, mood: "away" },
+        },
+        { name: "Level road", player: "month", place: "levels" },
+        { name: "Level road, a year in", player: "year", place: "levels" },
+        { name: "Path with a goal", player: "month", tab: "learn", goal: 1950 },
+        { name: "Free, with a goal", player: "month", place: "free", goal: 2500 },
     ],
     Lessons: [
         { name: "Very first", player: "new", activity: { mode: "learn", chunk: 1, section: 0 } },

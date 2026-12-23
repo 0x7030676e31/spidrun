@@ -83,7 +83,11 @@ function pretendFor(account: PretendAccount): PretendIdentity {
 }
 
 /** Writes the player's record: a guest's, or an account's of which the cloud has all but the last few. */
-async function writeRecord(player: PlayerId, account: PretendAccount, now: number): Promise<void> {
+async function writeRecord(
+    player: PlayerId,
+    { account = {}, goal }: Pick<Scene, "goal"> & { account?: PretendAccount },
+    now: number,
+): Promise<void> {
     await Promise.all([deleteStore(NAMES.guest), deleteStore(NAMES.account + UID)]);
     localStorage.removeItem(NAMES.person);
     localStorage.removeItem(INVITED);
@@ -93,6 +97,10 @@ async function writeRecord(player: PlayerId, account: PretendAccount, now: numbe
 
     for (const run of runs) {
         await store.saveRun(run);
+    }
+
+    if (goal !== undefined) {
+        await store.changePrefs((shared) => ({ ...shared, prefs: { ...shared.prefs, goal } }));
     }
 
     if (!account.signedIn) {
@@ -137,7 +145,7 @@ export async function startDev(now: number): Promise<Dev> {
     }
 
     if (player !== null && asked !== null) {
-        await writeRecord(player, account, now);
+        await writeRecord(player, { account, goal: scene?.goal }, now);
     }
 
     return {

@@ -16,6 +16,10 @@
     // Something locked, spent or not earned yet, and the ink on it.
     --lock: #34434c;
     --lock-ink: #7d929d;
+    // The gem of a level still ahead, without its color.
+    --gem-contrast: 0.5;
+    --gem-light: 0.55;
+    --glint: #fff;
     // A second choice next to the main button.
     --quiet: #49c0f8;
     --gold: #ffc21a;
@@ -104,6 +108,9 @@
     --key-edge: #b4c3cd;
     --lock: #d3dee5;
     --lock-ink: #6d8290;
+    --gem-contrast: 0.45;
+    --gem-light: 1.3;
+    --glint: #ffc21a;
     --quiet: #0f6f9c;
     --gold: #a87400;
     --link: #2f7300;

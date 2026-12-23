@@ -449,6 +449,12 @@ test("every screen fits small and large windows", async () => {
     await button(page, "Stats").click();
     await page.waitForTimeout(300);
     await check("stats");
+    await page.getByRole("button", { name: /^Profile/ }).click();
+    await page.waitForTimeout(500);
+    await check("profile");
+    await page.getByRole("button", { name: /^Level/ }).click();
+    await page.waitForTimeout(400);
+    await check("level road");
     await button(page, "Today").click();
     await page.getByRole("button", { name: /^Chunk 2/ }).click();
     await page.getByRole("progressbar").waitFor();

@@ -104,6 +104,19 @@
     }
 }
 
+.flag {
+    position: absolute;
+    top: -27px;
+    right: -9px;
+    width: 32px;
+    pointer-events: none;
+    transition: transform var(--t-press) var(--ease);
+
+    [data-pressed] > & {
+        transform: translateY(6px);
+    }
+}
+
 .rho {
     position: absolute;
     left: clamp(60px, calc(50% + var(--x)), calc(100% - 60px));

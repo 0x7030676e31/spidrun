@@ -1,0 +1,32 @@
+.bar {
+    --height: 12px;
+
+    display: block;
+    height: var(--height);
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--track);
+
+    &[data-tall] {
+        --height: 16px;
+    }
+
+    i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--go);
+        transition: width 520ms var(--ease-settle);
+
+        // A little is seen as a round dot.
+        &[data-any] {
+            min-width: var(--height);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bar i {
+        transition: none;
+    }
+}

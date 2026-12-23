@@ -1,0 +1,68 @@
+import type { BrowserContext } from "playwright-core";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
+
+import { openApp, openSite, type Site } from "./browser";
+import { button, endRun, firstRun, goHome, pastResult } from "./steps";
+
+let site: Site;
+let context: BrowserContext;
+
+beforeAll(async () => {
+    site = await openSite();
+});
+
+afterAll(() => site.close());
+
+beforeEach(async () => {
+    context = await site.browser.newContext({ viewport: { width: 412, height: 860 } });
+});
+
+afterEach(() => context.close());
+
+test("the portrait opens the profile, and the goal picked there is kept and shown where it counts", async () => {
+    const { page, errors } = await openApp(site, context);
+    await firstRun(page, 12);
+    await endRun(page);
+    await pastResult(page, "Done");
+
+    await page.getByRole("button", { name: /^Profile/ }).click();
+    await page.getByText("88 more than your best run").waitFor();
+    expect(await page.locator('nav [aria-current="page"]').count()).toBe(0);
+    await button(page, "Change your goal").click();
+    await page.getByText("Type how many digits you want to recite.").waitFor();
+    await page.keyboard.type("7");
+    await page.getByText("You've already done 12").waitFor();
+    await page.keyboard.type("50");
+    await page.keyboard.press("Enter");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await page.getByText("738 more than your best run").waitFor();
+
+    await button(page, "Learn").click();
+    await page.getByRole("button", { name: "Chunk 8, locked, your goal" }).waitFor();
+    await page.reload();
+    await page.getByRole("button", { name: /^Profile/ }).click();
+    expect(await page.locator('[data-stat="goal"]').textContent()).toBe("750");
+
+    // Back leads to the tab it was opened from.
+    await page.keyboard.press("Escape");
+    await button(page, "Ranked").click();
+    await page.getByRole("button", { name: /^Free practice/ }).click();
+    await page.getByRole("radio", { name: "Your goal 750" }).click();
+    await button(page, "Start").click();
+    await page.getByText("750 to go").waitFor();
+    expect(errors).toEqual([]);
+});
+
+test("the level road goes back to the profile, one screen at a time", async () => {
+    const { page, errors } = await openApp(site, context);
+    await goHome(page);
+    await page.getByRole("button", { name: /^Profile, level 1/ }).click();
+    await page.getByRole("button", { name: /^Level 1/ }).click();
+    await page.getByRole("heading", { name: "Level 1" }).waitFor();
+    await page.getByText("400 XP to go").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("heading", { name: "Your goal" }).waitFor();
+    await page.keyboard.press("Escape");
+    await button(page, "Today").and(page.locator('[aria-current="page"]')).waitFor();
+    expect(errors).toEqual([]);
+});

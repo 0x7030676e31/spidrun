@@ -1,4 +1,4 @@
-import { fillsBetween, gemFor, type LevelFill, type PiDigits } from "@spidrun/core";
+import { fillsBetween, gemFor, type Level, type LevelFill, type PiDigits } from "@spidrun/core";
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
@@ -37,7 +37,14 @@ interface Flight {
  * The XP a session earned. The level changes at the moment its bar is full, as often as it takes; on a tenth level its
  * color floods the page. Everything is saved already, so hurrying or closing it changes nothing.
  */
-export function LevelPage(props: ResultProps & { pi: PiDigits }) {
+export function LevelPage(
+    props: Omit<ResultProps, "outcome"> & {
+        outcome: Record<"before" | "after", { level: Level }>;
+        pi: PiDigits;
+        /** Only the moment of a tenth level that was reached before. */
+        again?: boolean;
+    },
+) {
     const { before, after } = props.outcome;
     const fills = fillsBetween(before.level, after.level);
     const ups = after.level.level - before.level.level;
@@ -146,6 +153,12 @@ export function LevelPage(props: ResultProps & { pi: PiDigits }) {
             goOn = resolve;
         });
         setWaits(false);
+
+        if (props.again) {
+            props.onDone();
+            return;
+        }
+
         show.slow();
         setFlooded(false);
         await show.move(820, (k) => {
@@ -214,6 +227,10 @@ export function LevelPage(props: ResultProps & { pi: PiDigits }) {
 
             if (to) {
                 await holdTenth(to);
+
+                if (props.again) {
+                    return;
+                }
             } else {
                 setPhase("up");
                 await show.rest(isBrief ? 90 : 1150);
@@ -274,6 +291,7 @@ export function LevelPage(props: ResultProps & { pi: PiDigits }) {
             class={styles.page}
             data-phase={phase()}
             data-flooded={flooded() || undefined}
+            data-again={props.again || undefined}
             style={{ "--gem": color() || undefined, "--charge": `${charge()}ms` }}
             onClick={() => show.hurry()}
         >
@@ -312,12 +330,13 @@ export function LevelPage(props: ResultProps & { pi: PiDigits }) {
             </div>
             <Show when={waits()}>
                 <h2 ref={(el) => onMount(() => comeIn(el, 0, "translateY(22px)", 520))} class={styles.say}>
-                    Level {count(level())}!
+                    Level {count(level())}
+                    {props.again ? "" : "!"}
                 </h2>
             </Show>
             <Actions
                 {...props}
-                actions={waits() ? [{ label: "Continue" }] : props.actions}
+                actions={waits() ? [{ label: props.again ? "Close" : "Continue" }] : props.actions}
                 ready={ready() || waits()}
                 onDone={() => (waits() ? goOn() : props.onDone())}
             />

@@ -1,0 +1,246 @@
+@use "../../styles/mixins" as *;
+
+.levels {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.head {
+    width: 100%;
+    max-width: calc(var(--page-width) + 32px);
+    margin: 0 auto;
+    padding: 0 20px 14px 2px;
+    border-bottom: 2px solid var(--line);
+
+    > :not(header) {
+        margin-left: 60px;
+    }
+
+    header {
+        min-height: 48px;
+        padding-block: 0;
+    }
+
+    p {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 12px;
+        margin-top: 7px;
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-weight: 800;
+    }
+}
+
+.scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.climb {
+    position: relative;
+    width: 320px;
+    margin: 0 auto;
+
+    > svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        fill: none;
+        stroke: var(--lock);
+        stroke-linecap: round;
+        stroke-width: 18;
+    }
+
+    ol {
+        padding: 0;
+        list-style: none;
+    }
+}
+
+.walked {
+    stroke: var(--go);
+}
+
+.far {
+    stroke-dasharray: 0.1 24;
+    stroke-width: 12;
+}
+
+.stone {
+    --size: 66px;
+
+    position: absolute;
+    top: calc(var(--y) - var(--size) / 2);
+    left: calc(var(--x) - var(--size) / 2);
+    width: var(--size);
+    height: var(--size);
+
+    [data-kind="start"] > & {
+        --size: 54px;
+    }
+
+    [data-kind="gate"] > & {
+        --size: 116px;
+
+        z-index: 1;
+    }
+
+    [data-state="next"] > &,
+    [data-state="ahead"] > & {
+        filter: grayscale(1) contrast(var(--gem-contrast)) brightness(var(--gem-light));
+    }
+}
+
+.here {
+    position: absolute;
+    z-index: 2;
+    top: var(--y);
+    left: var(--x);
+
+    span {
+        position: absolute;
+        width: 50px;
+        height: 50px;
+        overflow: hidden;
+        border: 4px solid var(--go);
+        border-radius: 50%;
+        background: var(--bg);
+        transform: translate(-50%, -50%);
+    }
+
+    svg {
+        display: block;
+        width: 100%;
+    }
+
+    > b {
+        position: absolute;
+        right: var(--to-left, auto);
+        left: var(--to-right, auto);
+        padding: 6px 11px;
+        border-radius: 12px;
+        background: var(--go);
+        color: #fff;
+        font-size: 0.9375rem;
+        font-weight: 900;
+        text-shadow: 0 1px 0 var(--go-low);
+        transform: translateY(-50%);
+        white-space: nowrap;
+    }
+
+    &[data-side="left"] {
+        --to-left: 32px;
+    }
+
+    &[data-side="right"] {
+        --to-right: 32px;
+    }
+}
+
+.climb li {
+    > div {
+        position: absolute;
+        top: var(--y);
+        display: grid;
+        gap: 1px;
+        transform: translateY(-50%);
+    }
+
+    &[data-side="left"] > div {
+        left: calc(var(--x) + 52px);
+    }
+
+    &[data-side="right"] > div {
+        right: calc(320px - var(--x) + 52px);
+        justify-items: end;
+    }
+
+    &[data-kind="start"] > div {
+        right: auto;
+        left: calc(var(--x) + 44px);
+        justify-items: start;
+    }
+
+    // A sign across the road, under its gem.
+    &[data-kind="gate"] > div {
+        right: auto;
+        left: 50%;
+        justify-items: center;
+        width: 224px;
+        margin-top: 26px;
+        padding: 42px 12px 14px;
+        border: 2px solid var(--line);
+        border-radius: var(--r-card);
+        background: var(--plate);
+        transform: translateX(-50%);
+    }
+
+    b {
+        font-size: 1.125rem;
+        font-weight: 1000;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    small {
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    i {
+        display: inline-grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        margin-left: 7px;
+        border-radius: 50%;
+        background: var(--go);
+        color: #fff;
+        vertical-align: -3px;
+
+        svg {
+            width: 13px;
+        }
+    }
+
+    &[data-kind="gate"] b {
+        font-size: 1.375rem;
+    }
+
+    &[data-state="ahead"] b {
+        color: var(--dim);
+    }
+}
+
+.again {
+    position: fixed;
+    z-index: 3;
+    inset: 0;
+    background: var(--bg);
+    animation: show 160ms ease-out;
+
+    &[data-going] {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 150ms ease-in;
+    }
+}
+
+@keyframes show {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .again {
+        animation: none;
+    }
+}

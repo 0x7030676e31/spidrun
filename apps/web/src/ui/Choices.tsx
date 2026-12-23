@@ -10,6 +10,8 @@ export interface Choice<Id extends string> {
     value?: string;
     /** The value has to be picked first. */
     asks?: boolean;
+    /** Can't be picked right now. */
+    off?: boolean;
 }
 
 interface ChoicesProps<Id extends string> {
@@ -28,7 +30,7 @@ export function Choices<Id extends string>(props: ChoicesProps<Id>) {
 
     const move = (event: KeyboardEvent): void => {
         const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-        const rows = [...list.querySelectorAll("button")];
+        const rows = [...list.querySelectorAll<HTMLButtonElement>("button:enabled")];
         const at = rows.indexOf(document.activeElement as HTMLButtonElement);
 
         if (step && at >= 0) {
@@ -71,7 +73,13 @@ function Row(props: { choice: Choice<string> | undefined; picked: boolean; onPic
 
     return (
         // biome-ignore lint/a11y/useSemanticElements: a radio input can't be a whole row that also opens a sheet.
-        <button type="button" role="radio" aria-checked={props.picked} onClick={() => props.onPick()}>
+        <button
+            type="button"
+            role="radio"
+            aria-checked={props.picked}
+            disabled={props.choice?.off}
+            onClick={() => props.onPick()}
+        >
             <i aria-hidden="true" />
             <b>{props.choice?.name}</b>
             <em ref={value} data-asks={props.choice?.asks || undefined}>

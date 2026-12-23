@@ -1,13 +1,16 @@
-import type { Activity, Overview, PiDigits, Plan, Plans, Run } from "@spidrun/core";
+import type { Activity, Overview, PiDigits, Plan, Plans, Prefs, Run } from "@spidrun/core";
 import { createEffect, For, Match, on, Switch } from "solid-js";
 
 import { comeIn } from "../../lib/motion";
 import type { News } from "../../lib/news";
 import type { SyncWords } from "../../lib/syncWords";
+import type { Person } from "../../sync/identity";
 import { BarsIcon, HomeIcon, MapIcon, TimerIcon } from "../../ui/icons";
 import { TopBar } from "../../ui/TopBar";
 import { SyncLine } from "../account/SyncLine";
 import { Learn } from "../learn/Learn";
+import { Levels } from "../profile/Levels";
+import { Profile } from "../profile/Profile";
 import { Stats } from "../stats/Stats";
 import styles from "./Home.module.scss";
 import { Ranked } from "./Ranked";
@@ -15,8 +18,15 @@ import { Today } from "./Today";
 
 export type Tab = "today" | "learn" | "ranked" | "stats";
 
-/** A screen in front of the tabs, before something is typed. */
-export type Place = "known" | "room" | "free" | "review" | "sequence" | "digits" | "account";
+/** Opened from the portrait, in the same frame as the tabs. */
+const PAGES = ["profile", "levels"] as const;
+export type Page = (typeof PAGES)[number];
+
+/** A screen in front of the tabs. */
+export type Place = Page | "known" | "room" | "free" | "review" | "sequence" | "digits" | "account";
+
+export const isPage = (place: string | null): place is Page =>
+    (PAGES as readonly (string | null)[]).includes(place);
 
 const TABS = [
     { id: "today", name: "Today", icon: HomeIcon },
@@ -25,8 +35,12 @@ const TABS = [
     { id: "stats", name: "Stats", icon: BarsIcon },
 ] as const;
 
+const ORDER: readonly (Tab | Page)[] = [...TABS.map(({ id }) => id), ...PAGES];
+
 interface HomeProps {
     tab: Tab;
+    /** Shown instead of the tab. */
+    page: Page | null;
     overview: Overview;
     runs: readonly Run[];
     plans: Plans;
@@ -41,22 +55,23 @@ interface HomeProps {
     onInvited: () => void;
     onTab: (tab: Tab) => void;
     onStart: (activity: Activity) => void;
-    onOpen: (place: Place) => void;
+    onOpen: (place: Place | null) => void;
+    prefs: Prefs;
+    onPrefer: (change: Partial<Prefs>) => void;
+    person: Person | null;
     onRegroup: (chunk: number, plan: Plan) => Promise<void>;
 }
 
 export function Home(props: HomeProps) {
     let content!: HTMLDivElement;
-    const at = (tab: Tab): number => TABS.findIndex(({ id }) => id === tab);
+    const shown = () => props.page ?? props.tab;
+    const at = (id: Tab | Page): number => ORDER.indexOf(id);
 
     createEffect(
-        on(
-            () => props.tab,
-            (tab, before) => {
-                const from = before && at(before) > at(tab) ? -16 : 16;
-                comeIn(content, 0, before ? `translateX(${from}px)` : "translateY(14px)", 240);
-            },
-        ),
+        on(shown, (now, before) => {
+            const from = before && at(before) > at(now) ? -16 : 16;
+            comeIn(content, 0, before ? `translateX(${from}px)` : "translateY(14px)", 240);
+        }),
     );
 
     return (
@@ -69,7 +84,7 @@ export function Home(props: HomeProps) {
                     {(tab) => (
                         <button
                             type="button"
-                            aria-current={props.tab === tab.id ? "page" : undefined}
+                            aria-current={shown() === tab.id ? "page" : undefined}
                             onClick={() => props.onTab(tab.id)}
                         >
                             {tab.icon()}
@@ -82,7 +97,7 @@ export function Home(props: HomeProps) {
                 <TopBar
                     overview={props.overview}
                     sync={props.syncAt === "face" ? props.sync : null}
-                    onAccount={props.canSignIn ? () => props.onOpen("account") : undefined}
+                    onProfile={() => props.onOpen("profile")}
                 />
                 <SyncLine
                     words={props.syncAt === "line" ? props.sync : null}
@@ -90,6 +105,24 @@ export function Home(props: HomeProps) {
                 />
                 <div ref={content} class={styles.content}>
                     <Switch>
+                        <Match when={props.page === "profile"}>
+                            <Profile
+                                overview={props.overview}
+                                prefs={props.prefs}
+                                person={props.person}
+                                sync={props.sync}
+                                canSignIn={props.canSignIn}
+                                onPrefer={props.onPrefer}
+                                onOpen={props.onOpen}
+                            />
+                        </Match>
+                        <Match when={props.page === "levels"}>
+                            <Levels
+                                level={props.overview.level}
+                                pi={props.pi}
+                                onBack={() => props.onOpen("profile")}
+                            />
+                        </Match>
                         <Match when={props.tab === "today"}>
                             <Today
                                 overview={props.overview}
@@ -106,6 +139,7 @@ export function Home(props: HomeProps) {
                                 plans={props.plans}
                                 pi={props.pi}
                                 news={props.news}
+                                goal={props.prefs.goal}
                                 onStart={props.onStart}
                                 onShowKnown={() => props.onOpen("known")}
                                 onRegroup={props.onRegroup}
