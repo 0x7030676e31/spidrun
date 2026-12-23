@@ -80,11 +80,21 @@
     }
 
     i,
-    em {
+    em,
+    .ten {
         font-size: calc(var(--digit) * 1.5);
         font-style: normal;
         font-weight: 500;
         line-height: 1;
+    }
+
+    // Ten digits as one text, each as wide as one of its own: a digit is 0.9 of that room.
+    .ten {
+        display: block;
+        width: calc(10 * var(--digit));
+        padding-left: calc(var(--digit) * 0.05);
+        letter-spacing: calc(var(--digit) * 0.1);
+        white-space: nowrap;
     }
 
     i {

@@ -9,7 +9,7 @@ import {
     type Span,
     stepOf,
 } from "@spidrun/core";
-import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
+import { batch, createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 
 import { isDesign } from "../../dev/designs";
 import { count } from "../../lib/format";
@@ -91,6 +91,8 @@ function Lines(props: TapeProps & { start: number }) {
     const [seen, setSeen] = createSignal(0);
     /** The player scrolled up to look at what is already typed. */
     const [isBack, setBack] = createSignal(false);
+    /** The tape was touched since the last key. If not, what still scrolls is the rest of an earlier flick. */
+    let isHeld = false;
     const { mode } = props.session;
     /** Ten digits and the ten that follow, in the middle of a line of their own. */
     const isShort = isPrompt(props.session);
@@ -174,11 +176,26 @@ function Lines(props: TapeProps & { start: number }) {
         return within(pos, props.peeked) || within(pos, hint) ? "peeked" : hasSlots() ? "slot" : "";
     };
 
+    /** What a finished line above looks like, if all its digits are alike. Then it needs none of its own for each. */
+    const restOf = (line: number): Look | null => {
+        if (!scrolls || line >= current() - 1) {
+            return null;
+        }
+
+        const first = line * PER_LINE + 1;
+        const look = lookAt(first);
+
+        return look !== "fixed" && range(first, first + PER_LINE - 1).every((pos) => lookAt(pos) === look)
+            ? look
+            : null;
+    };
+
     const follow = (glides: boolean): void => {
         const from = new DOMMatrix(getComputedStyle(roll).transform).m42 - tape.scrollTop;
         const most = SPARE * height();
         const by = Math.max(-most, Math.min(most, from + target()));
 
+        isHeld = false;
         // Without this a flick that is still going would carry on from here.
         tape.style.overflowY = "hidden";
         tape.scrollTop = target();
@@ -249,10 +266,25 @@ function Lines(props: TapeProps & { start: number }) {
             style={
                 scrolls ? { "--fade": `${isBack() ? 28 : Math.max(0, Math.round(0.8 * lineTop()))}px` } : {}
             }
+            onPointerDown={() => {
+                isHeld = true;
+            }}
+            onWheel={() => {
+                isHeld = true;
+            }}
             tabIndex={scrolls ? -1 : undefined}
             onScroll={() => {
-                setSeen(tape.scrollTop);
-                setBack(tape.scrollTop < target() - 4);
+                const top = tape.scrollTop;
+
+                if (!isHeld && Math.abs(top - target()) > 1) {
+                    tape.scrollTop = target();
+                    return;
+                }
+
+                batch(() => {
+                    setSeen(top);
+                    setBack(top < target() - 4);
+                });
             }}
             data-short={isShort || undefined}
             data-done={(session().reached === session().to && session().endedAt === null) || undefined}
@@ -276,6 +308,7 @@ function Lines(props: TapeProps & { start: number }) {
                             pi={props.pi}
                             lookAt={lookAt}
                             ahead={ahead}
+                            rest={restOf(line)}
                             passed={session().reached >= line * PER_LINE}
                         />
                     )}
@@ -300,6 +333,7 @@ interface LineProps {
     origin: number;
     pi: PiDigits;
     passed: boolean;
+    rest: Look | null;
     lookAt: (pos: number) => Look;
     /** The digit typed ahead at a place. */
     ahead: (pos: number) => number | undefined;
@@ -307,6 +341,7 @@ interface LineProps {
 
 function Line(props: LineProps) {
     const first = props.origin + props.line * PER_LINE + 1;
+    const rest = createMemo(() => props.rest);
 
     return (
         <div class={styles.line} style={{ top: `${topOf(props.line)}px` }}>
@@ -317,11 +352,27 @@ function Line(props: LineProps) {
                 <small data-passed={props.passed || undefined}>{count(props.line * PER_LINE)}</small>
             </Show>
             {[0, 10].map((ten) => (
-                <span>
-                    {range(first + ten, first + ten + 9).map((pos) => (
-                        <Digit pos={pos} pi={props.pi} look={props.lookAt(pos)} ahead={props.ahead(pos)} />
-                    ))}
-                </span>
+                <Show
+                    when={rest()}
+                    fallback={
+                        <span>
+                            {range(first + ten, first + ten + 9).map((pos) => (
+                                <Digit
+                                    pos={pos}
+                                    pi={props.pi}
+                                    look={props.lookAt(pos)}
+                                    ahead={props.ahead(pos)}
+                                />
+                            ))}
+                        </span>
+                    }
+                >
+                    {(look) => (
+                        <span class={styles.ten} data-look={look() === "typed" ? undefined : look()}>
+                            {props.pi.slice(first + ten, first + ten + 9)}
+                        </span>
+                    )}
+                </Show>
             ))}
         </div>
     );

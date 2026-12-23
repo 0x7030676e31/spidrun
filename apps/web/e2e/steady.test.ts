@@ -80,7 +80,7 @@ test("what was typed can be looked at again, and the next key goes back", async 
     await firstRun(page, 400);
     const caret = page.locator("[data-caret]");
     const line = async () => (await caret.boundingBox())?.y ?? 0;
-    const first = page.locator('[data-pos="1"]');
+    const first = page.getByText("1415926535", { exact: true });
     await page.waitForTimeout(500);
     const resting = await line();
     expect(await first.count()).toBe(0);
