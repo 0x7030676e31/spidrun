@@ -3,6 +3,7 @@ import { type JSX, onMount, Show } from "solid-js";
 import { linger } from "../lib/linger";
 import { CloseIcon } from "./icons";
 import { onKey } from "./onKey";
+import { openModal } from "./openModal";
 import styles from "./Sheet.module.scss";
 
 interface SheetProps {
@@ -29,7 +30,7 @@ export function Sheet(props: SheetProps & { open: boolean }) {
 function Panel(props: SheetProps & { going: boolean }) {
     let dialog!: HTMLDialogElement;
 
-    onMount(() => dialog.showModal());
+    onMount(() => openModal(dialog));
 
     onKey((event) => {
         if (event.key === "Escape" && !props.going) {

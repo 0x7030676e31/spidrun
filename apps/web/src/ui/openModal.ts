@@ -1,0 +1,14 @@
+import { onCleanup } from "solid-js";
+
+/**
+ * Shows a dialog in front of everything for as long as its component is there. Call it in `onMount`.
+ *
+ * After a dialog, Chromium can keep an element inert that was animated before, with everything in it, from its next
+ * animation on. `data-recheck` has a rule for every element, so changing it makes each one's style be worked out anew.
+ * Changing something they only inherit isn't enough.
+ */
+export function openModal(dialog: HTMLDialogElement): void {
+    dialog.showModal();
+    // Once the dialog has left the page.
+    onCleanup(() => queueMicrotask(() => document.documentElement.toggleAttribute("data-recheck")));
+}

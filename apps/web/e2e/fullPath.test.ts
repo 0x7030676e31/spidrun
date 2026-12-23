@@ -133,6 +133,26 @@ describe("No Mercy", () => {
         expect(errors).toEqual([]);
     });
 
+    test("the red goes with it, also when nothing was played", async () => {
+        const { page, errors } = await openApp(site, context);
+        const isRed = () => page.evaluate(() => document.documentElement.hasAttribute("data-heat"));
+        await start(page);
+        expect(await isRed()).toBe(true);
+        await type(page, 1, 5);
+        await miss(page, 6);
+        await pastResult(page, "Done");
+        await button(page, "Start a run").waitFor();
+        await expect.poll(isRed).toBe(false);
+
+        await button(page, "Start a run").click();
+        await button(page, "Bring it on").waitFor();
+        await expect.poll(isRed).toBe(true);
+        await page.keyboard.press("Escape");
+        await button(page, "Start a run").waitFor();
+        await expect.poll(isRed).toBe(false);
+        expect(errors).toEqual([]);
+    });
+
     test("time runs out by itself, also while it asks about leaving", async () => {
         const { page, errors } = await openApp(site, context);
         await start(page);

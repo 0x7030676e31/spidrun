@@ -2,6 +2,7 @@ import type { BrowserContext, Locator, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 
 import { openApp, openSite, type Site } from "./browser";
+import { endRun, firstRun, pastResult } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -164,3 +165,77 @@ test("focus rings are only for a keyboard", async () => {
     await button(page, "Ranked").tap();
     expect(await ringed(page)).toBeNull();
 });
+
+test("the page still answers after many sheets", async () => {
+    const { page, errors } = await openApp(site, context);
+    await firstRun(page, 5);
+    await endRun(page);
+    await pastResult(page, "Done");
+
+    // Without what `openModal` does afterwards, one round in twenty left a screen or the page of a tab inert.
+    // It takes the right time between the steps, so that is random.
+    const dead = await page.evaluate(async (rounds) => {
+        const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+        const find = (name: RegExp) =>
+            [...document.querySelectorAll("button")].find((el) =>
+                name.test(el.ariaLabel ?? el.textContent ?? ""),
+            );
+        const back = () =>
+            window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+
+        const press = async (name: RegExp): Promise<void> => {
+            while (!find(name)) {
+                await wait(10);
+            }
+
+            find(name)?.click();
+        };
+
+        const lookAndClose = async (): Promise<void> => {
+            await wait(20 + 300 * Math.random());
+            back();
+            await wait(180 + 120 * Math.random());
+        };
+
+        /** Something inert can't be focused. */
+        const isDead = (name: RegExp): boolean => {
+            const button = find(name);
+            button?.focus();
+
+            return document.activeElement !== button;
+        };
+
+        for (let round = 1; round <= rounds; round++) {
+            await press(/^Learn$/);
+            await wait(300);
+            await press(/^Jump to other digits/);
+            await lookAndClose();
+            await press(/^Ranked$/);
+            await wait(300);
+
+            if (isDead(/^Start a run/)) {
+                return `tab, round ${round}`;
+            }
+
+            await press(/^Look up digits/);
+            await wait(50 + 40 * Math.random());
+            // As a finger does in the middle of the change.
+            document.elementFromPoint(200, 300);
+            await press(/^How digits are grouped/);
+            await lookAndClose();
+            back();
+            await wait(40);
+            document.elementFromPoint(200, 300);
+            await wait(260);
+
+            if (isDead(/^Start a run/)) {
+                return `screen, round ${round}`;
+            }
+        }
+
+        return null;
+    }, 40);
+
+    expect(dead).toBeNull();
+    expect(errors).toEqual([]);
+}, 120_000);

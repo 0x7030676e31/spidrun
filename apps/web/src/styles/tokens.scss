@@ -20,8 +20,10 @@
     --gem-contrast: 0.5;
     --gem-light: 0.55;
     --glint: #fff;
-    // A second choice next to the main button.
+    // A second choice next to the main button, links and the icons of rows. Blue goes with green; the others use their own.
     --quiet: #49c0f8;
+    // Typed ahead in Runway and not checked yet.
+    --unchecked: #49c0f8;
     --gold: #ffc21a;
 
     --go: #58cc02;
@@ -90,6 +92,7 @@
             --go-edge: #{map.get($p, edge)};
             --go-ink: #{map.get($p, ink)};
             --link: #{map.get($p, link)};
+            --quiet: #{map.get($p, link)};
         }
     }
 }
@@ -112,6 +115,7 @@
     --gem-light: 1.3;
     --glint: #ffc21a;
     --quiet: #0f6f9c;
+    --unchecked: #0f6f9c;
     --gold: #a87400;
     --link: #2f7300;
     --known: color-mix(in srgb, var(--link) 85%, var(--text));
@@ -132,6 +136,7 @@
         @if $name != lime {
             &:where(:not([data-welcome], [data-public-site]))[data-palette="#{$name}"] {
                 --link: #{map.get($p, light-link)};
+                --quiet: #{map.get($p, light-link)};
             }
         }
     }

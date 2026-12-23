@@ -8,6 +8,7 @@ import { comeIn, EASE_OUT, isCalm, wait } from "../../lib/motion";
 import { chestName } from "../../lib/rewardWords";
 import { Button } from "../../ui/Button";
 import { onKey } from "../../ui/onKey";
+import { openModal } from "../../ui/openModal";
 import { type Aura, aura } from "../result/aura";
 import styles from "./ChestScreen.module.scss";
 import { LootTiles } from "./LootTiles";
@@ -377,7 +378,7 @@ export function ChestScreen(props: ChestScreenProps) {
 
     onMount(() => {
         paint(props.after ?? tier());
-        dialog.showModal();
+        openModal(dialog);
         scene = chestScene(canvas, prop, tier(), props.after !== null);
         back = aura(around, props.pi.slice(1, 400), AROUND, 3);
         prop.focus({ preventScroll: true });

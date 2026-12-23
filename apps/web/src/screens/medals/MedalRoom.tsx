@@ -8,6 +8,7 @@ import { settle } from "../../lib/timeline";
 import { chunkCount } from "../../lib/words";
 import { CloseIcon, NextIcon } from "../../ui/icons";
 import { Medal } from "../../ui/Medal";
+import { openModal } from "../../ui/openModal";
 import { ChunkFace } from "../learn/Node";
 import { aura, type Drift } from "../result/aura";
 import styles from "./MedalRoom.module.scss";
@@ -63,7 +64,7 @@ export function MedalRoom(props: MedalRoomProps) {
 
     onMount(() => {
         const first = (chunks[0]?.chunk ?? 1) * 100;
-        room.showModal();
+        openModal(room);
         rest = pullUp({ room, panel, grip, list, onOpen: setOpen });
         const back = aura(around, props.pi.slice(first - 99, first), art.clientWidth / 2, circles);
         back.drift(drift, isTop ? CROWN_COLORS : [rim, "#fff", edge]);

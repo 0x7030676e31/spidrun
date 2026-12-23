@@ -15,6 +15,7 @@ import {
 } from "../../lib/settings";
 import { BackBar } from "../../ui/BackBar";
 import { onKey } from "../../ui/onKey";
+import { openModal } from "../../ui/openModal";
 import { Segments } from "../../ui/Segments";
 import { Keypad } from "../run/Keypad";
 import type { Tool } from "../run/typing";
@@ -122,7 +123,7 @@ function Option<Name extends keyof PadLook>(props: { name: Name }) {
 export function KeyboardOver(props: { hint?: string; onBack: () => void }) {
     let dialog!: HTMLDialogElement;
 
-    onMount(() => dialog.showModal());
+    onMount(() => openModal(dialog));
 
     onKey((event) => {
         if (event.key === "Escape") {

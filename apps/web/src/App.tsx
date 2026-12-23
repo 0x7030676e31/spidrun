@@ -327,7 +327,8 @@ export function App(props: AppProps) {
 
     // Behind every screen, so red fades to red.
     createEffect(() => {
-        const isRed = showing() ? false : (account.session()?.mode ?? (isHot() ? "mercy" : "")) === "mercy";
+        const mode = account.session()?.mode ?? (place() === "room" && isHot() ? "mercy" : null);
+        const isRed = !showing() && mode === "mercy";
         document.documentElement.toggleAttribute("data-heat", isRed);
     });
 

@@ -112,3 +112,8 @@ button {
 :root[data-touch] :focus-visible {
     outline: none;
 }
+
+// See ui/openModal.ts. What it sets doesn't matter, only that it is a rule for every element.
+:root[data-recheck] * {
+    --recheck: 1;
+}

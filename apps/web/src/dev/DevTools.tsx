@@ -3,6 +3,7 @@ import { createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js"
 
 import type { Account } from "../account/account";
 import { CloseIcon } from "../ui/icons";
+import { openModal } from "../ui/openModal";
 import { stopTyping, type Typing, typeAlong } from "./autopilot";
 import styles from "./DevTools.module.scss";
 import { DESIGNS, type DesignId, isDesign, pickDesign } from "./designs";
@@ -98,7 +99,7 @@ function Panel(props: DevToolsProps & { onClose: () => void }) {
         };
 
         stopTyping();
-        dialog.showModal();
+        openModal(dialog);
         window.addEventListener("keydown", keep, true);
         onCleanup(() => window.removeEventListener("keydown", keep, true));
     });
