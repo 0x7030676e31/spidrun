@@ -1,14 +1,17 @@
 import { daysDone, goalOn, streakOn } from "../days/goal";
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
-import { type Level, levelAt } from "../progression/level";
+import { type Level, levelAt, levelCoins, levelPay } from "../progression/level";
+import { type Chest, chestsFrom, claimedChests, openingId, readExtra, TIERS } from "../rewards/chests";
+import { type Entry, type Ledger, ledgerOf } from "../rewards/ledger";
+import { type Quests, questsOf } from "../rewards/quests";
 import type { DayKey } from "../util/day";
 import { isRanked, type Run } from "./run";
 
 /** Runs from digit 1 to look back on, in each mode. */
 const RECENT = 7;
 
-/** The numbers every screen shows. Always worked out from the saved runs, never saved itself. */
+/** The numbers every screen shows. Always worked out from the saved runs and the ledger, never saved itself. */
 export interface Overview {
     level: Level;
     coins: number;
@@ -20,11 +23,30 @@ export interface Overview {
     learning: Learning;
     /** What needs a review. */
     recall: Recall;
+    quests: Quests;
+    /** Those waiting to be opened, the plainest first. */
+    chests: readonly Chest[];
+    /** Days off the streak forgives. */
+    freezes: number;
     /** Nothing was ever saved. */
     fresh: boolean;
 }
 
-export function overview(runs: readonly Run[], today: DayKey): Overview {
+/** Every chest the player was given and didn't open. Levels give theirs without being asked. */
+function chestsLeft(level: number, ledger: Ledger): Chest[] {
+    const given = claimedChests(ledger);
+
+    for (let ten = 10; ten <= level; ten += 10) {
+        given.push(...chestsFrom(`level:${ten}`, levelPay(ten).chests));
+    }
+
+    return given
+        .filter((chest) => !ledger.has(openingId(chest)))
+        .sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier));
+}
+
+export function overview(runs: readonly Run[], today: DayKey, entries: readonly Entry[] = []): Overview {
+    const ledger = ledgerOf(entries);
     const best = { ranked: 0, mercy: 0 };
     let xp = 0;
     let coins = 0;
@@ -40,6 +62,8 @@ export function overview(runs: readonly Run[], today: DayKey): Overview {
         }
     }
 
+    const level = levelAt(Math.floor(xp / 100));
+    const traded = entries.reduce((sum, entry) => sum + entry.coins, 0);
     const done = daysDone(runs);
     const recent = (mode: "ranked" | "mercy"): number[] =>
         runs
@@ -49,14 +73,19 @@ export function overview(runs: readonly Run[], today: DayKey): Overview {
             .map((run) => run.to);
 
     return {
-        level: levelAt(Math.floor(xp / 100)),
-        coins: Math.floor(coins / 100),
+        level,
+        // Two devices can have spent the same coins before one of them signed in.
+        coins: Math.max(0, Math.floor(coins / 100) + levelCoins(level.level) + traded),
         best,
         recent: { ranked: recent("ranked"), mercy: recent("mercy") },
         today: { day: today, goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
         streak: streakOn(done, today),
         learning: learningOf(runs),
         recall: recallOf(runs),
+        quests: questsOf(runs, ledger, today),
+        chests: chestsLeft(level.level, ledger),
+        freezes: entries.flatMap(({ items }) => items).filter((item) => readExtra(item)?.kind === "freeze")
+            .length,
         fresh: runs.length === 0,
     };
 }

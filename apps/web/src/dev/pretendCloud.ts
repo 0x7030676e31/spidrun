@@ -1,4 +1,4 @@
-import type { Run } from "@spidrun/core";
+import type { Entry, Run } from "@spidrun/core";
 
 import type { SettingName } from "../account/store";
 import { type Cloud, CloudError } from "../sync/cloud";
@@ -9,6 +9,7 @@ export interface Shared {
     /** Each run with the document it is in and when it came. */
     runs: Map<string, { run: Run; part: string; at: number }>;
     settings: Partial<Record<SettingName, { value: string; rev: number; at: number }>>;
+    ledger: Entry[];
     account: "none" | "there" | "deleted";
     clock: number;
     /** How many calls got an answer. */
@@ -21,7 +22,7 @@ export interface PretendCloud extends Cloud {
 }
 
 export function sharedCloud(): Shared {
-    return { runs: new Map(), settings: {}, account: "none", clock: 0, calls: 0 };
+    return { runs: new Map(), settings: {}, ledger: [], account: "none", clock: 0, calls: 0 };
 }
 
 export function pretendCloud(shared: Shared): PretendCloud {
@@ -58,7 +59,7 @@ export function pretendCloud(shared: Shared): PretendCloud {
             return shared.account === "there";
         },
 
-        async changes(since) {
+        async changes(since, ledger) {
             await answer(this);
             const fresh = [...shared.runs.values()].filter(({ at }) => at > since);
             const settings = Object.entries(shared.settings).filter(([, { at }]) => at > since);
@@ -74,6 +75,8 @@ export function pretendCloud(shared: Shared): PretendCloud {
                     ]),
                 ),
                 settings: Object.fromEntries(settings),
+                entries: structuredClone(shared.ledger.slice(ledger)),
+                ledger: shared.ledger.length,
                 until: Math.max(since, ...fresh.map(({ at }) => at), ...settings.map(([, { at }]) => at)),
             };
         },
@@ -100,11 +103,24 @@ export function pretendCloud(shared: Shared): PretendCloud {
             return true;
         },
 
+        async addEntry(entry, nth) {
+            await written(this);
+
+            if (shared.ledger.length !== nth - 1 || shared.ledger.some(({ id }) => id === entry.id)) {
+                return false;
+            }
+
+            shared.ledger.push(structuredClone(entry));
+
+            return true;
+        },
+
         async erase() {
             await answer(this);
             shared.account = "deleted";
             shared.runs.clear();
             shared.settings = {};
+            shared.ledger = [];
         },
     };
 }

@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { NO_PLANS, NO_PREFS, type Plan, packPlans, type Run, settlePlans } from "@spidrun/core";
+import { type Entry, NO_PLANS, NO_PREFS, type Plan, packPlans, type Run, settlePlans } from "@spidrun/core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { News } from "../src/account/live";
@@ -263,6 +263,59 @@ describe("choices", () => {
 
         expect((await a.store.load()).prefs.prefs.goal).toBe(900);
         expect((await device(sharedCloud()).store.load()).prefs).toEqual(NO_PREFS);
+    });
+});
+
+describe("the ledger", () => {
+    const entry = (id: string, coins = 5): Entry => ({ id, kind: "claim", coins, items: ["freeze"] });
+    const entries = async ({ store }: Device) => (await store.load()).entries;
+
+    test("claims from two devices are on both, and the same one counts once", async () => {
+        const shared = sharedCloud();
+        const [a, b] = [device(shared), device(shared)];
+        await a.store.addEntries([entry("quest:1", 25), entry("a")]);
+        await b.store.addEntries([entry("b"), entry("quest:1", 30), entry("c")]);
+        await a.sync.refresh();
+        await b.sync.refresh();
+        await a.sync.refresh();
+
+        const ids = ["a", "b", "c", "quest:1"];
+        expect((await entries(a)).map(({ id }) => id)).toEqual(ids);
+        expect(await entries(b)).toEqual(await entries(a));
+        expect((await entries(b)).at(-1)).toEqual(entry("quest:1", 25));
+        expect(shared.ledger.map(({ id }) => id).sort()).toEqual(ids);
+        expect(await b.store.unsentEntries()).toEqual([]);
+        expect(b.sync.state()).toBe("saved");
+    });
+
+    test("what needs the cloud's word is asked for again with everything it knows", async () => {
+        const shared = sharedCloud();
+        const [a, b] = [device(shared), device(shared)];
+        await Promise.all([a.sync.refresh(), b.sync.refresh()]);
+
+        expect(await a.sync.post(() => entry("open:x", 40))).toEqual(entry("open:x", 40));
+        expect(a.heard).toContainEqual({ entries: [entry("open:x", 40)] });
+
+        const isThere = () => b.heard.some((news) => "entries" in news);
+        const answer = await b.sync.post(() => (isThere() ? null : entry("open:x", 100)));
+
+        expect(answer).toBeNull();
+        expect(await entries(b)).toEqual([entry("open:x", 40)]);
+    });
+
+    test("without a connection it says so at once, and never happens later", async () => {
+        const shared = sharedCloud();
+        const a = device(shared);
+        await a.sync.refresh();
+        a.cloud.mood = "away";
+
+        await expect(a.sync.post(() => entry("open:x"))).rejects.toMatchObject({ kind: "away" });
+
+        a.cloud.mood = "fine";
+        await a.sync.refresh();
+
+        expect(shared.ledger).toEqual([]);
+        expect(await entries(a)).toEqual([]);
     });
 });
 

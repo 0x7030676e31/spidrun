@@ -66,6 +66,7 @@ async function start(why?: Leaving): Promise<void> {
             random: Math.random,
             day: (at = now()) => dayKeyFor(new Date(at), 0),
             changed: () => void sync?.send(),
+            post: (make) => sync?.post(make) ?? null,
         });
         sync = member.keep(store, account.receive);
 

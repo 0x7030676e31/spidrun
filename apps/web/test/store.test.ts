@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import {
     createPiDigits,
+    type Entry,
     NO_PLANS,
     NO_PREFS,
     press,
@@ -37,6 +38,8 @@ const run = (id: string): Run => ({
     checkpoints: [],
 });
 
+const entry = (id: string, coins: number): Entry => ({ id, kind: "claim", coins, items: [] });
+
 function draft(id: string): Session {
     const fresh = startSession({ id, ...rankedSetup() });
 
@@ -54,6 +57,8 @@ test("what was saved is there when the store is opened again", async () => {
         drafts: [draft("a")],
         plans: NO_PLANS,
         prefs: NO_PREFS,
+        entries: [],
+        openings: [],
     });
 });
 
@@ -101,15 +106,41 @@ test("a run saved before Peeks were written down has none", async () => {
     expect((await store.load()).runs).toEqual([run("old")]);
 });
 
+describe("the ledger", () => {
+    const mark: CloudMark = { format: 1, since: 5, sizes: {}, revs: {}, ledger: 1 };
+
+    test("the first entry of a name stays, until the cloud has another", async () => {
+        const store = openStore(`store-${named++}`);
+
+        expect(await store.addEntries([entry("a", 1), entry("b", 2)])).toEqual([
+            entry("a", 1),
+            entry("b", 2),
+        ]);
+        expect(await store.addEntries([entry("a", 9)])).toEqual([entry("a", 1)]);
+
+        await store.confirm({ entries: [entry("a", 7)] }, mark);
+
+        expect((await store.load()).entries).toEqual([entry("a", 7), entry("b", 2)]);
+        expect(await store.unsentEntries()).toEqual([entry("b", 2)]);
+    });
+
+    test("a chest left halfway is still there after a restart", async () => {
+        const name = `store-${named++}`;
+        await openStore(name).keepOpenings([{ id: "level:10", taps: 2 }]);
+
+        expect((await openStore(name).load()).openings).toEqual([{ id: "level:10", taps: 2 }]);
+    });
+});
+
 describe("what the cloud has", () => {
-    const mark: CloudMark = { format: 1, since: 5, sizes: { "2026-12": 90 }, revs: { plans: 1 } };
+    const mark: CloudMark = { format: 1, since: 5, sizes: { "2026-12": 90 }, revs: { plans: 1 }, ledger: 0 };
 
     test("a run waits until it is confirmed", async () => {
         const store = openStore(`store-${named++}`);
         await store.saveRun(run("a"));
         await store.saveRun(run("b"));
         expect(await store.mark()).toBeNull();
-        await store.confirm([run("a"), run("far")], mark);
+        await store.confirm({ runs: [run("a"), run("far")] }, mark);
 
         expect((await store.unsent()).map((r) => r.id)).toEqual(["b"]);
         expect((await store.load()).runs.map((r) => r.id)).toEqual(["a", "b", "far"]);
@@ -118,7 +149,7 @@ describe("what the cloud has", () => {
 
     test("what was played before signing in joins it and waits too, however often", async () => {
         const store = openStore(`store-${named++}`);
-        await store.confirm([run("home")], mark);
+        await store.confirm({ runs: [run("home")], entries: [entry("a", 5)] }, mark);
         await store.changePlans((all) => ({ ...all, plans: { 1: [[50, 50]] } }));
         await store.changePrefs(() => ({ ...NO_PREFS, prefs: { goal: 90, color: "rose" } }));
         const guest = {
@@ -126,6 +157,8 @@ describe("what the cloud has", () => {
             drafts: [],
             plans: { ...NO_PLANS, plans: { 1: [[100]], 2: [[100]] } },
             prefs: { ...NO_PREFS, prefs: { goal: 300, color: "lime" as const } },
+            entries: [entry("a", 1), entry("b", 2)],
+            openings: [],
         };
         await store.join(guest);
         await store.join(guest);
@@ -135,6 +168,8 @@ describe("what the cloud has", () => {
         expect(saved.plans.plans).toEqual({ 1: [[50, 50]], 2: [[100]] });
         expect(saved.prefs.prefs).toEqual({ goal: 300, color: "rose" });
         expect((await store.unsent()).map((r) => r.id)).toEqual(["guest"]);
+        expect(saved.entries).toEqual([entry("a", 5), entry("b", 2)]);
+        expect(await store.unsentEntries()).toEqual([entry("b", 2)]);
     });
 
     test("a record from before syncing keeps everything, and all of it waits", async () => {
@@ -156,6 +191,8 @@ describe("what the cloud has", () => {
         expect(await store.load()).toEqual({
             runs: [run("a")],
             drafts: [draft("b")],
+            entries: [],
+            openings: [],
             plans: { ...NO_PLANS, plans: { 3: [[100]] } },
             prefs: NO_PREFS,
         });
@@ -168,7 +205,14 @@ describe("what the cloud has", () => {
         await store.saveRun(run("a"));
         await deleteStore(name);
 
-        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS, prefs: NO_PREFS });
+        expect(await store.load()).toEqual({
+            runs: [],
+            drafts: [],
+            entries: [],
+            openings: [],
+            plans: NO_PLANS,
+            prefs: NO_PREFS,
+        });
         expect(await store.unsent()).toEqual([]);
     });
 });

@@ -1,4 +1,4 @@
-import { PACK_FORMAT } from "@spidrun/core";
+import { type Entry, PACK_FORMAT } from "@spidrun/core";
 import { type Accessor, createSignal } from "solid-js";
 
 import type { News } from "../account/live";
@@ -22,6 +22,11 @@ export interface Sync {
     send(): Promise<void>;
     /** Reads what other devices did, then sends. */
     refresh(): Promise<void>;
+    /**
+     * Adds an entry to the ledger that needs the cloud's word first. `make` is asked once everything the cloud has is
+     * here, and says null when it isn't possible any more. Fails with a `CloudError` when there's no answer.
+     */
+    post(make: () => Entry | null): Promise<Entry | null>;
     stop(): void;
 }
 
@@ -41,14 +46,22 @@ const ROUNDS = 5;
 
 class Stopped extends Error {}
 
-const NOTHING_SEEN: CloudMark = { format: PACK_FORMAT, since: 0, sizes: {}, revs: {} };
+const NOTHING_SEEN: CloudMark = { format: PACK_FORMAT, since: 0, sizes: {}, revs: {}, ledger: 0 };
 
 type Task = "send" | "refresh";
+
+/** An entry someone waits for. */
+interface Wish {
+    make: () => Entry | null;
+    grant: (entry: Entry | null) => void;
+    fail: (error: unknown) => void;
+}
 
 /** Keeps this device and the account in the cloud the same. The screens never wait for it. */
 export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
     const [state, setState] = createSignal<SyncState>("saved");
     const [unsent, setUnsent] = createSignal(0);
+    const wishes: Wish[] = [];
     let next: Task | null = null;
     let working: Promise<void> | null = null;
     let looked = false;
@@ -71,7 +84,9 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
     const pull = async (): Promise<void> => {
         const kept = await store.mark();
         const seen = kept?.format === PACK_FORMAT ? kept : NOTHING_SEEN;
-        const { runs, sizes, settings, until } = await from(cloud.changes(seen.since));
+        const { runs, sizes, settings, entries, ledger, until } = await from(
+            cloud.changes(seen.since, seen.ledger ?? 0),
+        );
         const revs = { ...seen.revs };
 
         for (const name of SETTING_NAMES) {
@@ -83,15 +98,17 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
             }
         }
 
-        await store.confirm(runs, {
-            format: PACK_FORMAT,
-            since: until,
-            sizes: { ...seen.sizes, ...sizes },
-            revs,
-        });
+        await store.confirm(
+            { runs, entries },
+            { format: PACK_FORMAT, since: until, sizes: { ...seen.sizes, ...sizes }, revs, ledger },
+        );
 
         if (runs.length > 0) {
             receive({ runs });
+        }
+
+        if (entries.length > 0) {
+            receive({ entries });
         }
     };
 
@@ -102,7 +119,7 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
         for (const { name, runs, size } of partsFor(await store.unsent(), sizes)) {
             await from(cloud.addRuns(name, runs));
             sizes = { ...sizes, [name]: size };
-            await store.confirm(runs, { ...mark, sizes });
+            await store.confirm({ runs }, { ...mark, sizes });
         }
     };
 
@@ -118,10 +135,64 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
 
             if (await from(cloud.putSetting(name, value, rev))) {
                 await SETTINGS[name].sent(store, value);
-                await store.confirm([], { ...mark, revs: { ...mark.revs, [name]: rev } });
+                await store.confirm({}, { ...mark, revs: { ...mark.revs, [name]: rev } });
             } else {
                 await pull();
             }
+        }
+    };
+
+    /** True once the cloud took it. False after reading what this device was missing. */
+    const addEntry = async (entry: Entry): Promise<boolean> => {
+        const mark = (await store.mark()) ?? NOTHING_SEEN;
+        const nth = (mark.ledger ?? 0) + 1;
+
+        if (!(await from(cloud.addEntry(entry, nth)))) {
+            await pull();
+            return false;
+        }
+
+        await store.confirm({ entries: [entry] }, { ...mark, ledger: nth });
+
+        return true;
+    };
+
+    const sendEntries = async (): Promise<void> => {
+        // Each time either one entry less is waiting, or the cloud knew more than this device.
+        for (let misses = 0; misses < ROUNDS; ) {
+            const [entry] = await store.unsentEntries();
+
+            if (!entry) {
+                return;
+            }
+
+            misses += (await addEntry(entry)) ? 0 : 1;
+        }
+    };
+
+    const grantWishes = async (): Promise<void> => {
+        let misses = 0;
+
+        for (let wish = wishes[0]; wish; wish = wishes[0]) {
+            const entry = wish.make();
+
+            if (entry && !(await addEntry(entry))) {
+                misses++;
+
+                if (misses === ROUNDS) {
+                    throw new CloudError("refused", "the ledger never settled");
+                }
+
+                continue;
+            }
+
+            wishes.shift();
+
+            if (entry) {
+                receive({ entries: [entry] });
+            }
+
+            wish.grant(entry);
         }
     };
 
@@ -154,6 +225,9 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
         for (const name of SETTING_NAMES) {
             await sendSetting(name);
         }
+
+        await sendEntries();
+        await grantWishes();
 
         return "saved";
     };
@@ -194,7 +268,14 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
             const task = next;
             next = null;
             setState("sending");
-            const ended = await once(task).catch(failed);
+            const ended = await once(task).catch((error: unknown) => {
+                // Whoever waits is told at once. Trying again later would surprise them.
+                for (const wish of wishes.splice(0)) {
+                    wish.fail(error);
+                }
+
+                return failed(error);
+            });
 
             if (stopped) {
                 return;
@@ -232,10 +313,25 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
         return working;
     };
 
+    const post = (make: Wish["make"]): Promise<Entry | null> =>
+        new Promise((grant, fail) => {
+            if (stopped) {
+                fail(new Stopped());
+                return;
+            }
+
+            wishes.push({ make, grant, fail });
+            void ask("send");
+        });
+
     const stop = (): void => {
         stopped = true;
         clearTimeout(alarm);
+
+        for (const wish of wishes.splice(0)) {
+            wish.fail(new Stopped());
+        }
     };
 
-    return { state, unsent, send: () => ask("send"), refresh: () => ask("refresh"), stop };
+    return { state, unsent, send: () => ask("send"), refresh: () => ask("refresh"), post, stop };
 }

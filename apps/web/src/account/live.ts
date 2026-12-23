@@ -1,7 +1,11 @@
-import type { Run, SharedPlans, SharedPrefs } from "@spidrun/core";
+import type { Entry, Run, SharedPlans, SharedPrefs } from "@spidrun/core";
 
 /** Something saved in one tab that the others show too. */
-export type News = { runs: readonly Run[] } | { plans: SharedPlans } | { prefs: SharedPrefs };
+export type News =
+    | { runs: readonly Run[] }
+    | { plans: SharedPlans }
+    | { prefs: SharedPrefs }
+    | { entries: readonly Entry[] };
 
 /** The app's other tabs in this browser, which share the same store. */
 export interface LiveSessions {

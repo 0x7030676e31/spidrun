@@ -36,7 +36,7 @@ export const STEP_MS = 420;
  */
 export const EASE = { start: 800, more: 500, most: 2500, digits: 3, slip: 900 } as const;
 
-const SPLIT = 100;
+export const SPLIT = 100;
 
 /**
  * - `type`: digits to type once.

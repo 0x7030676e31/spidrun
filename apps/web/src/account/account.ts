@@ -1,12 +1,16 @@
 import {
     type Activity,
+    type Chest,
     carryOn,
     changePlan,
     check,
     chunkOf,
+    claimOf,
     closeInterrupted,
     cursorOf,
     type DayKey,
+    drawOf,
+    type Entry,
     endSession,
     type Finish,
     finishSession,
@@ -15,7 +19,10 @@ import {
     type Input,
     inputFor,
     type KeyEffect,
+    ledgerOf,
     type Overview,
+    openingId,
+    openingOf,
     overview,
     type PiDigits,
     type Plan,
@@ -23,29 +30,48 @@ import {
     type Prefs,
     peek,
     press,
+    type Quest,
+    type Roll,
     type Run,
     repeat,
+    rollChest,
+    rollOf,
     runOut,
     runsOutAt,
     type Session,
     type SharedPlans,
     type SharedPrefs,
+    type Swap,
     settlePlans,
     setupFor,
     startSession,
+    swapFor,
+    TAPS,
     type Typed,
     takeBack,
 } from "@spidrun/core";
 import { type Accessor, batch, createMemo, createRoot, createSignal } from "solid-js";
 
 import type { LiveSessions, News } from "./live";
-import type { Store } from "./store";
+import type { Opening, Store } from "./store";
 
 /** A finished session and what it changed. It never changes itself, whatever arrives while it shows. */
 export interface Outcome extends Omit<Finish, "run"> {
     session: Session;
     /** Null when the lives were gone before anything counted, so there was nothing to save. */
     run: Run | null;
+}
+
+/**
+ * How something that needs the account's word went. `gone`: another device was faster, or it can't be paid any more.
+ * `away`: there was no answer, so nothing happened.
+ */
+export type Reply = "done" | "gone" | "away";
+
+/** A chest whose first tap settled what it holds. */
+export interface Opened {
+    chest: Chest;
+    roll: Roll;
 }
 
 export interface AccountSetup {
@@ -61,6 +87,8 @@ export interface AccountSetup {
     day: (at?: number) => DayKey;
     /** Called when there is something the cloud doesn't have yet. */
     changed?: () => void;
+    /** Asks the cloud to add an entry. Null for a guest, whose device has the only say. */
+    post?: (make: () => Entry | null) => Promise<Entry | null> | null;
 }
 
 /** The player's record on this device, and the only place a session is typed, finished and saved. */
@@ -98,10 +126,24 @@ export interface Account {
     regroup(chunk: number, plan: Plan): Promise<void>;
     /** Changes the goal or the color. It shows at once, also when the device can't keep it. */
     prefer(change: Partial<Prefs>): Promise<void>;
+    /** Takes the reward of finished quests. A chest goes to the others that wait. */
+    claim(quests: readonly Quest[]): Promise<void>;
+    /** What would come instead of a quest of today, if anything. */
+    swapFor(quest: Quest): Swap | null;
+    /** Puts that in its place, for what it costs. */
+    swap(quest: Quest, swap: Swap): Promise<Reply>;
+    /** Chests that were tapped but aren't open yet. */
+    openings: Accessor<readonly Opening[]>;
+    /** Settles what a chest holds, or finds what was settled before. It can be shown before the reply. */
+    openChest(chest: Chest): { roll: Roll; reply: Promise<Reply> };
+    /** Remembers a tap. After the last one what the chest held shows everywhere. */
+    tapped(chest: Chest, taps: number): void;
+    /** Opens several without tapping, one after another, and tells which of them it got to. */
+    openAll(chests: readonly Chest[]): Promise<{ opened: Opened[]; reply: Reply }>;
     /** Takes in what another device played or changed, once this one has saved it. */
     receive(news: News): void;
     /** All there is, for the player to keep a copy of. */
-    everything(): { runs: readonly Run[]; plans: Plans; prefs: Prefs };
+    everything(): { runs: readonly Run[]; plans: Plans; prefs: Prefs; entries: readonly Entry[] };
     /** Notices that a new day has begun. */
     checkDay(): void;
 }
@@ -141,17 +183,25 @@ function draftKeeper(store: Store): { keep: (session: Session) => void; forget: 
 }
 
 export async function openAccount(setup: AccountSetup): Promise<Account> {
-    const { store, live, pi, now, id, random, day, changed } = setup;
+    const { store, live, pi, now, id, random, day, changed, post } = setup;
     const saved = await store.load();
     const drafts = draftKeeper(store);
     const [runs, setRuns] = createSignal<readonly Run[]>(saved.runs);
     const [plans, setPlans] = createSignal<SharedPlans>(saved.plans);
     const [prefs, setPrefs] = createSignal<SharedPrefs>(saved.prefs);
+    const [entries, setEntries] = createSignal<readonly Entry[]>(saved.entries);
+    const [openings, setOpenings] = createSignal<readonly Opening[]>(saved.openings);
     const [today, setToday] = createSignal(day());
     const [session, setSession] = createSignal<Session | null>(null);
     const [outcome, setOutcome] = createSignal<Outcome | null>(null);
     const [waiting, setWaiting] = createSignal<readonly Run[]>([]);
-    const totals = createRoot(() => createMemo(() => overview(runs(), today())));
+    /** Without what is in a chest that isn't open yet. */
+    const shown = (): readonly Entry[] => {
+        const shut = new Set(openings().map(openingId));
+
+        return shut.size > 0 ? entries().filter((entry) => !shut.has(entry.id)) : entries();
+    };
+    const totals = createRoot(() => createMemo(() => overview(runs(), today(), shown())));
     let release = (): void => {};
     let alarm: ReturnType<typeof setTimeout> | undefined;
 
@@ -164,11 +214,17 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         });
     };
 
+    const enlist = (more: readonly Entry[]): void => {
+        setEntries((all) => [...ledgerOf([...all, ...more]).values()]);
+    };
+
     const hear = (news: News): void => {
         if ("runs" in news) {
             add(news.runs);
         } else if ("plans" in news) {
             setPlans(news.plans);
+        } else if ("entries" in news) {
+            enlist(news.entries);
         } else {
             setPrefs(news.prefs);
         }
@@ -186,13 +242,88 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         }
     };
 
+    /** Adds entries on this device; the account hears of them later. Answers with those that stand under their names. */
+    const record = async (more: readonly Entry[]): Promise<Entry[]> => {
+        const standing = await store.addEntries(more);
+        enlist(standing);
+        live.tell({ entries: standing });
+        changed?.();
+
+        return standing;
+    };
+
+    /** The quests of a day are settled by the first thing that depends on them. */
+    const settleQuests = async (on: DayKey): Promise<void> => {
+        const drawn = drawOf(runs(), ledgerOf(entries()), on);
+
+        if (drawn) {
+            await record([drawn]).catch((error: unknown) => console.warn("could not keep the quests", error));
+        }
+    };
+
+    /** Adds an entry that two devices can't both have: the account decides, or the device alone for a guest. */
+    const secure = async (make: () => Entry | null): Promise<Reply> => {
+        const wanted = make();
+
+        if (!wanted) {
+            return "gone";
+        }
+
+        try {
+            const asked = post?.(make) ?? null;
+
+            if (asked) {
+                return (await asked) ? "done" : "gone";
+            }
+
+            const [standing] = await record([wanted]);
+
+            return standing === wanted ? "done" : "gone";
+        } catch (error) {
+            console.warn("could not add to the ledger", error);
+
+            return "away";
+        }
+    };
+
+    const keepOpenings = (make: (all: readonly Opening[]) => readonly Opening[]): void => {
+        setOpenings(make);
+        void store
+            .keepOpenings(openings())
+            .catch((error: unknown) => console.warn("could not keep the chest", error));
+    };
+
+    const shut = (chest: Chest): void => {
+        keepOpenings((all) => all.filter((other) => other.id !== chest.id));
+    };
+
+    const openChest = (chest: Chest): { roll: Roll; reply: Promise<Reply> } => {
+        const before = ledgerOf(entries()).get(openingId(chest));
+
+        if (before) {
+            return { roll: rollOf(before), reply: Promise.resolve("done") };
+        }
+
+        const roll = rollChest(chest.tier, { freezes: totals().freezes, unowned: [] }, random);
+        const entry = openingOf(chest, roll);
+
+        return {
+            roll,
+            reply: secure(() => (ledgerOf(entries()).has(entry.id) ? null : entry)),
+        };
+    };
+
     /** The one way any session ends: work out the run, save it, then let every screen see it at once. */
     const finish = async (ended: Session): Promise<void> => {
         const at = ended.endedAt ?? now();
-        const finished = finishSession({ runs: runs(), plans: plans().plans }, ended, { day: day(at), at });
+        const finished = finishSession({ runs: runs(), plans: plans().plans, entries: shown() }, ended, {
+            day: day(at),
+            at,
+        });
         drafts.forget();
 
         if (finished) {
+            await settleQuests(finished.run.day);
             await save(finished.run);
         } else {
             await store.dropDraft(ended.id).catch(() => {});
@@ -205,7 +336,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
             return;
         }
 
-        const same = overview(runs(), day(at));
+        const same = overview(runs(), day(at), shown());
         batch(() => {
             setToday(day());
 
@@ -299,7 +430,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         outcome,
         unsaved: () => waiting().length > 0,
         checkDay,
-        everything: () => ({ runs: runs(), plans: plans().plans, prefs: prefs().prefs }),
+        everything: () => ({ runs: runs(), plans: plans().plans, prefs: prefs().prefs, entries: entries() }),
 
         begin(activity, input = "classic") {
             const { learning, recall } = totals();
@@ -368,6 +499,70 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
             } catch (error) {
                 console.warn("could not keep the choice", error);
             }
+        },
+
+        async claim(quests) {
+            try {
+                await record(quests.filter((quest) => quest.done && !quest.claimed).map(claimOf));
+            } catch (error) {
+                console.warn("could not claim", error);
+            }
+        },
+
+        swapFor: (quest) => swapFor(runs(), ledgerOf(entries()), quest),
+
+        async swap(quest, wanted) {
+            await settleQuests(quest.day);
+            const at = now();
+
+            return secure(() => {
+                const current = totals().quests.today.find(({ id }) => id === quest.id);
+                const next =
+                    current?.kind === quest.kind ? swapFor(runs(), ledgerOf(entries()), current) : null;
+
+                return next?.kind === wanted.kind && next.cost === wanted.cost && next.cost <= totals().coins
+                    ? next.entry(at)
+                    : null;
+            });
+        },
+
+        // Without an entry nothing was settled: the app was closed before the account answered.
+        openings: () => {
+            const ledger = ledgerOf(entries());
+
+            return openings().filter((opening) => ledger.has(openingId(opening)));
+        },
+        openChest,
+
+        tapped(chest, taps) {
+            if (taps === TAPS) {
+                shut(chest);
+            } else {
+                keepOpenings((all) => [
+                    ...all.filter((other) => other.id !== chest.id),
+                    ...(taps > 0 ? [{ id: chest.id, taps }] : []),
+                ]);
+            }
+        },
+
+        async openAll(chests) {
+            const opened: Opened[] = [];
+
+            for (const chest of chests) {
+                const { roll, reply } = openChest(chest);
+                const answer = await reply;
+
+                if (answer === "away") {
+                    return { opened, reply: answer };
+                }
+
+                if (answer === "done") {
+                    shut(chest);
+                    opened.push({ chest, roll });
+                }
+            }
+
+            return { opened, reply: "done" };
         },
 
         receive(news) {

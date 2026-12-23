@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { NO_PLANS, NO_PREFS, type Run } from "@spidrun/core";
+import { type Entry, NO_PLANS, NO_PREFS, type Run } from "@spidrun/core";
 import { deleteApp, type FirebaseApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, GoogleAuthProvider, getAuth, signInWithCredential } from "firebase/auth";
 import { connectFirestoreEmulator, doc, getDoc, getFirestore } from "firebase/firestore/lite";
@@ -163,6 +163,31 @@ test("a deleted account leaves nothing, and the other device is told", async () 
     expect((await getDoc(doc(a.db, `accounts/${a.uid}`))).exists()).toBe(false);
 });
 
+test("two devices claim and open at once: each entry is there once, and both know the same", async () => {
+    const who = someone();
+    const [a, b] = [await device(who), await device(who)];
+    const entry = (id: string, coins: number): Entry => ({ id, kind: "claim", coins, items: ["freeze"] });
+    const entries = async (of: typeof a) => (await of.store.load()).entries;
+    await a.sync.refresh();
+    await b.sync.refresh();
+    await a.store.addEntries([entry("quest:1", 25), entry("a", 1)]);
+    await b.store.addEntries([entry("quest:1", 25), entry("b", 2)]);
+    await Promise.all([a.sync.send(), b.sync.send()]);
+
+    const known = new Set((await entries(b)).map(({ id }) => id));
+    expect(known.has("open:x")).toBe(false);
+    expect(await a.sync.post(() => entry("open:x", 40))).toEqual(entry("open:x", 40));
+
+    let asked = 0;
+    expect(await b.sync.post(() => (asked++ === 0 ? entry("open:x", 100) : null))).toBeNull();
+    await a.sync.refresh();
+
+    expect(await entries(a)).toEqual(await entries(b));
+    expect((await entries(a)).map(({ id }) => id)).toEqual(["a", "b", "open:x", "quest:1"]);
+    expect((await entries(b)).find(({ id }) => id === "open:x")?.coins).toBe(40);
+    expect([a.sync.state(), b.sync.state()]).toEqual(["saved", "saved"]);
+});
+
 test("a heavy month still takes one more run", async () => {
     const who = someone();
     const a = await device(who);
@@ -171,6 +196,8 @@ test("a heavy month still takes one more run", async () => {
         drafts: [],
         plans: NO_PLANS,
         prefs: NO_PREFS,
+        entries: [],
+        openings: [],
     });
     await a.sync.refresh();
     await a.store.saveRun(run("one-more"));

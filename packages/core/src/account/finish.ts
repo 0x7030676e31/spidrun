@@ -9,6 +9,7 @@ import {
     sectionsDone,
 } from "../learning/progress";
 import { paid } from "../progression/earning";
+import type { Entry } from "../rewards/ledger";
 import { type Session, type Try, triesOf } from "../session/session";
 import type { DayKey } from "../util/day";
 import { covers, type Span, sizeOf, without } from "../util/span";
@@ -26,6 +27,7 @@ export interface Finish {
 export interface History {
     runs: readonly Run[];
     plans: Plans;
+    entries?: readonly Entry[];
 }
 
 /** The parts of a try typed without help, and of those the parts without a slip. */
@@ -120,7 +122,7 @@ function sectionBonus(
  * Null when there is nothing to save: no digit counted, or this session is saved already.
  */
 export function finishSession(
-    { runs, plans }: History,
+    { runs, plans, entries }: History,
     session: Session,
     when: { day: DayKey; at: number },
 ): Finish | null {
@@ -158,5 +160,9 @@ export function finishSession(
         ...pay,
     };
 
-    return { run, before: overview(runs, when.day), after: overview([...runs, run], when.day) };
+    return {
+        run,
+        before: overview(runs, when.day, entries),
+        after: overview([...runs, run], when.day, entries),
+    };
 }

@@ -90,6 +90,8 @@ describe("signing in", () => {
         expect(await openStore(names.guest).load()).toEqual({
             runs: [],
             drafts: [],
+            entries: [],
+            openings: [],
             plans: NO_PLANS,
             prefs: NO_PREFS,
         });

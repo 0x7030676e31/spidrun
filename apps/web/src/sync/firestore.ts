@@ -1,4 +1,4 @@
-import { packRun, type Run, unpackRun } from "@spidrun/core";
+import { packRun, type Run, readEntry, unpackRun } from "@spidrun/core";
 import { FirebaseError } from "firebase/app";
 import {
     collection,
@@ -7,6 +7,7 @@ import {
     type Firestore,
     getDoc,
     getDocs,
+    orderBy,
     query,
     serverTimestamp,
     setDoc,
@@ -101,11 +102,12 @@ export function firestoreCloud(db: Firestore, uid: string, isSignedIn: () => Pro
 
         open: () => answered(make),
 
-        changes: (since) =>
+        changes: (since, ledger) =>
             answered(async () => {
-                const [parts, changed] = await Promise.all([
+                const [parts, changed, added] = await Promise.all([
                     getDocs(newerThan("runs", since)),
                     getDocs(newerThan("settings", since)),
+                    getDocs(query(collection(root, "ledger"), where("rev", ">", ledger), orderBy("rev"))),
                 ]);
                 const runs: Run[] = [];
                 const sizes: Record<string, number> = {};
@@ -129,7 +131,14 @@ export function firestoreCloud(db: Firestore, uid: string, isSignedIn: () => Pro
                     }
                 }
 
-                return { runs, sizes, settings, until };
+                return {
+                    runs,
+                    sizes,
+                    settings,
+                    entries: added.docs.flatMap((entry) => readEntry(entry.id, entry.data()) ?? []),
+                    ledger: added.docs.at(-1)?.data().rev ?? ledger,
+                    until,
+                };
             }),
 
         addRuns: (part, runs) =>
@@ -165,6 +174,34 @@ export function firestoreCloud(db: Firestore, uid: string, isSignedIn: () => Pro
                 ),
             );
         },
+
+        addEntry: ({ id, kind, coins, items }, nth) =>
+            answered(async () => {
+                const batch = writeBatch(db);
+                batch.update(root, { rev: nth });
+                batch.set(doc(root, "ledger", id), { kind, coins, items, rev: nth, at: serverTimestamp() });
+
+                try {
+                    await batch.commit();
+                    return true;
+                } catch (error) {
+                    if (codeOf(error) !== "permission-denied") {
+                        throw error;
+                    }
+
+                    // Refused either for being behind, or for good.
+                    const [account, entry] = await Promise.all([
+                        getDoc(root),
+                        getDoc(doc(root, "ledger", id)),
+                    ]);
+
+                    if (account.exists() && (entry.exists() || account.data().rev !== nth - 1)) {
+                        return false;
+                    }
+
+                    throw error;
+                }
+            }),
 
         erase: () => answered(() => deleteDoc(root).then(clearParts)),
     };

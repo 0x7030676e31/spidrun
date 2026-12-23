@@ -110,12 +110,16 @@ async function writeRecord(
 
     const person: Person = { uid: UID, name: "Player", provider: "google", providerId: UID };
     localStorage.setItem(NAMES.person, JSON.stringify(person));
-    await store.confirm(runs.slice(0, runs.length - (account.unsent ?? 0)), {
-        format: PACK_FORMAT,
-        since: 1,
-        sizes: {},
-        revs: {},
-    });
+    await store.confirm(
+        { runs: runs.slice(0, runs.length - (account.unsent ?? 0)) },
+        {
+            format: PACK_FORMAT,
+            since: 1,
+            sizes: {},
+            revs: {},
+            ledger: 0,
+        },
+    );
 
     if (account.clash) {
         const mine = { [account.clash]: DEFAULT_PLAN };

@@ -1,11 +1,20 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createPiDigits, NO_PLANS, NO_PREFS, nextUp, overview, type Run, type Session } from "@spidrun/core";
+import {
+    createPiDigits,
+    type Entry,
+    NO_PLANS,
+    NO_PREFS,
+    nextUp,
+    overview,
+    type Run,
+    type Session,
+} from "@spidrun/core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { type Account, openAccount } from "../src/account/account";
+import { type Account, type AccountSetup, openAccount } from "../src/account/account";
 import type { LiveSessions, News } from "../src/account/live";
-import type { Store } from "../src/account/store";
+import type { Opening, Store } from "../src/account/store";
 
 const DIGITS = "14159265358979323846264338327950288419716939937510";
 const PI = createPiDigits(DIGITS);
@@ -18,11 +27,31 @@ function memory(): Store & { full: boolean; saves: number } {
     const drafts = new Map<string, Session>();
     let plans = NO_PLANS;
     let prefs = NO_PREFS;
+    const entries = new Map<string, Entry>();
+    let openings: readonly Opening[] = [];
 
     return {
         full: false,
         saves: 0,
-        load: async () => ({ runs: [...runs.values()], drafts: [...drafts.values()], plans, prefs }),
+        load: async () => ({
+            runs: [...runs.values()],
+            drafts: [...drafts.values()],
+            plans,
+            prefs,
+            entries: [...entries.values()],
+            openings: [...openings],
+        }),
+        async addEntries(more) {
+            return more.map((entry) => {
+                entries.set(entry.id, entries.get(entry.id) ?? entry);
+
+                return entries.get(entry.id) ?? entry;
+            });
+        },
+        async keepOpenings(next) {
+            openings = next;
+        },
+        unsentEntries: async () => [],
         async saveDraft(session) {
             drafts.set(session.id, session);
         },
@@ -182,7 +211,14 @@ describe("finishing a run", () => {
 
         expect(account.session()).toBeNull();
         expect(account.outcome()).toBeNull();
-        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS, prefs: NO_PREFS });
+        expect(await store.load()).toEqual({
+            runs: [],
+            drafts: [],
+            entries: [],
+            openings: [],
+            plans: NO_PLANS,
+            prefs: NO_PREFS,
+        });
     });
 
     test("three slips on the first digit show a result with nothing to save", async () => {
@@ -197,7 +233,14 @@ describe("finishing a run", () => {
 
         await settle();
         expect(account.outcome()).toMatchObject({ run: null, session: { reached: 0 } });
-        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS, prefs: NO_PREFS });
+        expect(await store.load()).toEqual({
+            runs: [],
+            drafts: [],
+            entries: [],
+            openings: [],
+            plans: NO_PLANS,
+            prefs: NO_PREFS,
+        });
     });
 });
 
@@ -290,7 +333,7 @@ describe("a run from another tab or device", () => {
         await typed(account, 6);
         await account.end();
 
-        expect(live.told).toMatchObject([{ runs: [{ to: 6 }] }]);
+        expect(live.told).toMatchObject([{ entries: [{ id: `quests:${DAY}` }] }, { runs: [{ to: 6 }] }]);
     });
 });
 
@@ -466,7 +509,8 @@ test("the day moving on changes today and keeps the rest", async () => {
 
     expect(account.overview().today).toEqual({ day, goal: 10, best: 0, done: false });
     expect(account.overview().streak).toBe(1);
-    expect(overview((await store.load()).runs, day)).toEqual(account.overview());
+    const { runs, entries } = await store.load();
+    expect(overview(runs, day, entries)).toEqual(account.overview());
 });
 
 describe("time running out in No Mercy", () => {
@@ -563,5 +607,148 @@ describe("the player's own goal and color", () => {
         expect(account.prefs().goal).toBe(700);
         await kept;
         expect((await open(store)).prefs().goal).toBeNull();
+    });
+});
+
+const EMPTY: Run = {
+    id: "",
+    mode: "ranked",
+    day: DAY,
+    at: 0,
+    from: 1,
+    to: 1,
+    ms: null,
+    slips: [],
+    splits: [],
+    goal: null,
+    earned: [],
+    clean: [],
+    aided: [],
+    bonus: [],
+    learned: [],
+    checkpoints: [],
+    xp: 0,
+    coins: 0,
+};
+
+describe("quests and chests", () => {
+    const away = async (): Promise<Entry | null> => {
+        throw new Error("no connection");
+    };
+
+    /** A first day with enough typed for the second quest. */
+    async function busy(post?: AccountSetup["post"], store = memory()) {
+        const account = await openAccount({
+            store,
+            live: tabs(),
+            pi: PI,
+            now: () => NOON,
+            id: () => `s${ids++}`,
+            random: () => 0.99,
+            day: () => DAY,
+            post,
+        });
+
+        for (let i = 0; i < 5; i++) {
+            account.begin({ mode: "ranked" });
+
+            for (const digit of DIGITS.slice(0, 45)) {
+                account.type(Number(digit));
+            }
+
+            await account.end();
+            account.close();
+        }
+
+        return { account, store };
+    }
+
+    test("a claimed chest waits, and opening it pays once", async () => {
+        const { account, store } = await busy();
+        const [learn, digits] = account.overview().quests.today;
+        expect(learn?.done).toBe(false);
+        await account.claim(account.overview().quests.today);
+
+        const [chest] = account.overview().chests;
+        const { coins } = account.overview();
+        expect(account.overview().chests).toEqual([{ id: digits?.id, tier: "plain" }]);
+
+        if (!chest) {
+            throw new Error("no chest");
+        }
+
+        const { roll, reply } = account.openChest(chest);
+        account.tapped(chest, 1);
+        expect(await reply).toBe("done");
+        account.tapped(chest, 2);
+        expect(account.overview()).toMatchObject({ coins, chests: [chest] });
+
+        // Closed halfway and opened again: the same chest with the same things in it.
+        const { account: later } = await busyAgain(store);
+        expect(later.openings()).toEqual([{ id: chest.id, taps: 2 }]);
+        expect(later.openChest(chest).roll).toEqual(roll);
+        later.tapped(chest, 3);
+        expect(later.overview()).toMatchObject({ coins: coins + roll.coins, chests: [] });
+        expect(later.openings()).toEqual([]);
+    });
+
+    async function busyAgain(store: Store) {
+        return { account: await open(store) };
+    }
+
+    test("without a connection a chest stays shut, and a fixed reward is claimed all the same", async () => {
+        const { account } = await busy(away);
+        await account.claim(account.overview().quests.today);
+        const { chests, coins } = account.overview();
+        const [chest] = chests;
+
+        if (!chest) {
+            throw new Error("no chest");
+        }
+
+        expect(await account.openChest(chest).reply).toBe("away");
+        expect(await account.openAll([chest])).toEqual({ opened: [], reply: "away" });
+        expect(account.overview()).toMatchObject({ chests, coins });
+    });
+
+    test("a swap is free once, then costs, and never more than there is", async () => {
+        const store = memory();
+        const span: [number, number] = [1, 1700];
+        await store.saveRun({
+            ...EMPTY,
+            id: "old",
+            mode: "place",
+            day: "2026-12-20",
+            to: 1700,
+            earned: [span],
+            clean: [span],
+            learned: Array.from({ length: 17 }, (_, i) => i + 1),
+            checkpoints: [0],
+        });
+        const { account } = await busy(undefined, store);
+        const quest = () => {
+            const [first] = account.overview().quests.today;
+
+            if (!first) {
+                throw new Error("no quest");
+            }
+
+            return first;
+        };
+        const free = account.swapFor(quest());
+        expect(free?.cost).toBe(0);
+        expect(free && (await account.swap(quest(), free))).toBe("done");
+        expect(quest()).toMatchObject({ kind: free?.kind, now: 0 });
+
+        const paid = account.swapFor(quest());
+        expect(paid?.cost).toBe(10);
+        expect(account.overview().coins).toBeLessThan(10);
+        expect(paid && (await account.swap(quest(), paid))).toBe("gone");
+    });
+
+    test("the quests of a day are written down with its first run", async () => {
+        const { store } = await busy();
+
+        expect((await store.load()).entries.map(({ id }) => id)).toEqual([`quests:${DAY}`]);
     });
 });

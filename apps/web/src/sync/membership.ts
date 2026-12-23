@@ -62,8 +62,11 @@ export function openMembership({ identity, names = NAMES, restart }: MembershipS
         }
 
         const isUsed =
-            guest.runs.length + guest.drafts.length + Object.keys(guest.plans.plans).length > 0 ||
-            prefsToSend(guest.prefs) !== null;
+            guest.runs.length +
+                guest.drafts.length +
+                guest.entries.length +
+                Object.keys(guest.plans.plans).length >
+                0 || prefsToSend(guest.prefs) !== null;
 
         if (isUsed) {
             await openStore(record).join(guest);

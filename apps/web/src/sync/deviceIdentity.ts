@@ -74,9 +74,10 @@ function lazyCloud(load: () => Promise<Cloud>): Cloud {
     return {
         open: async () => (await get()).open(),
         exists: async () => (await get()).exists(),
-        changes: async (since) => (await get()).changes(since),
+        changes: async (since, ledger) => (await get()).changes(since, ledger),
         addRuns: async (part, runs) => (await get()).addRuns(part, runs),
         putSetting: async (name, value, rev) => (await get()).putSetting(name, value, rev),
+        addEntry: async (entry, nth) => (await get()).addEntry(entry, nth),
         erase: async () => (await get()).erase(),
     };
 }
