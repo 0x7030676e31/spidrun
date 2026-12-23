@@ -53,14 +53,14 @@ jobs:
               if: env.HAS_FIREBASE_VARS != 'true'
               run: echo "::notice::Skipping the web build and deploy. Set the repository variables VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID and VITE_FIREBASE_APP_ID (see docs/setup.md)."
 
-            # wrangler is a devDependency of apps/web, so the action uses that pinned local install.
+            # wrangler is a devDependency of web, so the action uses that pinned local install.
             - name: Deploy web to Cloudflare
               if: env.HAS_FIREBASE_VARS == 'true' && env.HAS_CF == 'true'
               uses: cloudflare/wrangler-action@v3
               with:
                   apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-                  workingDirectory: apps/web
+                  workingDirectory: web
                   packageManager: bun
                   command: deploy
 

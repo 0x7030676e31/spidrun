@@ -27,9 +27,9 @@ There's no backend code. The app is a static site, and the data lives in Firebas
 
 | Directory | Contents |
 |-----------|----------|
-| `packages/core` | Every game rule, in pure TypeScript with no DOM: scoring, streaks, chunks and run records. |
-| `apps/web` | SolidJS, Vite and SCSS modules. Served by Cloudflare Workers as static assets. |
-| `apps/web/android` | The Capacitor project that wraps the web app as the Android APK. |
+| `core` | Every game rule, in pure TypeScript with no DOM: scoring, streaks, chunks and run records. |
+| `web` | SolidJS, Vite and SCSS modules. Served by Cloudflare Workers as static assets. |
+| `web/android` | The Capacitor project that wraps the web app as the Android APK. |
 | `firebase` | Firestore security rules and their emulator tests. |
 
 The UI calls into `core` and never re-implements a rule, so every client scores runs the same way.

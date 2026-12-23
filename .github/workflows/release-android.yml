@@ -57,7 +57,7 @@ jobs:
 
             - name: Build the signed APK
               if: env.HAS_SECRETS == 'true' && env.HAS_FIREBASE_VARS == 'true'
-              working-directory: apps/web
+              working-directory: web
               env:
                   GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
                   ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
