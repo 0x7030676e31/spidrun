@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createPiDigits, nextUp, overview, type Plans, type Run, type Session } from "@spidrun/core";
+import { createPiDigits, NO_PLANS, nextUp, overview, type Run, type Session } from "@spidrun/core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { type Account, openAccount } from "../src/account/account";
@@ -16,7 +16,7 @@ const NOON = new Date(2026, 11, 22, 12).getTime();
 function memory(): Store & { full: boolean; saves: number } {
     const runs = new Map<string, Run>();
     const drafts = new Map<string, Session>();
-    let plans: Plans = {};
+    let plans = NO_PLANS;
 
     return {
         full: false,
@@ -37,13 +37,19 @@ function memory(): Store & { full: boolean; saves: number } {
             runs.set(run.id, run);
             drafts.delete(run.id);
         },
-        async savePlans(next) {
+        async changePlans(make) {
             if (this.full) {
                 throw new Error("no space left");
             }
 
-            plans = next;
+            plans = make(plans);
+
+            return plans;
         },
+        join: async () => {},
+        unsent: async () => [],
+        mark: async () => null,
+        confirm: async () => {},
     };
 }
 
@@ -166,7 +172,7 @@ describe("finishing a run", () => {
 
         expect(account.session()).toBeNull();
         expect(account.outcome()).toBeNull();
-        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: {} });
+        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS });
     });
 
     test("three slips on the first digit show a result with nothing to save", async () => {
@@ -181,7 +187,7 @@ describe("finishing a run", () => {
 
         await settle();
         expect(account.outcome()).toMatchObject({ run: null, session: { reached: 0 } });
-        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: {} });
+        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS });
     });
 });
 
@@ -251,18 +257,18 @@ describe("a run from another tab or device", () => {
         await typed(account, 12);
         await account.end();
         const shown = structuredClone(account.outcome());
-        live.arrive({ run: other });
+        live.arrive({ runs: [other] });
 
         expect(account.outcome()).toEqual(shown);
         expect(account.overview().best.ranked).toBe(40);
-        live.arrive({ run: other });
+        live.arrive({ runs: [other] });
         expect(account.overview().coins).toBe(0);
     });
 
     test("celebrates nothing by itself", async () => {
         const live = tabs();
         const account = await open(memory(), live);
-        live.arrive({ run: other });
+        live.arrive({ runs: [other] });
 
         expect(account.outcome()).toBeNull();
         expect(account.overview().streak).toBe(1);
@@ -274,7 +280,7 @@ describe("a run from another tab or device", () => {
         await typed(account, 6);
         await account.end();
 
-        expect(live.told).toMatchObject([{ run: { to: 6 } }]);
+        expect(live.told).toMatchObject([{ runs: [{ to: 6 }] }]);
     });
 });
 
@@ -373,7 +379,7 @@ describe("groups", () => {
         await account.regroup(1, halves);
 
         expect(account.plans()).toEqual({ 1: halves });
-        expect(live.told).toEqual([{ plans: { 1: halves } }]);
+        expect(live.told).toEqual([{ plans: { ...NO_PLANS, plans: { 1: halves } } }]);
         expect((await open(store)).plans()).toEqual({ 1: halves });
     });
 
@@ -386,10 +392,20 @@ describe("groups", () => {
         expect(account.plans()).toEqual({});
     });
 
+    test("the player's pick ends a clash with another device", async () => {
+        const account = await open(memory());
+        account.receive({ plans: { plans: { 1: halves }, known: { 1: [[100]] }, clashes: { 1: [[100]] } } });
+        expect(account.clashes()).toEqual({ 1: [[100]] });
+        await account.regroup(1, [[100]]);
+
+        expect(account.clashes()).toEqual({});
+        expect(account.plans()).toEqual({ 1: [[100]] });
+    });
+
     test("those from another tab are used here", async () => {
         const live = tabs();
         const account = await open(memory(), live);
-        live.arrive({ plans: { 1: halves } });
+        live.arrive({ plans: { ...NO_PLANS, plans: { 1: halves } } });
         account.begin({ mode: "learn", chunk: 1, section: 1 });
 
         expect(account.session()?.groups).toEqual([

@@ -23,12 +23,14 @@ import {
     runOut,
     runsOutAt,
     type Session,
+    type SharedPlans,
+    settlePlans,
     setupFor,
     startSession,
 } from "@spidrun/core";
 import { type Accessor, batch, createMemo, createRoot, createSignal } from "solid-js";
 
-import type { LiveSessions } from "./live";
+import type { LiveSessions, News } from "./live";
 import type { Store } from "./store";
 
 /** A finished session and what it changed. It never changes itself, whatever arrives while it shows. */
@@ -49,6 +51,8 @@ export interface AccountSetup {
     random: () => number;
     /** The game day a moment belongs to; now, when left out. */
     day: (at?: number) => DayKey;
+    /** Called when there is something the cloud doesn't have yet. */
+    changed?: () => void;
 }
 
 /** The player's record on this device, and the only place a session is typed, finished and saved. */
@@ -56,6 +60,8 @@ export interface Account {
     overview: Accessor<Overview>;
     /** The chunks whose groups the player changed. */
     plans: Accessor<Plans>;
+    /** Another device's groups for chunks that were changed there and here. */
+    clashes: Accessor<Plans>;
     /** The session being typed, or the one whose result is showing. */
     session: Accessor<Session | null>;
     outcome: Accessor<Outcome | null>;
@@ -76,6 +82,8 @@ export interface Account {
     saveAgain(): Promise<void>;
     /** Changes a chunk's groups. Fails, changing nothing, when the device can't keep them. */
     regroup(chunk: number, plan: Plan): Promise<void>;
+    /** Takes in what another device played or changed, once this one has saved it. */
+    receive(news: News): void;
     /** Notices that a new day has begun. */
     checkDay(): void;
 }
@@ -114,11 +122,12 @@ function draftKeeper(store: Store): { keep: (session: Session) => void; forget: 
     };
 }
 
-export async function openAccount({ store, live, pi, now, id, random, day }: AccountSetup): Promise<Account> {
+export async function openAccount(setup: AccountSetup): Promise<Account> {
+    const { store, live, pi, now, id, random, day, changed } = setup;
     const saved = await store.load();
     const drafts = draftKeeper(store);
     const [runs, setRuns] = createSignal<readonly Run[]>(saved.runs);
-    const [plans, setPlans] = createSignal<Plans>(saved.plans);
+    const [plans, setPlans] = createSignal<SharedPlans>(saved.plans);
     const [today, setToday] = createSignal(day());
     const [session, setSession] = createSignal<Session | null>(null);
     const [outcome, setOutcome] = createSignal<Outcome | null>(null);
@@ -127,15 +136,29 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
     let release = (): void => {};
     let alarm: ReturnType<typeof setTimeout> | undefined;
 
-    const add = (run: Run): void => {
-        setRuns((all) => (all.some((known) => known.id === run.id) ? all : [...all, run]));
+    const add = (more: readonly Run[]): void => {
+        setRuns((all) => {
+            const known = new Set(all.map((run) => run.id));
+            const fresh = more.filter((run) => !known.has(run.id));
+
+            return fresh.length > 0 ? [...all, ...fresh] : all;
+        });
+    };
+
+    const hear = (news: News): void => {
+        if ("runs" in news) {
+            add(news.runs);
+        } else {
+            setPlans(news.plans);
+        }
     };
 
     const save = async (run: Run): Promise<void> => {
         try {
             await store.saveRun(run);
             setWaiting((all) => all.filter((other) => other.id !== run.id));
-            live.tell({ run });
+            live.tell({ runs: [run] });
+            changed?.();
         } catch (error) {
             console.warn("could not save the run", error);
             setWaiting((all) => [...all.filter((other) => other.id !== run.id), run]);
@@ -145,7 +168,7 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
     /** The one way any session ends: work out the run, save it, then let every screen see it at once. */
     const finish = async (ended: Session): Promise<void> => {
         const at = ended.endedAt ?? now();
-        const finished = finishSession({ runs: runs(), plans: plans() }, ended, { day: day(at), at });
+        const finished = finishSession({ runs: runs(), plans: plans().plans }, ended, { day: day(at), at });
         drafts.forget();
 
         if (finished) {
@@ -166,7 +189,7 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
             setToday(day());
 
             if (finished) {
-                add(finished.run);
+                add([finished.run]);
             }
 
             setOutcome({ session: ended, run: null, before: same, after: same, ...finished });
@@ -212,7 +235,7 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
         }
     };
 
-    live.listen((news) => ("run" in news ? add(news.run) : setPlans(news.plans)));
+    live.listen(hear);
 
     const typing = saved.drafts.length > 0 ? await live.held() : new Set<string>();
 
@@ -222,7 +245,8 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
 
     return {
         overview: totals,
-        plans,
+        plans: () => plans().plans,
+        clashes: () => plans().clashes,
         session,
         outcome,
         unsaved: () => waiting().length > 0,
@@ -230,8 +254,8 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
 
         begin(activity) {
             const { learning, recall } = totals();
-            const setup = setupFor(activity, { learning, recall, plans: plans(), random });
-            const started = startSession({ id: id(), ...setup }, now());
+            const rules = setupFor(activity, { learning, recall, plans: plans().plans, random });
+            const started = startSession({ id: id(), ...rules }, now());
 
             release = live.hold(started.id);
             batch(() => {
@@ -265,7 +289,7 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
             return typed.effect;
         },
 
-        peek: () => change((current) => peek(current, groupsOf(plans(), chunkOf(current.reached + 1)))),
+        peek: () => change((current) => peek(current, groupsOf(plans().plans, chunkOf(current.reached + 1)))),
         hide: () => change(hide),
         carryOn: () => change(carryOn),
         repeat: () => change(repeat),
@@ -297,10 +321,18 @@ export async function openAccount({ store, live, pi, now, id, random, day }: Acc
         },
 
         async regroup(chunk, plan) {
-            const next = changePlan(plans(), chunk, plan, totals().learning.learned);
-            await store.savePlans(next);
+            const { learned } = totals().learning;
+            const next = await store.changePlans((all) =>
+                settlePlans(all, chunk, changePlan(all.plans, chunk, plan, learned)),
+            );
             setPlans(next);
             live.tell({ plans: next });
+            changed?.();
+        },
+
+        receive(news) {
+            hear(news);
+            live.tell(news);
         },
     };
 }

@@ -1,8 +1,16 @@
 import "fake-indexeddb/auto";
-import { createPiDigits, press, type Run, rankedSetup, type Session, startSession } from "@spidrun/core";
-import { expect, test } from "vitest";
+import {
+    createPiDigits,
+    NO_PLANS,
+    press,
+    type Run,
+    rankedSetup,
+    type Session,
+    startSession,
+} from "@spidrun/core";
+import { describe, expect, test } from "vitest";
 
-import { openStore } from "../src/account/store";
+import { type CloudMark, deleteStore, openStore } from "../src/account/store";
 
 const PI = createPiDigits("14159265358979323846");
 let named = 0;
@@ -40,7 +48,7 @@ test("what was saved is there when the store is opened again", async () => {
     await store.saveDraft(draft("a"));
     await store.saveRun(run("b"));
 
-    expect(await openStore(name).load()).toEqual({ runs: [run("b")], drafts: [draft("a")], plans: {} });
+    expect(await openStore(name).load()).toEqual({ runs: [run("b")], drafts: [draft("a")], plans: NO_PLANS });
 });
 
 test("saving a run drops its draft and no other", async () => {
@@ -64,10 +72,10 @@ test("the same run saved twice is there once", async () => {
 
 test("changed groups are kept", async () => {
     const name = `store-${named++}`;
-    await openStore(name).savePlans({ 3: [[50, 50]] });
-    await openStore(name).savePlans({ 3: [[40, 60]] });
+    await openStore(name).changePlans((all) => ({ ...all, plans: { 3: [[50, 50]] } }));
+    await openStore(name).changePlans((all) => ({ ...all, plans: { ...all.plans, 4: [[40, 60]] } }));
 
-    expect((await openStore(name).load()).plans).toEqual({ 3: [[40, 60]] });
+    expect((await openStore(name).load()).plans.plans).toEqual({ 3: [[50, 50]], 4: [[40, 60]] });
 });
 
 test("two accounts on one device don't see each other", async () => {
@@ -85,4 +93,72 @@ test("a run saved before Peeks were written down has none", async () => {
 
     expect(aided).toEqual([]);
     expect((await store.load()).runs).toEqual([run("old")]);
+});
+
+describe("what the cloud has", () => {
+    const mark: CloudMark = { format: 1, since: 5, sizes: { "2026-12": 90 }, plansRev: 1 };
+
+    test("a run waits until it is confirmed", async () => {
+        const store = openStore(`store-${named++}`);
+        await store.saveRun(run("a"));
+        await store.saveRun(run("b"));
+        expect(await store.mark()).toBeNull();
+        await store.confirm([run("a"), run("far")], mark);
+
+        expect((await store.unsent()).map((r) => r.id)).toEqual(["b"]);
+        expect((await store.load()).runs.map((r) => r.id)).toEqual(["a", "b", "far"]);
+        expect(await store.mark()).toEqual(mark);
+    });
+
+    test("what was played before signing in joins it and waits too, however often", async () => {
+        const store = openStore(`store-${named++}`);
+        await store.confirm([run("home")], mark);
+        await store.changePlans((all) => ({ ...all, plans: { 1: [[50, 50]] } }));
+        const guest = {
+            runs: [run("guest")],
+            drafts: [],
+            plans: { ...NO_PLANS, plans: { 1: [[100]], 2: [[100]] } },
+        };
+        await store.join(guest);
+        await store.join(guest);
+
+        const saved = await store.load();
+        expect(saved.runs.map((r) => r.id)).toEqual(["guest", "home"]);
+        expect(saved.plans.plans).toEqual({ 1: [[50, 50]], 2: [[100]] });
+        expect((await store.unsent()).map((r) => r.id)).toEqual(["guest"]);
+    });
+
+    test("a record from before syncing keeps everything, and all of it waits", async () => {
+        const name = `store-${named++}`;
+        await new Promise<void>((resolve) => {
+            const request = indexedDB.open(name, 1);
+            request.onupgradeneeded = () => {
+                request.result.createObjectStore("runs", { keyPath: "id" }).put(run("a"));
+                request.result.createObjectStore("drafts", { keyPath: "id" }).put(draft("b"));
+                request.result.createObjectStore("settings").put({ 3: [[100]] }, "plans");
+            };
+            request.onsuccess = () => {
+                request.result.close();
+                resolve();
+            };
+        });
+        const store = openStore(name);
+
+        expect(await store.load()).toEqual({
+            runs: [run("a")],
+            drafts: [draft("b")],
+            plans: { ...NO_PLANS, plans: { 3: [[100]] } },
+        });
+        expect((await store.unsent()).map((r) => r.id)).toEqual(["a"]);
+    });
+
+    test("a deleted record is empty, even while it was open", async () => {
+        const name = `store-${named++}`;
+        const store = openStore(name);
+        await store.saveRun(run("a"));
+        await deleteStore(name);
+
+        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS });
+        expect(await store.unsent()).toEqual([]);
+    });
 });

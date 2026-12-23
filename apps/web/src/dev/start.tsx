@@ -2,7 +2,7 @@ import { dayKeyFor, type PiDigits } from "@spidrun/core";
 import { render } from "solid-js/web";
 
 import type { Account } from "../account/account";
-import { openStore } from "../account/store";
+import { deleteStore, openStore } from "../account/store";
 import type { Place, Tab } from "../screens/home/Home";
 import { typeAlong } from "./autopilot";
 import { DevTools } from "./DevTools";
@@ -40,14 +40,6 @@ export function playAs(player: PlayerId | null, scene?: Scene): void {
     location.reload();
 }
 
-function forget(name: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const request = indexedDB.deleteDatabase(name);
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error);
-    });
-}
-
 export interface Dev {
     /** The record to open, when it isn't the device's own. */
     record: string | null;
@@ -73,7 +65,7 @@ export async function startDev(now: number): Promise<Dev> {
     }
 
     if (player !== null && asked !== null) {
-        await forget(RECORD);
+        await deleteStore(RECORD);
         const store = openStore(RECORD);
 
         for (const run of PLAYERS[player].runs(dayKeyFor(new Date(now), 0), now)) {
