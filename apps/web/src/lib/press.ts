@@ -4,11 +4,16 @@ const DOWN = 70;
 const MAYBE_SCROLL = 80;
 /** In a list a finger that moved this far may be scrolling it, in px. */
 const MOVED = 6;
+/** Android gives no click after a touch held about this long, in ms. */
+const LONG = 400;
+/** A list that scrolled this recently is still moving, in ms. */
+const MOVING = 100;
 /** A finger this far outside still counts as on the button, in px. */
 const NEAR = 14;
 
 const releases = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 let seen: Promise<void> = Promise.resolve();
+let scrolledAt = Number.NEGATIVE_INFINITY;
 
 function scrolls(el: HTMLElement): boolean {
     for (let at = el.parentElement; at !== null; at = at.parentElement) {
@@ -50,6 +55,8 @@ function press(button: HTMLElement, start: PointerEvent, touched: Element): void
     const listen = { signal: over.signal, capture: true };
     const isTouch = start.pointerType === "touch";
     const inList = scrolls(button);
+    const touchedAt = performance.now();
+    const isMoving = touchedAt - scrolledAt < MOVING;
     const box = button.getBoundingClientRect();
     let downAt: number | null = null;
 
@@ -133,8 +140,11 @@ function press(button: HTMLElement, start: PointerEvent, touched: Element): void
         (event) => {
             const [finger] = (event as TouchEvent).changedTouches;
 
-            // A list decides itself: a tap may only have stopped its scrolling. Keys have acted at the touch already.
-            if (!finger || !lift(finger) || inList || start.defaultPrevented || !canClick(button)) {
+            // A list decides itself about a tap, which may only have stopped its scrolling.
+            const isTheirs = inList && (isMoving || performance.now() - touchedAt < LONG);
+
+            // Keys have acted at the touch already.
+            if (!finger || !lift(finger) || isTheirs || start.defaultPrevented || !canClick(button)) {
                 return;
             }
 
@@ -167,6 +177,13 @@ function press(button: HTMLElement, start: PointerEvent, touched: Element): void
  * `:active` can't do that on Android: it comes late, stays on after the lift, and is never there for a quick tap.
  */
 export function watchPresses(): void {
+    document.addEventListener(
+        "scroll",
+        () => {
+            scrolledAt = performance.now();
+        },
+        { capture: true, passive: true },
+    );
     document.addEventListener(
         "pointerdown",
         (event) => {

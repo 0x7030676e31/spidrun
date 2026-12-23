@@ -150,6 +150,28 @@ test("a tap that slides a little counts once, and one that slides off doesn't", 
     expect(errors).toEqual([]);
 });
 
+test("a row held for long and then let go is pressed once", async () => {
+    const { page, errors } = await openApp(site, context);
+    await firstRun(page, 5);
+    await endRun(page);
+    await pastResult(page, "Done");
+    await page.getByRole("button", { name: /^Profile/ }).tap();
+    await button(page, "Settings").tap();
+    const row = page.getByRole("switch", { name: /^Show the time/ });
+    const before = await row.getAttribute("aria-checked");
+    await page.waitForTimeout(500);
+
+    const box = await row.boundingBox();
+    const at = { x: (box?.x ?? 0) + 60, y: (box?.y ?? 0) + 25 };
+    const touch = await context.newCDPSession(page);
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+    await page.waitForTimeout(900);
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(400);
+    expect(await row.getAttribute("aria-checked")).not.toBe(before);
+    expect(errors).toEqual([]);
+});
+
 test("focus rings are only for a keyboard", async () => {
     const { page } = await openApp(site, context);
     await button(page, "Start from the beginning").tap();
