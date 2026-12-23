@@ -61,10 +61,7 @@ test("everything a run came to has a page, once and in order", async () => {
     await page.getByText(/^\d+ to level 3$/).waitFor();
     await nextPage(page);
 
-    // Typed without a slip, so its whole chunks are learned too.
-    await page.getByText("Chunks 1–4 are learned.").waitFor();
-    await nextPage(page);
-
+    // Typed without a slip, and still nothing on the path is learned by it.
     await page.getByRole("heading", { name: "1 day streak" }).waitFor();
     await pastResult(page, "Play again");
     await page.getByLabel("3 of 3 lives left").waitFor();
@@ -110,7 +107,7 @@ describe("No Mercy", () => {
         await page.locator("[data-caret]").waitFor();
     };
 
-    test("one slip ends it, and it keeps a best of its own and the last pick", async () => {
+    test("one slip ends it, and it keeps a best of its own but is not picked again", async () => {
         const { page, errors } = await openApp(site, context);
         await start(page);
         await type(page, 1, 14);
@@ -123,11 +120,11 @@ describe("No Mercy", () => {
         await page.reload();
         await toRanked(page);
         await button(page, "Start a run").click();
-        await button(page, "Bring it on").waitFor();
-        await page.getByRole("img", { name: "Last runs: 14" }).waitFor();
-        await page.keyboard.press("ArrowLeft");
         await button(page, "Start").waitFor();
         await page.getByText("Your runs will show up here.").waitFor();
+        await page.keyboard.press("ArrowRight");
+        await button(page, "Bring it on").waitFor();
+        await page.getByRole("img", { name: "Last runs: 14" }).waitFor();
         await page.keyboard.press("Escape");
         await button(page, "Start a run").waitFor();
         expect(errors).toEqual([]);
@@ -145,7 +142,7 @@ describe("No Mercy", () => {
         await expect.poll(isRed).toBe(false);
 
         await button(page, "Start a run").click();
-        await button(page, "Bring it on").waitFor();
+        await page.getByRole("radio", { name: "No Mercy" }).click();
         await expect.poll(isRed).toBe(true);
         await page.keyboard.press("Escape");
         await button(page, "Start a run").waitFor();

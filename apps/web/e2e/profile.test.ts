@@ -2,7 +2,7 @@ import type { BrowserContext } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 
 import { openApp, openSite, type Site } from "./browser";
-import { button, endRun, firstRun, goHome, pastResult } from "./steps";
+import { button, cell, endRun, firstRun, goHome, pastResult } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -49,7 +49,7 @@ test("the portrait opens the profile, and the goal picked there is kept and show
     await page.getByRole("button", { name: /^Free practice/ }).click();
     await page.getByRole("radio", { name: "Your goal 750" }).click();
     await button(page, "Start").click();
-    await page.getByText("750 to go").waitFor();
+    expect(await cell(page, "to go").textContent()).toBe("750");
     expect(errors).toEqual([]);
 });
 

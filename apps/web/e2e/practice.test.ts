@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { miss, openApp, openSite, type Site, stats, type } from "./browser";
-import { answerPrompt, button, pastResult, promptAt, showKnown } from "./steps";
+import { answerPrompt, button, cell, pastResult, promptAt, showKnown } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -28,7 +28,7 @@ async function toPractice(page: Page, digits: number): Promise<void> {
 const radio = (page: Page, name: RegExp) => page.getByRole("radio", { name });
 
 describe("free practice", () => {
-    test("starts and stops where it was told, and remembers it", async () => {
+    test("starts and stops where it was told, and forgets it afterwards", async () => {
         const { page, errors } = await openApp(site, context);
         await toPractice(page, 130);
         const door = page.getByRole("button", { name: /^Free practice/ });
@@ -62,7 +62,7 @@ describe("free practice", () => {
         await type(page, 47, 48);
         await button(page, "Keep going").click();
         await type(page, 47, 50);
-        await page.getByText("4 past the goal").waitFor();
+        expect(await cell(page, "past goal").textContent()).toBe("+4");
         await page.keyboard.press("Escape");
         await page.getByRole("dialog").getByRole("button", { name: "Leave" }).click();
 
@@ -74,7 +74,11 @@ describe("free practice", () => {
         await page.reload();
         await button(page, "Ranked").click();
         await door.click();
-        await expect.poll(() => radio(page, /^A digit to reach/).getAttribute("aria-checked")).toBe("true");
+        await expect.poll(() => radio(page, /^The beginning/).getAttribute("aria-checked")).toBe("true");
+        await expect.poll(() => radio(page, /^No goal/).getAttribute("aria-checked")).toBe("true");
+        await radio(page, /^A digit to reach/).click();
+        await page.keyboard.type("50");
+        await button(page, "Set").click();
         // A start past the goal leaves no goal.
         await radio(page, /^What you've learned/).click();
         await expect.poll(() => radio(page, /^No goal/).getAttribute("aria-checked")).toBe("true");
@@ -194,8 +198,8 @@ describe("complete the sequence", () => {
         await page.reload();
         await button(page, "Ranked").click();
         await door.click();
-        await expect.poll(() => radio(page, /^5$/).getAttribute("aria-checked")).toBe("true");
-        expect(await radio(page, /^Another part/).getAttribute("aria-checked")).toBe("true");
+        await expect.poll(() => radio(page, /^10$/).getAttribute("aria-checked")).toBe("true");
+        expect(await radio(page, /^Another part/).getAttribute("aria-checked")).toBe("false");
         expect(errors).toEqual([]);
     });
 });

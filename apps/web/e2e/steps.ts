@@ -31,6 +31,10 @@ export async function endRun(page: Page): Promise<void> {
     await button(page, "End run").click();
 }
 
+/** The number under the header of a run that has these words below it. */
+export const cell = (page: Page, words: string) =>
+    page.getByRole("paragraph").filter({ hasText: words }).locator("b");
+
 /** Lets the page of a result finish at once, presses its main button and waits until it has gone. */
 export async function nextPage(page: Page): Promise<void> {
     const foot = await page.waitForSelector("[data-actions]", { state: "attached" });

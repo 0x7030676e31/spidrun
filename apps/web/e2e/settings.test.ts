@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 
 import { openApp, openSite, type Site, type } from "./browser";
-import { button, endRun, firstRun, goHome, pastResult, toRanked } from "./steps";
+import { button, cell, endRun, firstRun, goHome, pastResult, toRanked } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -99,7 +99,7 @@ test("a run shows the goal instead of the time when asked to", async () => {
     await page.getByRole("switch", { name: /^Show goal progress/ }).click();
     await startRanked(page);
     await type(page, 1, 10);
-    await page.getByText("90 to go").waitFor();
+    expect(await cell(page, "to go").textContent()).toBe("90");
     expect(await page.getByText("0:0").count()).toBe(0);
     expect(errors).toEqual([]);
 });
@@ -112,7 +112,7 @@ test("the keypad can be changed in the middle of a run without typing into it", 
     expect(await keys(page)).toBe("1234567890");
 
     await page.keyboard.press("Escape");
-    await button(page, "Keyboard settings").click();
+    await page.getByRole("button", { name: /^Keyboard/ }).click();
     await page.getByRole("radio", { name: "7 8 9 on top" }).click();
     await page.keyboard.type("777");
     await page.keyboard.press("Escape");

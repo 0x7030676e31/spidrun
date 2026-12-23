@@ -1,0 +1,126 @@
+import type { BrowserContext, Page } from "playwright-core";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
+
+import { openApp, openSite, type Site, type } from "./browser";
+import { button, firstRun, goHome, showKnown, toRanked } from "./steps";
+
+let site: Site;
+let context: BrowserContext;
+
+beforeAll(async () => {
+    site = await openSite();
+});
+
+afterAll(() => site.close());
+
+beforeEach(async () => {
+    context = await site.browser.newContext({ viewport: { width: 412, height: 860 } });
+});
+
+afterEach(() => context.close());
+
+/** The texts of everything that starts an animation while `act` runs. */
+async function moving(page: Page, act: () => Promise<void>): Promise<string[]> {
+    await page.evaluate(() => {
+        const seen: string[] = [];
+        const note = (el: Element) => seen.push((el.textContent ?? "").trim().slice(0, 40));
+        const animate = Element.prototype.animate;
+        document.addEventListener(
+            "animationstart",
+            ({ target }) => target instanceof Element && note(target),
+        );
+
+        Element.prototype.animate = function (...how) {
+            note(this);
+
+            return animate.apply(this, how);
+        };
+
+        Object.assign(window, { seen });
+    });
+    await act();
+    await page.waitForTimeout(500);
+
+    return page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+}
+
+test("choosing something doesn't bring the whole page in again", async () => {
+    const { page, errors } = await openApp(site, context);
+    await showKnown(page, 130);
+    await button(page, "Ranked").click();
+    await page.getByRole("button", { name: /^Free practice/ }).click();
+    await page.waitForTimeout(700);
+
+    const moved = await moving(page, async () => {
+        await page.getByRole("radio", { name: /^What you've learned/ }).click();
+        await page.waitForTimeout(200);
+        await page.getByRole("radio", { name: /^The beginning/ }).click();
+    });
+
+    // A sentence that changes may fade in, but no row, section or button.
+    expect(moved.filter((text) => /beginning|learned|goal|Start/i.test(text))).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test("the greeting plays once, not again on the way back to it", async () => {
+    const { page, errors } = await openApp(site, context);
+    await button(page, "Start from the beginning").waitFor();
+    await page.waitForTimeout(2500);
+    await button(page, "I already know some").click();
+    await button(page, "Start").waitFor();
+    await button(page, "Back").click();
+
+    // Everything is there at once instead of after the digits have been typed.
+    await button(page, "Start from the beginning").click({ timeout: 500 });
+    expect(errors).toEqual([]);
+});
+
+test("what was typed can be looked at again, and the next key goes back", async () => {
+    const { page, errors } = await openApp(site, context);
+    await firstRun(page, 400);
+    const caret = page.locator("[data-caret]");
+    const line = async () => (await caret.boundingBox())?.y ?? 0;
+    const first = page.locator('[data-pos="1"]');
+    await page.waitForTimeout(500);
+    const resting = await line();
+    expect(await first.count()).toBe(0);
+
+    await page.mouse.move(200, 300);
+    await page.mouse.wheel(0, -4000);
+    await expect.poll(() => first.isVisible()).toBe(true);
+    expect(await line()).toBeGreaterThan(resting + 200);
+
+    await type(page, 401, 401);
+    await expect.poll(async () => Math.round(await line())).toBe(Math.round(resting));
+    expect(errors).toEqual([]);
+});
+
+test("reaching the goal moves nothing at the top of a run", async () => {
+    const { page, errors } = await openApp(site, context);
+    await firstRun(page, 95);
+    const middle = async () => {
+        const box = await page.locator("header output b").boundingBox();
+
+        return box ? Math.round(box.x + box.width / 2) : 0;
+    };
+    const before = await middle();
+    await type(page, 96, 105);
+    await page.waitForTimeout(900);
+
+    expect(Math.abs((await middle()) - before)).toBeLessThanOrEqual(1);
+    expect(errors).toEqual([]);
+});
+
+test("No Mercy isn't still picked the next time", async () => {
+    const { page, errors } = await openApp(site, context);
+    await goHome(page);
+    await toRanked(page);
+    await button(page, "Start a run").click();
+    await page.getByRole("radio", { name: /No Mercy/ }).click();
+    await button(page, "Back").click();
+    await button(page, "Start a run").click();
+    await expect
+        .poll(() => page.getByRole("radio", { name: /No Mercy/ }).getAttribute("aria-checked"))
+        .toBe("false");
+    expect(errors).toEqual([]);
+});
