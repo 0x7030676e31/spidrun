@@ -45,13 +45,14 @@ async function device(who: string, port = 8080) {
     const token = JSON.stringify({ sub: who, email: `${who}@example.com`, email_verified: true });
     const { user } = await signInWithCredential(auth, GoogleAuthProvider.credential(token));
     const store = openStore(`emulator-${count++}`);
-    const cloud = firestoreCloud(db, user.uid);
+    const cloud = firestoreCloud(db, user.uid, async () => auth.currentUser !== null);
     const sync = openSync({ store, cloud, receive: () => {} });
     syncs.push(sync);
 
     return {
         db,
         uid: user.uid,
+        signOut: () => auth.signOut(),
         store,
         cloud,
         sync,
@@ -116,6 +117,16 @@ test("nothing answers without a connection, so it waits", async () => {
     await a.sync.refresh();
 
     expect([a.sync.state(), a.sync.unsent()]).toEqual(["waiting", 1]);
+});
+
+test("someone who was signed out is asked to sign in again, and loses nothing", async () => {
+    const a = await device(someone());
+    await a.sync.refresh();
+    await a.store.saveRun(run("a"));
+    await a.signOut();
+    await a.sync.send();
+
+    expect([a.sync.state(), a.sync.unsent()]).toEqual(["locked", 1]);
 });
 
 test("a deleted account leaves nothing, and the other device is told", async () => {

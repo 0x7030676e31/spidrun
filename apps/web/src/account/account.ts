@@ -84,6 +84,8 @@ export interface Account {
     regroup(chunk: number, plan: Plan): Promise<void>;
     /** Takes in what another device played or changed, once this one has saved it. */
     receive(news: News): void;
+    /** All there is, for the player to keep a copy of. */
+    everything(): { runs: readonly Run[]; plans: Plans };
     /** Notices that a new day has begun. */
     checkDay(): void;
 }
@@ -251,6 +253,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         outcome,
         unsaved: () => waiting().length > 0,
         checkDay,
+        everything: () => ({ runs: runs(), plans: plans().plans }),
 
         begin(activity) {
             const { learning, recall } = totals();

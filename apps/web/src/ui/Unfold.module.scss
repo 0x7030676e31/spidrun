@@ -1,0 +1,22 @@
+.fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+        grid-template-rows 220ms var(--ease-settle),
+        opacity 180ms ease-out;
+
+    > div {
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    &[data-open] {
+        grid-template-rows: 1fr;
+        opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}

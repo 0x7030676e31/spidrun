@@ -59,6 +59,26 @@
         text-shadow: 0 1px 0 var(--go-low);
         transform: translateX(-50%);
     }
+
+    // Larger to touch than it looks.
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -8px;
+    }
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .badge {
+        animation: none;
+    }
 }
 
 .face {
@@ -74,4 +94,27 @@
         width: 100%;
         transform: translateY(1px);
     }
+}
+
+.badge {
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    background: var(--track);
+    color: var(--text);
+    animation: arrive 260ms var(--ease-settle);
+
+    svg {
+        width: 14px;
+    }
+}
+
+.badge[data-trouble="fail"] {
+    color: var(--gold);
 }

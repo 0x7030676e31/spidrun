@@ -31,4 +31,9 @@
     min-height: 48px;
     margin-top: 10px;
     color: var(--quiet);
+
+    // For what can't be taken back.
+    &[data-grave] {
+        color: var(--wrong-ink);
+    }
 }

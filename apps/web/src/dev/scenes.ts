@@ -1,15 +1,33 @@
 import { type Activity, xpToReach } from "@spidrun/core";
 
 import type { Place, Tab } from "../screens/home/Home";
+import type { SignInProblem } from "../sync/identity";
 import type { Typing } from "./autopilot";
 import type { PlayerId } from "./players";
+import type { PretendCloud } from "./pretendCloud";
+
+/** Signing in and the account, made up. */
+export interface PretendAccount {
+    /** Left out for a guest. */
+    signedIn?: boolean;
+    /** Sessions the account doesn't have. */
+    unsent?: number;
+    mood?: PretendCloud["mood"];
+    /** What goes wrong when signing in. */
+    problem?: SignInProblem;
+    /** A chunk whose groups another device changed too. */
+    clash?: number;
+    /** Deleted on another device. */
+    deleted?: boolean;
+}
 
 /** A place in the app: whose progress it has, and what is started and typed to get there. */
 export interface Scene {
     name: string;
     player: PlayerId;
     tab?: Tab;
-    place?: Place;
+    place?: Place | "invite";
+    account?: PretendAccount;
     /** Which mode was picked last in the room. */
     mercy?: boolean;
     activity?: Activity;
@@ -62,6 +80,28 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Free, typing", player: "month", activity: free(1700, 1800), typing: { to: 60, slips: 1 } },
         { name: "Free, goal", player: "month", activity: free(0, 50), typing: { to: 50 } },
         { name: "Free, past the goal", player: "month", activity: free(0, 50), typing: { to: 62 } },
+    ],
+    Account: [
+        {
+            name: "First session, then sign-in",
+            player: "new",
+            activity: { mode: "learn", chunk: 1, section: 0 },
+            typing: { to: "end" },
+        },
+        { name: "Sign-in, asked once", player: "week", place: "invite" },
+        { name: "Sign-in, from the portrait", player: "week", place: "account" },
+        { name: "Sign-in, blocked", player: "week", place: "account", account: { problem: "blocked" } },
+        { name: "All saved", player: "month", place: "account", account: { signedIn: true } },
+        { name: "No connection", player: "month", account: { signedIn: true, unsent: 3, mood: "away" } },
+        { name: "Refused", player: "month", account: { signedIn: true, unsent: 3, mood: "refused" } },
+        {
+            name: "Sign in again",
+            player: "month",
+            place: "account",
+            account: { signedIn: true, unsent: 1, mood: "locked" },
+        },
+        { name: "Two sets of groups", player: "month", account: { signedIn: true, clash: 18 } },
+        { name: "Deleted elsewhere", player: "month", account: { signedIn: true, deleted: true } },
     ],
     "Perfect pass": [
         { name: "Offer", player: "month", activity: LAST, typing: { to: "end" } },

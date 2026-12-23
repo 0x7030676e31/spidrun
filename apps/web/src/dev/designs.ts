@@ -14,6 +14,14 @@ export const DESIGNS = {
         name: "Perfect pass, when it's passed",
         options: { gather: "Digits become the medal", light: "Light runs through" },
     },
+    invite: {
+        name: "Sign-in, after the first session",
+        options: { page: "Own page", sheet: "From below", card: "Card on Today" },
+    },
+    sync: {
+        name: "Not in the account yet",
+        options: { face: "On the portrait", line: "Line under the top bar" },
+    },
 } as const;
 
 export type DesignId = keyof typeof DESIGNS;

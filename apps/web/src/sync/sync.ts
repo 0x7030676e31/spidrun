@@ -8,9 +8,10 @@ import { partsFor } from "./parts";
 
 /**
  * `saved`: the cloud has everything. `waiting`: something is only on this device until there's a connection.
- * `refused`: the cloud won't take it. `gone`: the account was deleted, from here or another device.
+ * `refused`: the cloud won't take it. `locked`: the player has to sign in again.
+ * `gone`: the account was deleted, from here or another device.
  */
-export type SyncState = "saved" | "sending" | "waiting" | "refused" | "gone";
+export type SyncState = "saved" | "sending" | "waiting" | "refused" | "locked" | "gone";
 
 export interface Sync {
     state: Accessor<SyncState>;
@@ -27,6 +28,8 @@ export interface SyncSetup {
     store: Store;
     cloud: Cloud;
     receive: (news: News) => void;
+    /** Called once when the account turns out to be deleted. */
+    onGone?: () => void;
 }
 
 /** The first wait before trying again, in milliseconds. It doubles each time up to the last. */
@@ -35,12 +38,14 @@ const LAST_WAIT = 300_000;
 /** Two devices changing groups at once settle after a round or two. */
 const ROUNDS = 5;
 
+class Stopped extends Error {}
+
 const NOTHING_SEEN: CloudMark = { format: PACK_FORMAT, since: 0, sizes: {}, plansRev: 0 };
 
 type Task = "send" | "refresh";
 
 /** Keeps this device and the account in the cloud the same. The screens never wait for it. */
-export function openSync({ store, cloud, receive }: SyncSetup): Sync {
+export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
     const [state, setState] = createSignal<SyncState>("saved");
     const [unsent, setUnsent] = createSignal(0);
     let next: Task | null = null;
@@ -50,11 +55,22 @@ export function openSync({ store, cloud, receive }: SyncSetup): Sync {
     let fails = 0;
     let alarm: ReturnType<typeof setTimeout> | undefined;
 
+    /** Waits for the cloud. Once stopped nothing more is written, as the record may be deleted already. */
+    const from = async <T>(answer: Promise<T>): Promise<T> => {
+        const value = await answer;
+
+        if (stopped) {
+            throw new Stopped();
+        }
+
+        return value;
+    };
+
     /** Reads what is new and keeps it. */
     const pull = async (): Promise<void> => {
         const kept = await store.mark();
         const seen = kept?.format === PACK_FORMAT ? kept : NOTHING_SEEN;
-        const { runs, sizes, plans, until } = await cloud.changes(seen.since);
+        const { runs, sizes, plans, until } = await from(cloud.changes(seen.since));
         let plansRev = seen.plansRev;
 
         if (plans && plans.rev !== plansRev) {
@@ -80,7 +96,7 @@ export function openSync({ store, cloud, receive }: SyncSetup): Sync {
         let sizes = mark.sizes;
 
         for (const { name, runs, size } of partsFor(await store.unsent(), sizes)) {
-            await cloud.addRuns(name, runs);
+            await from(cloud.addRuns(name, runs));
             sizes = { ...sizes, [name]: size };
             await store.confirm(runs, { ...mark, sizes });
         }
@@ -95,7 +111,7 @@ export function openSync({ store, cloud, receive }: SyncSetup): Sync {
                 return;
             }
 
-            if (await cloud.putPlans(plans, mark.plansRev + 1)) {
+            if (await from(cloud.putPlans(plans, mark.plansRev + 1))) {
                 await store.changePlans((mine) => ({ ...mine, known: plans }));
                 await store.confirm([], { ...mark, plansRev: mark.plansRev + 1 });
             } else {
@@ -107,8 +123,8 @@ export function openSync({ store, cloud, receive }: SyncSetup): Sync {
     /** Makes the account the first time. Later on, false when it isn't there any more. */
     const find = async (): Promise<boolean> => {
         if ((await store.mark()) === null) {
-            await cloud.open();
-        } else if (!(await cloud.exists())) {
+            await from(cloud.open());
+        } else if (!(await from(cloud.exists()))) {
             return false;
         }
 
@@ -135,13 +151,17 @@ export function openSync({ store, cloud, receive }: SyncSetup): Sync {
     };
 
     const failed = async (error: unknown): Promise<SyncState> => {
+        if (error instanceof Stopped) {
+            return "waiting";
+        }
+
         if (!(error instanceof CloudError)) {
             console.warn("could not sync", error);
             return "refused";
         }
 
-        if (error.kind === "away") {
-            return "waiting";
+        if (error.kind !== "refused") {
+            return error.kind === "away" ? "waiting" : "locked";
         }
 
         // An account deleted on another device refuses everything, so look before calling it a failure.
@@ -167,17 +187,19 @@ export function openSync({ store, cloud, receive }: SyncSetup): Sync {
             next = null;
             setState("sending");
             const ended = await once(task).catch(failed);
-            await count();
 
             if (stopped) {
                 return;
             }
+
+            await count();
 
             setState(ended);
             fails = ended === "saved" ? 0 : fails + 1;
 
             if (ended === "gone") {
                 stop();
+                onGone?.();
             } else if (ended !== "saved") {
                 alarm = setTimeout(
                     () => void ask("refresh"),

@@ -1,4 +1,4 @@
-import type { Activity, Mode, PiDigits } from "@spidrun/core";
+import type { Activity, Mode, PiDigits, Plan } from "@spidrun/core";
 import {
     batch,
     createEffect,
@@ -15,7 +15,14 @@ import type { Account } from "./account/account";
 import { isDesign } from "./dev/designs";
 import { goAway, isCalm, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
+import { isNative } from "./lib/platform";
 import { pressSeen } from "./lib/press";
+import { remember } from "./lib/remember";
+import { saveFile } from "./lib/saveFile";
+import { syncWords } from "./lib/syncWords";
+import { AccountPage } from "./screens/account/AccountPage";
+import { ClashSheet } from "./screens/account/ClashSheet";
+import { InvitePage, InviteSheet } from "./screens/account/Invite";
 import { Digits } from "./screens/digits/Digits";
 import { Free } from "./screens/free/Free";
 import { Hello } from "./screens/Hello";
@@ -29,32 +36,76 @@ import { Room } from "./screens/room/Room";
 import { LessonScreen } from "./screens/run/LessonScreen";
 import { RunScreen } from "./screens/run/RunScreen";
 import { Sequence } from "./screens/sequence/Sequence";
+import type { Membership } from "./sync/membership";
+import type { Sync, SyncState } from "./sync/sync";
+import { Button } from "./ui/Button";
+import { Sheet } from "./ui/Sheet";
 
 /** How long the last digit stays before the run makes room for what follows. */
 const LAST_LOOK = 520;
 const FADE = 130;
+/** What just changed on the path is seen before anything is asked in front of it. */
+const FIRST_LOOK = 900;
+/** Coming back sooner than this doesn't ask the cloud for news again. */
+const FRESH = 60_000;
+
+/** Which screen the player is on. It outlives the app when signing in starts it again. */
+export interface Where {
+    tab: Tab;
+    /** `invite` asks to sign in. */
+    place: Place | "invite" | null;
+}
 
 interface AppProps {
     account: Account;
+    member: Membership;
+    /** Null for a guest. */
+    sync: Sync | null;
     pi: PiDigits;
     now: () => number;
-    tab?: Tab;
-    place?: Place;
+    /** Where to begin. It is kept up to date. */
+    where: Where;
+    /** The account was deleted on another device, which is why the app started again. */
+    deleted: boolean;
     /** What holds the app, to fade one screen out before the next. */
     root: Element;
 }
 
 /** Which screen shows follows from the account; only the pauses between them and the open tab are kept here. */
 export function App(props: AppProps) {
-    const { account } = props;
-    const [greeted, setGreeted] = createSignal(!account.overview().fresh);
-    const [tab, setTab] = createSignal<Tab>(props.tab ?? "today");
-    const [place, setPlace] = createSignal<Place | null>(props.place ?? null);
+    const { account, member, sync, where } = props;
+    const [greeted, setGreeted] = createSignal(false);
+    // Progress can also come from the account, after signing in on a new device.
+    const isNew = () => !greeted() && account.overview().fresh;
+    const [tab, setTab] = createSignal<Tab>(where.tab);
+    const [place, setPlace] = createSignal(where.place);
     const [isHot, setHot] = createSignal(false);
     const [news, setNews] = createSignal<News | null>(null);
     const [leaving, setLeaving] = createSignal(false);
     const [spots, setSpots] = createSignal<Spot[]>([]);
     const [lit, setLit] = createSignal(false);
+    const [invited, setInvited] = remember("invited", false);
+    const [clashing, setClashing] = createSignal<Activity | null>(null);
+    const [deleted, setDeleted] = createSignal(props.deleted);
+    const wantsInvite = () =>
+        member.canSignIn && member.person === null && !invited() && !account.overview().fresh;
+    const inviteAs = () =>
+        __DEV_UI__ && isDesign("invite", "sheet")
+            ? "sheet"
+            : __DEV_UI__ && isDesign("invite", "card")
+              ? "card"
+              : "page";
+    // Trying again in the background says nothing new.
+    const synced = createMemo<SyncState>((before) => {
+        const state = sync?.state() ?? "saved";
+
+        return state === "sending" ? before : state;
+    }, "saved");
+    const syncTrouble = createMemo(() => {
+        const words = syncWords(synced(), sync?.unsent() ?? 0);
+
+        return words.trouble && words;
+    });
     const ending = createMemo(() => {
         const outcome = account.outcome();
 
@@ -102,7 +153,55 @@ export function App(props: AppProps) {
         });
     };
 
-    const start = (activity: Activity): void => void leave(() => begin(activity));
+    const start = (activity: Activity): void => {
+        if ("chunk" in activity && activity.chunk in account.clashes()) {
+            setClashing(activity);
+        } else {
+            void leave(() => begin(activity));
+        }
+    };
+
+    const settleClash = async (chunk: number, plan: Plan): Promise<void> => {
+        const activity = clashing();
+
+        try {
+            await account.regroup(chunk, plan);
+        } catch (error) {
+            console.warn("could not keep the groups", error);
+        }
+
+        setClashing(null);
+
+        if (activity) {
+            void leave(() => begin(activity));
+        }
+    };
+
+    /** Once, after the first session that counted. */
+    const invite = (): void => {
+        if (!wantsInvite() || inviteAs() === "card") {
+            return;
+        }
+
+        if (inviteAs() === "page") {
+            setInvited(true);
+            setPlace("invite");
+            return;
+        }
+
+        setTimeout(() => {
+            if (place() === null && account.session() === null) {
+                setInvited(true);
+                setPlace("invite");
+            }
+        }, FIRST_LOOK);
+    };
+
+    const download = (): void => {
+        const { runs, plans } = account.everything();
+        const day = account.overview().today.day;
+        saveFile(`spidrun-${day}.json`, JSON.stringify({ app: "spidrun", day, runs, plans }, null, 2));
+    };
 
     const putAway = (): void => {
         const outcome = account.outcome();
@@ -119,6 +218,7 @@ export function App(props: AppProps) {
             }
 
             account.close();
+            invite();
         });
     };
 
@@ -181,6 +281,11 @@ export function App(props: AppProps) {
         document.documentElement.toggleAttribute("data-heat", isRed);
     });
 
+    createEffect(() => {
+        where.tab = tab();
+        where.place = place() === "account" ? "account" : null;
+    });
+
     createEffect(on(account.outcome, () => void settle(), { defer: true }));
 
     onMount(() => {
@@ -189,17 +294,32 @@ export function App(props: AppProps) {
             putAway();
         }
 
+        let looked = props.now();
+        const look = (): void => {
+            looked = props.now();
+            void sync?.refresh();
+        };
         const notice = (): void => {
             if (document.visibilityState === "visible") {
                 account.checkDay();
             }
         };
+        const comeBack = (): void => {
+            notice();
+
+            if (document.visibilityState === "visible" && props.now() - looked > FRESH) {
+                look();
+            }
+        };
         const timer = setInterval(notice, 30_000);
 
-        document.addEventListener("visibilitychange", notice);
+        look();
+        document.addEventListener("visibilitychange", comeBack);
+        window.addEventListener("online", look);
         onCleanup(() => {
             clearInterval(timer);
-            document.removeEventListener("visibilitychange", notice);
+            document.removeEventListener("visibilitychange", comeBack);
+            window.removeEventListener("online", look);
         });
     });
 
@@ -216,121 +336,178 @@ export function App(props: AppProps) {
     };
 
     return (
-        <Switch
-            fallback={
-                <Home
-                    tab={tab()}
-                    overview={account.overview()}
-                    plans={account.plans()}
-                    pi={props.pi}
-                    news={news()}
-                    onTab={(next) => {
-                        setNews(null);
-                        setTab(next);
-                    }}
-                    onStart={start}
-                    onOpen={open}
-                    onRegroup={account.regroup}
-                />
-            }
-        >
-            <Match when={showing() && account.outcome()} keyed>
-                {(outcome) => (
-                    <Result
-                        outcome={outcome}
-                        pages={pages()}
-                        actions={actionsOf(endingOf(outcome, account.plans()))}
+        <>
+            <Switch
+                fallback={
+                    <Home
+                        tab={tab()}
+                        overview={account.overview()}
                         plans={account.plans()}
                         pi={props.pi}
-                        spots={spots()}
-                        unsaved={account.unsaved()}
-                        onSaveAgain={() => void account.saveAgain()}
+                        news={news()}
+                        sync={syncTrouble()}
+                        syncAt={__DEV_UI__ && isDesign("sync", "line") ? "line" : "face"}
+                        canSignIn={member.canSignIn}
+                        invites={inviteAs() === "card" && wantsInvite()}
+                        onInvited={() => setInvited(true)}
+                        onTab={(next) => {
+                            setNews(null);
+                            setTab(next);
+                        }}
                         onStart={start}
-                        onDone={close}
+                        onOpen={open}
+                        onRegroup={account.regroup}
                     />
-                )}
-            </Match>
-            <Match when={isStepwise(account.session()?.mode) && account.session()}>
-                {(session) => (
-                    <LessonScreen
-                        session={session()}
+                }
+            >
+                <Match when={showing() && account.outcome()} keyed>
+                    {(outcome) => (
+                        <Result
+                            outcome={outcome}
+                            pages={pages()}
+                            actions={actionsOf(endingOf(outcome, account.plans()))}
+                            plans={account.plans()}
+                            pi={props.pi}
+                            spots={spots()}
+                            unsaved={account.unsaved()}
+                            onSaveAgain={() => void account.saveAgain()}
+                            onStart={start}
+                            onDone={close}
+                        />
+                    )}
+                </Match>
+                <Match when={isStepwise(account.session()?.mode) && account.session()}>
+                    {(session) => (
+                        <LessonScreen
+                            session={session()}
+                            pi={props.pi}
+                            leaving={leaving()}
+                            onDigit={account.type}
+                            onEnd={() => void account.end()}
+                            onPeek={account.peek}
+                            onHide={account.hide}
+                            onCarryOn={() => stay(account.carryOn)}
+                            onRepeat={() => stay(account.repeat)}
+                        />
+                    )}
+                </Match>
+                <Match when={account.session()}>
+                    {(session) => (
+                        <RunScreen
+                            session={session()}
+                            pi={props.pi}
+                            now={props.now}
+                            furthest={account.overview().learning.furthest}
+                            slipped={slipped()}
+                            leaving={leaving()}
+                            plans={account.plans()}
+                            lit={lit()}
+                            onDigit={account.type}
+                            onEnd={() => void account.end()}
+                            onPeek={account.peek}
+                            // At once, so no digit typed right after it is lost. The panel shows the press as it goes.
+                            onCarryOn={account.carryOn}
+                            // Trying again winds the same lines back.
+                            onStart={(next) => (next.mode === "pass" ? stay(() => begin(next)) : start(next))}
+                            onClose={closeRun}
+                            onLit={() => void onLit()}
+                        />
+                    )}
+                </Match>
+                <Match when={place() === "known"}>
+                    <Prep onStart={() => start({ mode: "place" })} onBack={() => open(null)} />
+                </Match>
+                <Match when={place() === "room"}>
+                    <Room
+                        overview={account.overview()}
                         pi={props.pi}
-                        leaving={leaving()}
-                        onDigit={account.type}
-                        onEnd={() => void account.end()}
-                        onPeek={account.peek}
-                        onHide={account.hide}
-                        onCarryOn={() => stay(account.carryOn)}
-                        onRepeat={() => stay(account.repeat)}
+                        onHeat={setHot}
+                        onStart={(mode) => start({ mode })}
+                        onBack={() => open(null)}
                     />
-                )}
-            </Match>
-            <Match when={account.session()}>
-                {(session) => (
-                    <RunScreen
-                        session={session()}
+                </Match>
+                <Match when={place() === "free"}>
+                    <Free
+                        overview={account.overview()}
                         pi={props.pi}
-                        now={props.now}
-                        furthest={account.overview().learning.furthest}
-                        slipped={slipped()}
-                        leaving={leaving()}
+                        onStart={start}
+                        onBack={() => open(null)}
+                    />
+                </Match>
+                <Match when={place() === "review"}>
+                    <Review overview={account.overview()} onStart={start} onBack={() => open(null)} />
+                </Match>
+                <Match when={place() === "sequence"}>
+                    <Sequence
+                        overview={account.overview()}
+                        pi={props.pi}
+                        onStart={start}
+                        onBack={() => open(null)}
+                    />
+                </Match>
+                <Match when={place() === "digits"}>
+                    <Digits
+                        overview={account.overview()}
                         plans={account.plans()}
-                        lit={lit()}
-                        onDigit={account.type}
-                        onEnd={() => void account.end()}
-                        onPeek={account.peek}
-                        // At once, so no digit typed right after it is lost. The panel shows the press as it goes.
-                        onCarryOn={account.carryOn}
-                        // Trying again winds the same lines back.
-                        onStart={(next) => (next.mode === "pass" ? stay(() => begin(next)) : start(next))}
-                        onClose={closeRun}
-                        onLit={() => void onLit()}
+                        pi={props.pi}
+                        onBack={() => open(null)}
                     />
-                )}
-            </Match>
-            <Match when={place() === "known"}>
-                <Prep onStart={() => start({ mode: "place" })} onBack={() => open(null)} />
-            </Match>
-            <Match when={place() === "room"}>
-                <Room
-                    overview={account.overview()}
-                    pi={props.pi}
-                    onHeat={setHot}
-                    onStart={(mode) => start({ mode })}
-                    onBack={() => open(null)}
-                />
-            </Match>
-            <Match when={place() === "free"}>
-                <Free overview={account.overview()} pi={props.pi} onStart={start} onBack={() => open(null)} />
-            </Match>
-            <Match when={place() === "review"}>
-                <Review overview={account.overview()} onStart={start} onBack={() => open(null)} />
-            </Match>
-            <Match when={place() === "sequence"}>
-                <Sequence
-                    overview={account.overview()}
-                    pi={props.pi}
-                    onStart={start}
-                    onBack={() => open(null)}
-                />
-            </Match>
-            <Match when={place() === "digits"}>
-                <Digits
-                    overview={account.overview()}
-                    plans={account.plans()}
-                    pi={props.pi}
-                    onBack={() => open(null)}
-                />
-            </Match>
-            <Match when={!greeted()}>
-                <Hello
-                    onStart={() => start({ mode: "learn", chunk: 1, section: 0 })}
-                    onShowKnown={() => open("known")}
-                />
-            </Match>
-        </Switch>
+                </Match>
+                <Match when={place() === "account"}>
+                    <AccountPage
+                        person={member.person}
+                        state={synced()}
+                        unsent={sync?.unsent() ?? 0}
+                        onPrepare={member.prepare}
+                        onSignIn={member.signIn}
+                        onSignOut={member.signOut}
+                        onErase={member.erase}
+                        onTryAgain={() => void sync?.refresh()}
+                        onDownload={isNative() ? undefined : download}
+                        onBack={() => open(null)}
+                    />
+                </Match>
+                <Match when={place() === "invite" && inviteAs() === "page"}>
+                    <InvitePage
+                        onPrepare={member.prepare}
+                        onSignIn={member.signIn}
+                        onLater={() => open(null)}
+                    />
+                </Match>
+                <Match when={isNew()}>
+                    <Hello
+                        onStart={() => start({ mode: "learn", chunk: 1, section: 0 })}
+                        onShowKnown={() => open("known")}
+                        onSignIn={member.canSignIn && !member.person ? () => open("account") : undefined}
+                    />
+                </Match>
+            </Switch>
+            <InviteSheet
+                open={place() === "invite" && inviteAs() === "sheet"}
+                onPrepare={member.prepare}
+                onSignIn={member.signIn}
+                onLater={() => setPlace(null)}
+            />
+            <ClashSheet
+                chunk={chunkIn(clashing())}
+                plans={account.plans()}
+                clashes={account.clashes()}
+                pi={props.pi}
+                onPick={(chunk, plan) => void settleClash(chunk, plan)}
+                onClose={() => setClashing(null)}
+            />
+            <Sheet open={deleted()} title="Your account was deleted" onClose={() => setDeleted(false)}>
+                <p>That was done on another device, so this one starts over.</p>
+                <Button kind="main" onClick={() => setDeleted(false)}>
+                    OK
+                </Button>
+            </Sheet>
+        </>
     );
 }
+
+const chunkIn = (activity: Activity | null): number | null =>
+    activity && "chunk" in activity ? activity.chunk : null;
 
 const STEPWISE: ReadonlySet<Mode> = new Set(["learn", "checkpoint", "review", "sequence"]);
 const isStepwise = (mode: Mode | undefined): boolean => mode !== undefined && STEPWISE.has(mode);

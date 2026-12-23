@@ -28,6 +28,20 @@ export const TickIcon = () => (
     </Stroke>
 );
 
+/** A cloud that can't be reached. */
+export const WaitIcon = () => (
+    <Stroke width={2.5}>
+        <path d="M8.2 6.6A6 6 0 0 1 17.6 10a4.2 4.2 0 0 1 2.9 6.6M16.5 18.5H7a4.5 4.5 0 0 1-1-8.9M4 4l16.5 16.5" />
+    </Stroke>
+);
+
+export const AlertIcon = () => (
+    <Stroke width={2.75}>
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M12 7.2v5.6M12 16.6v.01" />
+    </Stroke>
+);
+
 export const NextIcon = () => (
     <Stroke width={3}>
         <path d="m9 5 7 7-7 7" />

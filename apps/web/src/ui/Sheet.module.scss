@@ -34,6 +34,12 @@
         font-size: 1.375rem;
         font-weight: 1000;
         line-height: 1.35;
+        text-wrap: balance;
+
+        // Clear of the cross.
+        &:has(+ .cross) {
+            padding-right: 40px;
+        }
     }
 
     p {

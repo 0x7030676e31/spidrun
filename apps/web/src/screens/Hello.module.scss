@@ -61,6 +61,10 @@
 
 .foot {
     padding: var(--s3) 20px calc(20px + env(safe-area-inset-bottom));
+
+    > button + button + button {
+        margin-top: 0;
+    }
 }
 
 @keyframes breathe {

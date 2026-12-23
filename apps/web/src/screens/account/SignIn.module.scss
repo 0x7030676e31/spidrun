@@ -1,0 +1,50 @@
+@use "../../styles/mixins" as *;
+
+.ways {
+    button {
+        @include raised(var(--line), 4px);
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 54px;
+        margin-bottom: 14px;
+        padding: 8px 16px;
+        border: 2px solid var(--line);
+        border-radius: var(--r-control);
+        background: var(--plate);
+        font-size: 1.0625rem;
+        font-weight: 900;
+    }
+
+    svg {
+        flex: none;
+        width: 22px;
+    }
+
+    [data-asking] svg {
+        animation: wait 1.1s ease-in-out infinite;
+    }
+
+    p {
+        padding: 2px 0 8px;
+        color: var(--wrong-ink);
+        text-align: center;
+        text-wrap: balance;
+    }
+}
+
+@keyframes wait {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ways [data-asking] svg {
+        animation: none;
+        opacity: 0.6;
+    }
+}

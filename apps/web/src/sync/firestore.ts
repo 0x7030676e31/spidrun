@@ -27,12 +27,32 @@ const PATIENCE = 20_000;
 /** The most deletions in one batch. */
 const BATCH = 400;
 
-const REFUSALS = new Set(["permission-denied", "unauthenticated", "invalid-argument", "failed-precondition"]);
+const REFUSALS = new Set(["permission-denied", "invalid-argument", "failed-precondition"]);
 
 /** One account in Firestore, through its small client that keeps nothing on the device. */
-export function firestoreCloud(db: Firestore, uid: string): Cloud {
+export function firestoreCloud(db: Firestore, uid: string, isSignedIn: () => Promise<boolean>): Cloud {
     const root = doc(db, "accounts", uid);
     const plansAt = doc(root, "settings", PLANS);
+
+    /** Gives up after a while, and says why in the app's own terms. */
+    const answered = async <T>(ask: () => Promise<T>): Promise<T> => {
+        let alarm: ReturnType<typeof setTimeout> | undefined;
+        const late = new Promise<never>((_, reject) => {
+            alarm = setTimeout(() => reject(new Error("no answer")), PATIENCE);
+        });
+
+        try {
+            if (!(await Promise.race([isSignedIn(), late]))) {
+                throw new CloudError("locked", "nobody is signed in");
+            }
+
+            return await Promise.race([ask(), late]);
+        } catch (error) {
+            throw error instanceof CloudError ? error : new CloudError(kindOf(error), error);
+        } finally {
+            clearTimeout(alarm);
+        }
+    };
 
     const exists = async (): Promise<boolean> => (await getDoc(root)).exists();
 
@@ -78,46 +98,44 @@ export function firestoreCloud(db: Firestore, uid: string): Cloud {
     };
 
     return {
-        exists: () => answered(exists()),
+        exists: () => answered(exists),
 
-        open: () => answered(make()),
+        open: () => answered(make),
 
         changes: (since) =>
-            answered(
-                (async () => {
-                    const [parts, settings] = await Promise.all([
-                        getDocs(newerThan("runs", since)),
-                        getDocs(newerThan("settings", since)),
-                    ]);
-                    const runs: Run[] = [];
-                    const sizes: Record<string, number> = {};
-                    let until = since;
+            answered(async () => {
+                const [parts, settings] = await Promise.all([
+                    getDocs(newerThan("runs", since)),
+                    getDocs(newerThan("settings", since)),
+                ]);
+                const runs: Run[] = [];
+                const sizes: Record<string, number> = {};
+                let until = since;
 
-                    for (const part of parts.docs) {
-                        const { runs: packed, at } = part.data();
-                        const read = Object.entries(packed).flatMap(([id, run]) => unpackRun(id, run) ?? []);
-                        runs.push(...read);
-                        sizes[part.id] = read.reduce((sum, run) => sum + sizeOfRun(run), 0);
-                        until = Math.max(until, at.toMillis());
-                    }
+                for (const part of parts.docs) {
+                    const { runs: packed, at } = part.data();
+                    const read = Object.entries(packed).flatMap(([id, run]) => unpackRun(id, run) ?? []);
+                    runs.push(...read);
+                    sizes[part.id] = read.reduce((sum, run) => sum + sizeOfRun(run), 0);
+                    until = Math.max(until, at.toMillis());
+                }
 
-                    for (const setting of settings.docs) {
-                        until = Math.max(until, setting.data().at.toMillis());
-                    }
+                for (const setting of settings.docs) {
+                    until = Math.max(until, setting.data().at.toMillis());
+                }
 
-                    const changed = settings.docs.find((setting) => setting.id === PLANS)?.data();
+                const changed = settings.docs.find((setting) => setting.id === PLANS)?.data();
 
-                    return {
-                        runs,
-                        sizes,
-                        plans: changed ? { plans: unpackPlans(changed.value), rev: changed.rev } : null,
-                        until,
-                    };
-                })(),
-            ),
+                return {
+                    runs,
+                    sizes,
+                    plans: changed ? { plans: unpackPlans(changed.value), rev: changed.rev } : null,
+                    until,
+                };
+            }),
 
         addRuns: (part, runs) =>
-            answered(
+            answered(() =>
                 setDoc(
                     doc(root, "runs", part),
                     {
@@ -129,7 +147,7 @@ export function firestoreCloud(db: Firestore, uid: string): Cloud {
             ),
 
         putPlans: (plans, rev) =>
-            answered(
+            answered(() =>
                 setDoc(plansAt, { value: packPlans(plans), rev, at: serverTimestamp() }).then(
                     () => true,
                     async (error: unknown) => {
@@ -147,7 +165,7 @@ export function firestoreCloud(db: Firestore, uid: string): Cloud {
                 ),
             ),
 
-        erase: () => answered(deleteDoc(root).then(clearParts)),
+        erase: () => answered(() => deleteDoc(root).then(clearParts)),
     };
 }
 
@@ -155,18 +173,8 @@ function codeOf(error: unknown): string {
     return error instanceof FirebaseError ? error.code.replace("firestore/", "") : "";
 }
 
-/** Gives up after a while, and says why in the app's own terms. */
-async function answered<T>(asked: Promise<T>): Promise<T> {
-    let alarm: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<never>((_, reject) => {
-        alarm = setTimeout(() => reject(new Error("no answer")), PATIENCE);
-    });
+function kindOf(error: unknown): CloudError["kind"] {
+    const code = codeOf(error);
 
-    try {
-        return await Promise.race([asked, late]);
-    } catch (error) {
-        throw new CloudError(REFUSALS.has(codeOf(error)) ? "refused" : "away", error);
-    } finally {
-        clearTimeout(alarm);
-    }
+    return code === "unauthenticated" ? "locked" : REFUSALS.has(code) ? "refused" : "away";
 }

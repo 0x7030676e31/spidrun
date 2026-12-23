@@ -1,12 +1,13 @@
 import { dayKeyFor } from "@spidrun/core";
 import { render } from "solid-js/web";
 
-import { App } from "./App";
+import { App, type Where } from "./App";
 import { openAccount } from "./account/account";
 import { browserTabs } from "./account/live";
 import { openStore } from "./account/store";
 import { steadyClock } from "./lib/clock";
 import { watchFocusRing } from "./lib/focusRing";
+import { goAway } from "./lib/motion";
 import { startNative } from "./lib/native";
 import { forgetOldApp } from "./lib/oldApp";
 import { loadPi } from "./lib/pi";
@@ -15,11 +16,12 @@ import { watchPresses } from "./lib/press";
 import { afterWelcome } from "./lib/welcome";
 import { Failed } from "./screens/Failed";
 import "./styles/global.scss";
-import { startTrial } from "../site/tryIt";
-import "../site/_content.scss";
 
-/** The device's record for whoever plays before signing in. */
-const GUEST = "spidrun/guest";
+import { startTrial } from "../site/tryIt";
+import { deviceIdentity } from "./sync/deviceIdentity";
+import { type Leaving, openMembership, watchPerson } from "./sync/membership";
+import type { Sync } from "./sync/sync";
+import "../site/_content.scss";
 
 const found = document.getElementById("root");
 
@@ -29,32 +31,68 @@ if (!found) {
 
 const root: HTMLElement = found;
 
-async function start(): Promise<void> {
+const BEGINNING: Where = { tab: "today", place: null };
+let where = BEGINNING;
+let isShown = false;
+
+/** Opens the record of whoever plays and shows the app. Signing in and out begin here again. */
+async function start(why?: Leaving): Promise<void> {
     const now = steadyClock();
+    let clear = (): void => {};
 
     try {
         const pi = await loadPi();
         const dev = __DEV_UI__ ? await (await import("./dev/start")).startDev(now()) : null;
-        const record = dev?.record ?? GUEST;
+        where = { ...(dev?.where ?? (why ? BEGINNING : where)) };
+        const member = openMembership({
+            identity: dev?.identity ?? deviceIdentity(),
+            names: dev?.names,
+            restart: (again) => {
+                void goAway(root).then((back) => {
+                    clear();
+                    void start(again).then(back);
+                });
+            },
+        });
+        const record = await member.record();
+        const store = openStore(record);
+        let sync: Sync | null = null;
         const account = await openAccount({
-            store: openStore(record),
+            store,
             live: browserTabs(record),
             pi,
             now,
             id: () => crypto.randomUUID(),
             random: Math.random,
             day: (at = now()) => dayKeyFor(new Date(at), 0),
+            changed: () => void sync?.send(),
         });
+        sync = member.keep(store, account.receive);
 
-        render(
-            () => <App account={account} pi={pi} now={now} tab={dev?.tab} place={dev?.place} root={root} />,
+        const clearApp = render(
+            () => (
+                <App
+                    account={account}
+                    member={member}
+                    sync={sync}
+                    pi={pi}
+                    now={now}
+                    where={where}
+                    deleted={why === "deleted"}
+                    root={root}
+                />
+            ),
             root,
         );
-        dev?.show(account, pi);
+        const clearDev = dev?.show(account, pi);
+        clear = () => {
+            clearApp();
+            clearDev?.();
+        };
     } catch (error) {
         console.error("could not start", error);
 
-        const clear = render(
+        clear = render(
             () => (
                 <Failed
                     onRetry={() => {
@@ -67,11 +105,14 @@ async function start(): Promise<void> {
         );
     }
 
-    if (isNative()) {
+    if (isNative() && !isShown) {
         startNative();
     }
+
+    isShown = true;
 }
 
+watchPerson(() => location.reload());
 forgetOldApp();
 watchPresses();
 watchFocusRing();

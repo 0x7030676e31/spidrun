@@ -183,7 +183,11 @@ export function openStore(name: string): Store {
         },
 
         join: (guest) =>
-            change([RUNS, UNSENT, SETTINGS], (tx) => {
+            change([RUNS, DRAFTS, UNSENT, SETTINGS], (tx) => {
+                for (const draft of guest.drafts) {
+                    tx.objectStore(DRAFTS).put(draft);
+                }
+
                 for (const run of guest.runs) {
                     tx.objectStore(RUNS).put(run);
                     tx.objectStore(UNSENT).put(true, run.id);

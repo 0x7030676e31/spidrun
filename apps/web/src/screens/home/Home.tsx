@@ -3,8 +3,10 @@ import { createEffect, For, Match, on, Switch } from "solid-js";
 
 import { comeIn } from "../../lib/motion";
 import type { News } from "../../lib/news";
+import type { SyncWords } from "../../lib/syncWords";
 import { HomeIcon, MapIcon, TimerIcon } from "../../ui/icons";
 import { TopBar } from "../../ui/TopBar";
+import { SyncLine } from "../account/SyncLine";
 import { Learn } from "../learn/Learn";
 import styles from "./Home.module.scss";
 import { Ranked } from "./Ranked";
@@ -13,7 +15,7 @@ import { Today } from "./Today";
 export type Tab = "today" | "learn" | "ranked";
 
 /** A screen in front of the tabs, before something is typed. */
-export type Place = "known" | "room" | "free" | "review" | "sequence" | "digits";
+export type Place = "known" | "room" | "free" | "review" | "sequence" | "digits" | "account";
 
 const TABS = [
     { id: "today", name: "Today", icon: HomeIcon },
@@ -27,6 +29,13 @@ interface HomeProps {
     plans: Plans;
     pi: PiDigits;
     news: News | null;
+    /** What to tell about the copy in the account, on the portrait or in a line. Null when all is well. */
+    sync: SyncWords | null;
+    syncAt: "face" | "line";
+    canSignIn: boolean;
+    /** Whether Today asks to sign in. */
+    invites: boolean;
+    onInvited: () => void;
     onTab: (tab: Tab) => void;
     onStart: (activity: Activity) => void;
     onOpen: (place: Place) => void;
@@ -67,13 +76,23 @@ export function Home(props: HomeProps) {
                 </For>
             </nav>
             <div class={styles.page}>
-                <TopBar overview={props.overview} />
+                <TopBar
+                    overview={props.overview}
+                    sync={props.syncAt === "face" ? props.sync : null}
+                    onAccount={props.canSignIn ? () => props.onOpen("account") : undefined}
+                />
+                <SyncLine
+                    words={props.syncAt === "line" ? props.sync : null}
+                    onOpen={() => props.onOpen("account")}
+                />
                 <div ref={content} class={styles.content}>
                     <Switch>
                         <Match when={props.tab === "today"}>
                             <Today
                                 overview={props.overview}
                                 plans={props.plans}
+                                invites={props.invites}
+                                onInvited={props.onInvited}
                                 onStart={props.onStart}
                                 onOpen={props.onOpen}
                             />

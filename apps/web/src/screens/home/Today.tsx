@@ -13,6 +13,8 @@ import { count } from "../../lib/format";
 import { firstStep, nextStep } from "../../lib/words";
 import { NextIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
+import { Unfold } from "../../ui/Unfold";
+import { InviteCard } from "../account/Invite";
 import type { Place } from "./Home";
 import scroll from "./Page.module.scss";
 import styles from "./Today.module.scss";
@@ -20,6 +22,8 @@ import styles from "./Today.module.scss";
 interface TodayProps {
     overview: Overview;
     plans: Plans;
+    invites: boolean;
+    onInvited: () => void;
     onStart: (activity: Activity) => void;
     onOpen: (place: Place) => void;
 }
@@ -96,6 +100,17 @@ export function Today(props: TodayProps) {
                     onPress={() => props.onOpen("room")}
                 />
             </Show>
+            <Unfold when={props.invites || null}>
+                {() => (
+                    <InviteCard
+                        onOpen={() => {
+                            props.onInvited();
+                            props.onOpen("account");
+                        }}
+                        onLater={props.onInvited}
+                    />
+                )}
+            </Unfold>
         </main>
     );
 }

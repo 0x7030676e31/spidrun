@@ -55,6 +55,9 @@ test("the welcome teaches ten digits without moving, and then starts the app", a
 
     for (const digit of "14159") {
         await page.locator(`[data-digit="${digit}"]`).click();
+        // Playwright scrolls the page by itself when it has to wait for a key that is still coming up.
+        await page.locator("[data-pressed]").waitFor({ state: "detached" });
+        await page.waitForTimeout(100);
     }
 
     await said("Five from memory!");

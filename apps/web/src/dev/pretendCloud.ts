@@ -16,7 +16,7 @@ export interface Shared {
 
 export interface PretendCloud extends Cloud {
     /** Whether this device can reach it, and what it says then. */
-    mood: "fine" | "away" | "refusing";
+    mood: "fine" | "away" | "refused" | "locked";
 }
 
 export function sharedCloud(): Shared {
@@ -28,7 +28,7 @@ export function pretendCloud(shared: Shared): PretendCloud {
         await Promise.resolve();
 
         if (cloud.mood !== "fine") {
-            throw new CloudError(cloud.mood === "away" ? "away" : "refused", cloud.mood);
+            throw new CloudError(cloud.mood, "pretending");
         }
 
         shared.calls++;

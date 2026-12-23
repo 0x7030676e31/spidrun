@@ -1,20 +1,30 @@
-import { dayKeyFor, type PiDigits } from "@spidrun/core";
+import { DEFAULT_PLAN, dayKeyFor, PACK_FORMAT, type PiDigits } from "@spidrun/core";
 import { render } from "solid-js/web";
 
+import type { Where } from "../App";
 import type { Account } from "../account/account";
 import { deleteStore, openStore } from "../account/store";
-import type { Place, Tab } from "../screens/home/Home";
+import type { Person } from "../sync/identity";
+import type { Names } from "../sync/membership";
 import { typeAlong } from "./autopilot";
 import { DevTools } from "./DevTools";
 import { applyLook } from "./look";
 import { PageScene } from "./PageScene";
 import { PLAYERS, type PlayerId } from "./players";
-import { SCENES, type Scene } from "./scenes";
+import { pretendCloud, sharedCloud } from "./pretendCloud";
+import { type PretendIdentity, pretendIdentity } from "./pretendIdentity";
+import { type PretendAccount, SCENES, type Scene } from "./scenes";
 
 /** Made-up players have a record of their own, so the real progress on this device is never touched. */
-const RECORD = "spidrun/dev";
+const NAMES: Names = {
+    person: "spidrun:dev:person",
+    guest: "spidrun/dev",
+    account: "spidrun/dev/account/",
+};
+const UID = "player";
 const PLAYING = "spidrun:dev:player";
 const NEXT = "spidrun:dev:next";
+const INVITED = "spidrun:invited";
 /** Until the first screen has come in. */
 const SETTLE = 450;
 
@@ -41,12 +51,68 @@ export function playAs(player: PlayerId | null, scene?: Scene): void {
 }
 
 export interface Dev {
-    /** The record to open, when it isn't the device's own. */
-    record: string | null;
-    tab: Tab | undefined;
-    place: Place | undefined;
-    /** Call once the app is on the screen. */
-    show: (account: Account, pi: PiDigits) => void;
+    /** Where to begin, when a scene was asked for. */
+    where: Where | undefined;
+    /** Null when it's the device's own player. */
+    identity: PretendIdentity | null;
+    names: Names | undefined;
+    /** Call once the app is on the screen. What it returns takes the tools away again. */
+    show: (account: Account, pi: PiDigits) => () => void;
+}
+
+/** What the cloud and the sign-in are like. They last until the page is loaded again. */
+let pretend: PretendIdentity | null = null;
+
+function pretendFor(account: PretendAccount): PretendIdentity {
+    const shared = sharedCloud();
+    shared.account = account.deleted ? "deleted" : "there";
+    const made = pretendIdentity(new Map([[UID, shared]]), UID, 900);
+    made.problem = account.problem ?? null;
+
+    return {
+        ...made,
+        // Once signed in again everything works.
+        async signIn(provider) {
+            const person = await made.signIn(provider);
+            account.mood = "fine";
+
+            return person;
+        },
+        cloud: () => Object.assign(pretendCloud(shared), { mood: account.mood ?? "fine" }),
+    };
+}
+
+/** Writes the player's record: a guest's, or an account's of which the cloud has all but the last few. */
+async function writeRecord(player: PlayerId, account: PretendAccount, now: number): Promise<void> {
+    await Promise.all([deleteStore(NAMES.guest), deleteStore(NAMES.account + UID)]);
+    localStorage.removeItem(NAMES.person);
+    localStorage.removeItem(INVITED);
+
+    const store = openStore(account.signedIn ? NAMES.account + UID : NAMES.guest);
+    const runs = PLAYERS[player].runs(dayKeyFor(new Date(now), 0), now);
+
+    for (const run of runs) {
+        await store.saveRun(run);
+    }
+
+    if (!account.signedIn) {
+        return;
+    }
+
+    const person: Person = { uid: UID, name: "Player", provider: "google", providerId: UID };
+    localStorage.setItem(NAMES.person, JSON.stringify(person));
+    await store.confirm(runs.slice(0, runs.length - (account.unsent ?? 0)), {
+        format: PACK_FORMAT,
+        since: 1,
+        sizes: {},
+        plansRev: 0,
+    });
+
+    if (account.clash) {
+        const mine = { [account.clash]: DEFAULT_PLAN };
+        const theirs = { [account.clash]: Array.from({ length: 5 }, () => [10, 10]) };
+        await store.changePlans(() => ({ plans: mine, known: theirs, clashes: theirs }));
+    }
 }
 
 /** Writes the record of the player that was asked for and says what to open. */
@@ -64,23 +130,24 @@ export async function startDev(now: number): Promise<Dev> {
         localStorage.setItem("spidrun:no-mercy", scene.mercy ? "1" : "0");
     }
 
-    if (player !== null && asked !== null) {
-        await deleteStore(RECORD);
-        const store = openStore(RECORD);
+    const account = { ...scene?.account };
 
-        for (const run of PLAYERS[player].runs(dayKeyFor(new Date(now), 0), now)) {
-            await store.saveRun(run);
-        }
+    if (player !== null) {
+        pretend ??= pretendFor(account);
+    }
+
+    if (player !== null && asked !== null) {
+        await writeRecord(player, account, now);
     }
 
     return {
-        record: player && RECORD,
-        tab: scene?.tab,
-        place: scene?.place,
+        where: scene && { tab: scene.tab ?? "today", place: scene.place ?? null },
+        identity: pretend,
+        names: player === null ? undefined : NAMES,
         show(account, pi) {
             const root = document.createElement("div");
             document.body.append(root);
-            render(() => <DevTools account={account} pi={pi} player={player} />, root);
+            const clear = render(() => <DevTools account={account} pi={pi} player={player} />, root);
 
             const page = scene?.page;
 
@@ -98,6 +165,11 @@ export async function startDev(now: number): Promise<Dev> {
                     setTimeout(() => void typeAlong(account, pi, typing), SETTLE);
                 }
             }
+
+            return () => {
+                clear();
+                root.remove();
+            };
         },
     };
 }

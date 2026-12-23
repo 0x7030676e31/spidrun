@@ -25,12 +25,15 @@ export interface Cloud {
     erase(): Promise<void>;
 }
 
-/** `away`: no answer, so trying again later is all there is to do. `refused`: the cloud said no. */
+/**
+ * `away`: no answer, so trying again later is all there is to do. `refused`: the cloud said no.
+ * `locked`: the player has to sign in again first.
+ */
 export class CloudError extends Error {
     constructor(
-        readonly kind: "away" | "refused",
+        readonly kind: "away" | "refused" | "locked",
         cause: unknown,
     ) {
-        super(`the cloud is ${kind === "away" ? "out of reach" : "refusing this"}`, { cause });
+        super(`the cloud didn't do it: ${kind}`, { cause });
     }
 }

@@ -1,4 +1,4 @@
-import { onMount } from "solid-js";
+import { onMount, Show } from "solid-js";
 
 import { comeIn, isCalm } from "../lib/motion";
 import { Button } from "../ui/Button";
@@ -7,8 +7,15 @@ import styles from "./Hello.module.scss";
 
 const PI = "3.14159265358979";
 
+interface HelloProps {
+    onStart: () => void;
+    onShowKnown: () => void;
+    /** For someone who played on another device. Missing where there is nothing to sign in to. */
+    onSignIn?: () => void;
+}
+
 /** The very first screen. Pi writes itself, digit by digit, and trails off. */
-export function Hello(props: { onStart: () => void; onShowKnown: () => void }) {
+export function Hello(props: HelloProps) {
     let rho!: HTMLDivElement;
     let digits!: HTMLParagraphElement;
     let words!: HTMLDivElement;
@@ -60,6 +67,13 @@ export function Hello(props: { onStart: () => void; onShowKnown: () => void }) {
                 <Button kind="quiet" onClick={() => props.onShowKnown()}>
                     I already know some
                 </Button>
+                <Show when={props.onSignIn}>
+                    {(signIn) => (
+                        <Button kind="quiet" onClick={() => signIn()()}>
+                            I have an account
+                        </Button>
+                    )}
+                </Show>
             </div>
         </main>
     );

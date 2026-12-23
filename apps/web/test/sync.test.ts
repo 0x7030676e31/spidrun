@@ -144,7 +144,7 @@ describe("runs", () => {
         const a = device(shared);
         await a.sync.refresh();
         await a.store.saveRun(run("a"));
-        a.cloud.mood = "refusing";
+        a.cloud.mood = "refused";
         await a.sync.send();
 
         expect([a.sync.state(), a.sync.unsent()]).toEqual(["refused", 1]);
