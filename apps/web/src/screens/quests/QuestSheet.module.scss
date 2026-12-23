@@ -1,0 +1,59 @@
+.quest em {
+    color: var(--dim);
+    font-size: 0.9375rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
+}
+
+.pay {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    margin: 14px 0 18px;
+
+    &#{&} {
+        color: var(--text);
+        font-weight: 900;
+    }
+
+    svg {
+        flex: none;
+        width: 40px;
+        height: 32px;
+    }
+}
+
+.swap {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 2px solid var(--line);
+
+    h3 {
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-weight: 800;
+    }
+
+    > div {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 10px;
+    }
+
+    b {
+        font-size: 1.0625rem;
+        font-weight: 900;
+    }
+
+    button:disabled {
+        color: var(--dim);
+    }
+}
+
+.trouble {
+    padding-top: 10px;
+    text-align: center;
+}

@@ -15,11 +15,12 @@ import { NextIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
 import { Unfold } from "../../ui/Unfold";
 import { InviteCard } from "../account/Invite";
+import { type QuestActions, Quests } from "../quests/Quests";
 import type { Place } from "./Home";
 import scroll from "./Page.module.scss";
 import styles from "./Today.module.scss";
 
-interface TodayProps {
+interface TodayProps extends QuestActions {
     overview: Overview;
     plans: Plans;
     invites: boolean;
@@ -111,6 +112,17 @@ export function Today(props: TodayProps) {
                     />
                 )}
             </Unfold>
+            <Show when={!me().fresh}>
+                <Quests
+                    overview={me()}
+                    lesson={step().activity}
+                    onClaim={props.onClaim}
+                    swapFor={props.swapFor}
+                    onSwap={props.onSwap}
+                    onStart={props.onStart}
+                    onOpen={props.onOpen}
+                />
+            </Show>
         </main>
     );
 }

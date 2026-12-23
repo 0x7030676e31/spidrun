@@ -3,11 +3,12 @@ import { onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
+import { chestCount } from "../../lib/rewardWords";
 import type { SyncWords } from "../../lib/syncWords";
 import { type Person, PROVIDERS } from "../../sync/identity";
 import { Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
-import { GearIcon, NextIcon, PersonIcon } from "../../ui/icons";
+import { GearIcon, GiftIcon, NextIcon, PersonIcon } from "../../ui/icons";
 import { onEscape } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import scroll from "../home/Page.module.scss";
@@ -24,7 +25,7 @@ interface ProfileProps {
     sync: SyncWords | null;
     canSignIn: boolean;
     onPrefer: (change: Partial<Prefs>) => void;
-    onOpen: (place: "levels" | "settings" | "account" | null) => void;
+    onOpen: (place: "levels" | "inventory" | "settings" | "account" | null) => void;
 }
 
 /** Everything about the player that isn't about one day or one run. */
@@ -72,6 +73,14 @@ export function Profile(props: ProfileProps) {
                 best={props.overview.best.ranked}
                 onPick={(goal) => props.onPrefer({ goal })}
             />
+            <section class={rows.rows}>
+                <button type="button" onClick={() => props.onOpen("inventory")}>
+                    <GiftIcon />
+                    <b class={rows.two}>Inventory</b>
+                    <Show when={props.overview.chests.length}>{(many) => <em>{chestCount(many())}</em>}</Show>
+                    <NextIcon />
+                </button>
+            </section>
             <Show when={props.canSignIn}>
                 <section class={rows.rows}>
                     <button type="button" onClick={() => props.onOpen("account")}>

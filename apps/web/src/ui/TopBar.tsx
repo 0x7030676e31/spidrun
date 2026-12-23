@@ -1,6 +1,7 @@
 import type { Overview } from "@spidrun/core";
 import { Show } from "solid-js";
 
+import { counting } from "../lib/counting";
 import { count } from "../lib/format";
 import { heatOf } from "../lib/heat";
 import type { SyncWords } from "../lib/syncWords";
@@ -19,6 +20,7 @@ interface TopBarProps {
 
 export function TopBar(props: TopBarProps) {
     const me = () => props.overview;
+    const coins = counting(() => me().coins);
 
     return (
         <header class={styles.bar}>
@@ -31,9 +33,9 @@ export function TopBar(props: TopBarProps) {
                 <FlameIcon lit={me().today.done ? heatOf(me().streak).icon : null} />
                 <b data-stat="streak">{count(me().streak)}</b>
             </span>
-            <span class={styles.stat} role="img" aria-label={`${count(me().coins)} coins`}>
+            <span class={styles.stat} role="img" aria-label={`${count(me().coins)} decimals`}>
                 <CoinIcon />
-                <b data-stat="coins">{count(me().coins)}</b>
+                <b data-stat="coins">{count(coins())}</b>
             </span>
             <span
                 class={styles.stat}

@@ -1,0 +1,184 @@
+import type { Entry } from "@spidrun/core";
+import type { BrowserContext, Page } from "playwright-core";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
+
+import { openApp, openSite, type Site, stats } from "./browser";
+import { button, endRun, firstRun, pastResult } from "./steps";
+
+let site: Site;
+let context: BrowserContext;
+
+beforeAll(async () => {
+    site = await openSite();
+});
+
+afterAll(() => site.close());
+
+beforeEach(async () => {
+    context = await site.browser.newContext({ viewport: { width: 412, height: 860 } });
+});
+
+afterEach(() => context.close());
+
+/** Without a run the app greets a new player again. */
+async function playOnce(page: Page): Promise<void> {
+    await firstRun(page, 12);
+    await endRun(page);
+    await pastResult(page, "Done");
+}
+
+/** Puts entries in the ledger as if they had been earned, then opens the app again. */
+async function earn(page: Page, entries: readonly Entry[]): Promise<void> {
+    await page.evaluate(async (all) => {
+        const [{ name = "" } = {}] = await indexedDB.databases();
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open(name);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        const tx = db.transaction("entries", "readwrite");
+
+        for (const entry of all) {
+            tx.objectStore("entries").put(entry);
+        }
+
+        await new Promise((resolve) => {
+            tx.oncomplete = resolve;
+        });
+        db.close();
+    }, entries);
+    await page.reload();
+    await page.locator("main").waitFor();
+}
+
+const today = (page: Page): Promise<string> =>
+    page.evaluate(() => {
+        const now = new Date();
+        const two = (n: number) => String(n).padStart(2, "0");
+
+        return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+    });
+
+const quests = async (page: Page, ...items: string[]): Promise<Entry> => ({
+    id: `quests:${await today(page)}`,
+    kind: "claim",
+    coins: 0,
+    items,
+});
+
+const chests = (...tiers: string[]): Entry => ({
+    id: "earned",
+    kind: "claim",
+    coins: 0,
+    items: tiers.map((tier) => `chest:${tier}`),
+});
+
+const coins = async (page: Page): Promise<number> =>
+    Number((await stats(page)).coins?.replaceAll(",", "") ?? Number.NaN);
+
+/** The number counts up, so it takes a moment to get there. */
+const coinsReach = (page: Page, least: number): Promise<unknown> =>
+    page.waitForFunction(
+        (n) => Number(document.querySelector('[data-stat="coins"]')?.textContent?.replaceAll(",", "")) >= n,
+        least,
+    );
+
+async function toInventory(page: Page): Promise<void> {
+    await page.getByRole("button", { name: /^Profile/ }).click();
+    await page.getByRole("button", { name: /^Inventory/ }).click();
+    await page.getByRole("heading", { name: "Inventory" }).waitFor();
+}
+
+test("a quest finished by a run is claimed on its result, once", async () => {
+    const { page, errors } = await openApp(site, context);
+    await playOnce(page);
+    await earn(page, [await quests(page, "digits:20", "run:100", "row:200")]);
+
+    await button(page, "Ranked").click();
+    await button(page, "Start a run").click();
+    await button(page, "Start").click();
+    await page.getByLabel("3 of 3 lives left").waitFor();
+    await page.keyboard.type("141592653589");
+    await endRun(page);
+
+    const claim = button(page, "Claim 25");
+
+    while (!(await page.getByText("Quest done!").isVisible())) {
+        await page.mouse.click(5, 5);
+        await page.locator("[data-actions][data-ready] > button").first().click();
+        await page.waitForTimeout(500);
+    }
+
+    await claim.click();
+    await claim.waitFor({ state: "detached" });
+    await button(page, "Done").click();
+    await coinsReach(page, 25);
+
+    await page.reload();
+    await button(page, "Today").waitFor();
+    expect(await coins(page)).toBe(25);
+    expect(await claim.count()).toBe(0);
+    expect(errors).toEqual([]);
+});
+
+test("a quest is swapped for another one, and stays swapped", async () => {
+    const { page, errors } = await openApp(site, context);
+    await playOnce(page);
+    await earn(page, [await quests(page, "digits:400", "run:100", "row:200")]);
+
+    await page.getByRole("button", { name: /^Reach 100 in one run/ }).click();
+    await page.getByRole("dialog").getByText("Brings a Plain chest").waitFor();
+    await button(page, "Swap for free").click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await page.getByRole("button", { name: /^Reach 100 in one run/ }).waitFor({ state: "detached" });
+    const list = page.locator("section", { has: page.getByRole("heading", { name: "Quests" }) });
+    const names = await list.locator("li b").allTextContents();
+    expect(names).toHaveLength(3);
+
+    await page.reload();
+    await list.waitFor();
+    expect(await list.locator("li b").allTextContents()).toEqual(names);
+    expect(errors).toEqual([]);
+});
+
+test("a chest opens with three taps, and one left half-open waits in the inventory", async () => {
+    const { page, errors } = await openApp(site, context);
+    await playOnce(page);
+    await earn(page, [chests("plain")]);
+    await toInventory(page);
+    await button(page, "Plain chest").click();
+    await button(page, "Tap the chest, 3 left").click();
+    await button(page, "Tap the chest, 2 left").waitFor();
+    // Lets the tap be saved.
+    await page.waitForTimeout(300);
+
+    await page.reload();
+    await toInventory(page);
+    await page.getByRole("button", { name: /chest, 2 taps left$/ }).click();
+    await button(page, "Tap the chest, 2 left").click();
+    await button(page, "Tap the chest, 1 left").click();
+    await button(page, "Continue").click();
+    await page.getByText("Nothing to open right now.").waitFor();
+    await coinsReach(page, 15);
+    const paid = await coins(page);
+
+    await page.reload();
+    await button(page, "Today").waitFor();
+    expect(await coins(page)).toBe(paid);
+    expect(errors).toEqual([]);
+});
+
+test("the inventory opens everything at once but the Crown", async () => {
+    const { page, errors } = await openApp(site, context);
+    await playOnce(page);
+    await earn(page, [chests("plain", "plain", "gold", "crown")]);
+    await toInventory(page);
+    await button(page, "Open all 3").click();
+    await page.getByRole("heading", { name: "3 chests opened" }).waitFor();
+    await button(page, "Continue").click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await coinsReach(page, 130);
+    expect(await page.getByRole("button", { name: /chest/ }).allTextContents()).toHaveLength(1);
+    await button(page, "Crown chest").waitFor();
+    expect(errors).toEqual([]);
+});

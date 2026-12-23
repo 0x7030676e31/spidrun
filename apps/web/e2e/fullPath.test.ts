@@ -74,7 +74,7 @@ test("everything a run came to has a page, once and in order", async () => {
     // The day was done already, so what can follow is on the page before.
     await nextPage(page);
     await page.getByRole("heading", { name: "Level 2", exact: true }).waitFor();
-    await button(page, "Done").click();
+    await pastResult(page, "Done");
     await button(page, "Start a run").waitFor();
     expect(await stats(page)).toMatchObject({ level: "2", streak: "1", best: "420" });
     expect(errors).toEqual([]);
@@ -470,7 +470,15 @@ test("every screen fits small and large windows", async () => {
     await page.getByRole("progressbar").waitFor();
     await check("lesson");
     await finishLesson(page);
-    await nextPage(page);
+    await page.locator("[data-actions]").waitFor({ state: "attached" });
+
+    // Which quests a day brings differs, so a page about them may come first.
+    while ((await button(page, "Try it now").count()) === 0) {
+        await page.waitForTimeout(700);
+        await check("before the offer");
+        await nextPage(page);
+    }
+
     await page.waitForTimeout(700);
     await check("offer");
     await button(page, "Try it now").click();

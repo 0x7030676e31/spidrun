@@ -1,0 +1,76 @@
+.opened {
+    max-height: min(66dvh, 560px);
+    margin-bottom: 16px;
+    overflow-y: auto;
+
+    p {
+        margin: 14px 0 0;
+    }
+}
+
+.got {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 12px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
+
+    > span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    // What is more than coins stands before them.
+    > span + span {
+        order: -1;
+    }
+
+    svg {
+        display: block;
+        width: auto;
+        height: 24px;
+    }
+}
+
+.each {
+    margin-top: 20px;
+    padding: 0;
+    border-top: 2px solid var(--line);
+    list-style: none;
+
+    li {
+        display: grid;
+        grid-template-columns: 48px auto minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        min-height: 60px;
+        padding: 8px 0;
+
+        + li {
+            border-top: 2px solid var(--line);
+        }
+    }
+
+    li > svg {
+        display: block;
+        width: 48px;
+    }
+
+    b,
+    small {
+        display: block;
+        line-height: 1.25;
+    }
+
+    b {
+        font-weight: 1000;
+    }
+
+    small {
+        color: var(--dim);
+        font-size: 0.875rem;
+        font-weight: 800;
+    }
+}

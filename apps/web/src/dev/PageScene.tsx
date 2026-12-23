@@ -39,6 +39,8 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
                     plans={account.plans()}
                     pi={props.pi}
                     spots={[]}
+                    overview={me}
+                    onClaim={nothing}
                     unsaved={false}
                     onSaveAgain={nothing}
                     onStart={nothing}

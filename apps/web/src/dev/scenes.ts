@@ -1,4 +1,13 @@
-import { type Activity, type Input, xpToReach } from "@spidrun/core";
+import {
+    type Activity,
+    addDays,
+    chestItem,
+    type DayKey,
+    type Entry,
+    type Input,
+    type Tier,
+    xpToReach,
+} from "@spidrun/core";
 
 import type { Place, Tab } from "../screens/home/Home";
 import type { SignInProblem } from "../sync/identity";
@@ -30,6 +39,10 @@ export interface Scene {
     account?: PretendAccount;
     /** The player's own goal, in digits. */
     goal?: number;
+    /** What was claimed and bought, and the quests that were given. */
+    ledger?: (today: DayKey) => Entry[];
+    /** Chests to open right away. */
+    chests?: "first" | "all";
     /** Which mode was picked last in the room. */
     mercy?: boolean;
     activity?: Activity;
@@ -49,6 +62,15 @@ const towards = (level: number, more: number): Scene["page"] => ({
     kind: "level",
     xp: [xpToReach(level) - 120, xpToReach(level) - 120 + more],
 });
+const quests = (day: DayKey, ...items: string[]): Entry => ({
+    id: `quests:${day}`,
+    kind: "claim",
+    coins: 0,
+    items,
+});
+const chests =
+    (...tiers: Tier[]) =>
+    (): Entry[] => [{ id: "dev", kind: "claim", coins: 0, items: tiers.map(chestItem) }];
 const LAST: Activity = { mode: "learn", chunk: 18, section: 3 };
 
 export const SCENES: Record<string, readonly Scene[]> = {
@@ -60,6 +82,75 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Path, checkpoint next", player: "checkpoint", tab: "learn" },
         { name: "Path, at its end", player: "all", tab: "learn" },
         { name: "Ranked", player: "month", tab: "ranked" },
+    ],
+    Quests: [
+        {
+            name: "Quests, two done",
+            player: "played",
+            ledger: (today) => [quests(today, "digits:400", "run:300", "row:600")],
+        },
+        {
+            name: "Quests, one left from before",
+            player: "played",
+            ledger: (today) => [
+                quests(addDays(today, -1), "digits:9000", "run:500", "chunks:90"),
+                quests(today, "learn:25", "run:300", "speed:40"),
+            ],
+        },
+        {
+            name: "Quests, several from before",
+            player: "played",
+            ledger: (today) => [
+                quests(addDays(today, -1), "digits:400", "run:500", "row:300"),
+                quests(today, "digits:400", "mercy:120", "chunks:12"),
+            ],
+        },
+        {
+            name: "Quests, swap costs",
+            player: "played",
+            ledger: (today) => [
+                quests(today, "digits:900", "mercy:120", "chunks:12"),
+                { id: `reroll:${today}:1`, kind: "buy", coins: 0, items: ["easy", "learn:25", "0"] },
+            ],
+        },
+        {
+            name: "Quests, no connection",
+            player: "played",
+            account: { signedIn: true, mood: "away" },
+            ledger: (today) => [quests(today, "digits:900", "run:300", "chunks:12")],
+        },
+        {
+            name: "Quests, after a run",
+            player: "month",
+            ledger: (today) => [quests(today, "digits:40", "run:50", "row:600")],
+            activity: { mode: "ranked" },
+            typing: { to: 57, slips: 3 },
+        },
+    ],
+    Chests: [
+        { name: "Chest, Plain", player: "week", ledger: chests("plain", "plain", "plain"), chests: "first" },
+        { name: "Chest, Gold", player: "week", ledger: chests("gold"), chests: "first" },
+        { name: "Chest, Crown", player: "week", ledger: chests("crown"), chests: "first" },
+        {
+            name: "Chest, no connection",
+            player: "week",
+            account: { signedIn: true, mood: "away" },
+            ledger: chests("silver"),
+            chests: "first",
+        },
+        {
+            name: "Inventory",
+            player: "week",
+            place: "inventory",
+            ledger: chests("plain", "plain", "silver", "gold", "gold", "prism", "crown"),
+        },
+        { name: "Inventory, empty", player: "week", place: "inventory" },
+        {
+            name: "Chests, all at once",
+            player: "week",
+            ledger: chests("plain", "plain", "silver", "gold", "gold", "prism"),
+            chests: "all",
+        },
     ],
     Stats: [
         { name: "Stats, a year in", player: "year", tab: "stats" },

@@ -1,0 +1,81 @@
+@use "../../styles/mixins" as *;
+
+.inventory {
+    padding-top: 22px;
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    min-height: 44px;
+
+    h2 {
+        font-size: 1.1875rem;
+        font-weight: 1000;
+    }
+
+    button {
+        min-height: 44px;
+        padding: 0 4px;
+        color: var(--quiet);
+        font-size: 1.0625rem;
+        font-weight: 900;
+    }
+}
+
+.shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.25rem), 1fr));
+    gap: 12px 10px;
+
+    button {
+        @include raised(var(--line), 4px);
+
+        display: grid;
+        align-content: start;
+        justify-items: center;
+        margin-bottom: 4px;
+        padding: 16px 4px 14px;
+        border: 2px solid var(--line);
+        border-radius: var(--r-card);
+        background: var(--plate);
+    }
+
+    svg {
+        display: block;
+        width: 76px;
+    }
+
+    b {
+        margin-top: 10px;
+        font-weight: 1000;
+    }
+
+    small {
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-weight: 800;
+    }
+
+    [data-half] small {
+        color: var(--quiet);
+    }
+}
+
+.none {
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+
+    svg {
+        flex: none;
+        width: 84px;
+    }
+
+    p {
+        color: var(--dim);
+        font-weight: 700;
+    }
+}

@@ -58,12 +58,14 @@ interface Progress {
     ranked?: readonly number[];
     /** Yesterday's No Mercy runs, oldest first. */
     mercy?: readonly number[];
+    /** Today's best ranked run, a minute ago. */
+    today?: number;
     /** Digits missed yesterday, each in its whole chunk, oldest first. */
     slipped?: readonly number[];
 }
 
 function runsOf(
-    { learned, sections = 0, checkpoints, ranked = [], mercy = [], slipped = [] }: Progress,
+    { learned, sections = 0, checkpoints, ranked = [], mercy = [], slipped = [], today: played }: Progress,
     today: DayKey,
     now: number,
 ): Run[] {
@@ -107,6 +109,7 @@ function runsOf(
             });
         }),
         ...mercy.map((best, i) => run("mercy", [1, best], { ...old, at: old.at + i, goal: best })),
+        ...(played ? [run("ranked", [1, played], { day: today, at: now - 60_000, goal: 10 })] : []),
     ];
 }
 
@@ -211,6 +214,13 @@ export const PLAYERS = {
         ranked: MONTH,
         mercy: [88, 141, 64, 268, 120],
         slipped: [288, 1213, 642],
+    }),
+    played: player("A month in, played today", {
+        learned: 17,
+        sections: 3,
+        ranked: MONTH,
+        mercy: [88, 141],
+        today: 412,
     }),
     year: { name: "More than a year in", runs: longRuns },
     ready: player("Ready for a perfect pass", { learned: 17, sections: 4, ranked: MONTH }),

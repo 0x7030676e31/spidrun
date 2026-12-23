@@ -1,4 +1,4 @@
-import type { Activity, PiDigits, Plans } from "@spidrun/core";
+import type { Activity, Overview, PiDigits, Plans, Quest } from "@spidrun/core";
 import { createSignal, Show } from "solid-js";
 
 import type { Outcome } from "../../account/account";
@@ -11,6 +11,7 @@ import type { Spot } from "./gather";
 import { LevelPage } from "./LevelPage";
 import { MedalPage } from "./MedalPage";
 import { Page } from "./Page";
+import { QuestPage } from "./QuestPage";
 import { StreakPage } from "./StreakPage";
 import { Tally } from "./Tally";
 
@@ -23,6 +24,9 @@ interface Props {
     pi: PiDigits;
     /** Where the digits of a learned chunk were on the run's own screen. */
     spots: readonly Spot[];
+    /** As it is by now; `outcome` stays as it was when the session ended. */
+    overview: Overview;
+    onClaim: (quest: Quest) => void;
     unsaved: boolean;
     onSaveAgain: () => void;
     onStart: (activity: Activity) => void;
@@ -105,6 +109,8 @@ export function Result(props: Props) {
                             return <LevelPage {...own} pi={props.pi} />;
                         case "streak":
                             return <StreakPage {...own} pi={props.pi} />;
+                        case "quests":
+                            return <QuestPage {...own} overview={props.overview} onClaim={props.onClaim} />;
                         default:
                             return __DEV_UI__ ? (
                                 <Page

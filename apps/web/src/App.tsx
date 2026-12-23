@@ -1,4 +1,12 @@
-import { type Activity, aimOf, type Mode, type PiDigits, type Plan } from "@spidrun/core";
+import {
+    type Activity,
+    aimOf,
+    type Chest,
+    type Mode,
+    type PiDigits,
+    type Plan,
+    type Quest,
+} from "@spidrun/core";
 import {
     batch,
     createEffect,
@@ -25,6 +33,7 @@ import { applyTheme } from "./lib/theme";
 import { AccountPage } from "./screens/account/AccountPage";
 import { ClashSheet } from "./screens/account/ClashSheet";
 import { InvitePage, InviteSheet } from "./screens/account/Invite";
+import { Chests, tierNow } from "./screens/chests/Chests";
 import { Digits } from "./screens/digits/Digits";
 import { Free } from "./screens/free/Free";
 import { Hello } from "./screens/Hello";
@@ -57,6 +66,8 @@ export interface Where {
     tab: Tab;
     /** `invite` asks to sign in. */
     place: Place | "invite" | null;
+    /** For a scene in the dev build: chests to open right away. */
+    chests?: "first" | "all";
 }
 
 interface AppProps {
@@ -90,6 +101,7 @@ export function App(props: AppProps) {
     const [invited, setInvited] = remember("invited", false);
     const [clashing, setClashing] = createSignal<Activity | null>(null);
     const [deleted, setDeleted] = createSignal(props.deleted);
+    const [chests, setChests] = createSignal<readonly Chest[] | null>(null);
     const wantsInvite = () =>
         member.canSignIn && member.person === null && !invited() && !account.overview().fresh;
     const inviteAs = () =>
@@ -199,6 +211,26 @@ export function App(props: AppProps) {
             }
         }, FIRST_LOOK);
     };
+
+    /** A chest from a quest opens right away; several go to the others that wait. */
+    const claim = async (quests: readonly Quest[]): Promise<void> => {
+        await account.claim(quests);
+        const claimed = new Set(quests.map(({ id }) => id));
+        const given = account.overview().chests.filter(({ id }) => claimed.has(id));
+
+        if (given.length === 1) {
+            setChests(given);
+        } else if (given.length > 1) {
+            open("inventory");
+        }
+    };
+
+    const halfOpen = () =>
+        account.openings().flatMap(({ id, taps }) => {
+            const chest = account.overview().chests.find((one) => one.id === id);
+
+            return chest ? [{ chest, taps, tier: tierNow(account, chest, taps) }] : [];
+        });
 
     const download = (): void => {
         const { runs, plans, prefs } = account.everything();
@@ -335,6 +367,10 @@ export function App(props: AppProps) {
         };
         const timer = setInterval(notice, 30_000);
 
+        if (__DEV_UI__ && where.chests) {
+            setChests(account.overview().chests.slice(0, where.chests === "first" ? 1 : undefined));
+        }
+
         look();
         document.addEventListener("visibilitychange", comeBack);
         window.addEventListener("online", look);
@@ -385,6 +421,11 @@ export function App(props: AppProps) {
                         prefs={account.prefs()}
                         onPrefer={account.prefer}
                         person={member.person}
+                        onClaim={(quests) => void claim(quests)}
+                        swapFor={account.swapFor}
+                        onSwap={account.swap}
+                        halfOpen={halfOpen()}
+                        onChests={setChests}
                     />
                 }
             >
@@ -397,6 +438,8 @@ export function App(props: AppProps) {
                             plans={account.plans()}
                             pi={props.pi}
                             spots={spots()}
+                            overview={account.overview()}
+                            onClaim={(quest) => void claim([quest])}
                             unsaved={account.unsaved()}
                             onSaveAgain={() => void account.saveAgain()}
                             onStart={start}
@@ -533,6 +576,7 @@ export function App(props: AppProps) {
                 onPick={(chunk, plan) => void settleClash(chunk, plan)}
                 onClose={() => setClashing(null)}
             />
+            <Chests account={account} pi={props.pi} chests={chests()} onDone={() => setChests(null)} />
             <Sheet open={deleted()} title="Your account was deleted" onClose={() => setDeleted(false)}>
                 <p>That was done on another device, so this one starts over.</p>
                 <Button kind="main" onClick={() => setDeleted(false)}>

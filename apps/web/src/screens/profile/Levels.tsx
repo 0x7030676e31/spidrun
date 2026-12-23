@@ -1,13 +1,15 @@
-import { type Level, levelAt, type PiDigits, xpToReach } from "@spidrun/core";
+import { type Level, levelAt, levelPay, type PiDigits, xpToReach } from "@spidrun/core";
 import { createSignal, For, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 
 import { count } from "../../lib/format";
 import { linger } from "../../lib/linger";
 import { comeIn } from "../../lib/motion";
+import { chestName } from "../../lib/rewardWords";
 import { Bar } from "../../ui/Bar";
+import { ChestArt } from "../../ui/chestArt";
 import { Gem } from "../../ui/Gem";
-import { TickIcon } from "../../ui/icons";
+import { CoinIcon, TickIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
 import { LevelPage } from "../result/LevelPage";
 import styles from "./Levels.module.scss";
@@ -18,6 +20,28 @@ import { roadOf, WIDTH } from "./road";
 const EYE = 0.52;
 
 const nothing = (): void => {};
+
+/** What reaching a tenth level brings. */
+function Gifts(props: { level: number }) {
+    const pay = () => levelPay(props.level);
+
+    return (
+        <p>
+            <span>
+                <CoinIcon />
+                {count(pay().coins)}
+            </span>
+            <Show when={pay().chests[0]}>
+                {(tier) => (
+                    <span role="img" aria-label={chestName(tier(), pay().chests.length)}>
+                        <ChestArt tier={tier()} />
+                        {pay().chests.length > 1 ? pay().chests.length : ""}
+                    </span>
+                )}
+            </Show>
+        </p>
+    );
+}
 
 interface LevelsProps {
     level: Level;
@@ -100,6 +124,9 @@ export function Levels(props: LevelsProps) {
                                         </b>
                                         <Show when={isGate || level === 1}>
                                             <small>{isGate ? "New shape" : "Start"}</small>
+                                        </Show>
+                                        <Show when={level > 1}>
+                                            <Gifts level={level} />
                                         </Show>
                                     </div>
                                 </li>

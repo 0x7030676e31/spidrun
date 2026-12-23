@@ -1,17 +1,28 @@
-import { fillsBetween, gemFor, type Level, type LevelFill, type PiDigits } from "@spidrun/core";
-import { createSignal, onCleanup, onMount, Show } from "solid-js";
+import {
+    fillsBetween,
+    gemFor,
+    type Level,
+    type LevelFill,
+    levelPay,
+    type PiDigits,
+    type Tier,
+} from "@spidrun/core";
+import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
 import { comeIn, EASE_OUT, isCalm } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { part, settle, smooth } from "../../lib/timeline";
+import { ChestArt } from "../../ui/chestArt";
 import { Gem } from "../../ui/Gem";
 import { gemColor } from "../../ui/gemArt";
+import { CoinIcon } from "../../ui/icons";
 import { onKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import { type Aura, aura } from "./aura";
 import type { ResultProps } from "./endings";
+import { LevelGifts } from "./LevelGifts";
 import styles from "./LevelPage.module.scss";
 
 /** With more levels than this at once each one goes by quickly. */
@@ -55,6 +66,11 @@ export function LevelPage(
     const [isNew, setNew] = createSignal(false);
     /** What is in the bar, and what was added so far. */
     const [bar, setBar] = createSignal({ into: before.level.into, needs: before.level.needs, given: 0 });
+    /** What the levels passed so far have paid. */
+    const [paid, setPaid] = createSignal<{ coins: number; chests: readonly Tier[] }>({
+        coins: 0,
+        chests: [],
+    });
     const [phase, setPhase] = createSignal<"rest" | "charge" | "up">("rest");
     const [color, setColor] = createSignal("");
     const [charge, setCharge] = createSignal(0);
@@ -70,6 +86,7 @@ export function LevelPage(
     let light!: HTMLSpanElement;
     let title!: HTMLHeadingElement;
     let spent!: HTMLElement;
+    let purse!: HTMLParagraphElement;
     let content!: HTMLDivElement;
     let back: Aura | undefined;
     let goOn = (): void => {};
@@ -112,7 +129,9 @@ export function LevelPage(
 
     /** The light takes the new shape, and the color comes back. */
     const change = (next: number, isLoud: boolean): void => {
+        const pay = levelPay(next);
         setLevel(next);
+        setPaid((all) => ({ coins: all.coins + pay.coins, chests: [...all.chests, ...pay.chests] }));
         setNew(true);
         light.style.opacity = "0";
         prop.style.transform = "";
@@ -138,6 +157,10 @@ export function LevelPage(
                 { transform: "none" },
             ],
             { duration: 420, easing: "cubic-bezier(0.3, 0.6, 0.3, 1)" },
+        );
+        purse.animate(
+            [{ transform: "scale(0.7)" }, { transform: "scale(1.1)", offset: 0.5 }, { transform: "none" }],
+            { duration: 380, easing: "ease-out" },
         );
         // The full bar lets go of its light instead of snapping back to empty.
         spent.animate({ opacity: [1, 0] }, { duration: 520, easing: "ease-out" });
@@ -326,13 +349,24 @@ export function LevelPage(
                             {count(left())} to level {count(level() + 1)}
                         </span>
                     </p>
+                    <Show when={ups > 0}>
+                        <p ref={purse} class={styles.paid}>
+                            <Show when={paid().coins > 0}>
+                                <CoinIcon />+{count(paid().coins)}
+                                <For each={paid().chests}>{(tier) => <ChestArt tier={tier} />}</For>
+                            </Show>
+                        </p>
+                    </Show>
                 </div>
             </div>
             <Show when={waits()}>
-                <h2 ref={(el) => onMount(() => comeIn(el, 0, "translateY(22px)", 520))} class={styles.say}>
-                    Level {count(level())}
-                    {props.again ? "" : "!"}
-                </h2>
+                <div ref={(el) => onMount(() => comeIn(el, 0, "translateY(22px)", 520))} class={styles.say}>
+                    <h2>
+                        Level {count(level())}
+                        {props.again ? "" : "!"}
+                    </h2>
+                    <LevelGifts level={level()} />
+                </div>
             </Show>
             <Actions
                 {...props}

@@ -1,4 +1,4 @@
-export type RhoMood = "happy" | "waving" | "running" | "cheer" | "proud" | "thinking" | "angry";
+export type RhoMood = "happy" | "waving" | "running" | "cheer" | "proud" | "thinking" | "sleepy" | "angry";
 
 const INK = "#35241d";
 const GLINT = "#fff5df";
@@ -67,6 +67,12 @@ const MOODS: Record<RhoMood, Mood> = {
     thinking: {
         face: eyes(1.5, -2) + line("M56 78Q61 76 65 78", 2.5),
         front: paw(37, 86, 46) + paw(73, 86, -31),
+    },
+    sleepy: {
+        face:
+            line("M40 64Q46 67 52 63M68 63Q74 67 80 64", 3) +
+            `<ellipse cx="60" cy="78.6" rx="3.3" ry="3.5" fill="${INK}"/>`,
+        front: paw(37, 86, 42) + paw(83, 86, 138),
     },
     angry: {
         face: eyes(0, 1, 5) + line("M38 52L51 57M69 57L82 52M53 80Q60 75 67 80", 3.3),

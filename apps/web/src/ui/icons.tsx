@@ -165,6 +165,41 @@ export const DeleteIcon = () => (
     </Stroke>
 );
 
+export const BookIcon = () => (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M11 5.5C9 4 6 3.6 3 4a1 1 0 0 0-1 1v13a1 1 0 0 0 1.1 1c2.9-.3 5.7.2 7.9 1.7zM13 5.5c2-1.5 5-1.9 8-1.5a1 1 0 0 1 1 1v13a1 1 0 0 1-1.1 1c-2.9-.3-5.7.2-7.9 1.7z" />
+    </svg>
+);
+
+export const BoltIcon = () => (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M13.7 2.4c.9-.9 2.3-.1 2 1.1L14.3 9.5h4.2c1.3 0 1.9 1.5 1 2.4l-9.2 9.7c-.9.9-2.3.1-2-1.1l1.4-6H5.5c-1.3 0-1.9-1.5-1-2.4z" />
+    </svg>
+);
+
+/** One right after another. */
+export const RowIcon = () => (
+    <Stroke width={2.8}>
+        <path d="M3 12.5 6.5 16 12 9.5M11.5 15l1 1L21 7.5" />
+    </Stroke>
+);
+
+export const TargetIcon = () => (
+    <Stroke width={2.6}>
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="4.6" />
+        <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+    </Stroke>
+);
+
+export const GiftIcon = () => (
+    <Stroke>
+        <rect x="3" y="8" width="18" height="4" rx="1" />
+        <path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+        <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
+    </Stroke>
+);
+
 export const StopIcon = () => (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <rect x="5" y="5" width="14" height="14" rx="4" />
@@ -220,10 +255,15 @@ export const CoinIcon = () => (
     </svg>
 );
 
-/** Gray until there is a best run. */
-export const TrophyIcon = (props: { won: boolean }) => {
-    const face = () => (props.won ? "#5cb8ff" : "var(--lock)");
-    const shade = () => (props.won ? "#2a86cc" : "var(--lock-ink)");
+/** Gray until there is a best run. `plain` takes the color around it. */
+export const TrophyIcon = (props: { won?: boolean; plain?: boolean }) => {
+    const face = () => (props.plain ? "currentColor" : props.won ? "#5cb8ff" : "var(--lock)");
+    const shade = () =>
+        props.plain
+            ? "color-mix(in srgb, currentColor, #000 22%)"
+            : props.won
+              ? "#2a86cc"
+              : "var(--lock-ink)";
 
     return (
         <svg viewBox="0 0 24 24" aria-hidden="true">

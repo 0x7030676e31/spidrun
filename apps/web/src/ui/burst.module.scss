@@ -1,0 +1,22 @@
+.burst {
+    position: fixed;
+    z-index: 60;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+
+    i {
+        position: absolute;
+        margin: -0.6em 0 0 -0.3em;
+        font: 700 1.125rem / 1.2 var(--font-digits);
+    }
+
+    b {
+        position: absolute;
+        color: var(--text);
+        font-size: 1.125rem;
+        font-weight: 1000;
+        text-shadow: 0 0 6px var(--bg);
+        white-space: nowrap;
+    }
+}

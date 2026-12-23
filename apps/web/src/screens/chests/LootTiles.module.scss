@@ -1,0 +1,72 @@
+.loot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px 8px;
+    margin-top: 18px;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: grid;
+        align-content: start;
+        justify-items: center;
+        width: 6.5rem;
+        text-align: center;
+    }
+
+    b {
+        margin-top: 8px;
+        font-size: 1.0625rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 1000;
+        line-height: 1.2;
+    }
+
+    small {
+        margin-top: 2px;
+        color: var(--dim);
+        font-size: 0.875rem;
+        font-weight: 800;
+    }
+
+    @media (max-height: 700px) {
+        margin-top: 12px;
+    }
+
+    @media (max-width: 360px) {
+        gap: 14px 2px;
+
+        // Up to three stay side by side, however large the text is.
+        &:not(:has(li:nth-child(4))) {
+            flex-wrap: nowrap;
+        }
+
+        li {
+            width: 5.75rem;
+            min-width: 0;
+        }
+
+        b {
+            font-size: min(1rem, 4.6vw);
+        }
+
+        small {
+            font-size: min(0.875rem, 4.2vw);
+        }
+    }
+}
+
+.art {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 56px;
+
+    svg {
+        display: block;
+        width: auto;
+        max-width: 64px;
+        height: 54px;
+    }
+}

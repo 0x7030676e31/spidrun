@@ -75,7 +75,11 @@ export type Ending =
     | { kind: "medal"; chunk: number; text: string };
 
 /** One screen of a result. */
-export type ResultPage = Exclude<Ending, { kind: "back" }> | { kind: "level" } | { kind: "streak" };
+export type ResultPage =
+    | Exclude<Ending, { kind: "back" }>
+    | { kind: "level" }
+    | { kind: "streak" }
+    | { kind: "quests" };
 
 export const NEXT: readonly Action[] = [{ label: "Continue" }];
 
@@ -449,24 +453,39 @@ function medalFor(chunks: readonly number[]): ResultPage[] {
     ];
 }
 
+/** Whether a quest was finished that wasn't before. */
+function hasNewQuest({ before, after }: Outcome): boolean {
+    const were = new Set(before.quests.today.filter(({ done }) => done).map(({ id }) => id));
+
+    return after.quests.today.some(({ id, done }) => done && !were.has(id));
+}
+
 /** Everything worth a page, in order. A page with nothing to say is left out, so there may be none. */
-export function pagesOf({ run, before, after }: Outcome, ending: Ending): ResultPage[] {
+export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
+    const { run, before, after } = outcome;
     const isUp = after.level.level > before.level.level;
     const earned = isUp || after.level.into > before.level.into;
     const xp: ResultPage[] = earned ? [{ kind: "level" }] : [];
     const streak: ResultPage[] = after.today.done && !before.today.done ? [{ kind: "streak" }] : [];
+    const quests: ResultPage[] = hasNewQuest(outcome) ? [{ kind: "quests" }] : [];
 
     switch (ending.kind) {
         case "back":
         case "stay":
             // Nothing was finished, so only what doesn't happen every time gets a page.
-            return [...(isUp ? xp : []), ...streak];
+            return [...(isUp ? xp : []), ...streak, ...quests];
         case "tally":
-            return [ending, ...xp, ...(run?.mode === "place" ? [] : medalFor(run?.learned ?? [])), ...streak];
+            return [
+                ending,
+                ...xp,
+                ...(run?.mode === "place" ? [] : medalFor(run?.learned ?? [])),
+                ...streak,
+                ...quests,
+            ];
         case "offer":
             // What it asks is answered last.
-            return [...xp, ...streak, ending];
+            return [...xp, ...streak, ...quests, ending];
         default:
-            return [ending, ...xp, ...streak];
+            return [ending, ...xp, ...streak, ...quests];
     }
 }

@@ -1,4 +1,4 @@
-import type { Activity, Overview, PiDigits, Plan, Plans, Prefs, Run } from "@spidrun/core";
+import type { Activity, Chest, Overview, PiDigits, Plan, Plans, Prefs, Run } from "@spidrun/core";
 import { createEffect, For, Match, on, Switch } from "solid-js";
 
 import { comeIn } from "../../lib/motion";
@@ -8,10 +8,12 @@ import type { Person } from "../../sync/identity";
 import { BarsIcon, HomeIcon, MapIcon, TimerIcon } from "../../ui/icons";
 import { TopBar } from "../../ui/TopBar";
 import { SyncLine } from "../account/SyncLine";
+import { type HalfOpen, Inventory } from "../chests/Inventory";
 import { Learn } from "../learn/Learn";
 import { Levels } from "../profile/Levels";
 import { Profile } from "../profile/Profile";
 import { Settings } from "../profile/Settings";
+import type { QuestActions } from "../quests/Quests";
 import { Stats } from "../stats/Stats";
 import styles from "./Home.module.scss";
 import { Ranked } from "./Ranked";
@@ -20,7 +22,7 @@ import { Today } from "./Today";
 export type Tab = "today" | "learn" | "ranked" | "stats";
 
 /** Opened from the portrait, in the same frame as the tabs. */
-const PAGES = ["profile", "levels", "settings"] as const;
+const PAGES = ["profile", "levels", "inventory", "settings"] as const;
 export type Page = (typeof PAGES)[number];
 
 /** A screen in front of the tabs. */
@@ -47,7 +49,7 @@ const TABS = [
 
 const ORDER: readonly (Tab | Page)[] = [...TABS.map(({ id }) => id), ...PAGES];
 
-interface HomeProps {
+interface HomeProps extends QuestActions {
     tab: Tab;
     /** Shown instead of the tab. */
     page: Page | null;
@@ -70,6 +72,8 @@ interface HomeProps {
     onPrefer: (change: Partial<Prefs>) => void;
     person: Person | null;
     onRegroup: (chunk: number, plan: Plan) => Promise<void>;
+    halfOpen: readonly HalfOpen[];
+    onChests: (chests: readonly Chest[]) => void;
 }
 
 export function Home(props: HomeProps) {
@@ -133,6 +137,14 @@ export function Home(props: HomeProps) {
                                 onBack={() => props.onOpen("profile")}
                             />
                         </Match>
+                        <Match when={props.page === "inventory"}>
+                            <Inventory
+                                chests={props.overview.chests}
+                                half={props.halfOpen}
+                                onOpen={props.onChests}
+                                onBack={() => props.onOpen("profile")}
+                            />
+                        </Match>
                         <Match when={props.page === "settings"}>
                             <Settings
                                 prefs={props.prefs}
@@ -147,6 +159,9 @@ export function Home(props: HomeProps) {
                                 plans={props.plans}
                                 invites={props.invites}
                                 onInvited={props.onInvited}
+                                onClaim={props.onClaim}
+                                swapFor={props.swapFor}
+                                onSwap={props.onSwap}
                                 onStart={props.onStart}
                                 onOpen={props.onOpen}
                             />
