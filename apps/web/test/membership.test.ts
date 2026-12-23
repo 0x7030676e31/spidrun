@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { NO_PLANS, type Run } from "@spidrun/core";
+import { NO_PLANS, NO_PREFS, packPlans, packPrefs, type Run } from "@spidrun/core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { openStore } from "../src/account/store";
@@ -71,6 +71,7 @@ describe("signing in", () => {
     test("what a guest played goes to the account, and the guest is gone", async () => {
         await openStore(names.guest).saveRun(run("a"));
         await openStore(names.guest).changePlans((all) => ({ ...all, plans: { 1: [[50, 50]] } }));
+        await openStore(names.guest).changePrefs((all) => ({ ...all, prefs: { ...all.prefs, goal: 400 } }));
         const guest = await start();
         expect([guest.record, guest.sync, guest.member.person]).toEqual([names.guest, null, null]);
 
@@ -81,9 +82,17 @@ describe("signing in", () => {
         expect(member.person).toMatchObject({ uid: "ada", name: "Player", provider: "google" });
         expect(await runsIn(record)).toEqual(["a"]);
         expect([...(people.get("ada")?.runs.keys() ?? [])]).toEqual(["a"]);
-        expect(people.get("ada")?.plans?.plans).toEqual({ 1: [[50, 50]] });
+        expect(people.get("ada")?.settings).toMatchObject({
+            plans: { value: packPlans({ 1: [[50, 50]] }) },
+            prefs: { value: packPrefs({ goal: 400, color: "lime" }) },
+        });
         expect(sync?.state()).toBe("saved");
-        expect(await openStore(names.guest).load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS });
+        expect(await openStore(names.guest).load()).toEqual({
+            runs: [],
+            drafts: [],
+            plans: NO_PLANS,
+            prefs: NO_PREFS,
+        });
     });
 
     test("an account with progress keeps it and gains the guest's", async () => {

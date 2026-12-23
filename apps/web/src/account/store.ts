@@ -1,11 +1,23 @@
-import { NO_PLANS, type Run, type Session, type SharedPlans } from "@spidrun/core";
+import {
+    meetPrefs,
+    NO_PLANS,
+    NO_PREFS,
+    type Run,
+    type Session,
+    type SharedPlans,
+    type SharedPrefs,
+} from "@spidrun/core";
 
 export interface Saved {
     runs: Run[];
     /** Sessions that never got to finish. */
     drafts: Session[];
     plans: SharedPlans;
+    prefs: SharedPrefs;
 }
+
+/** What the account keeps besides runs, each in a document of its own. */
+export type SettingName = "plans" | "prefs";
 
 /** How much of the account in the cloud this device has seen. */
 export interface CloudMark {
@@ -15,8 +27,8 @@ export interface CloudMark {
     since: number;
     /** Roughly how many bytes each document of runs holds. */
     sizes: Readonly<Record<string, number>>;
-    /** Which change of the groups this device saw last, 0 for none. */
-    plansRev: number;
+    /** Which change of each setting this device saw last, if any. */
+    revs: Readonly<Partial<Record<SettingName, number>>>;
 }
 
 /** What this device keeps for one account. Everything the app shows is worked out from it. */
@@ -28,7 +40,8 @@ export interface Store {
     saveRun(run: Run): Promise<void>;
     /** Changes the groups from what is saved now, so two tabs never undo each other. */
     changePlans(make: (plans: SharedPlans) => SharedPlans): Promise<SharedPlans>;
-    /** Adds what was played before signing in. The groups already here win. */
+    changePrefs(make: (prefs: SharedPrefs) => SharedPrefs): Promise<SharedPrefs>;
+    /** Adds what was played before signing in. The groups already here win; a goal or color picked since is newer. */
     join(guest: Saved): Promise<void>;
     /** The runs the cloud hasn't confirmed. */
     unsent(): Promise<Run[]>;
@@ -44,7 +57,8 @@ const DRAFTS = "drafts";
 const UNSENT = "unsent";
 /** One record for each kind of setting, under its own name. */
 const SETTINGS = "settings";
-const PLANS = "plans";
+const PLANS: SettingName = "plans";
+const PREFS: SettingName = "prefs";
 const MARK = "mark";
 
 function connect(name: string): Promise<IDBDatabase> {
@@ -144,16 +158,45 @@ export function openStore(name: string): Store {
         });
     };
 
+    /** Changes one setting from what is saved now, in the change that `tx` is. */
+    const edit = <T>(tx: IDBTransaction, name: SettingName, first: T, make: (saved: T) => T): void => {
+        const settings = tx.objectStore(SETTINGS);
+        const saved: IDBRequest<T | undefined> = settings.get(name);
+        saved.onsuccess = () => {
+            settings.put(make(saved.result ?? first), name);
+        };
+    };
+
+    const changeSetting = async <T>(name: SettingName, first: T, make: (saved: T) => T): Promise<T> => {
+        let changed = first;
+
+        await change([SETTINGS], (tx) =>
+            edit(tx, name, first, (saved) => {
+                changed = make(saved);
+
+                return changed;
+            }),
+        );
+
+        return changed;
+    };
+
     return {
         async load() {
             const tx = (await database()).transaction([RUNS, DRAFTS, SETTINGS]);
-            const [runs, drafts, plans] = await Promise.all([
+            const [runs, drafts, plans, prefs] = await Promise.all([
                 result<Run[]>(tx.objectStore(RUNS).getAll()),
                 result<Session[]>(tx.objectStore(DRAFTS).getAll()),
                 result<SharedPlans | undefined>(tx.objectStore(SETTINGS).get(PLANS)),
+                result<SharedPrefs | undefined>(tx.objectStore(SETTINGS).get(PREFS)),
             ]);
 
-            return { runs: runs.map(complete), drafts, plans: plans ?? NO_PLANS };
+            return {
+                runs: runs.map(complete),
+                drafts,
+                plans: plans ?? NO_PLANS,
+                prefs: prefs ?? NO_PREFS,
+            };
         },
 
         saveDraft: (session) => change([DRAFTS], (tx) => tx.objectStore(DRAFTS).put(session)),
@@ -167,20 +210,9 @@ export function openStore(name: string): Store {
                 tx.objectStore(DRAFTS).delete(run.id);
             }),
 
-        async changePlans(make) {
-            let changed = NO_PLANS;
+        changePlans: (make) => changeSetting(PLANS, NO_PLANS, make),
 
-            await change([SETTINGS], (tx) => {
-                const settings = tx.objectStore(SETTINGS);
-                const saved: IDBRequest<SharedPlans | undefined> = settings.get(PLANS);
-                saved.onsuccess = () => {
-                    changed = make(saved.result ?? NO_PLANS);
-                    settings.put(changed, PLANS);
-                };
-            });
-
-            return changed;
-        },
+        changePrefs: (make) => changeSetting(PREFS, NO_PREFS, make),
 
         join: (guest) =>
             change([RUNS, DRAFTS, UNSENT, SETTINGS], (tx) => {
@@ -193,12 +225,14 @@ export function openStore(name: string): Store {
                     tx.objectStore(UNSENT).put(true, run.id);
                 }
 
-                const settings = tx.objectStore(SETTINGS);
-                const saved: IDBRequest<SharedPlans | undefined> = settings.get(PLANS);
-                saved.onsuccess = () => {
-                    const mine = saved.result ?? NO_PLANS;
-                    settings.put({ ...mine, plans: { ...guest.plans.plans, ...mine.plans } }, PLANS);
-                };
+                edit(tx, PLANS, NO_PLANS, (mine) => ({
+                    ...mine,
+                    plans: { ...guest.plans.plans, ...mine.plans },
+                }));
+                edit(tx, PREFS, NO_PREFS, (mine) => ({
+                    ...mine,
+                    prefs: meetPrefs(guest.prefs, mine.prefs).prefs,
+                }));
             }),
 
         async unsent() {

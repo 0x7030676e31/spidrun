@@ -1,4 +1,4 @@
-import { packPlans, packRun, type Run, unpackPlans, unpackRun } from "@spidrun/core";
+import { packRun, type Run, unpackRun } from "@spidrun/core";
 import { FirebaseError } from "firebase/app";
 import {
     collection,
@@ -15,10 +15,10 @@ import {
     writeBatch,
 } from "firebase/firestore/lite";
 
-import { type Cloud, CloudError } from "./cloud";
+import { type Changes, type Cloud, CloudError } from "./cloud";
 import { sizeOfRun } from "./parts";
+import { isSetting } from "./settings";
 
-const PLANS = "plans";
 const PARTS = ["runs", "settings", "ledger"];
 /** The clock of a write can be a little behind the moment others can read it, so the last minute is read again. */
 const OVERLAP = 60_000;
@@ -32,7 +32,6 @@ const REFUSALS = new Set(["permission-denied", "invalid-argument", "failed-preco
 /** One account in Firestore, through its small client that keeps nothing on the device. */
 export function firestoreCloud(db: Firestore, uid: string, isSignedIn: () => Promise<boolean>): Cloud {
     const root = doc(db, "accounts", uid);
-    const plansAt = doc(root, "settings", PLANS);
 
     /** Gives up after a while, and says why in the app's own terms. */
     const answered = async <T>(ask: () => Promise<T>): Promise<T> => {
@@ -104,12 +103,13 @@ export function firestoreCloud(db: Firestore, uid: string, isSignedIn: () => Pro
 
         changes: (since) =>
             answered(async () => {
-                const [parts, settings] = await Promise.all([
+                const [parts, changed] = await Promise.all([
                     getDocs(newerThan("runs", since)),
                     getDocs(newerThan("settings", since)),
                 ]);
                 const runs: Run[] = [];
                 const sizes: Record<string, number> = {};
+                const settings: Changes["settings"] = {};
                 let until = since;
 
                 for (const part of parts.docs) {
@@ -120,18 +120,16 @@ export function firestoreCloud(db: Firestore, uid: string, isSignedIn: () => Pro
                     until = Math.max(until, at.toMillis());
                 }
 
-                for (const setting of settings.docs) {
-                    until = Math.max(until, setting.data().at.toMillis());
+                for (const setting of changed.docs) {
+                    const { value, rev, at } = setting.data();
+                    until = Math.max(until, at.toMillis());
+
+                    if (isSetting(setting.id)) {
+                        settings[setting.id] = { value, rev };
+                    }
                 }
 
-                const changed = settings.docs.find((setting) => setting.id === PLANS)?.data();
-
-                return {
-                    runs,
-                    sizes,
-                    plans: changed ? { plans: unpackPlans(changed.value), rev: changed.rev } : null,
-                    until,
-                };
+                return { runs, sizes, settings, until };
             }),
 
         addRuns: (part, runs) =>
@@ -146,14 +144,16 @@ export function firestoreCloud(db: Firestore, uid: string, isSignedIn: () => Pro
                 ),
             ),
 
-        putPlans: (plans, rev) =>
-            answered(() =>
-                setDoc(plansAt, { value: packPlans(plans), rev, at: serverTimestamp() }).then(
+        putSetting: (name, value, rev) => {
+            const place = doc(root, "settings", name);
+
+            return answered(() =>
+                setDoc(place, { value, rev, at: serverTimestamp() }).then(
                     () => true,
                     async (error: unknown) => {
                         // Refused either for being behind, or for good.
                         if (codeOf(error) === "permission-denied" && (await exists())) {
-                            const there = (await getDoc(plansAt)).data();
+                            const there = (await getDoc(place)).data();
 
                             if ((there?.rev ?? 0) !== rev - 1) {
                                 return false;
@@ -163,7 +163,8 @@ export function firestoreCloud(db: Firestore, uid: string, isSignedIn: () => Pro
                         throw error;
                     },
                 ),
-            ),
+            );
+        },
 
         erase: () => answered(() => deleteDoc(root).then(clearParts)),
     };

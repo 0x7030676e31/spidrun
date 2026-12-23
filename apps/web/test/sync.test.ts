@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { NO_PLANS, type Plan, type Run, settlePlans } from "@spidrun/core";
+import { NO_PLANS, NO_PREFS, type Plan, packPlans, type Run, settlePlans } from "@spidrun/core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { News } from "../src/account/live";
@@ -209,7 +209,7 @@ describe("groups", () => {
         await b.sync.refresh();
 
         expect((await b.store.load()).plans).toMatchObject({ plans: { 1: FIFTHS }, clashes: { 1: HALVES } });
-        expect(shared.plans?.plans).toEqual({ 1: HALVES });
+        expect(shared.settings.plans?.value).toBe(packPlans({ 1: HALVES }));
 
         await b.regroup(1, FIFTHS);
         await b.sync.send();
@@ -226,8 +226,43 @@ describe("groups", () => {
         const a = device(shared);
         await a.sync.refresh();
 
-        expect(shared.plans).toBeNull();
+        expect(shared.settings).toEqual({});
         expect((await a.store.load()).plans).toEqual(NO_PLANS);
+    });
+});
+
+describe("choices", () => {
+    const prefer = (one: Device, prefs: object): Promise<unknown> =>
+        one.store.changePrefs((all) => ({ ...all, prefs: { ...all.prefs, ...prefs } }));
+
+    test("a goal from one device and a color from the other are on both", async () => {
+        const shared = sharedCloud();
+        const [a, b] = [device(shared), device(shared)];
+        await a.sync.refresh();
+        await b.sync.refresh();
+        await prefer(a, { goal: 700 });
+        await prefer(b, { color: "rose" });
+        await a.sync.send();
+        await b.sync.send();
+        await a.sync.refresh();
+
+        const both = { goal: 700, color: "rose" };
+        expect((await a.store.load()).prefs).toEqual({ prefs: both, known: both });
+        expect((await b.store.load()).prefs).toEqual({ prefs: both, known: both });
+        expect(a.heard).toEqual([{ prefs: { prefs: both, known: both } }]);
+    });
+
+    test("the last change wins", async () => {
+        const shared = sharedCloud();
+        const [a, b] = [device(shared), device(shared)];
+        await prefer(a, { goal: 700 });
+        await a.sync.refresh();
+        await prefer(b, { goal: 900 });
+        await b.sync.refresh();
+        await a.sync.refresh();
+
+        expect((await a.store.load()).prefs.prefs.goal).toBe(900);
+        expect((await device(sharedCloud()).store.load()).prefs).toEqual(NO_PREFS);
     });
 });
 

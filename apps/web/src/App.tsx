@@ -198,9 +198,12 @@ export function App(props: AppProps) {
     };
 
     const download = (): void => {
-        const { runs, plans } = account.everything();
+        const { runs, plans, prefs } = account.everything();
         const day = account.overview().today.day;
-        saveFile(`spidrun-${day}.json`, JSON.stringify({ app: "spidrun", day, runs, plans }, null, 2));
+        saveFile(
+            `spidrun-${day}.json`,
+            JSON.stringify({ app: "spidrun", day, runs, plans, ...prefs }, null, 2),
+        );
     };
 
     const putAway = (): void => {

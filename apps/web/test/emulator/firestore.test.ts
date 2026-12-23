@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import type { Run } from "@spidrun/core";
+import { NO_PLANS, NO_PREFS, type Run } from "@spidrun/core";
 import { deleteApp, type FirebaseApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, GoogleAuthProvider, getAuth, signInWithCredential } from "firebase/auth";
 import { connectFirestoreEmulator, doc, getDoc, getFirestore } from "firebase/firestore/lite";
@@ -111,6 +111,20 @@ test("groups changed on both: different chunks merge, the same one clashes", asy
     expect((await a.store.load()).plans.plans).toEqual({ 1: [[50, 50]], 2: [[100]], 3: [[100]] });
 });
 
+test("a goal and a color picked on two devices are on both", async () => {
+    const who = someone();
+    const [a, b] = [await device(who), await device(who)];
+    await Promise.all([a.sync.refresh(), b.sync.refresh()]);
+    await a.store.changePrefs((all) => ({ ...all, prefs: { ...all.prefs, goal: 700 } }));
+    await b.store.changePrefs((all) => ({ ...all, prefs: { ...all.prefs, color: "rose" } }));
+    await a.sync.send();
+    await b.sync.send();
+    await a.sync.refresh();
+
+    expect((await a.store.load()).prefs.prefs).toEqual({ goal: 700, color: "rose" });
+    expect((await b.store.load()).prefs.prefs).toEqual({ goal: 700, color: "rose" });
+});
+
 test("nothing answers without a connection, so it waits", async () => {
     const a = await device(someone(), 9);
     await a.store.saveRun(run("a"));
@@ -155,7 +169,8 @@ test("a heavy month still takes one more run", async () => {
     await a.store.join({
         runs: Array.from({ length: 6500 }, (_, n) => run(`run-${n}`)),
         drafts: [],
-        plans: { plans: {}, known: {}, clashes: {} },
+        plans: NO_PLANS,
+        prefs: NO_PREFS,
     });
     await a.sync.refresh();
     await a.store.saveRun(run("one-more"));

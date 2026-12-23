@@ -1,10 +1,11 @@
-import { meetPlans, PACK_FORMAT, plansToSend } from "@spidrun/core";
+import { PACK_FORMAT } from "@spidrun/core";
 import { type Accessor, createSignal } from "solid-js";
 
 import type { News } from "../account/live";
-import type { CloudMark, Store } from "../account/store";
+import type { CloudMark, SettingName, Store } from "../account/store";
 import { type Cloud, CloudError } from "./cloud";
 import { partsFor } from "./parts";
+import { SETTING_NAMES, SETTINGS } from "./settings";
 
 /**
  * `saved`: the cloud has everything. `waiting`: something is only on this device until there's a connection.
@@ -35,12 +36,12 @@ export interface SyncSetup {
 /** The first wait before trying again, in milliseconds. It doubles each time up to the last. */
 const FIRST_WAIT = 5000;
 const LAST_WAIT = 300_000;
-/** Two devices changing groups at once settle after a round or two. */
+/** Two devices changing a setting at once settle after a round or two. */
 const ROUNDS = 5;
 
 class Stopped extends Error {}
 
-const NOTHING_SEEN: CloudMark = { format: PACK_FORMAT, since: 0, sizes: {}, plansRev: 0 };
+const NOTHING_SEEN: CloudMark = { format: PACK_FORMAT, since: 0, sizes: {}, revs: {} };
 
 type Task = "send" | "refresh";
 
@@ -70,20 +71,23 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
     const pull = async (): Promise<void> => {
         const kept = await store.mark();
         const seen = kept?.format === PACK_FORMAT ? kept : NOTHING_SEEN;
-        const { runs, sizes, plans, until } = await from(cloud.changes(seen.since));
-        let plansRev = seen.plansRev;
+        const { runs, sizes, settings, until } = await from(cloud.changes(seen.since));
+        const revs = { ...seen.revs };
 
-        if (plans && plans.rev !== plansRev) {
-            const met = await store.changePlans((mine) => meetPlans(mine, plans.plans));
-            plansRev = plans.rev;
-            receive({ plans: met });
+        for (const name of SETTING_NAMES) {
+            const there = settings[name];
+
+            if (there && there.rev !== revs[name]) {
+                receive(await SETTINGS[name].meet(store, there.value));
+                revs[name] = there.rev;
+            }
         }
 
         await store.confirm(runs, {
             format: PACK_FORMAT,
             since: until,
             sizes: { ...seen.sizes, ...sizes },
-            plansRev,
+            revs,
         });
 
         if (runs.length > 0) {
@@ -102,18 +106,19 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
         }
     };
 
-    const sendPlans = async (): Promise<void> => {
+    const sendSetting = async (name: SettingName): Promise<void> => {
         for (let round = 0; round < ROUNDS; round++) {
-            const plans = plansToSend((await store.load()).plans);
+            const value = SETTINGS[name].toSend(await store.load());
             const mark = (await store.mark()) ?? NOTHING_SEEN;
+            const rev = (mark.revs[name] ?? 0) + 1;
 
-            if (plans === null) {
+            if (value === null) {
                 return;
             }
 
-            if (await from(cloud.putPlans(plans, mark.plansRev + 1))) {
-                await store.changePlans((mine) => ({ ...mine, known: plans }));
-                await store.confirm([], { ...mark, plansRev: mark.plansRev + 1 });
+            if (await from(cloud.putSetting(name, value, rev))) {
+                await SETTINGS[name].sent(store, value);
+                await store.confirm([], { ...mark, revs: { ...mark.revs, [name]: rev } });
             } else {
                 await pull();
             }
@@ -145,7 +150,10 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
         }
 
         await sendRuns();
-        await sendPlans();
+
+        for (const name of SETTING_NAMES) {
+            await sendSetting(name);
+        }
 
         return "saved";
     };

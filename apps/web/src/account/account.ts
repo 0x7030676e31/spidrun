@@ -16,6 +16,7 @@ import {
     type PiDigits,
     type Plan,
     type Plans,
+    type Prefs,
     peek,
     press,
     type Run,
@@ -24,6 +25,7 @@ import {
     runsOutAt,
     type Session,
     type SharedPlans,
+    type SharedPrefs,
     settlePlans,
     setupFor,
     startSession,
@@ -62,6 +64,8 @@ export interface Account {
     plans: Accessor<Plans>;
     /** Another device's groups for chunks that were changed there and here. */
     clashes: Accessor<Plans>;
+    /** The player's own goal and color. */
+    prefs: Accessor<Prefs>;
     /** The session being typed, or the one whose result is showing. */
     session: Accessor<Session | null>;
     outcome: Accessor<Outcome | null>;
@@ -82,10 +86,12 @@ export interface Account {
     saveAgain(): Promise<void>;
     /** Changes a chunk's groups. Fails, changing nothing, when the device can't keep them. */
     regroup(chunk: number, plan: Plan): Promise<void>;
+    /** Changes the goal or the color. It shows at once, also when the device can't keep it. */
+    prefer(change: Partial<Prefs>): Promise<void>;
     /** Takes in what another device played or changed, once this one has saved it. */
     receive(news: News): void;
     /** All there is, for the player to keep a copy of. */
-    everything(): { runs: readonly Run[]; plans: Plans };
+    everything(): { runs: readonly Run[]; plans: Plans; prefs: Prefs };
     /** Notices that a new day has begun. */
     checkDay(): void;
 }
@@ -130,6 +136,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
     const drafts = draftKeeper(store);
     const [runs, setRuns] = createSignal<readonly Run[]>(saved.runs);
     const [plans, setPlans] = createSignal<SharedPlans>(saved.plans);
+    const [prefs, setPrefs] = createSignal<SharedPrefs>(saved.prefs);
     const [today, setToday] = createSignal(day());
     const [session, setSession] = createSignal<Session | null>(null);
     const [outcome, setOutcome] = createSignal<Outcome | null>(null);
@@ -150,8 +157,10 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
     const hear = (news: News): void => {
         if ("runs" in news) {
             add(news.runs);
-        } else {
+        } else if ("plans" in news) {
             setPlans(news.plans);
+        } else {
+            setPrefs(news.prefs);
         }
     };
 
@@ -249,11 +258,12 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         overview: totals,
         plans: () => plans().plans,
         clashes: () => plans().clashes,
+        prefs: () => prefs().prefs,
         session,
         outcome,
         unsaved: () => waiting().length > 0,
         checkDay,
-        everything: () => ({ runs: runs(), plans: plans().plans }),
+        everything: () => ({ runs: runs(), plans: plans().plans, prefs: prefs().prefs }),
 
         begin(activity) {
             const { learning, recall } = totals();
@@ -331,6 +341,19 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
             setPlans(next);
             live.tell({ plans: next });
             changed?.();
+        },
+
+        async prefer(wanted) {
+            const make = (all: SharedPrefs): SharedPrefs => ({ ...all, prefs: { ...all.prefs, ...wanted } });
+            setPrefs(make);
+
+            try {
+                const next = await store.changePrefs(make);
+                live.tell({ prefs: next });
+                changed?.();
+            } catch (error) {
+                console.warn("could not keep the choice", error);
+            }
         },
 
         receive(news) {

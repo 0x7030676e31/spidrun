@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createPiDigits, NO_PLANS, nextUp, overview, type Run, type Session } from "@spidrun/core";
+import { createPiDigits, NO_PLANS, NO_PREFS, nextUp, overview, type Run, type Session } from "@spidrun/core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { type Account, openAccount } from "../src/account/account";
@@ -17,11 +17,12 @@ function memory(): Store & { full: boolean; saves: number } {
     const runs = new Map<string, Run>();
     const drafts = new Map<string, Session>();
     let plans = NO_PLANS;
+    let prefs = NO_PREFS;
 
     return {
         full: false,
         saves: 0,
-        load: async () => ({ runs: [...runs.values()], drafts: [...drafts.values()], plans }),
+        load: async () => ({ runs: [...runs.values()], drafts: [...drafts.values()], plans, prefs }),
         async saveDraft(session) {
             drafts.set(session.id, session);
         },
@@ -45,6 +46,15 @@ function memory(): Store & { full: boolean; saves: number } {
             plans = make(plans);
 
             return plans;
+        },
+        async changePrefs(make) {
+            if (this.full) {
+                throw new Error("no space left");
+            }
+
+            prefs = make(prefs);
+
+            return prefs;
         },
         join: async () => {},
         unsent: async () => [],
@@ -172,7 +182,7 @@ describe("finishing a run", () => {
 
         expect(account.session()).toBeNull();
         expect(account.outcome()).toBeNull();
-        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS });
+        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS, prefs: NO_PREFS });
     });
 
     test("three slips on the first digit show a result with nothing to save", async () => {
@@ -187,7 +197,7 @@ describe("finishing a run", () => {
 
         await settle();
         expect(account.outcome()).toMatchObject({ run: null, session: { reached: 0 } });
-        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS });
+        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS, prefs: NO_PREFS });
     });
 });
 
@@ -528,4 +538,30 @@ test("only the account finishes sessions and saves runs", () => {
     );
 
     expect(saving.sort()).toEqual(["account/account.ts", "account/store.ts"]);
+});
+
+describe("the player's own goal and color", () => {
+    test("they are kept, and reach the other tabs", async () => {
+        const store = memory();
+        const live = tabs();
+        const account = await open(store, live);
+        await account.prefer({ goal: 700 });
+        await account.prefer({ color: "rose" });
+
+        expect(account.prefs()).toEqual({ goal: 700, color: "rose" });
+        expect(live.told).toHaveLength(2);
+        expect((await open(store)).prefs()).toEqual({ goal: 700, color: "rose" });
+    });
+
+    test("they show at once, also when the device can't keep them", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        const store = memory();
+        const account = await open(store);
+        store.full = true;
+        const kept = account.prefer({ goal: 700 });
+
+        expect(account.prefs().goal).toBe(700);
+        await kept;
+        expect((await open(store)).prefs().goal).toBeNull();
+    });
 });

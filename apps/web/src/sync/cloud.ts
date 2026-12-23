@@ -1,12 +1,14 @@
-import type { Plans, Run } from "@spidrun/core";
+import type { Run } from "@spidrun/core";
+
+import type { SettingName } from "../account/store";
 
 /** What the cloud took in since some moment. */
 export interface Changes {
     runs: Run[];
     /** Roughly how many bytes each document that was read holds. */
     sizes: Record<string, number>;
-    /** Null when they didn't change. */
-    plans: { plans: Plans; rev: number } | null;
+    /** Those that changed, as they are written there. */
+    settings: Partial<Record<SettingName, { value: string; rev: number }>>;
     /** The moment up to which this is complete, by the cloud's own clock. */
     until: number;
 }
@@ -19,8 +21,8 @@ export interface Cloud {
     changes(since: number): Promise<Changes>;
     /** Adds runs to a document. Those already there stay as they are. */
     addRuns(part: string, runs: readonly Run[]): Promise<void>;
-    /** Replaces the groups, or answers false when another device changed them first. */
-    putPlans(plans: Plans, rev: number): Promise<boolean>;
+    /** Replaces a setting, or answers false when another device changed it first. */
+    putSetting(name: SettingName, value: string, rev: number): Promise<boolean>;
     /** Deletes the account and everything in it. */
     erase(): Promise<void>;
 }

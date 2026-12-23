@@ -105,7 +105,7 @@ async function writeRecord(player: PlayerId, account: PretendAccount, now: numbe
         format: PACK_FORMAT,
         since: 1,
         sizes: {},
-        plansRev: 0,
+        revs: {},
     });
 
     if (account.clash) {

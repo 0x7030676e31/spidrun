@@ -1,6 +1,7 @@
 export * from "./account/finish";
 export * from "./account/overview";
 export * from "./account/pack";
+export * from "./account/prefs";
 export * from "./account/run";
 export * from "./days/dayLog";
 export * from "./days/goal";

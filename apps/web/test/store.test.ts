@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import {
     createPiDigits,
     NO_PLANS,
+    NO_PREFS,
     press,
     type Run,
     rankedSetup,
@@ -48,7 +49,12 @@ test("what was saved is there when the store is opened again", async () => {
     await store.saveDraft(draft("a"));
     await store.saveRun(run("b"));
 
-    expect(await openStore(name).load()).toEqual({ runs: [run("b")], drafts: [draft("a")], plans: NO_PLANS });
+    expect(await openStore(name).load()).toEqual({
+        runs: [run("b")],
+        drafts: [draft("a")],
+        plans: NO_PLANS,
+        prefs: NO_PREFS,
+    });
 });
 
 test("saving a run drops its draft and no other", async () => {
@@ -96,7 +102,7 @@ test("a run saved before Peeks were written down has none", async () => {
 });
 
 describe("what the cloud has", () => {
-    const mark: CloudMark = { format: 1, since: 5, sizes: { "2026-12": 90 }, plansRev: 1 };
+    const mark: CloudMark = { format: 1, since: 5, sizes: { "2026-12": 90 }, revs: { plans: 1 } };
 
     test("a run waits until it is confirmed", async () => {
         const store = openStore(`store-${named++}`);
@@ -114,10 +120,12 @@ describe("what the cloud has", () => {
         const store = openStore(`store-${named++}`);
         await store.confirm([run("home")], mark);
         await store.changePlans((all) => ({ ...all, plans: { 1: [[50, 50]] } }));
+        await store.changePrefs(() => ({ ...NO_PREFS, prefs: { goal: 90, color: "rose" } }));
         const guest = {
             runs: [run("guest")],
             drafts: [],
             plans: { ...NO_PLANS, plans: { 1: [[100]], 2: [[100]] } },
+            prefs: { ...NO_PREFS, prefs: { goal: 300, color: "lime" as const } },
         };
         await store.join(guest);
         await store.join(guest);
@@ -125,6 +133,7 @@ describe("what the cloud has", () => {
         const saved = await store.load();
         expect(saved.runs.map((r) => r.id)).toEqual(["guest", "home"]);
         expect(saved.plans.plans).toEqual({ 1: [[50, 50]], 2: [[100]] });
+        expect(saved.prefs.prefs).toEqual({ goal: 300, color: "rose" });
         expect((await store.unsent()).map((r) => r.id)).toEqual(["guest"]);
     });
 
@@ -148,6 +157,7 @@ describe("what the cloud has", () => {
             runs: [run("a")],
             drafts: [draft("b")],
             plans: { ...NO_PLANS, plans: { 3: [[100]] } },
+            prefs: NO_PREFS,
         });
         expect((await store.unsent()).map((r) => r.id)).toEqual(["a"]);
     });
@@ -158,7 +168,7 @@ describe("what the cloud has", () => {
         await store.saveRun(run("a"));
         await deleteStore(name);
 
-        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS });
+        expect(await store.load()).toEqual({ runs: [], drafts: [], plans: NO_PLANS, prefs: NO_PREFS });
         expect(await store.unsent()).toEqual([]);
     });
 });

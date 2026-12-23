@@ -1,5 +1,6 @@
-import type { Plans, Run } from "@spidrun/core";
+import type { Run } from "@spidrun/core";
 
+import type { SettingName } from "../account/store";
 import { type Cloud, CloudError } from "../sync/cloud";
 import { sizeOfRun } from "../sync/parts";
 
@@ -7,7 +8,7 @@ import { sizeOfRun } from "../sync/parts";
 export interface Shared {
     /** Each run with the document it is in and when it came. */
     runs: Map<string, { run: Run; part: string; at: number }>;
-    plans: { plans: Plans; rev: number; at: number } | null;
+    settings: Partial<Record<SettingName, { value: string; rev: number; at: number }>>;
     account: "none" | "there" | "deleted";
     clock: number;
     /** How many calls got an answer. */
@@ -20,7 +21,7 @@ export interface PretendCloud extends Cloud {
 }
 
 export function sharedCloud(): Shared {
-    return { runs: new Map(), plans: null, account: "none", clock: 0, calls: 0 };
+    return { runs: new Map(), settings: {}, account: "none", clock: 0, calls: 0 };
 }
 
 export function pretendCloud(shared: Shared): PretendCloud {
@@ -60,6 +61,7 @@ export function pretendCloud(shared: Shared): PretendCloud {
         async changes(since) {
             await answer(this);
             const fresh = [...shared.runs.values()].filter(({ at }) => at > since);
+            const settings = Object.entries(shared.settings).filter(([, { at }]) => at > since);
             const parts = new Set(fresh.map(({ part }) => part));
             const all = [...shared.runs.values()].filter(({ part }) => parts.has(part));
 
@@ -71,8 +73,8 @@ export function pretendCloud(shared: Shared): PretendCloud {
                         all.reduce((sum, { run, part }) => sum + (part === name ? sizeOfRun(run) : 0), 0),
                     ]),
                 ),
-                plans: shared.plans && shared.plans.at > since ? structuredClone(shared.plans) : null,
-                until: Math.max(since, shared.plans?.at ?? 0, ...fresh.map(({ at }) => at)),
+                settings: Object.fromEntries(settings),
+                until: Math.max(since, ...fresh.map(({ at }) => at), ...settings.map(([, { at }]) => at)),
             };
         },
 
@@ -86,14 +88,14 @@ export function pretendCloud(shared: Shared): PretendCloud {
             }
         },
 
-        async putPlans(plans, rev) {
+        async putSetting(name, value, rev) {
             await written(this);
 
-            if ((shared.plans?.rev ?? 0) !== rev - 1) {
+            if ((shared.settings[name]?.rev ?? 0) !== rev - 1) {
                 return false;
             }
 
-            shared.plans = { plans: structuredClone(plans), rev, at: shared.clock };
+            shared.settings[name] = { value, rev, at: shared.clock };
 
             return true;
         },
@@ -102,7 +104,7 @@ export function pretendCloud(shared: Shared): PretendCloud {
             await answer(this);
             shared.account = "deleted";
             shared.runs.clear();
-            shared.plans = null;
+            shared.settings = {};
         },
     };
 }

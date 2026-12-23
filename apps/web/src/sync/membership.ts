@@ -1,3 +1,5 @@
+import { prefsToSend } from "@spidrun/core";
+
 import { browserTabs, type News } from "../account/live";
 import { deleteStore, openStore, type Store } from "../account/store";
 import { type Identity, type Person, PROVIDERS, type Provider, SignInError } from "./identity";
@@ -59,7 +61,11 @@ export function openMembership({ identity, names = NAMES, restart }: MembershipS
             return;
         }
 
-        if (guest.runs.length + guest.drafts.length + Object.keys(guest.plans.plans).length > 0) {
+        const isUsed =
+            guest.runs.length + guest.drafts.length + Object.keys(guest.plans.plans).length > 0 ||
+            prefsToSend(guest.prefs) !== null;
+
+        if (isUsed) {
             await openStore(record).join(guest);
         }
 
