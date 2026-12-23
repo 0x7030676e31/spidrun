@@ -43,7 +43,7 @@ function evidence(tries: readonly Try[]): Pick<Run, "earned" | "clean" | "aided"
     };
 }
 
-/** The chunks and checkpoints this session proves, one after another from where the player is. */
+/** The chunks and checkpoints this session proves, one after another from where the player is. Runs prove none. */
 function proven(
     before: Learning,
     session: Session,
@@ -51,6 +51,11 @@ function proven(
     plans: Plans,
 ): Pick<Run, "learned" | "checkpoints"> {
     const { mode } = session;
+
+    if (isRanked(mode)) {
+        return { learned: [], checkpoints: [] };
+    }
+
     const known = (span: Span): boolean =>
         mode === "place" ? covers([session.from, session.reached], span) : isClean(span, clean);
     const learned: number[] = [];
@@ -69,7 +74,6 @@ function proven(
         known(chunkSpan(chunk)) &&
         (mode === "place" ||
             mode === "pass" ||
-            isRanked(mode) ||
             (mode === "practice" && sectionsDone(planFor(plans, chunk), chunk, before.clean)));
 
     while (true) {

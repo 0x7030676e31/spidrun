@@ -1,4 +1,4 @@
-import type { Run } from "../account/run";
+import { isRanked, type Run } from "../account/run";
 import { covers, type Span, sizeOf } from "../util/span";
 import { CHUNK, CHUNKS, chunkSpan, type Plan, type Plans, planFor, sectionsOf, spanOf } from "./plan";
 
@@ -11,7 +11,7 @@ export interface Learning {
     learned: number;
     /** Checkpoints passed. */
     checkpoints: number;
-    /** Stretches past the learned chunks typed from memory without a slip or a Peek. Sequences are only practice. */
+    /** Stretches past the learned chunks typed from memory without a slip or a Peek, except in runs and sequences. */
     clean: readonly Span[];
     /** The furthest try at the perfect pass of the chunk being learned, in digits. */
     furthest: number;
@@ -41,7 +41,7 @@ export function learningOf(runs: readonly Run[]): Learning {
         learned,
         checkpoints: countFrom(0, new Set(runs.flatMap((run) => run.checkpoints))),
         clean: runs
-            .filter((run) => run.mode !== "sequence")
+            .filter(({ mode }) => mode !== "sequence" && !isRanked(mode))
             .flatMap((run) => run.clean.filter(([, to]) => to >= from)),
         furthest: Math.max(0, ...tries.map((run) => run.to - run.from + 1)),
     };

@@ -12,6 +12,8 @@ import {
     hide,
     learningOf,
     lessonSetup,
+    mercySetup,
+    nextUp,
     type Plan,
     passSetup,
     peek,
@@ -236,20 +238,21 @@ describe("learning a chunk", () => {
         expect(some.start(practiceSetup(1, groups)).right(100).finish()?.run.learned).toEqual([1]);
     });
 
-    test("a clean Ranked run learns every chunk it covers, without lessons", () => {
-        const done = player().start(rankedSetup()).right(250).finish();
+    test.each([rankedSetup, mercySetup])(
+        "a clean run from the start of pi leaves the path as it was",
+        (setup) => {
+            const some = player();
+            some.lesson(0);
+            const before = nextUp(some.learning, {});
 
-        expect(done?.run.learned).toEqual([1, 2]);
-    });
-
-    test("nothing is learned past the first chunk with a slip", () => {
-        const some = player();
-
-        expect(some.start(rankedSetup()).right(150).slip().right(250).finish()?.run.learned).toEqual([1]);
-        expect(some.start(rankedSetup()).right(50).slip().right(350).finish()?.run.learned).toEqual([
-            2, 3, 4,
-        ]);
-    });
+            expect(some.start(setup()).right(250).finish()?.run).toMatchObject({
+                learned: [],
+                checkpoints: [],
+            });
+            expect(some.learning.clean.some(([, to]) => to > 25)).toBe(false);
+            expect(nextUp(some.learning, {})).toEqual(before);
+        },
+    );
 
     test("showing what you know accepts two slips in a hundred and stops at the third", () => {
         const some = player().start(placeSetup());
@@ -272,8 +275,8 @@ describe("a checkpoint", () => {
     const tenChunks = () => {
         const some = player();
 
-        // Ranked stops at 900, so the tenth chunk is learned alone and the checkpoint stays open.
-        some.start(rankedSetup()).right(900).finish();
+        // Shown up to 900, so the tenth chunk is learned alone and the checkpoint stays open.
+        some.knows(900);
         some.sections();
         some.start(passSetup(10, [])).right(100).finish();
 
@@ -304,14 +307,16 @@ describe("a checkpoint", () => {
         expect(some.start(setup).right(249).finish()?.run.checkpoints).toEqual([]);
     });
 
-    test("a clean Ranked run over the same digits passes it and goes on", () => {
-        const done = player().start(rankedSetup()).right(1250).finish();
+    test("a clean Ranked run over the same digits doesn't", () => {
+        const some = tenChunks();
 
-        expect(done?.run).toMatchObject({ checkpoints: [0] });
-        expect(done?.run.learned).toHaveLength(12);
+        expect(some.start(rankedSetup()).right(1250).finish()?.run).toMatchObject({
+            checkpoints: [],
+            learned: [],
+        });
     });
 
-    test("so does showing what you know", () => {
+    test("showing what you know does", () => {
         expect(player().knows(1100).learning).toMatchObject({ learned: 11, checkpoints: 1 });
     });
 });
