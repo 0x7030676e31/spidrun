@@ -7,6 +7,7 @@ import { browserTabs } from "./account/live";
 import { openStore } from "./account/store";
 import { steadyClock } from "./lib/clock";
 import { watchFocusRing } from "./lib/focusRing";
+import { log } from "./lib/log";
 import { goAway } from "./lib/motion";
 import { startNative } from "./lib/native";
 import { forgetOldApp } from "./lib/oldApp";
@@ -37,6 +38,11 @@ let isShown = false;
 
 /** Opens the record of whoever plays and shows the app. Signing in and out begin here again. */
 async function start(why?: Leaving): Promise<void> {
+    log(
+        "start",
+        () => `${__APP_VERSION__}, ${__APP_COMMIT__}${why ? `, again because the account was ${why}` : ""}`,
+    );
+
     const now = steadyClock();
     let clear = (): void => {};
 

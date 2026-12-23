@@ -48,9 +48,13 @@ export function Result(props: Props) {
 
         isGoing = true;
         const back = await goAway(holder);
-        setAt(at() + 1);
-        back();
-        isGoing = false;
+
+        try {
+            setAt(at() + 1);
+        } finally {
+            back();
+            isGoing = false;
+        }
     };
 
     const common = (index: number): ResultProps => {

@@ -57,8 +57,9 @@
     }
 }
 
-// Rows in one frame, with a line between them.
+// Rows in one frame, with a line between them. The frame gives the first and last row their round corners.
 @mixin rows {
+    overflow: clip;
     padding: 0;
     border: 2px solid var(--line);
     border-radius: var(--r-card);
@@ -69,6 +70,15 @@
     }
 }
 
+// A row held down fills up to its lines and stays as large, so no gap opens around it. A bar in it still shows.
+@mixin row-held {
+    @include pressed {
+        background: color-mix(in srgb, var(--track) 55%, transparent);
+        opacity: 1;
+        transform: none;
+    }
+}
+
 // A row that is a button.
 @mixin row-button {
     display: flex;
@@ -76,15 +86,9 @@
     gap: 14px;
     width: 100%;
     text-align: left;
-    transition:
-        background-color var(--t-press),
-        transform var(--t-press) var(--ease);
+    transition: background-color var(--t-press);
 
-    @include pressed {
-        background: var(--track);
-        opacity: 1;
-        transform: scale(0.98);
-    }
+    @include row-held;
 
     &:focus-visible {
         border-radius: 14px;

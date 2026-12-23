@@ -21,6 +21,7 @@ import {
 
 import type { Account } from "./account/account";
 import { isDesign } from "./dev/designs";
+import { log } from "./lib/log";
 import { goAway, isCalm, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
 import { isNative } from "./lib/platform";
@@ -146,14 +147,20 @@ export function App(props: AppProps) {
     /** The screen goes at once, with what was pressed still springing back, and then comes what it asked for. */
     const leave = async (then: () => void): Promise<void> => {
         if (isGoing) {
+            log("screen", () => "a press is ignored, as another one is changing the screen");
             return;
         }
 
         isGoing = true;
         const back = await goAway(props.root);
-        then();
-        back();
-        isGoing = false;
+
+        // Whatever goes wrong, the next press works again.
+        try {
+            then();
+        } finally {
+            back();
+            isGoing = false;
+        }
     };
 
     /** For a press that leaves its screen where it is: a very quick one is seen first. */
@@ -325,12 +332,27 @@ export function App(props: AppProps) {
         await moveOn(now.kind === "medal" && !isCalm() ? spotsOnScreen() : []);
     };
 
-    // Behind every screen, so red fades to red.
-    createEffect(() => {
+    const isRed = createMemo((): boolean => {
         const mode = account.session()?.mode ?? (place() === "room" && isHot() ? "mercy" : null);
-        const isRed = !showing() && mode === "mercy";
-        document.documentElement.toggleAttribute("data-heat", isRed);
+
+        return !showing() && mode === "mercy";
     });
+
+    // Behind every screen, so red fades to red.
+    createEffect(() => document.documentElement.toggleAttribute("data-heat", isRed()));
+
+    const shown = createMemo((): string => {
+        const kinds = pages().map(({ kind }) => kind);
+        const session = account.session();
+
+        if (showing()) {
+            return `result: ${kinds.join(", ")}`;
+        }
+
+        return session ? `run: ${session.mode}` : (place() ?? (isNew() ? "hello" : tab()));
+    });
+
+    createEffect(() => log("screen", () => `${shown()}${isRed() ? ", red" : ""}`));
 
     createEffect(() => applyTheme(theme()));
 

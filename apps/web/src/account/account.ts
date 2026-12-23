@@ -41,6 +41,7 @@ import {
     type Quest,
     type Roll,
     type Run,
+    ranOut,
     repeat,
     rewardsOf,
     rollChest,
@@ -65,6 +66,7 @@ import {
 } from "@spidrun/core";
 import { type Accessor, batch, createMemo, createRoot, createSignal } from "solid-js";
 
+import { log } from "../lib/log";
 import type { LiveSessions, News } from "./live";
 import type { Opening, Store } from "./store";
 
@@ -205,6 +207,23 @@ function draftKeeper(store: Store): { keep: (session: Session) => void; forget: 
     };
 }
 
+/** What an ended session came to, for the log. */
+function endOf(ended: Session, run: Run | undefined): string {
+    const { mode, lives, complete, reached } = ended;
+    const why = complete
+        ? "all typed"
+        : lives === 0
+          ? "no lives left"
+          : ranOut(ended)
+            ? "out of time"
+            : "left";
+    const paid = run
+        ? `${run.from}–${run.to} counts, ${run.xp / 100} XP, ${run.coins} coins`
+        : "nothing counts";
+
+    return `${mode} ends at ${reached}, ${why}: ${paid}`;
+}
+
 export async function openAccount(setup: AccountSetup): Promise<Account> {
     const { store, live, pi, now, id, random, day, changed, post } = setup;
     const saved = await store.load();
@@ -238,11 +257,35 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         });
     };
 
+    /** The keys that change more than the next digit. */
+    const follow = (before: Session, after: Session, effect?: KeyEffect): void => {
+        if (effect === "wrong" || effect === "forgiven" || effect === "ignored") {
+            log(
+                "game",
+                () => `a key is ${effect} at ${cursorOf(before)}, lives ${after.lives ?? "unlimited"}`,
+            );
+        }
+
+        if (after.step !== before.step) {
+            log("game", () => `step ${after.step + 1} of ${after.steps.length}, from ${after.from}`);
+        }
+
+        if (after.paused !== before.paused) {
+            log("game", () => (after.paused ? `stops after ${after.reached} to ask` : "goes on"));
+        }
+    };
+
     const enlist = (more: readonly Entry[]): void => {
         setEntries((all) => [...ledgerOf([...all, ...more]).values()]);
     };
 
     const hear = (news: News): void => {
+        log("account", () => {
+            const [[what, value] = []] = Object.entries(news);
+
+            return `from another device or tab: ${what}${Array.isArray(value) ? `, ${value.length}` : ""}`;
+        });
+
         if ("runs" in news) {
             add(news.runs);
         } else if ("plans" in news) {
@@ -269,6 +312,10 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
     /** Adds entries on this device; the account hears of them later. Answers with those that stand under their names. */
     const record = async (more: readonly Entry[]): Promise<Entry[]> => {
         const standing = await store.addEntries(more);
+        log(
+            "account",
+            () => `ledger: ${standing.map(({ id, coins }) => `${id} (${coins} coins)`).join(", ")}`,
+        );
         enlist(standing);
         live.tell({ entries: standing });
         changed?.();
@@ -301,6 +348,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         const wanted = make();
 
         if (!wanted) {
+            log("account", () => "what was asked for isn't possible any more");
             return "gone";
         }
 
@@ -355,6 +403,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
     const prefer = async (wanted: Partial<Prefs>): Promise<void> => {
         const make = (all: SharedPrefs): SharedPrefs => ({ ...all, prefs: { ...all.prefs, ...wanted } });
         setPrefs(make);
+        log("account", () => `picks ${JSON.stringify(wanted)}`);
 
         try {
             const next = await store.changePrefs(make);
@@ -382,6 +431,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
             at,
         });
         drafts.forget();
+        log("game", () => endOf(ended, finished?.run));
 
         if (finished) {
             await settleQuests(finished.run.day);
@@ -435,7 +485,13 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
     };
 
     const checkDay = (): void => {
-        setToday(day());
+        const next = day();
+
+        if (next !== today()) {
+            log("account", () => `a new day: ${next}`);
+        }
+
+        setToday(next);
     };
 
     /** For everything but digits: the session changes, or it stays the same when it doesn't apply. */
@@ -444,6 +500,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         const next = current && make(current, now());
 
         if (next && next !== current) {
+            follow(current, next);
             setSession(next);
             drafts.keep(next);
         }
@@ -458,6 +515,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         }
 
         const typed = make(current, now());
+        follow(current, typed.session, typed.effect);
 
         if (typed.session === current) {
             return "ignored";
@@ -475,6 +533,11 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         return typed.effect;
     };
 
+    log(
+        "account",
+        () =>
+            `${runs().length} runs, ${entries().length} ledger entries, ${saved.drafts.length} unfinished, day ${today()}`,
+    );
     live.listen(hear);
 
     const typing = saved.drafts.length > 0 ? await live.held() : new Set<string>();
@@ -509,6 +572,11 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
                 now(),
             );
 
+            log(
+                "game",
+                () =>
+                    `${started.mode} begins at ${started.from}, ${started.steps.length} steps, ${started.input ?? "classic"}`,
+            );
             release = live.hold(started.id);
             batch(() => {
                 setOutcome(null);
@@ -556,6 +624,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
                 settlePlans(all, chunk, changePlan(all.plans, chunk, plan, learned)),
             );
             setPlans(next);
+            log("account", () => `new groups for chunk ${chunk}`);
             live.tell({ plans: next });
             changed?.();
         },

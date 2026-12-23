@@ -15,6 +15,7 @@
 }
 
 .earlier {
+    overflow: clip;
     margin-bottom: 12px;
     border: 2px solid var(--line);
     border-radius: var(--r-card);

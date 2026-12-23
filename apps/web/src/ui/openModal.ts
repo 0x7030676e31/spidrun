@@ -1,5 +1,7 @@
 import { onCleanup } from "solid-js";
 
+import { log } from "../lib/log";
+
 /**
  * Shows a dialog in front of everything for as long as its component is there. Call it in `onMount`.
  *
@@ -9,6 +11,11 @@ import { onCleanup } from "solid-js";
  */
 export function openModal(dialog: HTMLDialogElement): void {
     dialog.showModal();
-    // Once the dialog has left the page.
-    onCleanup(() => queueMicrotask(() => document.documentElement.toggleAttribute("data-recheck")));
+    log("sheet", () => `"${dialog.ariaLabel}" opens`);
+
+    onCleanup(() => {
+        log("sheet", () => `"${dialog.ariaLabel}" is gone`);
+        // Once the dialog has left the page.
+        queueMicrotask(() => document.documentElement.toggleAttribute("data-recheck"));
+    });
 }

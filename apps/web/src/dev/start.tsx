@@ -16,6 +16,7 @@ import { PLAYERS, type PlayerId } from "./players";
 import { pretendCloud, sharedCloud } from "./pretendCloud";
 import { type PretendIdentity, pretendIdentity } from "./pretendIdentity";
 import { type PretendAccount, SCENES, type Scene } from "./scenes";
+import { watchTaps } from "./watchTaps";
 
 /** Made-up players have a record of their own, so the real progress on this device is never touched. */
 const NAMES: Names = {
@@ -64,6 +65,8 @@ export interface Dev {
 
 /** What the cloud and the sign-in are like. They last until the page is loaded again. */
 let pretend: PretendIdentity | null = null;
+
+watchTaps();
 
 function pretendFor(account: PretendAccount): PretendIdentity {
     const shared = sharedCloud();

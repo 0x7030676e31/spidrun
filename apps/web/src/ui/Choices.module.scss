@@ -20,8 +20,7 @@
         padding: 8px 16px;
         transition:
             background-color var(--t-press),
-            opacity 180ms,
-            transform var(--t-press) var(--ease);
+            opacity 180ms;
 
         &:disabled {
             cursor: default;

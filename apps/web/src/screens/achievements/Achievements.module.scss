@@ -34,14 +34,12 @@
 .open {
     position: absolute;
     inset: 0;
-    border-radius: 14px;
     transition: background-color var(--t-press);
 
-    @include pressed {
-        background: var(--track);
-    }
+    @include row-held;
 
     &:focus-visible {
+        border-radius: 14px;
         outline-offset: -4px;
     }
 }
@@ -204,11 +202,15 @@
         font-weight: 800;
 
         &[data-reached] {
-            color: var(--text);
+            color: var(--link);
         }
 
         &:not([data-reached]) .pay {
             color: inherit;
+
+            svg {
+                opacity: 0.4;
+            }
         }
     }
 

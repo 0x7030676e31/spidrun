@@ -4,6 +4,7 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar } from "@capacitor/status-bar";
 import { createEffect, createRoot } from "solid-js";
 
+import { log } from "./log";
 import { theme } from "./settings";
 import { isDark, watchDevice } from "./theme";
 
@@ -22,7 +23,10 @@ function dressScreen(): void {
 function goBack(): void {
     const back = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
 
-    if (window.dispatchEvent(back)) {
+    const isFree = window.dispatchEvent(back);
+    log("phone", () => (isFree ? "Back puts the app away" : "Back is taken by the screen"));
+
+    if (isFree) {
         void App.minimizeApp();
     }
 }

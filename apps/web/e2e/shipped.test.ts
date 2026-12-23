@@ -10,6 +10,9 @@ test("the app that ships has none of the dev tools in it", () => {
         "spidrun:dev",
         "spidrun/dev",
         "Dev tools",
+        // Lines for the log of the dev build.
+        "is changing the screen",
+        "ledger entries",
         ...Object.values(DESIGNS).map(({ name }) => name),
     ];
     const files = readdirSync(dist, { recursive: true, encoding: "utf8" }).filter((file) =>

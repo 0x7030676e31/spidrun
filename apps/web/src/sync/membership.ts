@@ -2,6 +2,7 @@ import { prefsToSend } from "@spidrun/core";
 
 import { browserTabs, type News } from "../account/live";
 import { deleteStore, openStore, type Store } from "../account/store";
+import { log } from "../lib/log";
 import { type Identity, type Person, PROVIDERS, type Provider, SignInError } from "./identity";
 import { openSync, type Sync } from "./sync";
 
@@ -69,6 +70,7 @@ export function openMembership({ identity, names = NAMES, restart }: MembershipS
                 0 || prefsToSend(guest.prefs) !== null;
 
         if (isUsed) {
+            log("account", () => "what a guest played moves to the account");
             await openStore(record).join(guest);
         }
 
@@ -77,6 +79,7 @@ export function openMembership({ identity, names = NAMES, restart }: MembershipS
 
     /** The record goes first: stopped halfway, the player is still signed in and gets it back from the cloud. */
     const forget = async (why: Leaving): Promise<void> => {
+        log("account", () => `the account goes from this device: ${why}`);
         sync?.stop();
 
         if (person) {
@@ -93,6 +96,10 @@ export function openMembership({ identity, names = NAMES, restart }: MembershipS
         canSignIn: identity !== null,
 
         async record() {
+            log("account", () =>
+                person === null ? "plays as a guest" : `signed in with ${person.provider}`,
+            );
+
             if (person === null) {
                 return names.guest;
             }

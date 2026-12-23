@@ -3,6 +3,7 @@ import { type Accessor, createSignal } from "solid-js";
 
 import type { News } from "../account/live";
 import type { CloudMark, SettingName, Store } from "../account/store";
+import { log } from "../lib/log";
 import { type Cloud, CloudError } from "./cloud";
 import { partsFor } from "./parts";
 import { SETTING_NAMES, SETTINGS } from "./settings";
@@ -267,6 +268,7 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
         while (next !== null && !stopped) {
             const task = next;
             next = null;
+            const began = performance.now();
             setState("sending");
             const ended = await once(task).catch((error: unknown) => {
                 // Whoever waits is told at once. Trying again later would surprise them.
@@ -284,6 +286,11 @@ export function openSync({ store, cloud, receive, onGone }: SyncSetup): Sync {
             await count();
 
             setState(ended);
+            log(
+                "sync",
+                () =>
+                    `${task}: ${ended} after ${Math.round(performance.now() - began)} ms, ${unsent()} runs unsent`,
+            );
             fails = ended === "saved" ? 0 : fails + 1;
 
             if (ended === "gone") {
