@@ -1,6 +1,6 @@
 import { type Accessor, createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 
-import { KEYS, keyCenter, movesOf, PAD, stopsOf } from "../../lib/keypadPath";
+import { KEYS, keyCenter, movesOf, type Pad, stopsOf } from "../../lib/keypadPath";
 import { isCalm } from "../../lib/motion";
 import styles from "./Guide.module.scss";
 
@@ -62,15 +62,16 @@ export function useWalk(guide: Accessor<GuideProps | null>): Accessor<number> {
 }
 
 /** Leads through a group on the keypad under it: the key to press is lit, with a thin line to the one after. */
-export function Guide(props: { digits: string; at: number; whole: boolean }) {
-    const stops = createMemo(() => stopsOf(props.digits));
+export function Guide(props: { digits: string; at: number; whole: boolean; pad: Pad }) {
+    const centerOf = (digit: string) => keyCenter(digit, props.pad);
+    const stops = createMemo(() => stopsOf(props.digits, props.pad));
     const isDone = () => props.at >= props.digits.length;
     const stop = createMemo(() => {
         const at = stops().findIndex(({ from, times }) => props.at < from + times);
 
         return at < 0 ? stops().length - 1 : at;
     });
-    const here = () => stops()[stop()] ?? { ...keyCenter("0"), digit: "0", from: 0, times: 1 };
+    const here = () => stops()[stop()] ?? { ...centerOf("0"), digit: "0", from: 0, times: 1 };
     const left = () => here().from + here().times - Math.max(props.at, here().from);
     const beat = () => Math.min(260, DRAWN / Math.max(1, stops().length - 1));
     const lit = () => (isDone() ? null : props.whole ? (stops().at(-1)?.digit ?? null) : here().digit);
@@ -78,7 +79,7 @@ export function Guide(props: { digits: string; at: number; whole: boolean }) {
     return (
         <svg
             class={styles.guide}
-            viewBox={`0 0 ${PAD.width} ${PAD.height}`}
+            viewBox={`0 0 ${props.pad.width} ${props.pad.height}`}
             style={{ "--late": `${props.whole ? beat() * (stops().length - 1) : 0}ms` }}
             aria-hidden="true"
         >
@@ -90,8 +91,8 @@ export function Guide(props: { digits: string; at: number; whole: boolean }) {
                     <text
                         class={styles.digit}
                         data-lit={lit() === digit || undefined}
-                        x={keyCenter(digit).x}
-                        y={keyCenter(digit).y}
+                        x={centerOf(digit).x}
+                        y={centerOf(digit).y}
                     >
                         {digit}
                     </text>
@@ -118,8 +119,8 @@ export function Guide(props: { digits: string; at: number; whole: boolean }) {
                 <Show when={props.at > 0 && `${props.at}`} keyed>
                     <circle
                         class={styles.ring}
-                        cx={keyCenter(props.digits.charAt(props.at - 1)).x}
-                        cy={keyCenter(props.digits.charAt(props.at - 1)).y}
+                        cx={centerOf(props.digits.charAt(props.at - 1)).x}
+                        cy={centerOf(props.digits.charAt(props.at - 1)).y}
                         r={DOT}
                     />
                 </Show>
@@ -138,7 +139,7 @@ export function Guide(props: { digits: string; at: number; whole: boolean }) {
     }
 
     function Whole() {
-        const moves = createMemo(() => movesOf(stops()));
+        const moves = createMemo(() => movesOf(stops(), props.pad));
         const first = () => stops()[0];
         const last = () => stops().at(-1);
         const doubled = () => stops().filter(({ times }) => times > 1);

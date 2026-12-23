@@ -5,13 +5,13 @@ import { Portal } from "solid-js/web";
 import { count } from "../../lib/format";
 import { linger } from "../../lib/linger";
 import { comeIn } from "../../lib/motion";
-import { BackBar } from "../../ui/BackBar";
 import { Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
 import { TickIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
 import { LevelPage } from "../result/LevelPage";
 import styles from "./Levels.module.scss";
+import { PageHead } from "./PageHead";
 import { roadOf, WIDTH } from "./road";
 
 /** How far down the window the player is when the road opens. */
@@ -41,22 +41,21 @@ export function Levels(props: LevelsProps) {
 
     return (
         <main class={styles.levels}>
-            <div class={styles.head}>
-                <BackBar
-                    title={`Level ${count(props.level.level)}`}
-                    onBack={() => {
-                        // The moment in front takes Escape itself.
-                        if (looking() === null) {
-                            props.onBack();
-                        }
-                    }}
-                />
+            <PageHead
+                title={`Level ${count(props.level.level)}`}
+                onBack={() => {
+                    // The moment in front takes Escape itself.
+                    if (looking() === null) {
+                        props.onBack();
+                    }
+                }}
+            >
                 <Bar share={props.level.into / props.level.needs} />
                 <p>
                     <span>{count(props.level.needs - props.level.into)} XP to go</span>
                     <span>{count(all())} XP in all</span>
                 </p>
-            </div>
+            </PageHead>
             <div ref={scroll} class={styles.scroll}>
                 <div ref={climb} class={styles.climb} style={{ height: `${road().height}px` }}>
                     <svg viewBox={`0 0 ${WIDTH} ${road().height}`} aria-hidden="true">

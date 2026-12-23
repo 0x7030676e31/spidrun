@@ -1,12 +1,20 @@
 import { App } from "@capacitor/app";
+import { SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { SplashScreen } from "@capacitor/splash-screen";
-import { StatusBar, Style } from "@capacitor/status-bar";
+import { StatusBar } from "@capacitor/status-bar";
+import { createEffect, createRoot } from "solid-js";
 
-const dark = window.matchMedia("(prefers-color-scheme: dark)");
+import { theme } from "./settings";
+import { isDark, watchDevice } from "./theme";
+
+/** Android's own buttons are drawn over the page, so they need the page's theme. */
+function colorBars(): void {
+    void SystemBars.setStyle({ style: isDark(theme()) ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+}
 
 /** Android can bring the bar back while the app is away, so this runs again on return. */
-function hideStatusBar(): void {
-    void StatusBar.setStyle({ style: dark.matches ? Style.Dark : Style.Light });
+function dressScreen(): void {
+    colorBars();
     void StatusBar.hide();
 }
 
@@ -22,8 +30,9 @@ function goBack(): void {
 /** The Android app's own parts. Call once the first screen is drawn. */
 export function startNative(): void {
     void App.addListener("backButton", goBack);
-    void App.addListener("resume", hideStatusBar);
-    dark.addEventListener("change", hideStatusBar);
-    hideStatusBar();
+    void App.addListener("resume", dressScreen);
+    watchDevice(colorBars);
+    dressScreen();
+    createRoot(() => createEffect(colorBars));
     void SplashScreen.hide();
 }

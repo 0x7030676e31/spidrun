@@ -11,6 +11,7 @@ import { SyncLine } from "../account/SyncLine";
 import { Learn } from "../learn/Learn";
 import { Levels } from "../profile/Levels";
 import { Profile } from "../profile/Profile";
+import { Settings } from "../profile/Settings";
 import { Stats } from "../stats/Stats";
 import styles from "./Home.module.scss";
 import { Ranked } from "./Ranked";
@@ -19,11 +20,20 @@ import { Today } from "./Today";
 export type Tab = "today" | "learn" | "ranked" | "stats";
 
 /** Opened from the portrait, in the same frame as the tabs. */
-const PAGES = ["profile", "levels"] as const;
+const PAGES = ["profile", "levels", "settings"] as const;
 export type Page = (typeof PAGES)[number];
 
 /** A screen in front of the tabs. */
-export type Place = Page | "known" | "room" | "free" | "review" | "sequence" | "digits" | "account";
+export type Place =
+    | Page
+    | "keyboard"
+    | "known"
+    | "room"
+    | "free"
+    | "review"
+    | "sequence"
+    | "digits"
+    | "account";
 
 export const isPage = (place: string | null): place is Page =>
     (PAGES as readonly (string | null)[]).includes(place);
@@ -120,6 +130,14 @@ export function Home(props: HomeProps) {
                             <Levels
                                 level={props.overview.level}
                                 pi={props.pi}
+                                onBack={() => props.onOpen("profile")}
+                            />
+                        </Match>
+                        <Match when={props.page === "settings"}>
+                            <Settings
+                                prefs={props.prefs}
+                                onPrefer={props.onPrefer}
+                                onKeyboard={() => props.onOpen("keyboard")}
                                 onBack={() => props.onOpen("profile")}
                             />
                         </Match>

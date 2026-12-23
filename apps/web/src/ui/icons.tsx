@@ -120,6 +120,14 @@ export const PersonIcon = () => (
     </Stroke>
 );
 
+export const KeysIcon = () => (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        {[2.5, 9.5, 16.5].flatMap((y) =>
+            (y > 16 ? [9.5] : [3, 9.5, 16]).map((x) => <rect x={x} y={y} width="5" height="5" rx="1.6" />),
+        )}
+    </svg>
+);
+
 export const EndlessIcon = () => (
     <Stroke>
         <path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8" />

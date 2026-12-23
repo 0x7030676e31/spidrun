@@ -1,20 +1,25 @@
-import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
+import { Haptics } from "@capacitor/haptics";
 
 import { isNative } from "./platform";
+import { buzzStrength, NORMAL_BUZZ } from "./settings";
 
-export type Feedback = "key" | "wrong" | "score" | "level" | "flame";
+/** How long each lasts at the normal strength, in ms. */
+const BUZZ = { key: 8, wrong: 40, score: 12, level: 28, flame: 36, test: 30 } as const;
+export type Feedback = keyof typeof BUZZ;
 
-const BUZZ: Record<Feedback, number> = { key: 8, wrong: 40, score: 12, level: 28, flame: 36 };
+export const canBuzz = (): boolean => isNative() || typeof navigator.vibrate === "function";
 
 /** Says what happened; how it feels on this device is decided here and nowhere else. */
 export function feedback(what: Feedback): void {
-    if (!isNative()) {
-        navigator.vibrate?.(BUZZ[what]);
-    } else if (what === "key") {
-        void Haptics.vibrate({ duration: BUZZ.key });
-    } else if (what === "wrong") {
-        void Haptics.notification({ type: NotificationType.Error });
+    const duration = Math.round((BUZZ[what] * buzzStrength()) / NORMAL_BUZZ);
+
+    if (duration === 0) {
+        return;
+    }
+
+    if (isNative()) {
+        void Haptics.vibrate({ duration });
     } else {
-        void Haptics.impact({ style: what === "score" ? ImpactStyle.Light : ImpactStyle.Heavy });
+        navigator.vibrate?.(duration);
     }
 }

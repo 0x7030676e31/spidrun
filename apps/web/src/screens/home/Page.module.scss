@@ -2,6 +2,7 @@
 .page {
     display: grid;
     flex: 1;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--s3);
     width: 100%;

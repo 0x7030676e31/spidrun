@@ -1,4 +1,4 @@
-import type { Activity, Mode, PiDigits, Plan } from "@spidrun/core";
+import { type Activity, aimOf, type Mode, type PiDigits, type Plan } from "@spidrun/core";
 import {
     batch,
     createEffect,
@@ -19,7 +19,9 @@ import { isNative } from "./lib/platform";
 import { pressSeen } from "./lib/press";
 import { remember } from "./lib/remember";
 import { saveFile } from "./lib/saveFile";
+import { theme } from "./lib/settings";
 import { syncWords } from "./lib/syncWords";
+import { applyTheme } from "./lib/theme";
 import { AccountPage } from "./screens/account/AccountPage";
 import { ClashSheet } from "./screens/account/ClashSheet";
 import { InvitePage, InviteSheet } from "./screens/account/Invite";
@@ -28,6 +30,7 @@ import { Free } from "./screens/free/Free";
 import { Hello } from "./screens/Hello";
 import { Home, isPage, type Place, type Tab } from "./screens/home/Home";
 import { Prep } from "./screens/Prep";
+import { Keyboard } from "./screens/profile/Keyboard";
 import { actionsOf, type Ending, endingOf, pagesOf, type ResultPage } from "./screens/result/endings";
 import { type Spot, spotsOnScreen } from "./screens/result/gather";
 import { Result } from "./screens/result/Result";
@@ -294,6 +297,12 @@ export function App(props: AppProps) {
         document.documentElement.toggleAttribute("data-heat", isRed);
     });
 
+    createEffect(() => applyTheme(theme()));
+
+    createEffect(() => {
+        document.documentElement.dataset.palette = account.prefs().color;
+    });
+
     createEffect(() => {
         where.tab = tab();
         where.place = place() === "account" ? "account" : null;
@@ -416,6 +425,7 @@ export function App(props: AppProps) {
                             session={session()}
                             pi={props.pi}
                             now={props.now}
+                            goal={aimOf(account.prefs(), 0).at}
                             furthest={account.overview().learning.furthest}
                             slipped={slipped()}
                             leaving={leaving()}
@@ -432,6 +442,9 @@ export function App(props: AppProps) {
                             onLit={() => void onLit()}
                         />
                     )}
+                </Match>
+                <Match when={place() === "keyboard"}>
+                    <Keyboard onBack={() => open("settings")} />
                 </Match>
                 <Match when={place() === "known"}>
                     <Prep onStart={() => start({ mode: "place" })} onBack={() => open(null)} />

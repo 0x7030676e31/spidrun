@@ -1,0 +1,82 @@
+@mixin track {
+    height: 12px;
+    border-radius: 99px;
+}
+
+@mixin thumb {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow:
+        0 0 0 2px var(--key-edge),
+        0 3px 0 2px var(--key-edge);
+}
+
+.slider {
+    display: block;
+    padding: 14px 16px 10px;
+    border: 2px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--plate);
+
+    span {
+        display: flex;
+        justify-content: space-between;
+    }
+
+    b,
+    output {
+        font-size: 1.0625rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+    }
+
+    output {
+        color: var(--dim);
+    }
+
+    input {
+        width: 100%;
+        height: 40px;
+        margin: 0;
+        appearance: none;
+        background: none;
+        cursor: pointer;
+
+        &:focus-visible {
+            border-radius: 12px;
+            outline: 3px solid var(--quiet);
+        }
+
+        &::-webkit-slider-runnable-track {
+            @include track;
+
+            background: linear-gradient(var(--go) 0 0) 0 / var(--at) 100% no-repeat var(--track);
+        }
+
+        &::-webkit-slider-thumb {
+            @include thumb;
+
+            margin-top: -8px;
+            appearance: none;
+        }
+
+        &::-moz-range-track {
+            @include track;
+
+            background: var(--track);
+        }
+
+        &::-moz-range-progress {
+            @include track;
+
+            background: var(--go);
+        }
+
+        &::-moz-range-thumb {
+            @include thumb;
+        }
+    }
+}

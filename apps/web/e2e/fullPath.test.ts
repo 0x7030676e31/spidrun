@@ -455,6 +455,16 @@ test("every screen fits small and large windows", async () => {
     await page.getByRole("button", { name: /^Level/ }).click();
     await page.waitForTimeout(400);
     await check("level road");
+    await page.keyboard.press("Escape");
+    await button(page, "Settings").click();
+    await page.waitForTimeout(400);
+    await check("settings");
+    await page.getByRole("button", { name: /^Keyboard/ }).click();
+    await page.waitForTimeout(400);
+    await page.getByRole("radio", { name: "Large" }).click();
+    await check("large keyboard");
+    await page.getByRole("radio", { name: "Medium" }).click();
+    await page.keyboard.press("Escape");
     await button(page, "Today").click();
     await page.getByRole("button", { name: /^Chunk 2/ }).click();
     await page.getByRole("progressbar").waitFor();

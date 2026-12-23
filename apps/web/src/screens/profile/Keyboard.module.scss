@@ -1,0 +1,88 @@
+@use "../../styles/mixins" as *;
+
+.keyboard {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding-top: env(safe-area-inset-top);
+    animation: enter 240ms var(--ease-settle);
+
+    // The choices and the keypad side by side.
+    @include low {
+        display: grid;
+        grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 280px;
+        max-width: 860px;
+
+        > header {
+            grid-column: 1 / -1;
+        }
+    }
+}
+
+.options {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px var(--s4) 12px;
+    border-bottom: 2px solid var(--line);
+
+    @include low {
+        border-bottom: 0;
+    }
+}
+
+.option {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 8px;
+    padding: 6px 0;
+
+    b {
+        font-weight: 900;
+    }
+
+    @media (max-width: 380px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.hold {
+    padding: 18px var(--s4) calc(20px + env(safe-area-inset-bottom));
+
+    @media (max-height: 620px) {
+        padding-block: 12px 10px;
+    }
+
+    @include low {
+        display: grid;
+        align-content: center;
+    }
+}
+
+.over {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: var(--bg);
+    color: var(--text);
+}
+
+@keyframes enter {
+    from {
+        opacity: 0;
+        transform: translateX(16px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .keyboard {
+        animation: none;
+    }
+}

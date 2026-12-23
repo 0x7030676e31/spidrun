@@ -1,7 +1,9 @@
 import type { Mode } from "@spidrun/core";
+import { createSignal, Show } from "solid-js";
 
 import { Button } from "../../ui/Button";
 import { Sheet } from "../../ui/Sheet";
+import { KeyboardOver } from "../profile/Keyboard";
 
 interface Words {
     title: string;
@@ -42,22 +44,41 @@ const WORDS: Record<Mode, Words> = {
 
 export function LeaveSheet(props: { mode: Mode; open: boolean; onStay: () => void; onLeave: () => void }) {
     const words = () => WORDS[props.mode];
+    const [keyboard, setKeyboard] = createSignal(false);
 
     return (
-        <Sheet open={props.open} title={words().title} onClose={props.onStay}>
-            <p>{words().text}</p>
-            <Button kind="main" onClick={() => props.onStay()}>
-                Keep going
-            </Button>
-            <Button
-                kind="quiet"
-                onClick={() => {
-                    props.onStay();
-                    props.onLeave();
-                }}
-            >
-                {words().leave}
-            </Button>
-        </Sheet>
+        <Show
+            when={!keyboard()}
+            fallback={
+                <KeyboardOver
+                    onBack={() => {
+                        setKeyboard(false);
+                        props.onStay();
+                    }}
+                />
+            }
+        >
+            <Sheet open={props.open} title={words().title} onClose={props.onStay}>
+                <p>{words().text}</p>
+                <Button kind="main" onClick={() => props.onStay()}>
+                    Keep going
+                </Button>
+                <Button
+                    kind="quiet"
+                    onClick={() => {
+                        props.onStay();
+                        props.onLeave();
+                    }}
+                >
+                    {words().leave}
+                </Button>
+                {/* No Mercy's time runs out before anything could be picked. */}
+                <Show when={props.mode !== "mercy"}>
+                    <Button kind="quiet" onClick={() => setKeyboard(true)}>
+                        Keyboard settings
+                    </Button>
+                </Show>
+            </Sheet>
+        </Show>
     );
 }

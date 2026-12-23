@@ -18,6 +18,7 @@ import { isDesign } from "../../dev/designs";
 import { LitUp } from "../../dev/designs/LitUp";
 import { PassMeter } from "../../dev/designs/PassMeter";
 import { count, duration, pace } from "../../lib/format";
+import { showsGoal, showsTime } from "../../lib/settings";
 import { CloseIcon } from "../../ui/icons";
 import { partsOf } from "../learn/Node";
 import { GoalLine } from "./GoalLine";
@@ -49,6 +50,8 @@ interface RunScreenProps {
     pi: PiDigits;
     now: () => number;
     plans: Plans;
+    /** The player's own, in digits. */
+    goal: number;
     /** The furthest try at this perfect pass so far. */
     furthest: number;
     /** A perfect pass that slipped, which stays here instead of going to a result. */
@@ -87,6 +90,7 @@ export function RunScreen(props: RunScreenProps) {
                 : "digits";
     const inRow = () => view().reached - (view().slips.at(-1) ?? view().from) + 1;
     const glow = createMemo(() => GLOWS.filter((digits) => inRow() >= digits).length);
+    const aim = () => view().aim ?? (mode() === "ranked" && showsGoal() ? props.goal : undefined);
     const missing = () => (props.slipped ? props.session.reached + 1 : null);
 
     const broken = createMemo((): Span | null => {
@@ -145,7 +149,7 @@ export function RunScreen(props: RunScreenProps) {
                         <span>{under()}</span>
                     </output>
                 </Show>
-                <Show when={["ranked", "mercy", "practice"].includes(mode())}>
+                <Show when={showsTime() && ["ranked", "mercy", "practice"].includes(mode())}>
                     <div class={styles.pace}>
                         <time>{duration(passed())}</time>
                         <Show when={passed() > PACE_AFTER}>
@@ -171,8 +175,8 @@ export function RunScreen(props: RunScreenProps) {
             <Show when={mode() === "mercy"}>
                 <Reserve session={props.session} now={props.now} low={isLow()} />
             </Show>
-            <Show when={mode() === "place" || view().aim !== undefined}>
-                <GoalLine session={view()} />
+            <Show when={mode() === "place" || aim() !== undefined}>
+                <GoalLine session={view()} aim={aim()} />
             </Show>
             {__DEV_UI__ && (
                 <Show when={mode() === "pass"}>

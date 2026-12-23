@@ -1,0 +1,23 @@
+.settings {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+
+    > :last-child {
+        gap: 32px;
+        padding-top: 24px;
+    }
+
+    h2 {
+        margin-bottom: 10px;
+        font-weight: 900;
+    }
+
+    @media (max-height: 640px) {
+        > :last-child {
+            gap: 24px;
+            padding-top: 16px;
+        }
+    }
+}

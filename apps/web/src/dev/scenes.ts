@@ -75,6 +75,8 @@ export const SCENES: Record<string, readonly Scene[]> = {
         },
         { name: "Level road", player: "month", place: "levels" },
         { name: "Level road, a year in", player: "year", place: "levels" },
+        { name: "Settings", player: "month", place: "settings" },
+        { name: "Keyboard", player: "month", place: "keyboard" },
         { name: "Path with a goal", player: "month", tab: "learn", goal: 1950 },
         { name: "Free, with a goal", player: "month", place: "free", goal: 2500 },
     ],

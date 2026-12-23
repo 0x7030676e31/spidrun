@@ -1,7 +1,13 @@
+import { Show } from "solid-js";
+
 import styles from "./Switch.module.scss";
 
 interface SwitchProps {
     name: string;
+    /** A line under the name. */
+    text?: string;
+    /** One of several rows that share a frame. */
+    inRows?: boolean;
     on: boolean;
     onChange: (on: boolean) => void;
 }
@@ -13,10 +19,17 @@ export function Switch(props: SwitchProps) {
             type="button"
             role="switch"
             class={styles.switch}
+            data-in-rows={props.inRows || undefined}
+            aria-label={props.name}
             aria-checked={props.on}
             onClick={() => props.onChange(!props.on)}
         >
-            <b>{props.name}</b>
+            <span>
+                <b>{props.name}</b>
+                <Show when={props.text}>
+                    <small>{props.text}</small>
+                </Show>
+            </span>
             <i aria-hidden="true" />
         </button>
     );

@@ -1,0 +1,92 @@
+@use "sass:map";
+@use "../../styles/mixins" as *;
+@use "../../styles/palettes" as *;
+
+.colors {
+    display: flex;
+    justify-content: space-between;
+    max-width: 420px;
+    padding: 4px 2px 0;
+
+    button {
+        display: grid;
+        flex: 0 1 48px;
+        justify-items: center;
+        gap: 9px;
+        min-width: 0;
+        padding-top: 2px;
+
+        @include pressed {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    i {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: var(--face);
+        box-shadow: 0 4px 0 var(--edge);
+        color: #fff;
+        transition:
+            transform var(--t-press) var(--ease),
+            box-shadow var(--t-press) var(--ease);
+
+        [data-pressed] > & {
+            box-shadow: 0 0 0 var(--edge);
+            transform: translateY(4px);
+        }
+    }
+
+    svg {
+        width: 22px;
+        filter: drop-shadow(0 1px 0 var(--edge));
+        opacity: 0;
+        transform: scale(0.4);
+        transition:
+            opacity 140ms,
+            transform 260ms var(--ease-settle);
+    }
+
+    b {
+        font-size: 0.875rem;
+        font-weight: 900;
+        opacity: 0;
+        transition: opacity 160ms;
+        white-space: nowrap;
+    }
+
+    [aria-checked="true"] :is(svg, b) {
+        opacity: 1;
+        transform: none;
+    }
+
+    @media (max-width: 350px) {
+        padding-inline: 0;
+
+        i {
+            width: 36px;
+            height: 36px;
+        }
+
+        b {
+            font-size: 0.8125rem;
+        }
+    }
+}
+
+@each $name, $p in $palettes {
+    .colors [data-color="#{$name}"] {
+        --face: #{map.get($p, go)};
+        --edge: #{map.get($p, edge)};
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .colors :is(svg, b) {
+        transition: none;
+    }
+}

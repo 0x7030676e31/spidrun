@@ -1,0 +1,56 @@
+@use "../../styles/mixins" as *;
+
+.rows {
+    @include rows;
+
+    background: var(--plate);
+
+    button {
+        @include row-button;
+
+        min-height: 66px;
+        padding: 10px 14px;
+    }
+
+    b {
+        font-size: 1.0625rem;
+        font-weight: 900;
+    }
+
+    em {
+        color: var(--quiet);
+        font-size: 0.9375rem;
+        font-style: normal;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    small {
+        display: block;
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-weight: 800;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    [data-trouble="fail"] {
+        color: var(--gold);
+    }
+
+    button > svg {
+        flex: none;
+        width: 32px;
+        color: var(--quiet);
+
+        &:last-child {
+            width: 20px;
+            color: var(--dim);
+        }
+    }
+}
+
+.two {
+    flex: 1;
+    min-width: 0;
+}

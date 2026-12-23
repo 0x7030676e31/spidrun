@@ -1,7 +1,8 @@
 @use "../../styles/mixins" as *;
 
 .keys {
-    --size: min(72px, 11.5dvh, (100vw - 52px) / 3);
+    --most: 72px;
+    --size: min(var(--most), 11.5dvh, (100vw - 52px) / 3);
 
     position: relative;
     display: grid;
@@ -10,6 +11,28 @@
     gap: calc(var(--size) * 10 / 72);
     width: max-content;
     margin: 0 auto;
+
+    &[data-size="s"] {
+        --most: 60px;
+    }
+
+    &[data-size="l"] {
+        --most: 88px;
+    }
+
+    &[data-keys="square"][data-place="left"] {
+        margin-left: 0;
+    }
+
+    &[data-keys="square"][data-place="right"] {
+        margin-right: 0;
+    }
+
+    &[data-keys="wide"] {
+        grid-template-columns: repeat(3, 1fr);
+        width: 100%;
+        max-width: 560px;
+    }
 
     button {
         @include digits;
@@ -29,7 +52,7 @@
         user-select: none;
 
         &[data-digit="0"] {
-            grid-column: 2;
+            grid-column: var(--zero, 2);
         }
 
         &[data-pressed],
@@ -39,6 +62,18 @@
             opacity: 1;
             transform: translateY(5px) scale(0.97);
         }
+    }
+
+    &[data-zero="left"] {
+        --zero: 1;
+    }
+
+    &[data-zero="right"] {
+        --zero: 3;
+    }
+
+    &[data-zero="wide"] {
+        --zero: 1 / -1;
     }
 
     &[data-guided] button {
@@ -54,14 +89,14 @@
     }
 
     @media (max-height: 700px) {
-        --size: min(72px, 10dvh, (100vw - 52px) / 3);
+        --size: min(var(--most), 10dvh, (100vw - 52px) / 3);
     }
 
     @media (max-height: 620px) {
-        --size: min(72px, 8.8dvh, (100vw - 52px) / 3);
+        --size: min(var(--most), 8.8dvh, (100vw - 52px) / 3);
     }
 
     @include low {
-        --size: min(72px, (100dvh - 90px) / 4.6);
+        --size: min(var(--most), 72px, (100dvh - 90px) / 4.6);
     }
 }

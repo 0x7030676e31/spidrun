@@ -1,17 +1,5 @@
-/** How the app looks, on top of what the device asks for. The first option of each changes nothing. */
+/** What a device can ask for and a browser on a desk doesn't. The first option of each changes nothing. */
 export const LOOKS = {
-    theme: { name: "Theme", options: { system: "Device", dark: "Dark", light: "Light" } },
-    palette: {
-        name: "Color",
-        options: {
-            lime: "Lime",
-            mint: "Mint",
-            ocean: "Ocean",
-            grape: "Grape",
-            rose: "Rose",
-            ember: "Ember",
-        },
-    },
     text: { name: "Text size", options: { "100%": "Normal", "115%": "Large", "130%": "Largest" } },
 } as const;
 
@@ -27,10 +15,7 @@ export function lookOf(id: LookId): string {
 }
 
 export function applyLook(): void {
-    const { dataset, style } = document.documentElement;
-    dataset.theme = lookOf("theme");
-    dataset.palette = lookOf("palette");
-    style.fontSize = lookOf("text");
+    document.documentElement.style.fontSize = lookOf("text");
 }
 
 export function pickLook(id: LookId, option: string): void {

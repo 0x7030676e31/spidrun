@@ -1,6 +1,28 @@
 /** The keypad the paths are drawn on, in units: keys of 72 by 68, 82 apart, three to a row with 0 below 8. */
 export const PAD = { width: 236, height: 314, key: 72, keyHeight: 68, pitch: 82, dot: 20 } as const;
 
+/** Where the keys are, in the same units. */
+export interface Pad {
+    width: number;
+    height: number;
+    /** From the middle of one key to the middle of the next, sideways. */
+    pitch: number;
+    /** The digits from the top left. */
+    order: string;
+    zero: "left" | "middle" | "right" | "wide";
+}
+
+export const ORDERS = { phone: "123456789", calculator: "789456123" } as const;
+
+const PLAIN: Pad = {
+    width: PAD.width,
+    height: PAD.height,
+    pitch: PAD.pitch,
+    order: ORDERS.phone,
+    zero: "middle",
+};
+const ZERO = { left: 0, middle: 1, right: 2, wide: 1 } as const;
+
 export interface Point {
     x: number;
     y: number;
@@ -16,16 +38,16 @@ export interface Stop extends Point {
 
 export const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as const;
 
-export function keyCenter(digit: string): Point {
-    const at = digit === "0" ? 10 : Number(digit) - 1;
+export function keyCenter(digit: string, pad = PLAIN): Point {
+    const at = digit === "0" ? 9 + ZERO[pad.zero] : pad.order.indexOf(digit);
 
     return {
-        x: PAD.key / 2 + (at % 3) * PAD.pitch,
+        x: pad.width / 2 + ((at % 3) - 1) * pad.pitch,
         y: PAD.keyHeight / 2 + Math.floor(at / 3) * PAD.pitch,
     };
 }
 
-export function stopsOf(digits: string): Stop[] {
+export function stopsOf(digits: string, pad = PLAIN): Stop[] {
     const stops: Stop[] = [];
 
     [...digits].forEach((digit, from) => {
@@ -34,7 +56,7 @@ export function stopsOf(digits: string): Stop[] {
         if (last?.digit === digit) {
             last.times++;
         } else {
-            stops.push({ digit, from, times: 1, ...keyCenter(digit) });
+            stops.push({ digit, from, times: 1, ...keyCenter(digit, pad) });
         }
     });
 
@@ -42,7 +64,7 @@ export function stopsOf(digits: string): Stop[] {
 }
 
 /** A straight move from `a` to `b` would run over another key's digit. */
-function crossesKey(a: Stop, b: Stop): boolean {
+function crossesKey(a: Stop, b: Stop, pad: Pad): boolean {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const length = Math.hypot(dx, dy);
@@ -52,7 +74,7 @@ function crossesKey(a: Stop, b: Stop): boolean {
             return false;
         }
 
-        const key = keyCenter(digit);
+        const key = keyCenter(digit, pad);
         const x = key.x - a.x;
         const y = key.y - a.y;
         const along = (x * dx + y * dy) / length;
@@ -62,7 +84,7 @@ function crossesKey(a: Stop, b: Stop): boolean {
 }
 
 /** SVG path data for each move. Repeats of a move bend into lanes of their own, and a move past a key goes round it. */
-export function movesOf(stops: readonly Stop[]): string[] {
+export function movesOf(stops: readonly Stop[], pad = PLAIN): string[] {
     const used = new Map<string, number>();
 
     return stops.slice(1).map((b, i) => {
@@ -72,7 +94,9 @@ export function movesOf(stops: readonly Stop[]): string[] {
         used.set(pair, n + 1);
 
         const side = n % 2 === 0 ? 1 : -1;
-        const lane = crossesKey(a, b) ? side * (1 + 0.6 * Math.floor(n / 2)) : -side * Math.ceil(n / 2) * 0.6;
+        const lane = crossesKey(a, b, pad)
+            ? side * (1 + 0.6 * Math.floor(n / 2))
+            : -side * Math.ceil(n / 2) * 0.6;
         // Both directions of a pair count their lanes from the same side.
         const bend = lane * (a.digit > b.digit ? -1 : 1) * PAD.key * 0.75;
         const length = Math.hypot(b.x - a.x, b.y - a.y);

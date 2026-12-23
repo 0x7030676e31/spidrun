@@ -7,12 +7,13 @@ import type { SyncWords } from "../../lib/syncWords";
 import { type Person, PROVIDERS } from "../../sync/identity";
 import { Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
-import { NextIcon, PersonIcon } from "../../ui/icons";
+import { GearIcon, NextIcon, PersonIcon } from "../../ui/icons";
 import { onEscape } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import scroll from "../home/Page.module.scss";
 import { GoalCard } from "./GoalCard";
 import styles from "./Profile.module.scss";
+import rows from "./Rows.module.scss";
 
 interface ProfileProps {
     overview: Overview;
@@ -23,7 +24,7 @@ interface ProfileProps {
     sync: SyncWords | null;
     canSignIn: boolean;
     onPrefer: (change: Partial<Prefs>) => void;
-    onOpen: (place: "levels" | "account" | null) => void;
+    onOpen: (place: "levels" | "settings" | "account" | null) => void;
 }
 
 /** Everything about the player that isn't about one day or one run. */
@@ -49,8 +50,11 @@ export function Profile(props: ProfileProps) {
                     <h1>{props.person?.name ?? "Your profile"}</h1>
                     <p>{count(props.overview.learning.learned * CHUNK)} digits learned</p>
                 </div>
+                <button type="button" aria-label="Settings" onClick={() => props.onOpen("settings")}>
+                    <GearIcon />
+                </button>
             </section>
-            <section class={styles.rows}>
+            <section class={rows.rows}>
                 <button type="button" class={styles.level} onClick={() => props.onOpen("levels")}>
                     <span class={styles.gem}>
                         <Gem level={level().level} />
@@ -69,10 +73,10 @@ export function Profile(props: ProfileProps) {
                 onPick={(goal) => props.onPrefer({ goal })}
             />
             <Show when={props.canSignIn}>
-                <section class={styles.rows}>
+                <section class={rows.rows}>
                     <button type="button" onClick={() => props.onOpen("account")}>
                         <PersonIcon />
-                        <span class={styles.two}>
+                        <span class={rows.two}>
                             <b>Account</b>
                             <Show when={props.person}>
                                 {(person) => (
