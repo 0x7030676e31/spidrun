@@ -223,6 +223,9 @@ export const HeartIcon = () => (
     </svg>
 );
 
+/** What is a shade darker on something gray. */
+const GRAY_SHADE = "color-mix(in srgb, var(--lock-ink) 45%, var(--lock))";
+
 /** The outer flame and its core. Without colors it is out. */
 export const FlameIcon = (props: { lit: readonly [string, string] | null }) => (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -234,8 +237,8 @@ export const FlameIcon = (props: { lit: readonly [string, string] | null }) => (
             />
             <path
                 d="M12.3 11.8C12.8 13.7 16.2 14.7 16.2 17.6A4.2 4.2 0 0 1 7.8 17.6C7.8 15.2 10.6 14.3 12.3 11.8Z"
-                fill={props.lit?.[1] ?? "var(--lock-ink)"}
-                stroke={props.lit?.[1] ?? "var(--lock-ink)"}
+                fill={props.lit?.[1] ?? GRAY_SHADE}
+                stroke={props.lit?.[1] ?? GRAY_SHADE}
             />
         </g>
     </svg>
@@ -259,11 +262,7 @@ export const CoinIcon = () => (
 export const TrophyIcon = (props: { won?: boolean; plain?: boolean }) => {
     const face = () => (props.plain ? "currentColor" : props.won ? "#5cb8ff" : "var(--lock)");
     const shade = () =>
-        props.plain
-            ? "color-mix(in srgb, currentColor, #000 22%)"
-            : props.won
-              ? "#2a86cc"
-              : "var(--lock-ink)";
+        props.plain ? "color-mix(in srgb, currentColor, #000 22%)" : props.won ? "#2a86cc" : GRAY_SHADE;
 
     return (
         <svg viewBox="0 0 24 24" aria-hidden="true">

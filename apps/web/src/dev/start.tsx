@@ -9,6 +9,7 @@ import type { Person } from "../sync/identity";
 import type { Names } from "../sync/membership";
 import { typeAlong } from "./autopilot";
 import { DevTools } from "./DevTools";
+import { Drawings } from "./Drawings";
 import { applyLook } from "./look";
 import { PageScene } from "./PageScene";
 import { PLAYERS, type PlayerId } from "./players";
@@ -167,10 +168,13 @@ export async function startDev(now: number): Promise<Dev> {
 
             const page = scene?.page;
 
-            if (page) {
+            if (page || scene?.drawings) {
                 const over = document.createElement("div");
                 document.body.append(over);
-                render(() => <PageScene page={page} account={account} pi={pi} />, over);
+                render(
+                    () => (page ? <PageScene page={page} account={account} pi={pi} /> : <Drawings />),
+                    over,
+                );
             }
 
             if (scene?.activity) {

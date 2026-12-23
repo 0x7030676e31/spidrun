@@ -51,6 +51,8 @@ export interface Scene {
     input?: Input;
     /** One page of a result on its own, with made-up numbers. */
     page?: { kind: "level"; xp: readonly [before: number, after: number] } | { kind: "streak"; days: number };
+    /** All drawings instead of the app. */
+    drawings?: boolean;
 }
 
 const PASS: Activity = { mode: "pass", chunk: 18 };
@@ -290,6 +292,7 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Passed", player: "ready", activity: PASS, typing: { to: "end" } },
         { name: "Group that slipped", player: "ready", activity: { mode: "mend", position: 1763 } },
     ],
+    Drawings: [{ name: "All drawings", player: "month", drawings: true }],
     "Level and streak": [
         { name: "XP, same level", player: "month", page: towards(8, 90) },
         { name: "Level 8", player: "month", page: towards(8, 260) },

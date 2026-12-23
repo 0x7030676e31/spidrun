@@ -1,0 +1,27 @@
+.sheet {
+    position: fixed;
+    z-index: 50;
+    display: grid;
+    overflow-y: auto;
+    align-content: start;
+    padding: 16px;
+    background: var(--bg);
+    gap: 24px;
+    inset: 0;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+
+    > * {
+        width: var(--size);
+        flex: none;
+    }
+
+    > svg {
+        height: var(--size);
+    }
+}

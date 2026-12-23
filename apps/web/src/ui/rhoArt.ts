@@ -1,13 +1,14 @@
+import { area, dot, INK, line } from "./shapes";
+
 export type RhoMood = "happy" | "waving" | "running" | "cheer" | "proud" | "thinking" | "sleepy" | "angry";
 
-const INK = "#35241d";
 const GLINT = "#fff5df";
 const FUR = "#edab5c";
 const SHADE = "#bc733d";
 const EAR = "#f3a18a";
 const CREAM = "#ffe4b9";
 const BLUSH = "#f0866b";
-const GREEN: Band = { face: "#58cc02", shade: "#328a10", pi: "#efffcf" };
+export const GREEN: Band = { face: "#58cc02", shade: "#328a10", pi: "#efffcf" };
 const RED: Band = { face: "#ff3d1f", shade: "#b5210c", pi: "#ffe3d6" };
 
 const BODY =
@@ -15,13 +16,7 @@ const BODY =
 const HEADBAND =
     "M20.6 47.5C41 36 79 36 99.4 47.5L100.5 50L101.6 53L102.3 56.5C80 46 40 46 17.7 56.5L18.2 54L19.5 50Z";
 
-const area = (d: string, fill: string, more = ""): string => `<path d="${d}" fill="${fill}" ${more}/>`;
-
-const line = (d: string, width = 2.8, color = INK): string =>
-    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-
-const ear = (x: number): string =>
-    `<circle cx="${x}" cy="34.5" r="12.5" fill="${SHADE}"/><circle cx="${x}" cy="32" r="12" fill="${FUR}"/><circle cx="${x}" cy="32.5" r="6.4" fill="${EAR}"/>`;
+const ear = (x: number): string => dot(x, 34.5, 12.5, SHADE) + dot(x, 32, 12, FUR) + dot(x, 32.5, 6.4, EAR);
 
 const eye = (x: number, y: number, ry: number): string =>
     `<ellipse cx="${x}" cy="${y}" rx="5.6" ry="${ry}" fill="${INK}"/><circle cx="${x + 1.5}" cy="${y - 2}" r="1.6" fill="${GLINT}"/>`;
@@ -40,6 +35,15 @@ interface Band {
     face: string;
     shade: string;
     pi: string;
+}
+
+/** What Rho has on, as drawings that fit him standing. */
+export interface Worn {
+    head?: string;
+    eyes?: string;
+    neck?: string;
+    /** Its color, also when a mood has one of its own. */
+    band?: Band;
 }
 
 interface Mood {
@@ -93,7 +97,7 @@ const MOODS: Record<RhoMood, Mood> = {
         around:
             area("M15 22l1.5 4.5L21 28l-4.5 1.5L15 34l-1.5-4.5L9 28l4.5-1.5Z", "#ffb629") +
             area("M103 12l1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2Z", "#8f87ee") +
-            '<circle cx="55" cy="15" r="2.4" fill="#ff866f"/>',
+            '<circle cx="34" cy="9" r="2.4" fill="#ff866f"/>',
     },
 };
 
@@ -103,12 +107,14 @@ const RUNNING_FEET =
     area("M76 94C81 92 88 93 92 96C95 99 91 102 86 102L73 100Z", SHADE);
 
 /** What goes inside Rho's `<svg viewBox="0 0 120 120">`, for the app and the public pages alike. */
-export function rhoArt(mood: RhoMood): string {
-    const { behind = "", face, front = "", around = "", band = GREEN } = MOODS[mood];
+export function rhoArt(mood: RhoMood, worn: Worn = {}): string {
+    const { behind = "", face, front = "", around = "", band: own = GREEN } = MOODS[mood];
+    const { head = "", eyes: glasses = "", neck = "", band = own } = worn;
     const running = mood === "running";
 
     return [
         '<ellipse cx="60" cy="108" rx="31" ry="4" fill="rgb(17 23 27 / 23%)"/>',
+        around,
         running ? `<g opacity="0.55">${line("M7 72H16M4 82H14", 3, "var(--dim)")}</g>` : "",
         running ? '<g transform="translate(-4 0) rotate(7 60 68)">' : "<g>",
         ear(27) + ear(93),
@@ -126,8 +132,7 @@ export function rhoArt(mood: RhoMood): string {
         area(HEADBAND, band.shade, 'transform="translate(0 2.6)"') + area(HEADBAND, band.face),
         line("M55 41.5Q60 40.7 66 41.5M57.8 41.2L57.1 45M63.3 41.2V44Q63.3 45 64.5 44.8", 1.7, band.pi),
         `<ellipse cx="99.6" cy="51.6" rx="3.6" ry="4.6" fill="${band.shade}"/>`,
-        face + front,
+        face + glasses + neck + front + head,
         "</g>",
-        around,
     ].join("");
 }
