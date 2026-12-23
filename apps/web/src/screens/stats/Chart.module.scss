@@ -1,0 +1,247 @@
+@use "../../styles/mixins" as *;
+
+.chart {
+    --bar: color-mix(in srgb, var(--go), #000 12%);
+
+    min-width: 0;
+    margin-top: 18px;
+}
+
+.head {
+    position: relative;
+    margin: 20px 2px 10px;
+}
+
+.number {
+    padding-right: 44px;
+    font-size: 2.75rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 1000;
+    line-height: 1.1;
+
+    small {
+        color: var(--dim);
+        font-size: 1.0625rem;
+        font-weight: 900;
+    }
+
+    @media (max-width: 360px) {
+        font-size: 2.25rem;
+    }
+}
+
+.caption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.3em;
+    min-height: 1.45em;
+    margin-top: 4px;
+    color: var(--dim);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+
+    b {
+        color: var(--text);
+        font-weight: 900;
+    }
+
+    // It is taller than its line, without moving anything.
+    button {
+        min-height: 44px;
+        margin: -11px -4px -11px auto;
+        padding: 0 4px;
+        color: var(--quiet);
+        font-weight: 900;
+    }
+}
+
+.close {
+    position: absolute;
+    top: 2px;
+    right: -4px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--dim);
+
+    svg {
+        width: 20px;
+    }
+}
+
+.plot {
+    position: relative;
+    height: 160px;
+    padding: 20px 0 0 40px;
+    cursor: pointer;
+    touch-action: pan-y;
+    user-select: none;
+
+    &:focus-visible {
+        border-radius: 8px;
+        outline: 3px solid var(--link);
+        outline-offset: 4px;
+    }
+}
+
+.axis {
+    position: absolute;
+    inset: 20px 0 0;
+
+    span {
+        position: absolute;
+        right: 0;
+        left: 0;
+        height: 0;
+        border-top: 1px solid var(--line);
+        color: var(--dim);
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        line-height: 0;
+
+        &::first-line {
+            line-height: 1;
+        }
+    }
+}
+
+.ticks {
+    position: relative;
+    height: 20px;
+    margin: 6px 0 12px 40px;
+    color: var(--dim);
+    font-size: 0.8125rem;
+    font-weight: 800;
+
+    span {
+        position: absolute;
+        white-space: nowrap;
+        transform: translateX(-50%);
+    }
+
+    [data-end] {
+        transform: none;
+    }
+
+    [data-end="left"] {
+        left: 0;
+    }
+
+    [data-end="right"] {
+        right: 0;
+    }
+
+    @media (max-width: 360px) {
+        font-size: 0.75rem;
+    }
+}
+
+.area {
+    position: relative;
+    display: flex;
+    height: 100%;
+    border-bottom: 2px solid var(--line);
+
+    > span {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        margin: 0 1px;
+        overflow: hidden;
+        border-radius: 4px 4px 0 0;
+    }
+
+    i {
+        position: absolute;
+        inset: 0;
+        max-width: 28px;
+        margin: 0 auto;
+        border-radius: 4px 4px 0 0;
+        background: var(--bar);
+        transform: translateY(calc(100% - var(--y)));
+        transition: opacity 140ms;
+        animation: grow 360ms var(--wait) var(--ease-settle) backwards;
+    }
+
+    svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        animation: draw 480ms cubic-bezier(0.3, 0, 0.2, 1);
+    }
+
+    path {
+        fill: none;
+        stroke: var(--bar);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2.5;
+        vector-effect: non-scaling-stroke;
+    }
+
+    b {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--bar);
+        transform: translate(-50%, 50%);
+
+        &[data-on] {
+            width: 12px;
+            height: 12px;
+            box-shadow: 0 0 0 3px var(--bg);
+        }
+    }
+
+    &[data-thin] > span {
+        margin: 0 0.75px;
+    }
+
+    &[data-picking] {
+        i {
+            opacity: 0.4;
+        }
+
+        [data-on] {
+            background: var(--track);
+
+            i {
+                opacity: 1;
+            }
+        }
+
+        b[data-on] {
+            background: var(--bar);
+        }
+    }
+}
+
+@keyframes grow {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes draw {
+    from {
+        clip-path: inset(-10% 100% -10% 0);
+    }
+
+    to {
+        clip-path: inset(-10% 0 -10% 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .area {
+        i,
+        svg {
+            animation: none;
+        }
+    }
+}

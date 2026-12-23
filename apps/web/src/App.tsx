@@ -342,6 +342,7 @@ export function App(props: AppProps) {
                     <Home
                         tab={tab()}
                         overview={account.overview()}
+                        runs={account.everything().runs}
                         plans={account.plans()}
                         pi={props.pi}
                         news={news()}

@@ -50,6 +50,35 @@
         color: var(--text);
     }
 
+    &[data-bare] {
+        margin-top: 0;
+
+        button {
+            min-height: 40px;
+            padding: 0 2px;
+            font-size: min(0.9375rem, 3.9vw);
+        }
+    }
+
+    &[data-kind="plain"] {
+        > div {
+            padding: 0;
+            background: none;
+        }
+
+        i {
+            inset: 0 auto 0 0;
+            width: calc(100% / var(--count));
+            background: var(--track);
+            box-shadow: none;
+        }
+
+        button {
+            min-height: 40px;
+            font-size: min(0.875rem, 3.9vw);
+        }
+    }
+
     @media (max-height: 640px) {
         margin-top: 12px;
 

@@ -1,18 +1,19 @@
-import type { Activity, Overview, PiDigits, Plan, Plans } from "@spidrun/core";
+import type { Activity, Overview, PiDigits, Plan, Plans, Run } from "@spidrun/core";
 import { createEffect, For, Match, on, Switch } from "solid-js";
 
 import { comeIn } from "../../lib/motion";
 import type { News } from "../../lib/news";
 import type { SyncWords } from "../../lib/syncWords";
-import { HomeIcon, MapIcon, TimerIcon } from "../../ui/icons";
+import { BarsIcon, HomeIcon, MapIcon, TimerIcon } from "../../ui/icons";
 import { TopBar } from "../../ui/TopBar";
 import { SyncLine } from "../account/SyncLine";
 import { Learn } from "../learn/Learn";
+import { Stats } from "../stats/Stats";
 import styles from "./Home.module.scss";
 import { Ranked } from "./Ranked";
 import { Today } from "./Today";
 
-export type Tab = "today" | "learn" | "ranked";
+export type Tab = "today" | "learn" | "ranked" | "stats";
 
 /** A screen in front of the tabs, before something is typed. */
 export type Place = "known" | "room" | "free" | "review" | "sequence" | "digits" | "account";
@@ -21,11 +22,13 @@ const TABS = [
     { id: "today", name: "Today", icon: HomeIcon },
     { id: "learn", name: "Learn", icon: MapIcon },
     { id: "ranked", name: "Ranked", icon: TimerIcon },
+    { id: "stats", name: "Stats", icon: BarsIcon },
 ] as const;
 
 interface HomeProps {
     tab: Tab;
     overview: Overview;
+    runs: readonly Run[];
     plans: Plans;
     pi: PiDigits;
     news: News | null;
@@ -110,6 +113,13 @@ export function Home(props: HomeProps) {
                         </Match>
                         <Match when={props.tab === "ranked"}>
                             <Ranked overview={props.overview} onOpen={props.onOpen} />
+                        </Match>
+                        <Match when={props.tab === "stats"}>
+                            <Stats
+                                runs={props.runs}
+                                today={props.overview.today.day}
+                                onRun={() => props.onOpen("room")}
+                            />
                         </Match>
                     </Switch>
                 </div>

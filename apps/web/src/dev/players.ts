@@ -110,6 +110,86 @@ function runsOf(
     ];
 }
 
+/** The same made-up numbers every time. */
+function seeded(seed: number): () => number {
+    let at = seed;
+
+    return () => {
+        at = (at * 16_807) % 2_147_483_647;
+
+        return at / 2_147_483_647;
+    };
+}
+
+/** A year of playing most days: getting further, faster and more careful, with days off and short days. */
+function longRuns(today: DayKey, now: number): Run[] {
+    const random = seeded(7);
+    const runs: Run[] = [];
+    const learned = 36;
+
+    for (let back = 400; back >= 0; back--) {
+        const grown = 1 - back / 400;
+        const goal = Math.round(20 + 700 * grown ** 1.4);
+        // The last weeks have a full week, a short day and a day off.
+        const rest = back === 9 || (back > 21 && random() > 0.74 + 0.16 * grown);
+        const falls = back === 6 || (back > 21 && random() < 0.13);
+        const at = now - back * 24 * HOUR;
+        const day = addDays(today, -back);
+        const slipsIn = (digits: number): number[] =>
+            upTo(Math.round(digits * (0.07 - 0.045 * grown) * (0.4 + random()))).map((i) => i * 11);
+        const add = (mode: Mode, span: Span, over: Partial<Run> = {}): void => {
+            const digits = span[1] - span[0] + 1;
+            const ms = Math.round((digits / (1.6 + 1.6 * grown + 0.6 * random())) * 1000);
+            const slips = slipsIn(digits);
+            runs.push(run(mode, span, { day, at: at + runs.length, ms, slips, coins: 0, ...over }));
+        };
+
+        if (rest) {
+            continue;
+        }
+
+        const chunk = Math.max(1, Math.ceil(learned * grown));
+
+        if (random() < 0.7) {
+            const first = chunkSpan(chunk)[0] + 25 * Math.floor(4 * random());
+            add("learn", [first, first + 24], {
+                earned: [
+                    [first, first + 24],
+                    [first, first + 24],
+                ],
+            });
+        }
+
+        if (random() < 0.35) {
+            add("practice", chunkSpan(chunk));
+        }
+
+        if (falls) {
+            add("ranked", [1, Math.max(5, Math.round(goal * 0.6))], { goal });
+        } else {
+            for (const _ of upTo(1 + Math.floor(2.4 * random()))) {
+                add("ranked", [1, Math.round(goal * (1 + 1.1 * random()))], { goal });
+            }
+        }
+
+        if (random() < 0.25) {
+            add("mercy", [1, Math.round(12 + 240 * grown * random())], { goal });
+        }
+    }
+
+    return [
+        run("place", [1, learned * CHUNK], {
+            day: addDays(today, -400),
+            at: 0,
+            learned: upTo(learned),
+            checkpoints: upTo(3, 0),
+            ms: null,
+            earned: [],
+        }),
+        ...runs,
+    ];
+}
+
 const player = (name: string, progress: Progress): Player => ({
     name,
     runs: (today, now) => runsOf(progress, today, now),
@@ -132,6 +212,7 @@ export const PLAYERS = {
         mercy: [88, 141, 64, 268, 120],
         slipped: [288, 1213, 642],
     }),
+    year: { name: "More than a year in", runs: longRuns },
     ready: player("Ready for a perfect pass", { learned: 17, sections: 4, ranked: MONTH }),
     checkpoint: player("At a checkpoint", { learned: 10, checkpoints: 0, ranked: [310, 402, 388] }),
     all: player("Knows all 100,000", { learned: 1000, ranked: [9400] }),

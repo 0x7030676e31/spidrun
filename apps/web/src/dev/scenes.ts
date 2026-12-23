@@ -57,6 +57,10 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Path, at its end", player: "all", tab: "learn" },
         { name: "Ranked", player: "month", tab: "ranked" },
     ],
+    Stats: [
+        { name: "Stats, a year in", player: "year", tab: "stats" },
+        { name: "Stats, first week", player: "week", tab: "stats" },
+    ],
     Lessons: [
         { name: "Very first", player: "new", activity: { mode: "learn", chunk: 1, section: 0 } },
         { name: "Warm-up first", player: "month", activity: LAST },

@@ -1,0 +1,143 @@
+.week,
+.month {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    row-gap: 4px;
+    text-align: center;
+}
+
+.week {
+    margin-bottom: 4px;
+    color: var(--dim);
+    font-size: 0.8125rem;
+    font-weight: 800;
+}
+
+.month {
+    grid-auto-rows: 42px;
+
+    > i {
+        margin: 2px;
+        border-radius: 99px;
+        background: var(--band);
+
+        &[data-full] {
+            border: 3px solid var(--rim);
+            background: linear-gradient(
+                color-mix(in srgb, var(--go), #000 6%),
+                color-mix(in srgb, var(--go), #fff 14%)
+            );
+        }
+    }
+
+    button {
+        --on: var(--lock);
+
+        position: relative;
+        isolation: isolate;
+        min-width: 0;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.45;
+        }
+
+        &:focus-visible {
+            border-radius: 12px;
+            outline-offset: -2px;
+        }
+    }
+
+    b {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        margin: 0 auto;
+        border-radius: 50%;
+        font-weight: 900;
+        transition: color 140ms;
+
+        // The circle of the picked day.
+        &::before {
+            position: absolute;
+            z-index: -1;
+            inset: 0;
+            border-radius: 50%;
+            background: var(--on);
+            opacity: 0;
+            transform: scale(0.7);
+            transition:
+                opacity 120ms,
+                transform 200ms var(--ease-settle);
+            content: "";
+        }
+    }
+
+    [data-mark="played"] {
+        color: var(--text);
+
+        b {
+            box-shadow: inset 0 0 0 3px var(--go);
+        }
+    }
+
+    [data-mark="done"] {
+        --on: color-mix(in srgb, var(--go) 48%, var(--plate));
+
+        color: var(--link);
+    }
+
+    [data-today]:not([data-mark="done"], [data-mark="full"]) b {
+        background: var(--key);
+    }
+
+    [data-today][data-mark="none"] b {
+        box-shadow: inset 0 0 0 3px var(--lock);
+    }
+
+    [data-today][data-mark="done"] {
+        --on: color-mix(in srgb, var(--go), #000 58%);
+
+        color: var(--go-ink);
+
+        b {
+            background: var(--go);
+        }
+    }
+
+    [data-mark="full"] {
+        --on: color-mix(in srgb, var(--go), #000 58%);
+
+        color: var(--go-ink);
+    }
+
+    [aria-pressed="true"] {
+        color: var(--text);
+
+        b::before {
+            opacity: 1;
+            transform: none;
+        }
+
+        &[data-mark="full"],
+        &[data-today][data-mark="done"] {
+            color: #fff;
+        }
+
+        // Its own circle would hide the picked one behind it.
+        &[data-today] b {
+            background: none;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .month b,
+    .month b::before {
+        transition: none;
+    }
+}

@@ -1,0 +1,60 @@
+@use "../../styles/mixins" as *;
+
+.year {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 12px;
+    padding: 4px 2px;
+
+    button {
+        align-self: start;
+        padding: 4px 6px 6px;
+        border-radius: 10px;
+        text-align: left;
+        transition:
+            background-color var(--t-press),
+            transform var(--t-press) var(--ease);
+
+        @include pressed {
+            background: var(--track);
+            opacity: 1;
+            transform: scale(0.96);
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.35;
+        }
+    }
+
+    b {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 0.875rem;
+        font-weight: 900;
+    }
+
+    span {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 2px;
+    }
+
+    i {
+        aspect-ratio: 1;
+        border-radius: 3px;
+        background: var(--track);
+
+        &[data-mark="future"] {
+            opacity: 0.5;
+        }
+
+        &[data-mark="done"] {
+            background: var(--bar);
+        }
+
+        &[data-mark="played"] {
+            background: color-mix(in srgb, var(--bar) 34%, transparent);
+        }
+    }
+}

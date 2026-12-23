@@ -1,10 +1,16 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 
 import styles from "./Segments.module.scss";
 
 interface SegmentsProps<Id extends string | number> {
     title: string;
+    /** The title is only for screen readers. */
+    bare?: boolean;
+    /** `plain` has no frame, for a second choice that belongs to another. */
+    kind?: "plain";
     options: readonly Id[];
+    /** What to write on one, when it isn't the option itself. */
+    name?: (id: Id) => string;
     picked: Id;
     onPick: (id: Id) => void;
 }
@@ -26,8 +32,10 @@ export function Segments<Id extends string | number>(props: SegmentsProps<Id>) {
     };
 
     return (
-        <section class={styles.segments}>
-            <h2>{props.title}</h2>
+        <section class={styles.segments} data-bare={props.bare || undefined} data-kind={props.kind}>
+            <Show when={!props.bare}>
+                <h2>{props.title}</h2>
+            </Show>
             <div
                 ref={list}
                 role="radiogroup"
@@ -47,7 +55,7 @@ export function Segments<Id extends string | number>(props: SegmentsProps<Id>) {
                             tabIndex={props.picked === id ? 0 : -1}
                             onClick={() => props.onPick(id)}
                         >
-                            {id}
+                            {props.name?.(id) ?? id}
                         </button>
                     )}
                 </For>

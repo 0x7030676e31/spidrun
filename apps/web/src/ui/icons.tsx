@@ -100,6 +100,12 @@ export const TimerIcon = () => (
     </Stroke>
 );
 
+export const BarsIcon = () => (
+    <Stroke>
+        <path d="M3 3v16a2 2 0 0 0 2 2h16M8 17v-3M13 17V5M18 17V9" />
+    </Stroke>
+);
+
 export const EndlessIcon = () => (
     <Stroke>
         <path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8" />
