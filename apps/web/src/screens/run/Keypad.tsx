@@ -1,9 +1,21 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
+import {
+    createEffect,
+    createMemo,
+    createSignal,
+    For,
+    on,
+    onCleanup,
+    onMount,
+    Show,
+    useContext,
+} from "solid-js";
 
 import { ORDERS, PAD, type Pad } from "../../lib/keypadPath";
 import { isCalm } from "../../lib/motion";
 import { padLook } from "../../lib/settings";
 import { DeleteIcon, TickIcon } from "../../ui/icons";
+import { Wearing } from "../../ui/Rho";
+import { keyColors } from "../../ui/wearArt";
 import { Guide, type GuideProps, useWalk } from "./Guide";
 import styles from "./Keypad.module.scss";
 import type { Tool } from "./typing";
@@ -25,6 +37,7 @@ interface KeypadProps {
 
 export function Keypad(props: KeypadProps) {
     let keys!: HTMLDivElement;
+    const wearing = useContext(Wearing);
     const [wide, setWide] = createSignal<number>(PAD.width);
     const zero = () => (props.onTool && padLook().zero === "wide" ? "middle" : padLook().zero);
     /** The keys from the top left. */
@@ -97,6 +110,7 @@ export function Keypad(props: KeypadProps) {
         <div
             ref={keys}
             class={styles.keys}
+            style={keyColors(wearing().keys)}
             data-guided={guide() ? "" : undefined}
             data-size={padLook().size}
             data-keys={padLook().keys}

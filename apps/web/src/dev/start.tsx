@@ -87,7 +87,13 @@ function pretendFor(account: PretendAccount): PretendIdentity {
 /** Writes the player's record: a guest's, or an account's of which the cloud has all but the last few. */
 async function writeRecord(
     player: PlayerId,
-    { account = {}, goal, ledger }: Pick<Scene, "goal" | "ledger"> & { account?: PretendAccount },
+    {
+        account = {},
+        goal,
+        worn,
+        ledger,
+        tapped,
+    }: Pick<Scene, "goal" | "worn" | "ledger" | "tapped"> & { account?: PretendAccount },
     now: number,
 ): Promise<void> {
     await Promise.all([deleteStore(NAMES.guest), deleteStore(NAMES.account + UID)]);
@@ -104,8 +110,15 @@ async function writeRecord(
     const entries = ledger?.(dayKeyFor(new Date(now), 0)) ?? [];
     await store.addEntries(entries);
 
-    if (goal !== undefined) {
-        await store.changePrefs((shared) => ({ ...shared, prefs: { ...shared.prefs, goal } }));
+    if (tapped) {
+        await store.keepOpenings([{ id: "dev", taps: tapped }]);
+    }
+
+    if (goal !== undefined || worn) {
+        await store.changePrefs(({ known, prefs }) => ({
+            known,
+            prefs: { ...prefs, goal: goal ?? prefs.goal, worn: { ...prefs.worn, ...worn } },
+        }));
     }
 
     if (!account.signedIn) {
@@ -154,7 +167,7 @@ export async function startDev(now: number): Promise<Dev> {
     }
 
     if (player !== null && asked !== null) {
-        await writeRecord(player, { account, goal: scene?.goal, ledger: scene?.ledger }, now);
+        await writeRecord(player, { ...scene, account }, now);
     }
 
     return {

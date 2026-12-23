@@ -1,4 +1,4 @@
-import { TIERS } from "@spidrun/core";
+import { FIRST_WORN, ITEMS, TIERS, type Worn } from "@spidrun/core";
 import { For, type JSX } from "solid-js";
 
 import { heatOf } from "../lib/heat";
@@ -9,9 +9,9 @@ import { ChestArt } from "../ui/chestArt";
 import { Flag } from "../ui/Flag";
 import { Gem } from "../ui/Gem";
 import * as icons from "../ui/icons";
+import { Rho } from "../ui/Rho";
 import { BoostArt, FreezeArt } from "../ui/rewardArt";
-import { type RhoMood, rhoArt, type Worn } from "../ui/rhoArt";
-import { BANDS, EYES, HEAD, NECK } from "../ui/wearArt";
+import type { RhoMood } from "../ui/rhoArt";
 import styles from "./Drawings.module.scss";
 
 const MOODS: readonly RhoMood[] = [
@@ -24,12 +24,10 @@ const MOODS: readonly RhoMood[] = [
     "sleepy",
     "angry",
 ];
-const WORN: readonly Worn[] = [
-    ...Object.values(HEAD).map((head) => ({ head })),
-    ...Object.values(EYES).map((eyes) => ({ eyes })),
-    ...Object.values(NECK).map((neck) => ({ neck })),
-    ...Object.values(BANDS).map((band) => ({ band })),
-];
+const WORN: readonly Worn[] = ITEMS.filter(({ slot }) => slot !== "keys").map(({ id, slot }) => ({
+    ...FIRST_WORN,
+    [slot]: id,
+}));
 const { FlameIcon, CoinIcon, TrophyIcon, ...plain } = icons;
 
 /** Every drawing in a size it has in the app, one group in a row. */
@@ -38,9 +36,6 @@ export function Drawings() {
         <div class={styles.row} style={{ "--size": `${props.size}px` }}>
             {props.children}
         </div>
-    );
-    const Bear = (props: { mood: RhoMood; worn?: Worn }) => (
-        <svg viewBox="0 0 120 120" aria-hidden="true" innerHTML={rhoArt(props.mood, props.worn)} />
     );
     const Rewards = () => (
         <>
@@ -65,13 +60,13 @@ export function Drawings() {
     return (
         <div class={styles.sheet}>
             <Row size={100}>
-                <For each={MOODS}>{(mood) => <Bear mood={mood} />}</For>
+                <For each={MOODS}>{(mood) => <Rho mood={mood} worn={FIRST_WORN} />}</For>
             </Row>
             <Row size={100}>
-                <For each={WORN}>{(worn) => <Bear mood="happy" worn={worn} />}</For>
+                <For each={WORN}>{(worn) => <Rho mood="happy" worn={worn} />}</For>
             </Row>
             <Row size={36}>
-                <For each={WORN}>{(worn) => <Bear mood="happy" worn={worn} />}</For>
+                <For each={WORN}>{(worn) => <Rho mood="happy" worn={worn} />}</For>
             </Row>
             <Row size={96}>
                 <Rewards />

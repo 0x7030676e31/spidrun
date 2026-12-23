@@ -2,6 +2,7 @@ import { COLORS, type Color } from "@spidrun/core";
 import { For } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
+import { arrowTo } from "../../ui/arrows";
 import { TickIcon } from "../../ui/icons";
 import styles from "./Colors.module.scss";
 
@@ -24,11 +25,9 @@ export function Colors(props: { picked: Color; onPick: (color: Color) => void })
     };
 
     const move = (event: KeyboardEvent): void => {
-        const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
-        const next = step && COLORS.at((COLORS.indexOf(props.picked) + step) % COLORS.length);
+        const next = COLORS[arrowTo(event, COLORS.indexOf(props.picked), COLORS.length) ?? -1];
 
         if (next) {
-            event.preventDefault();
             pick(next);
             list.querySelector<HTMLElement>(`[data-color="${next}"]`)?.focus();
         }

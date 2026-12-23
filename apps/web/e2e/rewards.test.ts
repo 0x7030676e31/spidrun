@@ -209,3 +209,40 @@ test("a booster is started once, doubles a run and keeps the time that wasn't us
     await page.getByText(/^14:5\d left$/).waitFor();
     expect(errors).toEqual([]);
 });
+
+test("something to wear is tried on, bought and put on, and is still on after a reload", async () => {
+    const { page, errors } = await openApp(site, context);
+    await playOnce(page);
+    await earn(page, [{ id: "earned", kind: "claim", coins: 1000, items: [] }]);
+    const before = await coins(page);
+    await page.getByRole("button", { name: /^Profile/ }).click();
+    await button(page, "Wardrobe and shop").click();
+
+    const tile = (name: RegExp) => page.getByRole("radio", { name });
+    const worn = () => page.locator("header button svg").first().innerHTML();
+    const bare = await worn();
+
+    await tile(/^Wizard hat/).click();
+    await page.getByText(/more needed$/).waitFor();
+    expect(await page.getByRole("button", { name: /^Buy Wizard hat/ }).isDisabled()).toBe(true);
+
+    await tile(/^Cap/).click();
+    await page.getByText("Just trying it on").waitFor();
+    await page.getByRole("button", { name: /^Buy Cap/ }).click();
+    await button(page, "Buy").click();
+    await button(page, "Put on").waitFor();
+    // Bought, but not put on by itself.
+    expect(await worn()).toBe(bare);
+    await button(page, "Put on").click();
+    await tile(/^Cap, Rho has it on/).waitFor();
+    expect(await worn()).not.toBe(bare);
+
+    await page.getByRole("radio", { name: "Keypad", exact: true }).click();
+    await tile(/^Slate keypad, In use/).waitFor();
+
+    await page.reload();
+    await page.locator("main").waitFor();
+    expect(await worn()).not.toBe(bare);
+    expect(await coins(page)).toBe(before - 400);
+    expect(errors).toEqual([]);
+});

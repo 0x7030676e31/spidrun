@@ -42,6 +42,7 @@
         border-radius: 16px;
         background: var(--key);
         box-shadow: 0 5px 0 var(--key-edge);
+        color: var(--key-ink, inherit);
         font-size: calc(var(--size) * 0.42);
         touch-action: none;
         transition:

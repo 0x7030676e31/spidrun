@@ -8,7 +8,7 @@ import type { SyncWords } from "../../lib/syncWords";
 import { type Person, PROVIDERS } from "../../sync/identity";
 import { Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
-import { GearIcon, GiftIcon, NextIcon, PersonIcon } from "../../ui/icons";
+import { GearIcon, GiftIcon, NextIcon, PersonIcon, ShirtIcon } from "../../ui/icons";
 import { onEscape } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import scroll from "../home/Page.module.scss";
@@ -25,7 +25,7 @@ interface ProfileProps {
     sync: SyncWords | null;
     canSignIn: boolean;
     onPrefer: (change: Partial<Prefs>) => void;
-    onOpen: (place: "levels" | "inventory" | "settings" | "account" | null) => void;
+    onOpen: (place: "levels" | "inventory" | "wardrobe" | "settings" | "account" | null) => void;
 }
 
 /** Everything about the player that isn't about one day or one run. */
@@ -88,6 +88,11 @@ export function Profile(props: ProfileProps) {
                     <GiftIcon />
                     <b class={rows.two}>Inventory</b>
                     <Show when={inside()}>{(words) => <em>{words()}</em>}</Show>
+                    <NextIcon />
+                </button>
+                <button type="button" onClick={() => props.onOpen("wardrobe")}>
+                    <ShirtIcon />
+                    <b class={rows.two}>Wardrobe and shop</b>
                     <NextIcon />
                 </button>
             </section>

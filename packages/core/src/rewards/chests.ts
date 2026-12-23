@@ -1,4 +1,5 @@
 import type { Entry, Ledger } from "./ledger";
+import { findItem, type ItemId, wearItem, wornIn } from "./wardrobe";
 
 /** From the plainest to the best. */
 export const TIERS = ["plain", "silver", "gold", "prism", "crown"] as const;
@@ -9,7 +10,7 @@ export const BOOSTS = ["xp15", "xp30", "coin15", "coin30"] as const;
 export type Boost = (typeof BOOSTS)[number];
 
 /** What can be in a chest besides coins. */
-export type Extra = { kind: "freeze" } | { kind: "boost"; boost: Boost } | { kind: "wear"; item: string };
+export type Extra = { kind: "freeze" } | { kind: "boost"; boost: Boost } | { kind: "wear"; item: ItemId };
 
 /** One chest waiting to be opened. */
 export interface Chest {
@@ -45,7 +46,7 @@ export interface Belongings {
     /** The more there are, the rarer the next one. */
     freezes: number;
     /** What there is to wear that the player doesn't have. */
-    unowned: readonly string[];
+    unowned: readonly ItemId[];
 }
 
 function rollExtra(end: Tier, { freezes, unowned }: Belongings, random: () => number): Extra {
@@ -99,10 +100,9 @@ export function rollChest(tier: Tier, belongings: Belongings, random: () => numb
 
 const OPENED = "open:";
 const UPS = "ups:";
-const WEAR = "wear:";
 
 const packExtra = (extra: Extra): string =>
-    extra.kind === "freeze" ? "freeze" : extra.kind === "boost" ? extra.boost : WEAR + extra.item;
+    extra.kind === "freeze" ? "freeze" : extra.kind === "boost" ? extra.boost : wearItem(extra.item);
 
 export function readExtra(item: string): Extra | null {
     const boost = BOOSTS.find((one) => one === item);
@@ -111,11 +111,13 @@ export function readExtra(item: string): Extra | null {
         return { kind: "boost", boost };
     }
 
-    return item === "freeze"
-        ? { kind: "freeze" }
-        : item.startsWith(WEAR)
-          ? { kind: "wear", item: item.slice(WEAR.length) }
-          : null;
+    if (item === "freeze") {
+        return { kind: "freeze" };
+    }
+
+    const worn = findItem(wornIn(item));
+
+    return worn && { kind: "wear", item: worn.id };
 }
 
 export const openingId = (chest: Pick<Chest, "id">): string => OPENED + chest.id;

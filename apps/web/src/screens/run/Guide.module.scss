@@ -14,14 +14,14 @@
     @include digits;
 
     dominant-baseline: central;
-    fill: var(--text);
+    fill: var(--key-ink, var(--text));
     font-size: 30.24px;
     font-weight: 700;
     text-anchor: middle;
     transition: fill 120ms var(--late, 0ms);
 
     &[data-lit] {
-        fill: #1a1207;
+        fill: var(--guide-ink, #1a1207);
     }
 }
 
@@ -72,7 +72,7 @@
 
     text {
         dominant-baseline: central;
-        fill: #1a1207;
+        fill: var(--guide-ink, #1a1207);
         font-size: 14px;
         font-weight: 900;
         text-anchor: middle;

@@ -3,6 +3,8 @@ import { join } from "node:path";
 import {
     createPiDigits,
     type Entry,
+    FIRST_WORN,
+    type ItemId,
     NO_PLANS,
     NO_PREFS,
     nextUp,
@@ -592,9 +594,9 @@ describe("the player's own goal and color", () => {
         await account.prefer({ goal: 700 });
         await account.prefer({ color: "rose" });
 
-        expect(account.prefs()).toEqual({ goal: 700, color: "rose" });
+        expect(account.prefs()).toEqual({ goal: 700, color: "rose", worn: FIRST_WORN });
         expect(live.told).toHaveLength(2);
-        expect((await open(store)).prefs()).toEqual({ goal: 700, color: "rose" });
+        expect((await open(store)).prefs()).toEqual({ goal: 700, color: "rose", worn: FIRST_WORN });
     });
 
     test("they show at once, also when the device can't keep them", async () => {
@@ -744,6 +746,72 @@ describe("quests and chests", () => {
         expect(paid?.cost).toBe(10);
         expect(account.overview().coins).toBeLessThan(10);
         expect(paid && (await account.swap(quest(), paid))).toBe("gone");
+    });
+
+    const gift = (coins: number, ...items: string[]) =>
+        ({ id: `gift:${coins}`, kind: "claim", coins, items }) as const;
+
+    test("something to wear is paid for once and not put on by itself", async () => {
+        const store = memory();
+        await store.addEntries([gift(1000)]);
+        const { account } = await busy(undefined, store);
+        const { coins } = account.overview();
+
+        expect(await account.buy("wizard")).toBe("gone");
+        expect(await account.buy("crown")).toBe("gone");
+        expect(await account.buy("cap")).toBe("done");
+        expect(await account.buy("cap")).toBe("gone");
+        expect(account.overview().coins).toBe(coins - 400);
+        expect(account.worn()).toEqual(FIRST_WORN);
+
+        await account.prefer({ worn: { ...account.worn(), head: "cap" } });
+        expect((await open(store)).worn()).toEqual({ ...FIRST_WORN, head: "cap" });
+    });
+
+    test("without a connection nothing is bought", async () => {
+        const store = memory();
+        await store.addEntries([gift(1000)]);
+        const { account } = await busy(away, store);
+        const { coins } = account.overview();
+
+        expect(await account.buy("cap")).toBe("away");
+        expect(account.overview()).toMatchObject({ coins, owned: new Set(["band-green", "keys-slate"]) });
+    });
+
+    test("what isn't the player's isn't worn, whatever was picked", async () => {
+        const { account } = await busy();
+        await account.prefer({ worn: { ...FIRST_WORN, eyes: "shades" } });
+
+        expect(account.worn()).toEqual(FIRST_WORN);
+    });
+
+    test("a chest never holds what is there already, also when it isn't open yet", async () => {
+        const store = memory();
+        await store.addEntries([
+            gift(1, "chest:crown", "chest:crown", "chest:crown"),
+            gift(2, "wear:bow", "wear:cap", "wear:glasses", "wear:beanie", "wear:phones", "wear:wizard"),
+            gift(3, "wear:shades", "wear:chain", "wear:keys-berry"),
+        ]);
+        const account = await openAccount({
+            store,
+            live: tabs(),
+            pi: PI,
+            now: () => NOON,
+            id: () => "s",
+            // Always something to wear, as long as there is any.
+            random: () => 0.95,
+            day: () => DAY,
+        });
+        const held: ItemId[] = [];
+
+        for (const chest of account.overview().chests) {
+            const { roll, reply } = account.openChest(chest);
+            account.tapped(chest, 1);
+            await reply;
+            held.push(...roll.extras.flatMap((extra) => (extra.kind === "wear" ? extra.item : [])));
+        }
+
+        expect([...held].sort()).toEqual(["keys-gold", "keys-ocean"]);
     });
 
     test("the quests of a day are written down with its first run", async () => {

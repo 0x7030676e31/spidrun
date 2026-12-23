@@ -1,5 +1,14 @@
 import "fake-indexeddb/auto";
-import { type Entry, NO_PLANS, NO_PREFS, type Plan, packPlans, type Run, settlePlans } from "@spidrun/core";
+import {
+    type Entry,
+    FIRST_WORN,
+    NO_PLANS,
+    NO_PREFS,
+    type Plan,
+    packPlans,
+    type Run,
+    settlePlans,
+} from "@spidrun/core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { News } from "../src/account/live";
@@ -246,7 +255,7 @@ describe("choices", () => {
         await b.sync.send();
         await a.sync.refresh();
 
-        const both = { goal: 700, color: "rose" };
+        const both = { goal: 700, color: "rose", worn: FIRST_WORN };
         expect((await a.store.load()).prefs).toEqual({ prefs: both, known: both });
         expect((await b.store.load()).prefs).toEqual({ prefs: both, known: both });
         expect(a.heard).toEqual([{ prefs: { prefs: both, known: both } }]);

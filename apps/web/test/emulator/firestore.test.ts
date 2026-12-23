@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { type Entry, NO_PLANS, NO_PREFS, type Run } from "@spidrun/core";
+import { type Entry, FIRST_WORN, NO_PLANS, NO_PREFS, type Run } from "@spidrun/core";
 import { deleteApp, type FirebaseApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, GoogleAuthProvider, getAuth, signInWithCredential } from "firebase/auth";
 import { connectFirestoreEmulator, doc, getDoc, getFirestore } from "firebase/firestore/lite";
@@ -121,8 +121,8 @@ test("a goal and a color picked on two devices are on both", async () => {
     await b.sync.send();
     await a.sync.refresh();
 
-    expect((await a.store.load()).prefs.prefs).toEqual({ goal: 700, color: "rose" });
-    expect((await b.store.load()).prefs.prefs).toEqual({ goal: 700, color: "rose" });
+    expect((await a.store.load()).prefs.prefs).toEqual({ goal: 700, color: "rose", worn: FIRST_WORN });
+    expect((await b.store.load()).prefs.prefs).toEqual({ goal: 700, color: "rose", worn: FIRST_WORN });
 });
 
 test("nothing answers without a connection, so it waits", async () => {

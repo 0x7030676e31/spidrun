@@ -1,4 +1,16 @@
-import type { Activity, Booster, Chest, Overview, PiDigits, Plan, Plans, Prefs, Run } from "@spidrun/core";
+import type {
+    Activity,
+    Booster,
+    Chest,
+    ItemId,
+    Overview,
+    PiDigits,
+    Plan,
+    Plans,
+    Prefs,
+    Run,
+    Worn,
+} from "@spidrun/core";
 import { createEffect, For, Match, on, Switch } from "solid-js";
 
 import type { Reply } from "../../account/account";
@@ -16,6 +28,7 @@ import { Profile } from "../profile/Profile";
 import { Settings } from "../profile/Settings";
 import type { QuestActions } from "../quests/Quests";
 import { Stats } from "../stats/Stats";
+import { Wardrobe } from "../wardrobe/Wardrobe";
 import styles from "./Home.module.scss";
 import { Ranked } from "./Ranked";
 import { Today } from "./Today";
@@ -23,7 +36,7 @@ import { Today } from "./Today";
 export type Tab = "today" | "learn" | "ranked" | "stats";
 
 /** Opened from the portrait, in the same frame as the tabs. */
-const PAGES = ["profile", "levels", "inventory", "settings"] as const;
+const PAGES = ["profile", "levels", "inventory", "wardrobe", "settings"] as const;
 export type Page = (typeof PAGES)[number];
 
 /** A screen in front of the tabs. */
@@ -75,6 +88,8 @@ interface HomeProps extends QuestActions {
     onRegroup: (chunk: number, plan: Plan) => Promise<void>;
     halfOpen: readonly HalfOpen[];
     onBoost: (booster: Booster) => Promise<Reply>;
+    worn: Worn;
+    onBuy: (item: ItemId) => Promise<Reply>;
     onChests: (chests: readonly Chest[]) => void;
 }
 
@@ -146,6 +161,16 @@ export function Home(props: HomeProps) {
                                 onOpen={props.onChests}
                                 boosters={props.overview.boosters}
                                 onBoost={props.onBoost}
+                                onBack={() => props.onOpen("profile")}
+                            />
+                        </Match>
+                        <Match when={props.page === "wardrobe"}>
+                            <Wardrobe
+                                coins={props.overview.coins}
+                                owned={props.overview.owned}
+                                worn={props.worn}
+                                onWear={(worn) => props.onPrefer({ worn })}
+                                onBuy={props.onBuy}
                                 onBack={() => props.onOpen("profile")}
                             />
                         </Match>

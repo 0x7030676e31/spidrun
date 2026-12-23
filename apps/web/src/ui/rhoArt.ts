@@ -8,7 +8,7 @@ const SHADE = "#bc733d";
 const EAR = "#f3a18a";
 const CREAM = "#ffe4b9";
 const BLUSH = "#f0866b";
-export const GREEN: Band = { face: "#58cc02", shade: "#328a10", pi: "#efffcf" };
+const GREEN: Band = { face: "#58cc02", shade: "#328a10", pi: "#efffcf" };
 const RED: Band = { face: "#ff3d1f", shade: "#b5210c", pi: "#ffe3d6" };
 
 const BODY =
@@ -31,14 +31,14 @@ const paw = (x: number, y: number, angle: number): string =>
 const arm = (d: string, x: number, y: number, angle: number): string =>
     line(d, 11, SHADE) + line(d, 8.4, FUR) + paw(x, y, angle);
 
-interface Band {
+export interface Band {
     face: string;
     shade: string;
     pi: string;
 }
 
 /** What Rho has on, as drawings that fit him standing. */
-export interface Worn {
+export interface Costume {
     head?: string;
     eyes?: string;
     neck?: string;
@@ -107,9 +107,9 @@ const RUNNING_FEET =
     area("M76 94C81 92 88 93 92 96C95 99 91 102 86 102L73 100Z", SHADE);
 
 /** What goes inside Rho's `<svg viewBox="0 0 120 120">`, for the app and the public pages alike. */
-export function rhoArt(mood: RhoMood, worn: Worn = {}): string {
+export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
     const { behind = "", face, front = "", around = "", band: own = GREEN } = MOODS[mood];
-    const { head = "", eyes: glasses = "", neck = "", band = own } = worn;
+    const { head = "", eyes: glasses = "", neck = "", band = own } = costume;
     const running = mood === "running";
 
     return [

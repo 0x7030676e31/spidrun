@@ -1,7 +1,7 @@
 import { isRanked, type Run } from "../account/run";
 import { addDays, type DayKey, daysBetween } from "../util/day";
 import { sizeOf } from "../util/span";
-import { daysDone } from "./goal";
+import { daysDone, longestIn } from "./goal";
 
 export interface LoggedDay {
     /** In the order they were finished. */
@@ -54,20 +54,6 @@ const furthest = (runs: readonly Run[]): number => Math.max(...runs.map((run) =>
 /** Digits typed from memory, once for each time. */
 export function digitsIn(run: Run): number {
     return run.earned.reduce((all, span) => all + sizeOf(span), 0);
-}
-
-function longestIn(done: ReadonlySet<DayKey>): number {
-    let longest = 0;
-    let days = 0;
-    let last: DayKey | null = null;
-
-    for (const day of [...done].sort()) {
-        days = last !== null && addDays(last, 1) === day ? days + 1 : 1;
-        longest = Math.max(longest, days);
-        last = day;
-    }
-
-    return longest;
 }
 
 export function dayLogOf(runs: readonly Run[]): DayLog {

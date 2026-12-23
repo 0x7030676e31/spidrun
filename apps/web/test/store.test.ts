@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import {
     createPiDigits,
     type Entry,
+    FIRST_WORN,
     NO_PLANS,
     NO_PREFS,
     press,
@@ -151,12 +152,15 @@ describe("what the cloud has", () => {
         const store = openStore(`store-${named++}`);
         await store.confirm({ runs: [run("home")], entries: [entry("a", 5)] }, mark);
         await store.changePlans((all) => ({ ...all, plans: { 1: [[50, 50]] } }));
-        await store.changePrefs(() => ({ ...NO_PREFS, prefs: { goal: 90, color: "rose" } }));
+        await store.changePrefs(() => ({
+            ...NO_PREFS,
+            prefs: { goal: 90, color: "rose", worn: FIRST_WORN },
+        }));
         const guest = {
             runs: [run("guest")],
             drafts: [],
             plans: { ...NO_PLANS, plans: { 1: [[100]], 2: [[100]] } },
-            prefs: { ...NO_PREFS, prefs: { goal: 300, color: "lime" as const } },
+            prefs: { ...NO_PREFS, prefs: { goal: 300, color: "lime" as const, worn: FIRST_WORN } },
             entries: [entry("a", 1), entry("b", 2)],
             openings: [],
         };
@@ -166,7 +170,7 @@ describe("what the cloud has", () => {
         const saved = await store.load();
         expect(saved.runs.map((r) => r.id)).toEqual(["guest", "home"]);
         expect(saved.plans.plans).toEqual({ 1: [[50, 50]], 2: [[100]] });
-        expect(saved.prefs.prefs).toEqual({ goal: 300, color: "rose" });
+        expect(saved.prefs.prefs).toEqual({ goal: 300, color: "rose", worn: FIRST_WORN });
         expect((await store.unsent()).map((r) => r.id)).toEqual(["guest"]);
         expect(saved.entries).toEqual([entry("a", 5), entry("b", 2)]);
         expect(await store.unsentEntries()).toEqual([entry("b", 2)]);

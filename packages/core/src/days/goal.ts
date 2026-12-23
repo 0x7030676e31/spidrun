@@ -38,3 +38,18 @@ export function streakOn(done: ReadonlySet<DayKey>, today: DayKey): number {
 
     return days;
 }
+
+/** The most days in a row there ever were. */
+export function longestIn(done: ReadonlySet<DayKey>): number {
+    let longest = 0;
+    let days = 0;
+    let last: DayKey | null = null;
+
+    for (const day of [...done].sort()) {
+        days = last !== null && addDays(last, 1) === day ? days + 1 : 1;
+        longest = Math.max(longest, days);
+        last = day;
+    }
+
+    return longest;
+}

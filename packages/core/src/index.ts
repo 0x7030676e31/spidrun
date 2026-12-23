@@ -20,6 +20,7 @@ export * from "./rewards/chests";
 export * from "./rewards/ledger";
 export * from "./rewards/quests";
 export * from "./rewards/questTargets";
+export * from "./rewards/wardrobe";
 export * from "./session/drills";
 export * from "./session/lessonPlace";
 export * from "./session/reserve";

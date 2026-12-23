@@ -51,6 +51,7 @@ import { Sequence } from "./screens/sequence/Sequence";
 import type { Membership } from "./sync/membership";
 import type { Sync, SyncState } from "./sync/sync";
 import { Button } from "./ui/Button";
+import { Wearing } from "./ui/Rho";
 import { Sheet } from "./ui/Sheet";
 
 /** How long the last digit stays before the run makes room for what follows. */
@@ -394,7 +395,7 @@ export function App(props: AppProps) {
     };
 
     return (
-        <>
+        <Wearing.Provider value={account.worn}>
             <Switch
                 fallback={
                     <Home
@@ -427,6 +428,8 @@ export function App(props: AppProps) {
                         halfOpen={halfOpen()}
                         onChests={setChests}
                         onBoost={account.boost}
+                        worn={account.worn()}
+                        onBuy={account.buy}
                     />
                 }
             >
@@ -584,7 +587,7 @@ export function App(props: AppProps) {
                     OK
                 </Button>
             </Sheet>
-        </>
+        </Wearing.Provider>
     );
 }
 

@@ -6,6 +6,8 @@ import {
     type Entry,
     type Input,
     type Tier,
+    type Worn,
+    wearItem,
     xpToReach,
 } from "@spidrun/core";
 
@@ -39,10 +41,14 @@ export interface Scene {
     account?: PretendAccount;
     /** The player's own goal, in digits. */
     goal?: number;
+    /** What was picked to wear, if it is the player's. */
+    worn?: Partial<Worn>;
     /** What was claimed and bought, and the quests that were given. */
     ledger?: (today: DayKey) => Entry[];
     /** Chests to open right away. */
     chests?: "first" | "all";
+    /** Taps the only chest had before. */
+    tapped?: number;
     /** Which mode was picked last in the room. */
     mercy?: boolean;
     activity?: Activity;
@@ -83,6 +89,14 @@ const OPENED: Entry = {
 const ON: Entry[] = [
     { id: "open:on", kind: "claim", coins: 0, items: ["xp15"] },
     { id: "use:open:on", kind: "claim", coins: 0, items: ["use:xp15"] },
+];
+const CLOTHES: Entry[] = [
+    {
+        id: "dev:clothes",
+        kind: "claim",
+        coins: 900,
+        items: ["cap", "glasses", "bow", "keys-ocean", "keys-berry", "keys-gold"].map(wearItem),
+    },
 ];
 const LAST: Activity = { mode: "learn", chunk: 18, section: 3 };
 
@@ -180,11 +194,53 @@ export const SCENES: Record<string, readonly Scene[]> = {
         },
         { name: "Inventory, empty", player: "week", place: "inventory" },
         {
+            name: "Chest, something to wear",
+            player: "week",
+            // What it holds is settled already, with one tap left.
+            ledger: () => [
+                ...chests("crown")(),
+                {
+                    id: "open:dev",
+                    kind: "claim",
+                    coins: 750,
+                    items: ["ups:000", wearItem("wizard"), wearItem("keys-gold")],
+                },
+            ],
+            tapped: 2,
+            chests: "first",
+        },
+        {
             name: "Chests, all at once",
             player: "week",
             ledger: chests("plain", "plain", "silver", "gold", "gold", "prism"),
             chests: "all",
         },
+    ],
+    Wardrobe: [
+        { name: "Wardrobe", player: "month", place: "wardrobe" },
+        {
+            name: "Wardrobe, dressed",
+            player: "month",
+            place: "wardrobe",
+            ledger: () => CLOTHES,
+            worn: { head: "cap", eyes: "glasses", neck: "bow", band: "band-red-hot", keys: "keys-ocean" },
+        },
+        {
+            name: "Wardrobe, no connection",
+            player: "month",
+            place: "wardrobe",
+            account: { signedIn: true, mood: "away" },
+            ledger: () => CLOTHES,
+        },
+        ...(["keys-ocean", "keys-berry", "keys-gold"] as const).map(
+            (keys): Scene => ({
+                name: `Lesson, ${keys}`,
+                player: "new",
+                ledger: () => CLOTHES,
+                worn: { keys },
+                activity: { mode: "learn", chunk: 1, section: 0 },
+            }),
+        ),
     ],
     Stats: [
         { name: "Stats, a year in", player: "year", tab: "stats" },

@@ -1,4 +1,5 @@
 import {
+    completePrefs,
     type Entry,
     meetPrefs,
     NO_PLANS,
@@ -240,7 +241,7 @@ export function openStore(name: string): Store {
                 runs: runs.map(complete),
                 drafts,
                 plans: plans ?? NO_PLANS,
-                prefs: prefs ?? NO_PREFS,
+                prefs: completePrefs(prefs ?? NO_PREFS),
                 entries,
                 openings: openings ?? [],
             };
@@ -259,7 +260,7 @@ export function openStore(name: string): Store {
 
         changePlans: (make) => changeSetting(PLANS, NO_PLANS, make),
 
-        changePrefs: (make) => changeSetting(PREFS, NO_PREFS, make),
+        changePrefs: (make) => changeSetting(PREFS, NO_PREFS, (saved) => make(completePrefs(saved))),
 
         async addEntries(entries) {
             const standing: Entry[] = [];
@@ -295,10 +296,11 @@ export function openStore(name: string): Store {
                     ...mine,
                     plans: { ...guest.plans.plans, ...mine.plans },
                 }));
-                edit(tx, PREFS, NO_PREFS, (mine) => ({
-                    ...mine,
-                    prefs: meetPrefs(guest.prefs, mine.prefs).prefs,
-                }));
+                edit(tx, PREFS, NO_PREFS, (saved) => {
+                    const mine = completePrefs(saved);
+
+                    return { ...mine, prefs: meetPrefs(guest.prefs, mine.prefs).prefs };
+                });
             }),
 
         async unsent() {

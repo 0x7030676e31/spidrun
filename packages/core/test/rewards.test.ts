@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
+    type Belongings,
     BOOSTS,
     type Chest,
     claimOf,
@@ -347,7 +348,7 @@ describe("swapping", () => {
 });
 
 describe("chests", () => {
-    const having = { freezes: 0, unowned: ["bow", "cap"] };
+    const having: Belongings = { freezes: 0, unowned: ["bow", "cap"] };
     /** Numbers in the order they are asked for, then the last one again and again. */
     const fixed = (...numbers: number[]) => {
         let i = 0;

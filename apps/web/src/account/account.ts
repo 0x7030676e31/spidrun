@@ -2,7 +2,9 @@ import {
     type Activity,
     type Booster,
     boostsOn,
+    buyOf,
     type Chest,
+    canBuy,
     carryOn,
     changePlan,
     check,
@@ -19,6 +21,7 @@ import {
     groupsOf,
     hide,
     type Input,
+    type ItemId,
     inputFor,
     type KeyEffect,
     ledgerOf,
@@ -52,6 +55,9 @@ import {
     TAPS,
     type Typed,
     takeBack,
+    unownedOf,
+    type Worn,
+    wearable,
 } from "@spidrun/core";
 import { type Accessor, batch, createMemo, createRoot, createSignal } from "solid-js";
 
@@ -101,8 +107,10 @@ export interface Account {
     plans: Accessor<Plans>;
     /** Another device's groups for chunks that were changed there and here. */
     clashes: Accessor<Plans>;
-    /** The player's own goal and color. */
+    /** The player's own goal, color and what they picked to wear. */
     prefs: Accessor<Prefs>;
+    /** What is worn: the pick, without anything that isn't the player's. */
+    worn: Accessor<Worn>;
     /** The session being typed, or the one whose result is showing. */
     session: Accessor<Session | null>;
     outcome: Accessor<Outcome | null>;
@@ -127,7 +135,7 @@ export interface Account {
     saveAgain(): Promise<void>;
     /** Changes a chunk's groups. Fails, changing nothing, when the device can't keep them. */
     regroup(chunk: number, plan: Plan): Promise<void>;
-    /** Changes the goal or the color. It shows at once, also when the device can't keep it. */
+    /** Changes the goal, the color or what is worn. It shows at once, also when the device can't keep it. */
     prefer(change: Partial<Prefs>): Promise<void>;
     /** Takes the reward of finished quests. A chest goes to the others that wait. */
     claim(quests: readonly Quest[]): Promise<void>;
@@ -145,6 +153,8 @@ export interface Account {
     openAll(chests: readonly Chest[]): Promise<{ opened: Opened[]; reply: Reply }>;
     /** Starts a booster, or adds its time to one of its kind. */
     boost(booster: Booster): Promise<Reply>;
+    /** Buys something to wear. It isn't put on by itself. */
+    buy(item: ItemId): Promise<Reply>;
     /** Takes in what another device played or changed, once this one has saved it. */
     receive(news: News): void;
     /** All there is, for the player to keep a copy of. */
@@ -207,6 +217,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         return shut.size > 0 ? entries().filter((entry) => !shut.has(entry.id)) : entries();
     };
     const totals = createRoot(() => createMemo(() => overview(runs(), today(), shown())));
+    const worn = createRoot(() => createMemo(() => wearable(prefs().prefs.worn, totals().owned)));
     let release = (): void => {};
     let alarm: ReturnType<typeof setTimeout> | undefined;
 
@@ -309,7 +320,11 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
             return { roll: rollOf(before), reply: Promise.resolve("done") };
         }
 
-        const roll = rollChest(chest.tier, { freezes: totals().freezes, unowned: [] }, random);
+        const roll = rollChest(
+            chest.tier,
+            { freezes: totals().freezes, unowned: unownedOf(ledgerOf(entries())) },
+            random,
+        );
         const entry = openingOf(chest, roll);
 
         return {
@@ -431,6 +446,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         plans: () => plans().plans,
         clashes: () => plans().clashes,
         prefs: () => prefs().prefs,
+        worn,
         session,
         outcome,
         unsaved: () => waiting().length > 0,
@@ -585,6 +601,8 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
 
                 return isHeld ? startOf(booster) : null;
             }),
+
+        buy: (item) => secure(() => (canBuy(item, totals().owned, totals().coins) ? buyOf(item) : null)),
 
         receive(news) {
             hear(news);

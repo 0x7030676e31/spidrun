@@ -1,0 +1,62 @@
+@use "../../styles/mixins" as *;
+
+.art {
+    display: grid;
+    place-items: center;
+    width: 96px;
+    height: 96px;
+    margin: 10px auto 0;
+
+    @include low {
+        width: 60px;
+        height: 60px;
+        margin-top: 0;
+    }
+
+    > svg {
+        display: block;
+        width: 100%;
+    }
+}
+
+.buy {
+    dl {
+        margin: 14px 0 18px;
+    }
+
+    dl > div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0 12px;
+        min-height: 40px;
+    }
+
+    dt {
+        color: var(--dim);
+        font-weight: 800;
+    }
+
+    dd {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        font-size: 1.125rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 1000;
+    }
+
+    dd svg {
+        width: 22px;
+    }
+}
+
+.trouble {
+    padding-top: 12px;
+    color: var(--dim);
+    font-weight: 700;
+    text-align: center;
+    text-wrap: balance;
+}

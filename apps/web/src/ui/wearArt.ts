@@ -1,4 +1,6 @@
-import type { Worn } from "./rhoArt";
+import type { ItemFor, ItemId, Worn } from "@spidrun/core";
+
+import type { Band, Costume } from "./rhoArt";
 import { area, dot, line } from "./shapes";
 
 /** One shape with its own edge below it. */
@@ -20,7 +22,7 @@ const cup = (x: number, face: number, lean: number): string =>
  * Drawn on the standing Rho. A hat ends above the headband's π, glasses follow the eyes, which every mood keeps in about
  * the same place, and what hangs around the neck goes under the paws.
  */
-export const HEAD = {
+const HEAD: Record<ItemFor<"head">, string> = {
     cap:
         raised(
             "M66 33C80 28.5 101 29.5 109.5 36.5Q113 40.5 108 41.2C96 37.5 82 36.6 67 37.8Z",
@@ -85,9 +87,9 @@ export const HEAD = {
         line("M16.5 61C11 8.5 109 8.5 103.5 61", 4.6, "#4a5c68") +
         cup(15, 8.6, 5) +
         cup(105, 100.4, -5),
-} as const;
+};
 
-export const EYES = {
+const EYES: Record<ItemFor<"eyes">, string> = {
     glasses: `<g fill="#fff" fill-opacity="0.16" stroke="#2b3a44" stroke-width="3"><circle cx="45.8" cy="62" r="10.5"/><circle cx="74.2" cy="62" r="10.5"/></g>${line("M56.3 61Q60 58.6 63.7 61M35.3 60L20.5 56.5M84.7 60L99.5 56.5", 2.8, "#2b3a44")}`,
     shades:
         line("M36 57.5L20 54.5M84 57.5L100 54.5", 3, "#171f24") +
@@ -96,21 +98,65 @@ export const EYES = {
             "#171f24",
         ) +
         line("M38.5 59L45 57.8M70 59L76.5 57.8", 2.6, "#5b7280"),
-} as const;
+};
 
 const BOW =
     "M0 0L-13.5-7.5Q-16.5-8.5-16.5-5.5V5.5Q-16.5 8.5-13.5 7.5ZM0 0L13.5-7.5Q16.5-8.5 16.5-5.5V5.5Q16.5 8.5 13.5 7.5Z";
 const CHAIN = "M18 76C27 92 46 94 60 94C74 94 93 92 102 76";
 
-export const NECK = {
+const NECK: Record<ItemFor<"neck">, string> = {
     bow: `<g transform="translate(60 92.5) scale(0.9)">${raised(BOW, "#e8485c", "#a92c42")}<rect x="-4.4" y="-5" width="8.8" height="10" rx="3" fill="#ff7685"/></g>`,
     chain: `<g fill="none" stroke-width="4.6"><path d="${CHAIN}" stroke="#c98200"/><path d="${CHAIN}" stroke="#ffd24a" stroke-width="2.8"/></g>${dot(60, 95.4, 8.4, "#c98200")}${dot(60, 94, 8.2, "#ffc62b")}${line("M55.6 91.6Q60 90.8 64.6 91.6M58 91.4L57.4 97.3M62.5 91.4V96.3Q62.6 97.3 63.7 97.1", 1.8, "#a86a00")}`,
-} as const;
+};
 
-export const BANDS = {
-    "band-green": { face: "#58cc02", shade: "#328a10", pi: "#efffcf" },
+/** The first one is left out: a mood can have a color of its own as long as no other was picked. */
+const BANDS: Record<Exclude<ItemFor<"band">, "band-green">, Band> = {
     "band-red-hot": { face: "#ff4b2b", shade: "#c2270b", pi: "#ffe3d6" },
     "band-gold": { face: "#f5a400", shade: "#c97a00", pi: "#fff6d6" },
     "band-blue": { face: "#1cb0f6", shade: "#0f78c2", pi: "#e2f6ff" },
     "band-violet": { face: "#a560ff", shade: "#7330d4", pi: "#f3e8ff" },
-} as const satisfies Record<string, Worn["band"]>;
+};
+
+const pieces = <T>(drawings: Record<string, T>, make: (drawing: T) => Costume): [string, Costume][] =>
+    Object.entries(drawings).map(([id, drawing]) => [id, make(drawing)]);
+
+const PIECES: ReadonlyMap<string, Costume> = new Map([
+    ...pieces(HEAD, (head) => ({ head })),
+    ...pieces(EYES, (eyes) => ({ eyes })),
+    ...pieces(NECK, (neck) => ({ neck })),
+    ...pieces(BANDS, (band) => ({ band })),
+]);
+
+/** Everything Rho has on. */
+export const costumeOf = ({ head, eyes, neck, band }: Worn): Costume =>
+    Object.assign({}, ...[head, eyes, neck, band].map((id) => id && PIECES.get(id)));
+
+interface KeyColors {
+    face: string;
+    edge: string;
+    ink: string;
+    /** The way through a group, drawn on the keys, and a digit on it. */
+    guide: string;
+    guideInk: string;
+}
+
+const KEYS: Record<Exclude<ItemFor<"keys">, "keys-slate">, KeyColors> = {
+    "keys-ocean": { face: "#1f6f9f", edge: "#134a6b", ink: "#eaf7ff", guide: "#ffb63b", guideInk: "#1a1207" },
+    "keys-berry": { face: "#a23a72", edge: "#6d224a", ink: "#ffeef6", guide: "#ffcf4a", guideInk: "#1a1207" },
+    "keys-gold": { face: "#f0b01c", edge: "#a86f00", ink: "#3b2600", guide: "#7d3c00", guideInk: "#fff6d6" },
+};
+
+/** Style properties for whatever has keys in it. Slate is what the app has without any. */
+export function keyColors(id: ItemId | null): Record<string, string> {
+    const colors = new Map<string | null, KeyColors>(Object.entries(KEYS)).get(id);
+
+    return colors
+        ? {
+              "--key": colors.face,
+              "--key-edge": colors.edge,
+              "--key-ink": colors.ink,
+              "--guide": colors.guide,
+              "--guide-ink": colors.guideInk,
+          }
+        : {};
+}

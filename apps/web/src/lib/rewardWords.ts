@@ -1,4 +1,4 @@
-import type { Boost, Tier } from "@spidrun/core";
+import type { Boost, Feat, ItemId, Slot, Tier } from "@spidrun/core";
 
 import { count } from "./format";
 
@@ -20,3 +20,45 @@ export const boosterCount = (many: number): string => `${count(many)} ${many ===
 
 export const boostName = (boost: Boost): string => (boost.startsWith("xp") ? "Double XP" : "Double decimals");
 export const boostMinutes = (boost: Boost): number => Number(boost.slice(-2));
+
+export const SLOT_NAMES: Record<Slot, string> = {
+    head: "Hats",
+    eyes: "Glasses",
+    neck: "Neck",
+    band: "Band",
+    keys: "Keypad",
+};
+
+export const ITEM_NAMES: Record<ItemId, string> = {
+    cap: "Cap",
+    beanie: "Beanie",
+    phones: "Headphones",
+    wizard: "Wizard hat",
+    grad: "Graduation cap",
+    crown: "Crown",
+    glasses: "Glasses",
+    shades: "Sunglasses",
+    bow: "Bow tie",
+    chain: "Pi chain",
+    "band-green": "Green headband",
+    "band-red-hot": "Red headband",
+    "band-gold": "Gold headband",
+    "band-blue": "Blue headband",
+    "band-violet": "Violet headband",
+    "keys-slate": "Slate keypad",
+    "keys-ocean": "Ocean keypad",
+    "keys-berry": "Berry keypad",
+    "keys-gold": "Gold keypad",
+};
+
+/** What to do for something that can't be bought. */
+export function featWords(feat: Feat): string {
+    switch (feat.kind) {
+        case "chunks":
+            return `Learn ${count(feat.count)} chunks`;
+        case "run":
+            return `Reach ${count(feat.digits)} digits in one run`;
+        case "streak":
+            return feat.days === 365 ? "Keep a streak for a year" : `Keep a ${count(feat.days)}-day streak`;
+    }
+}

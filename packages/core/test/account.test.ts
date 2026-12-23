@@ -120,6 +120,7 @@ describe("the overview", () => {
         expect(rest).toEqual({
             chests: [],
             boosters: { held: [], left: { xp: 0, coin: 0 } },
+            owned: new Set(["band-green", "keys-slate"]),
             freezes: 0,
             level: { level: 1, into: 0, needs: 400 },
             coins: 0,

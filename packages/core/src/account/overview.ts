@@ -1,4 +1,4 @@
-import { daysDone, goalOn, streakOn } from "../days/goal";
+import { daysDone, goalOn, longestIn, streakOn } from "../days/goal";
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
 import { type Level, levelAt, levelCoins, levelPay } from "../progression/level";
@@ -6,6 +6,7 @@ import { type Boosters, boostersOf } from "../rewards/boosters";
 import { type Chest, chestsFrom, claimedChests, openingId, readExtra, TIERS } from "../rewards/chests";
 import { type Entry, type Ledger, ledgerOf } from "../rewards/ledger";
 import { type Quests, questsOf } from "../rewards/quests";
+import { type ItemId, ownedOf } from "../rewards/wardrobe";
 import type { DayKey } from "../util/day";
 import { isRanked, type Run } from "./run";
 
@@ -30,6 +31,8 @@ export interface Overview {
     boosters: Boosters;
     /** Days off the streak forgives. */
     freezes: number;
+    /** What the player has to wear. */
+    owned: ReadonlySet<ItemId>;
     /** Nothing was ever saved. */
     fresh: boolean;
 }
@@ -67,6 +70,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
     const level = levelAt(Math.floor(xp / 100));
     const traded = entries.reduce((sum, entry) => sum + entry.coins, 0);
     const done = daysDone(runs);
+    const learning = learningOf(runs);
     const recent = (mode: "ranked" | "mercy"): number[] =>
         runs
             .filter((run) => run.mode === mode)
@@ -82,13 +86,19 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
         recent: { ranked: recent("ranked"), mercy: recent("mercy") },
         today: { day: today, goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
         streak: streakOn(done, today),
-        learning: learningOf(runs),
+        learning,
         recall: recallOf(runs),
         quests: questsOf(runs, ledger, today),
         chests: chestsLeft(level.level, ledger),
         boosters: boostersOf(runs, ledger),
         freezes: entries.flatMap(({ items }) => items).filter((item) => readExtra(item)?.kind === "freeze")
             .length,
+        owned: ownedOf({
+            ledger,
+            learned: learning.learned,
+            best: Math.max(best.ranked, best.mercy),
+            days: longestIn(done),
+        }),
         fresh: runs.length === 0,
     };
 }

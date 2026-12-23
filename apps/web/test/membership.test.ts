@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { NO_PLANS, NO_PREFS, packPlans, packPrefs, type Run } from "@spidrun/core";
+import { FIRST_WORN, NO_PLANS, NO_PREFS, packPlans, packPrefs, type Run } from "@spidrun/core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { openStore } from "../src/account/store";
@@ -84,7 +84,7 @@ describe("signing in", () => {
         expect([...(people.get("ada")?.runs.keys() ?? [])]).toEqual(["a"]);
         expect(people.get("ada")?.settings).toMatchObject({
             plans: { value: packPlans({ 1: [[50, 50]] }) },
-            prefs: { value: packPrefs({ goal: 400, color: "lime" }) },
+            prefs: { value: packPrefs({ goal: 400, color: "lime", worn: FIRST_WORN }) },
         });
         expect(sync?.state()).toBe("saved");
         expect(await openStore(names.guest).load()).toEqual({

@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 
+import { arrowTo } from "./arrows";
 import styles from "./Segments.module.scss";
 
 interface SegmentsProps<Id extends string | number> {
@@ -20,14 +21,12 @@ export function Segments<Id extends string | number>(props: SegmentsProps<Id>) {
     let list!: HTMLDivElement;
 
     const move = (event: KeyboardEvent): void => {
-        const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
-        const next = step && (props.options.indexOf(props.picked) + step) % props.options.length;
-        const id = next === undefined ? undefined : props.options.at(next);
+        const next = arrowTo(event, props.options.indexOf(props.picked), props.options.length);
+        const id = props.options[next ?? -1];
 
-        if (next !== undefined && id !== undefined) {
-            event.preventDefault();
+        if (next !== null && id !== undefined) {
             props.onPick(id);
-            [...list.querySelectorAll("button")].at(next)?.focus();
+            list.querySelectorAll("button")[next]?.focus();
         }
     };
 

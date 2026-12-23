@@ -1,0 +1,24 @@
+@use "../../styles/mixins" as *;
+
+.keys {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6%;
+    width: 100%;
+    aspect-ratio: var(--keys-shape, 1.34);
+    container-type: size;
+
+    i {
+        @include digits;
+
+        display: grid;
+        place-items: center;
+        border-radius: 8cqw;
+        background: var(--key);
+        box-shadow: 0 4cqw 0 var(--key-edge);
+        color: var(--key-ink, var(--text));
+        font-size: 16cqw;
+        font-style: normal;
+        line-height: 1;
+    }
+}

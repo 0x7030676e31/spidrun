@@ -223,6 +223,19 @@ export const HeartIcon = () => (
     </svg>
 );
 
+export const LockIcon = () => (
+    <Stroke width={2.5}>
+        <rect x="4" y="11" width="16" height="10" rx="2.5" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </Stroke>
+);
+
+export const ShirtIcon = () => (
+    <Stroke>
+        <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+    </Stroke>
+);
+
 /** What is a shade darker on something gray. */
 const GRAY_SHADE = "color-mix(in srgb, var(--lock-ink) 45%, var(--lock))";
 

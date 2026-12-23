@@ -1,0 +1,224 @@
+@use "../../styles/mixins" as *;
+
+.wardrobe {
+    --side: max(var(--s4), calc((100% - var(--page-width)) / 2));
+
+    display: grid;
+    flex: 1;
+    grid-template-areas: "stage" "kinds" "rack" "deal";
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+}
+
+.stage {
+    --high: min(200px, 24dvh);
+
+    display: grid;
+    grid-area: stage;
+    place-items: center;
+    height: var(--high);
+    margin-top: 6px;
+
+    > svg {
+        display: block;
+        width: var(--high);
+        height: var(--high);
+        overflow: visible;
+        transform-origin: 50% 90%;
+    }
+}
+
+.keypad {
+    --keys-shape: 1.02;
+
+    width: calc(var(--high) * 0.86);
+}
+
+.kinds {
+    grid-area: kinds;
+    padding: 10px var(--side) 12px;
+}
+
+.rack {
+    display: grid;
+    grid-area: rack;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    gap: 10px;
+    overflow-y: auto;
+    padding: 2px var(--side) 16px;
+}
+
+.tile {
+    display: grid;
+    align-content: space-between;
+    justify-items: center;
+    min-height: 122px;
+    padding: 10px 4px;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    background: var(--plate);
+    transition:
+        border-color 140ms,
+        background-color 140ms,
+        transform var(--t-press) var(--ease);
+
+    &[aria-checked="true"] {
+        border-color: var(--go);
+        background: color-mix(in srgb, var(--go) 10%, var(--plate));
+    }
+
+    @include pressed {
+        opacity: 1;
+        transform: scale(0.96);
+    }
+}
+
+.art {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+
+    [data-far] > & {
+        opacity: 0.5;
+    }
+
+    > svg {
+        display: block;
+        width: 100%;
+    }
+}
+
+.state {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 24px;
+    color: var(--dim);
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
+
+    > svg {
+        width: 18px;
+    }
+}
+
+.tick {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--go);
+    color: #fff;
+
+    > svg {
+        width: 13px;
+    }
+}
+
+.deal {
+    grid-area: deal;
+    padding: 0 var(--side);
+    border-top: 2px solid var(--line);
+
+    > div {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 78px;
+        padding: 8px 0 10px;
+    }
+
+    button {
+        flex: none;
+        width: auto;
+        min-width: min(128px, 38vw);
+        padding: 0 16px;
+
+        &:disabled {
+            background: var(--key);
+            box-shadow: 0 5px 0 var(--key-edge);
+            color: var(--dim);
+            text-shadow: none;
+        }
+    }
+}
+
+.words {
+    flex: 1;
+    min-width: 0;
+
+    b {
+        display: block;
+        font-size: 1.125rem;
+        font-weight: 1000;
+        line-height: 1.2;
+    }
+
+    small {
+        display: block;
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+}
+
+.price {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-variant-numeric: tabular-nums;
+
+    > svg {
+        width: 22px;
+    }
+}
+
+@media (max-height: 700px) {
+    .stage {
+        --high: 108px;
+
+        margin-top: 0;
+    }
+
+    .kinds {
+        padding-block: 6px 8px;
+    }
+
+    .deal > div {
+        min-height: 68px;
+        padding: 6px 0 8px;
+    }
+}
+
+// Low and wide: Rho and what to do on the left, what there is on the right.
+@include low {
+    .wardrobe {
+        grid-template-areas: "stage kinds" "stage rack" "deal rack";
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+
+    .stage {
+        --high: min(150px, 34dvh);
+
+        align-self: center;
+    }
+
+    .kinds,
+    .rack {
+        padding-right: var(--s4);
+        padding-left: 0;
+    }
+
+    .deal {
+        border-top: 0;
+    }
+}

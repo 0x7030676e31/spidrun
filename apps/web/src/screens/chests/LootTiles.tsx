@@ -1,10 +1,12 @@
+import { itemOf } from "@spidrun/core";
 import { For } from "solid-js";
 
 import { count } from "../../lib/format";
-import { boostMinutes, boostName, TIER_NAMES } from "../../lib/rewardWords";
+import { boostMinutes, boostName, ITEM_NAMES, TIER_NAMES } from "../../lib/rewardWords";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon } from "../../ui/icons";
 import { BoostArt, FreezeArt } from "../../ui/rewardArt";
+import { WearArt } from "../wardrobe/WearArt";
 import styles from "./LootTiles.module.scss";
 import type { Loot } from "./loot";
 
@@ -20,6 +22,8 @@ export function LootArt(props: { loot: Loot }) {
             return <FreezeArt />;
         case "boost":
             return <BoostArt boost={loot.boost} />;
+        case "wear":
+            return <WearArt item={loot.item} />;
     }
 }
 
@@ -33,6 +37,8 @@ export function lootName(loot: Loot): string {
             return "Streak freeze";
         case "boost":
             return boostName(loot.boost);
+        case "wear":
+            return ITEM_NAMES[loot.item];
     }
 }
 
@@ -46,6 +52,8 @@ function noteOf(loot: Loot, freezes: number): string {
             return loot.many > 1 ? `${count(loot.many)} of them` : `you have ${count(freezes)}`;
         case "boost":
             return `${loot.many > 1 ? `${count(loot.many)} × ` : ""}${boostMinutes(loot.boost)} min`;
+        case "wear":
+            return itemOf(loot.item).slot === "keys" ? "to type on" : "to wear";
     }
 }
 
