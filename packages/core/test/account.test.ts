@@ -123,6 +123,8 @@ describe("the overview", () => {
             boosters: { held: [], left: { xp: 0, coin: 0 } },
             owned: new Set(["band-green", "keys-slate"]),
             freezes: 0,
+            longest: 0,
+            forgiven: new Set(),
             level: { level: 1, into: 0, needs: 400 },
             coins: 0,
             learning: { learned: 0, checkpoints: 0, clean: [], furthest: 0 },

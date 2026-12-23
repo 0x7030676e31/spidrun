@@ -1,59 +1,62 @@
-import { type ItemId, itemOf } from "@spidrun/core";
-import { createSignal, Show } from "solid-js";
+import { createSignal, type JSX, Show } from "solid-js";
 
-import type { Reply } from "../../account/account";
-import { count } from "../../lib/format";
-import { linger } from "../../lib/linger";
-import { ITEM_NAMES } from "../../lib/rewardWords";
-import { Button } from "../../ui/Button";
-import { CoinIcon } from "../../ui/icons";
-import { Sheet } from "../../ui/Sheet";
-import { Unfold } from "../../ui/Unfold";
+import type { Reply } from "../account/account";
+import { count } from "../lib/format";
+import { linger } from "../lib/linger";
+import { Button } from "./Button";
 import styles from "./BuySheet.module.scss";
-import { WearArt } from "./WearArt";
+import { CoinIcon } from "./icons";
+import { Sheet } from "./Sheet";
+import { Unfold } from "./Unfold";
 
 const FAILED: Record<Exclude<Reply, "done">, string> = {
     gone: "Something changed on another device, so nothing was bought.",
     away: "No connection, so nothing was bought.",
 };
 
+/** Something for sale. */
+export interface Offer {
+    name: string;
+    /** In coins. */
+    price: number;
+    art: () => JSX.Element;
+}
+
 interface BuySheetProps {
-    item: ItemId | null;
+    offer: Offer | null;
     coins: number;
-    onBuy: (item: ItemId) => Promise<Reply>;
+    onBuy: () => Promise<Reply>;
     onBought: () => void;
     onClose: () => void;
 }
 
 /** What it costs and what is left after it, before anything is paid. */
 export function BuySheet(props: BuySheetProps) {
-    const held = linger(() => props.item, 170);
+    const held = linger(() => props.offer, 170);
     const [isBusy, setBusy] = createSignal(false);
 
     return (
         <Sheet
-            open={props.item !== null}
+            open={props.offer !== null}
             cross={!isBusy()}
-            title={nameOf(held.shown())}
+            title={held.shown()?.name ?? ""}
             onClose={() => !isBusy() && props.onClose()}
         >
             <Show when={held.shown()} keyed>
-                {(item) => <Inside {...props} item={item} isBusy={isBusy()} onBusy={setBusy} />}
+                {(offer) => <Inside {...props} offer={offer} isBusy={isBusy()} onBusy={setBusy} />}
             </Show>
         </Sheet>
     );
 }
 
-const nameOf = (item: ItemId | null): string => (item ? ITEM_NAMES[item] : "");
-
 function Inside(
-    props: Omit<BuySheetProps, "item"> & {
-        item: ItemId;
+    props: Omit<BuySheetProps, "offer"> & {
+        offer: Offer;
         isBusy: boolean;
         onBusy: (isBusy: boolean) => void;
     },
 ) {
-    const price = itemOf(props.item).price ?? 0;
+    const { price, art } = props.offer;
     // As it was when the sheet came up: it is paid before the sheet goes.
     const left = props.coins - price;
     const [trouble, setTrouble] = createSignal<string | null>(null);
@@ -65,7 +68,7 @@ function Inside(
 
         props.onBusy(true);
         setTrouble(null);
-        const reply = await props.onBuy(props.item);
+        const reply = await props.onBuy();
         props.onBusy(false);
 
         if (reply === "done") {
@@ -77,9 +80,7 @@ function Inside(
 
     return (
         <div class={styles.buy}>
-            <div class={styles.art}>
-                <WearArt item={props.item} />
-            </div>
+            <div class={styles.art}>{art()}</div>
             <dl>
                 <div>
                     <dt>Price</dt>

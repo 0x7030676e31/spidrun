@@ -91,6 +91,42 @@
         color: var(--link);
     }
 
+    // The day is written on the ice.
+    [data-mark="frozen"] {
+        --on: transparent;
+
+        color: #06283c;
+
+        svg {
+            position: absolute;
+            z-index: -1;
+            top: 0;
+            left: 50%;
+            width: 38px;
+            transform: translateX(-50%);
+        }
+
+        path {
+            transition: fill 140ms;
+        }
+
+        b {
+            top: -1px;
+        }
+
+        &[aria-pressed="true"] {
+            color: #fff;
+
+            path:nth-child(2) {
+                fill: #0b6fa8;
+            }
+
+            path:last-child {
+                fill: #2a94d3;
+            }
+        }
+    }
+
     [data-today]:not([data-mark="done"], [data-mark="full"]) b {
         background: var(--key);
     }

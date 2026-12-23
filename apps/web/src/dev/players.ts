@@ -56,6 +56,8 @@ interface Progress {
     checkpoints?: number;
     /** Best ranked run on each day before today, oldest first. Every one reached that day's goal. */
     ranked?: readonly number[];
+    /** Days before today without a run, however many `ranked` there are. */
+    missed?: readonly number[];
     /** Yesterday's No Mercy runs, oldest first. */
     mercy?: readonly number[];
     /** Today's best ranked run, a minute ago. */
@@ -65,7 +67,16 @@ interface Progress {
 }
 
 function runsOf(
-    { learned, sections = 0, checkpoints, ranked = [], mercy = [], slipped = [], today: played }: Progress,
+    {
+        learned,
+        sections = 0,
+        checkpoints,
+        ranked = [],
+        missed = [],
+        mercy = [],
+        slipped = [],
+        today: played,
+    }: Progress,
     today: DayKey,
     now: number,
 ): Run[] {
@@ -85,15 +96,17 @@ function runsOf(
         ...sectionsOf(DEFAULT_PLAN, learned + 1)
             .slice(0, sections)
             .map((groups) => run("learn", spanOf(groups), { ...old, bonus: [spanOf(groups)] })),
-        ...ranked.map((best, i) => {
+        ...ranked.flatMap((best, i) => {
             const back = ranked.length - i;
 
-            return run("ranked", [1, best], {
-                day: addDays(today, -back),
-                at: now - back * 24 * HOUR,
-                goal: Math.min(best, 10),
-                coins: 2000,
-            });
+            return missed.includes(back)
+                ? []
+                : run("ranked", [1, best], {
+                      day: addDays(today, -back),
+                      at: now - back * 24 * HOUR,
+                      goal: Math.min(best, 10),
+                      coins: 2000,
+                  });
         }),
         ...slipped.map((pos, i) => {
             const [from, to] = chunkSpan(chunkOf(pos));
@@ -254,6 +267,13 @@ export const PLAYERS = {
         "Just short of better medals",
         [2800, 800, 249_800, 800, 9800, 29_800, 59_800, 99_800, 159_800, 800],
     ),
+    streak: player("In a streak for a year", {
+        learned: 36,
+        ranked: upTo(370).map((day) => 700 + day),
+        today: 1204,
+    }),
+    kept: player("Kept by a freeze", { learned: 5, ranked: MONTH.slice(0, 12), missed: [1] }),
+    lost: player("Just lost a streak", { learned: 5, ranked: MONTH.slice(0, 20), missed: [1, 2, 3] }),
     ready: player("Ready for a perfect pass", { learned: 17, sections: 4, ranked: MONTH }),
     checkpoint: player("At a checkpoint", { learned: 10, checkpoints: 0, ranked: [310, 402, 388] }),
     all: player("Knows all 100,000", { learned: 1000, ranked: [9400] }),

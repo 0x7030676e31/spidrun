@@ -22,7 +22,7 @@ const MODE_ICONS: Partial<Record<Mode, typeof TimerIcon>> = {
 const sizeOfRun = (run: Run): number => (isRanked(run.mode) ? run.to : digitsIn(run));
 
 /** What was typed on one day. */
-export function Day(props: { log: DayLog; key: DayKey; today: DayKey }) {
+export function Day(props: { log: DayLog; key: DayKey; today: DayKey; frozen: boolean }) {
     const day = () => props.log.days.get(props.key);
     const runs = () => [...(day()?.runs ?? [])].sort((a, b) => sizeOfRun(b) - sizeOfRun(a));
     const typed = () => runs().reduce((sum, run) => sum + digitsIn(run), 0);
@@ -40,7 +40,7 @@ export function Day(props: { log: DayLog; key: DayKey; today: DayKey }) {
                 <h3>{name()}</h3>
                 <p>{sumOf(typed(), ms(), props.key === props.today)}</p>
             </header>
-            <Show when={whyNot(day(), props.key, props.today)}>{(why) => <p>{why()}</p>}</Show>
+            <Show when={whyNot(day(), props.key, props.today, props.frozen)}>{(why) => <p>{why()}</p>}</Show>
             <Show when={runs().length > 0}>
                 <ul>
                     <For each={runs()}>

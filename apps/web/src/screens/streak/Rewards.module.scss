@@ -1,0 +1,94 @@
+@use "../../styles/mixins" as *;
+
+.tick {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--go);
+    color: #fff;
+
+    svg {
+        width: 16px;
+    }
+}
+
+.rewards {
+    @include rows;
+
+    background: var(--plate);
+
+    > li {
+        display: grid;
+        grid-template-columns: 58px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0 14px;
+        min-height: 82px;
+        padding: 12px 16px;
+
+        @media (max-width: 360px) {
+            grid-template-columns: 50px minmax(0, 1fr) auto;
+            gap: 0 10px;
+            padding-inline: 12px;
+        }
+    }
+
+    li > svg {
+        display: block;
+        width: 100%;
+    }
+
+    b {
+        font-size: 1.125rem;
+        font-weight: 1000;
+        line-height: 1.2;
+    }
+
+    p {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+        min-height: 28px;
+        margin-top: 3px;
+    }
+
+    p svg {
+        display: block;
+        width: auto;
+        height: var(--art, 26px);
+    }
+
+    em {
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-style: normal;
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    [data-far] > svg {
+        opacity: 0.55;
+    }
+
+    [data-far] b {
+        color: var(--dim);
+    }
+}
+
+.coins {
+    --art: 20px;
+
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
+}
+
+.bar {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+}

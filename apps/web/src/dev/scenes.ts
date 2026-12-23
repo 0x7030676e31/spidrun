@@ -4,6 +4,7 @@ import {
     chestItem,
     type DayKey,
     type Entry,
+    freezeItem,
     type Input,
     type Tier,
     type Worn,
@@ -56,7 +57,9 @@ export interface Scene {
     /** As picked in the settings when left out. */
     input?: Input;
     /** One page of a result on its own, with made-up numbers. */
-    page?: { kind: "level"; xp: readonly [before: number, after: number] } | { kind: "streak"; days: number };
+    page?:
+        | { kind: "level"; xp: readonly [before: number, after: number] }
+        | { kind: "streak"; days: number; frozen?: number[] };
     /** All drawings instead of the app. */
     drawings?: boolean;
 }
@@ -98,6 +101,12 @@ const CLOTHES: Entry[] = [
         items: ["cap", "glasses", "bow", "keys-ocean", "keys-berry", "keys-gold"].map(wearItem),
     },
 ];
+const RICH: Entry[] = [{ id: "dev:rich", kind: "claim", coins: 1500, items: [] }];
+const held =
+    (many: number) =>
+    (today: DayKey): Entry[] => [
+        { id: "dev:held", kind: "claim", coins: 0, items: Array(many).fill(freezeItem(today)) },
+    ];
 const LAST: Activity = { mode: "learn", chunk: 18, section: 3 };
 
 export const SCENES: Record<string, readonly Scene[]> = {
@@ -387,6 +396,23 @@ export const SCENES: Record<string, readonly Scene[]> = {
         ...[1, 2, 7, 30, 100, 365, 1000].map(
             (days): Scene => ({ name: `Day ${days}`, player: "month", page: { kind: "streak", days } }),
         ),
+        { name: "Day 5, one frozen", player: "month", page: { kind: "streak", days: 5, frozen: [1] } },
+        { name: "Streak page", player: "month", place: "streak", ledger: () => RICH },
+        { name: "Streak page, done today", player: "played", place: "streak" },
+        { name: "Streak page, first week", player: "week", place: "streak" },
+        { name: "Streak page, a year", player: "streak", place: "streak", ledger: held(4) },
+        { name: "Streak page, kept by a freeze", player: "kept", place: "streak" },
+        { name: "Streak page, just lost", player: "lost", place: "streak" },
+        { name: "Streak page, first visit", player: "new", place: "streak" },
+        {
+            name: "Streak page, no connection",
+            player: "month",
+            place: "streak",
+            ledger: () => RICH,
+            account: { signedIn: true, mood: "away" },
+        },
+        { name: "Today, kept by a freeze", player: "kept" },
+        { name: "Stats, a frozen day", player: "kept", tab: "stats" },
     ],
     Checkpoint: [
         { name: "Start", player: "checkpoint", activity: { mode: "checkpoint", index: 0 } },

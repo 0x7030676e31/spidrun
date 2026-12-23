@@ -22,7 +22,7 @@ import { onKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import { type Aura, aura } from "./aura";
 import type { ResultProps } from "./endings";
-import { LevelGifts } from "./LevelGifts";
+import { Gifts } from "./Gifts";
 import styles from "./LevelPage.module.scss";
 
 /** With more levels than this at once each one goes by quickly. */
@@ -369,7 +369,7 @@ export function LevelPage(
                         Level {count(level())}
                         {props.again ? "" : "!"}
                     </h2>
-                    <LevelGifts level={level()} />
+                    <Gifts {...levelPay(level())} />
                 </div>
             </Show>
             <Actions

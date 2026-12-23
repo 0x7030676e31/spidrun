@@ -9,7 +9,7 @@ import {
     type Slot,
     type Worn,
 } from "@spidrun/core";
-import { batch, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { batch, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 
 import type { Reply } from "../../account/account";
 import { feedback } from "../../lib/feedback";
@@ -18,13 +18,13 @@ import { comeIn, isCalm } from "../../lib/motion";
 import { featWords, ITEM_NAMES, SLOT_NAMES } from "../../lib/rewardWords";
 import { arrowTo } from "../../ui/arrows";
 import { Button } from "../../ui/Button";
+import { BuySheet, type Offer } from "../../ui/BuySheet";
 import { burst } from "../../ui/burst";
 import { CoinIcon, LockIcon, TickIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
 import type { RhoMood } from "../../ui/rhoArt";
 import { Segments } from "../../ui/Segments";
 import { PageHead } from "../profile/PageHead";
-import { BuySheet } from "./BuySheet";
 import styles from "./Wardrobe.module.scss";
 import { KeysArt, WearArt } from "./WearArt";
 
@@ -142,6 +142,18 @@ export function Wardrobe(props: WardrobeProps) {
         showTiles(100);
         onCleanup(() => clearTimeout(calmDown));
     });
+
+    const offer = createMemo((): Offer | null => {
+        const id = buying();
+
+        return id && { name: ITEM_NAMES[id], price: itemOf(id).price ?? 0, art: () => <WearArt item={id} /> };
+    });
+
+    const buy = async (): Promise<Reply> => {
+        const id = buying();
+
+        return id ? props.onBuy(id) : "gone";
+    };
 
     const lineOf = (id: ItemId): string => {
         const { price, from } = itemOf(id);
@@ -298,9 +310,9 @@ export function Wardrobe(props: WardrobeProps) {
                 </div>
             </main>
             <BuySheet
-                item={buying()}
+                offer={offer()}
                 coins={props.coins}
-                onBuy={props.onBuy}
+                onBuy={buy}
                 onBought={bought}
                 onClose={() => setBuying(null)}
             />

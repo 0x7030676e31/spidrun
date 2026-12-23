@@ -61,7 +61,7 @@ describe("days", () => {
         expect([...dayLogOf(runs).days.keys()]).toEqual(["2026-12-20", "2026-12-22"]);
     });
 
-    test("the longest streak and the totals", () => {
+    test("the totals", () => {
         const log = dayLogOf([
             run("2026-11-29", "ranked", 20),
             run("2026-11-30", "ranked", 20),
@@ -70,11 +70,11 @@ describe("days", () => {
             run("2026-12-04", "learn", 25),
         ]);
 
-        expect(log).toMatchObject({ longest: 3, digits: 105, ms: 42_500 });
+        expect(log).toMatchObject({ digits: 105, ms: 42_500 });
     });
 
     test("nothing typed yet", () => {
-        expect(dayLogOf([])).toEqual({ days: new Map(), first: null, longest: 0, digits: 0, ms: 0 });
+        expect(dayLogOf([])).toEqual({ days: new Map(), first: null, digits: 0, ms: 0 });
     });
 
     test("digits count each time they are typed from memory, not where they are", () => {

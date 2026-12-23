@@ -86,10 +86,11 @@ describe("words", () => {
     test("a day", () => {
         expect(sumOf(0, 0, true)).toBe("Nothing yet");
         expect(sumOf(1200, 0, false)).toBe("1,200 digits");
-        expect(whyNot(undefined, "2026-12-01", "2026-12-23")).toBeNull();
-        expect(whyNot({ runs: [], done: false, record: null }, "2026-12-23", "2026-12-23")).toBeNull();
-        expect(whyNot({ runs: [], done: false, record: null }, "2026-12-01", "2026-12-23")).toContain(
-            "digit 1",
-        );
+        const played = { runs: [], done: false, record: null };
+
+        expect(whyNot(undefined, "2026-12-01", "2026-12-23", false)).toBeNull();
+        expect(whyNot(played, "2026-12-23", "2026-12-23", false)).toBeNull();
+        expect(whyNot(played, "2026-12-01", "2026-12-23", false)).toContain("digit 1");
+        expect(whyNot(undefined, "2026-12-01", "2026-12-23", true)).toContain("freeze");
     });
 });

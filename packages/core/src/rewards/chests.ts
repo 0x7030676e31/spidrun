@@ -1,3 +1,5 @@
+import type { DayKey } from "../util/day";
+import { freezeDay, freezeItem } from "./freezes";
 import type { Entry, Ledger } from "./ledger";
 import { findItem, type ItemId, wearItem, wornIn } from "./wardrobe";
 
@@ -101,8 +103,8 @@ export function rollChest(tier: Tier, belongings: Belongings, random: () => numb
 const OPENED = "open:";
 const UPS = "ups:";
 
-const packExtra = (extra: Extra): string =>
-    extra.kind === "freeze" ? "freeze" : extra.kind === "boost" ? extra.boost : wearItem(extra.item);
+const packExtra = (extra: Extra, day: DayKey): string =>
+    extra.kind === "freeze" ? freezeItem(day) : extra.kind === "boost" ? extra.boost : wearItem(extra.item);
 
 export function readExtra(item: string): Extra | null {
     const boost = BOOSTS.find((one) => one === item);
@@ -111,7 +113,7 @@ export function readExtra(item: string): Extra | null {
         return { kind: "boost", boost };
     }
 
-    if (item === "freeze") {
+    if (freezeDay(item) !== null) {
         return { kind: "freeze" };
     }
 
@@ -122,12 +124,13 @@ export function readExtra(item: string): Extra | null {
 
 export const openingId = (chest: Pick<Chest, "id">): string => OPENED + chest.id;
 
-export function openingOf(chest: Chest, { ups, coins, extras }: Roll): Entry {
+/** `day` is when it is opened. */
+export function openingOf(chest: Chest, { ups, coins, extras }: Roll, day: DayKey): Entry {
     return {
         id: openingId(chest),
         kind: "claim",
         coins,
-        items: [UPS + ups.map(Number).join(""), ...extras.map(packExtra)],
+        items: [UPS + ups.map(Number).join(""), ...extras.map((extra) => packExtra(extra, day))],
     };
 }
 

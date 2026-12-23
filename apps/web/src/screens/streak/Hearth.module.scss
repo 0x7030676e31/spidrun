@@ -1,0 +1,25 @@
+// Around a canvas for the flame and the glow behind it. `--u` is one unit of the flame, which is 200 wide and 250 tall.
+.hearth {
+    position: relative;
+    width: calc(200 * var(--u));
+    height: calc(250 * var(--u));
+
+    canvas {
+        position: absolute;
+        top: calc(-80 * var(--u));
+        left: calc(-200 * var(--u));
+        width: calc(600 * var(--u));
+        height: calc(430 * var(--u));
+        pointer-events: none;
+    }
+
+    i {
+        position: absolute;
+        top: calc(-8 * var(--u));
+        left: calc(-58 * var(--u));
+        width: calc(316 * var(--u));
+        height: calc(316 * var(--u));
+        background: radial-gradient(closest-side, rgb(var(--glow) / 42%) 12%, rgb(var(--glow) / 0%));
+        opacity: 0;
+    }
+}

@@ -31,6 +31,7 @@ const chest = (id: string, ...boosts: ("xp15" | "xp30" | "coin15" | "coin30")[])
             coins: 100,
             extras: boosts.map((boost) => ({ kind: "boost", boost }) as const),
         },
+        DAY,
     );
 
 const boosters = (entries: readonly Entry[], runs: readonly Run[] = []) =>

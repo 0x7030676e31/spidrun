@@ -12,6 +12,10 @@ import { days, digits, hours } from "./words";
 
 interface StatsProps {
     runs: readonly Run[];
+    /** The most days in a row. */
+    longest: number;
+    /** Missed days that took a freeze. */
+    forgiven: ReadonlySet<DayKey>;
     today: DayKey;
     onRun: () => void;
 }
@@ -29,6 +33,7 @@ export function Stats(props: StatsProps) {
                         <h1 class={styles.hidden}>Stats</h1>
                         <Calendar
                             log={log()}
+                            forgiven={props.forgiven}
                             first={first()}
                             today={props.today}
                             ref={(handle) => {
@@ -46,9 +51,9 @@ export function Stats(props: StatsProps) {
                                     in <b>{hours(log().ms)}</b>
                                 </Show>
                                 .
-                                <Show when={log().longest > 0}>
+                                <Show when={props.longest > 0}>
                                     {" "}
-                                    Your longest streak was <b>{days(log().longest)}</b>.
+                                    Your longest streak was <b>{days(props.longest)}</b>.
                                 </Show>
                             </p>
                         </section>

@@ -15,6 +15,7 @@ interface TopBarProps {
     overview: Overview;
     /** What to say on the portrait about the copy in the account, if anything. */
     sync: SyncWords | null;
+    onStreak: () => void;
     onProfile: () => void;
 }
 
@@ -24,15 +25,16 @@ export function TopBar(props: TopBarProps) {
 
     return (
         <header class={styles.bar}>
-            <span
+            <button
+                type="button"
                 class={styles.stat}
                 data-off={!me().today.done || undefined}
-                role="img"
                 aria-label={`Streak: ${days(me().streak)}, ${me().today.done ? "done" : "not done"} today`}
+                onClick={() => props.onStreak()}
             >
                 <FlameIcon lit={me().today.done ? heatOf(me().streak).icon : null} />
                 <b data-stat="streak">{count(me().streak)}</b>
-            </span>
+            </button>
             <span class={styles.stat} role="img" aria-label={`${count(me().coins)} decimals`}>
                 <CoinIcon />
                 <b data-stat="coins">{count(coins())}</b>

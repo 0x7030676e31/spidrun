@@ -31,6 +31,7 @@ import { Profile } from "../profile/Profile";
 import { Settings } from "../profile/Settings";
 import type { QuestActions } from "../quests/Quests";
 import { Stats } from "../stats/Stats";
+import { Streak } from "../streak/Streak";
 import { Wardrobe } from "../wardrobe/Wardrobe";
 import styles from "./Home.module.scss";
 import { Ranked } from "./Ranked";
@@ -38,8 +39,8 @@ import { Today } from "./Today";
 
 export type Tab = "today" | "learn" | "ranked" | "stats";
 
-/** Opened from the portrait, in the same frame as the tabs. */
-const PAGES = ["profile", "levels", "achievements", "inventory", "wardrobe", "settings"] as const;
+/** Opened from the flame and the portrait, in the same frame as the tabs. */
+const PAGES = ["streak", "profile", "levels", "achievements", "inventory", "wardrobe", "settings"] as const;
 export type Page = (typeof PAGES)[number];
 
 /** A screen in front of the tabs. */
@@ -96,6 +97,7 @@ interface HomeProps extends QuestActions {
     onBoost: (booster: Booster) => Promise<Reply>;
     worn: Worn;
     onBuy: (item: ItemId) => Promise<Reply>;
+    onBuyFreeze: () => Promise<Reply>;
     onChests: (chests: readonly Chest[]) => void;
     onCollect: (achievements: readonly Achievement[]) => Promise<readonly Entry[]>;
 }
@@ -135,6 +137,7 @@ export function Home(props: HomeProps) {
                 <TopBar
                     overview={props.overview}
                     sync={props.syncAt === "face" ? props.sync : null}
+                    onStreak={() => props.onOpen("streak")}
                     onProfile={() => props.onOpen("profile")}
                 />
                 <SyncLine
@@ -143,6 +146,15 @@ export function Home(props: HomeProps) {
                 />
                 <div ref={content} class={styles.content}>
                     <Switch>
+                        <Match when={props.page === "streak"}>
+                            <Streak
+                                overview={props.overview}
+                                onRun={() => props.onOpen("room")}
+                                onStats={() => props.onTab("stats")}
+                                onBuyFreeze={props.onBuyFreeze}
+                                onBack={() => props.onOpen(null)}
+                            />
+                        </Match>
                         <Match when={props.page === "profile"}>
                             <Profile
                                 overview={props.overview}
@@ -235,6 +247,8 @@ export function Home(props: HomeProps) {
                         <Match when={props.tab === "stats"}>
                             <Stats
                                 runs={props.runs}
+                                longest={props.overview.longest}
+                                forgiven={props.overview.forgiven}
                                 today={props.overview.today.day}
                                 onRun={() => props.onOpen("room")}
                             />

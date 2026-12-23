@@ -1,7 +1,7 @@
 import { isRanked, type Run } from "../account/run";
 import { addDays, type DayKey, daysBetween } from "../util/day";
 import { sizeOf } from "../util/span";
-import { daysDone, longestIn } from "./goal";
+import { daysDone } from "./goal";
 
 export interface LoggedDay {
     /** In the order they were finished. */
@@ -17,8 +17,6 @@ export interface DayLog {
     /** Oldest first, and only days something was typed on. */
     days: ReadonlyMap<DayKey, LoggedDay>;
     first: DayKey | null;
-    /** Days in a row. */
-    longest: number;
     digits: number;
     ms: number;
 }
@@ -83,7 +81,6 @@ export function dayLogOf(runs: readonly Run[]): DayLog {
     return {
         days,
         first: days.keys().next().value ?? null,
-        longest: longestIn(done),
         digits: sum(runs, digitsIn),
         ms: sum(runs, (run) => run.ms ?? 0),
     };

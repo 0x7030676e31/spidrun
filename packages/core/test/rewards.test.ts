@@ -392,7 +392,7 @@ describe("chests", () => {
 
         for (let i = 0; i < 100; i++) {
             const roll = rollChest(chest.tier, having, Math.random);
-            const entry = openingOf(chest, roll);
+            const entry = openingOf(chest, roll, TODAY);
 
             expect(rollOf(entry)).toEqual(roll);
             expect(readEntry(entry.id, { ...entry })).toEqual(entry);
@@ -430,7 +430,11 @@ describe("what levels pay", () => {
         expect(before.level.level).toBe(10);
         expect(before.chests).toEqual([{ id: "level:10", tier: "silver" }]);
 
-        const opening = openingOf(chest as Chest, { ups: [], coins: 40, extras: [{ kind: "freeze" }] });
+        const opening = openingOf(
+            chest as Chest,
+            { ups: [], coins: 40, extras: [{ kind: "freeze" }] },
+            TODAY,
+        );
         const after = overview(rich, TODAY, [opening]);
 
         expect(after).toMatchObject({ chests: [], coins: before.coins + 40, freezes: 1 });

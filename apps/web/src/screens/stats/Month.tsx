@@ -1,7 +1,8 @@
 import type { DayKey } from "@spidrun/core";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 
 import { dateOf, daysOf, type MonthKey, monthName, WEEKDAYS, weekdayOf } from "../../lib/calendar";
+import { FreezeArt } from "../../ui/rewardArt";
 import styles from "./Month.module.scss";
 import { MARK_WORDS, type MarkOf } from "./marks";
 
@@ -12,7 +13,7 @@ interface Band {
     full: boolean;
 }
 
-/** Streak days next to each other in a week share one bar. A full week fills its row, also over the end of a month. */
+/** Days next to each other in a week that kept the streak share one bar. A full week fills its row, also over the end of a month. */
 function bandsOf(days: readonly DayKey[], markOf: MarkOf): Band[] {
     const lead = weekdayOf(days[0] ?? "");
     const bands: Band[] = [];
@@ -23,7 +24,7 @@ function bandsOf(days: readonly DayKey[], markOf: MarkOf): Band[] {
         const column = ((lead + i) % 7) + 1;
         const last = bands.at(-1);
 
-        if (mark !== "done" && mark !== "full") {
+        if (mark !== "done" && mark !== "frozen" && mark !== "full") {
             continue;
         }
 
@@ -84,6 +85,9 @@ export function Month(props: MonthProps) {
                                 style={{ "grid-area": `${Math.floor(at() / 7) + 1} / ${(at() % 7) + 1}` }}
                                 onClick={() => props.onPick(day)}
                             >
+                                <Show when={props.markOf(day) === "frozen"}>
+                                    <FreezeArt />
+                                </Show>
                                 <b>{dateOf(day)}</b>
                             </button>
                         );

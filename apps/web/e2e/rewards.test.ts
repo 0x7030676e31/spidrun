@@ -1,4 +1,4 @@
-import type { Entry, Run } from "@spidrun/core";
+import { addDays, type Entry, freezeItem, type Run } from "@spidrun/core";
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 
@@ -52,6 +52,24 @@ async function put(page: Page, store: "entries" | "runs", items: readonly object
     );
     await page.reload();
     await page.locator("main").waitFor();
+}
+
+/** Takes everything of one kind out of the device's record. */
+async function clear(page: Page, store: "runs"): Promise<void> {
+    await page.evaluate(async (store) => {
+        const [{ name = "" } = {}] = await indexedDB.databases();
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open(name);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        const tx = db.transaction(store, "readwrite");
+        tx.objectStore(store).clear();
+        await new Promise((resolve) => {
+            tx.oncomplete = resolve;
+        });
+        db.close();
+    }, store);
 }
 
 const earn = (page: Page, entries: readonly Entry[]): Promise<void> => put(page, "entries", entries);
@@ -248,7 +266,13 @@ test("something to wear is tried on, bought and put on, and is still on after a 
     await button(page, "Wardrobe and shop").click();
 
     const tile = (name: RegExp) => page.getByRole("radio", { name });
-    const worn = () => page.locator("header button svg").first().innerHTML();
+    const worn = () =>
+        page
+            .locator("header")
+            .getByRole("button", { name: /^Profile/ })
+            .locator("svg")
+            .first()
+            .innerHTML();
     const bare = await worn();
 
     await tile(/^Wizard hat/).click();
@@ -336,5 +360,71 @@ test("a chunk that got a better medal has its page, its pay and a way back to th
     await room.getByRole("button", { name: /^Chunk 1 / }).click();
     await page.getByText("7,000 XP to Emerald").waitFor();
     await button(page, "Practice").waitFor();
+    expect(errors).toEqual([]);
+});
+
+test("a missed day takes a freeze, the seventh day pays, and the next freeze is bought behind the flame", async () => {
+    const { page, errors } = await openApp(site, context);
+    await playOnce(page);
+    const day = await today(page);
+    const ranked = (back: number): Run => ({
+        id: `day${back}`,
+        mode: "ranked",
+        day: addDays(day, -back),
+        at: Date.now() - back * 86_400_000,
+        from: 1,
+        to: 30,
+        ms: 20_000,
+        slips: [],
+        splits: [],
+        goal: 10,
+        earned: [[1, 30]],
+        clean: [],
+        aided: [],
+        bonus: [],
+        learned: [],
+        checkpoints: [],
+        xp: 0,
+        coins: 0,
+    });
+    // Today's run is taken away again: it has to be the one that makes seven.
+    await clear(page, "runs");
+    await put(page, "entries", [
+        { id: "found", kind: "claim", coins: 1000, items: [freezeItem(addDays(day, -8))] },
+    ]);
+    await put(page, "runs", [2, 3, 4, 5, 6, 7].map(ranked));
+
+    await page.getByRole("heading", { name: "A freeze kept your streak" }).waitFor();
+    await button(page, "Streak: 6 days, not done today").click();
+    await page.getByText("A freeze kept it yesterday.").waitFor();
+    await page.getByRole("img", { name: "0 freezes ready" }).waitFor();
+    await page.getByText("1 to go", { exact: true }).waitFor();
+    await button(page, "Start a run").click();
+    await button(page, "Start").click();
+    await page.getByLabel("3 of 3 lives left").waitFor();
+    await type(page, 1, 20);
+    await endRun(page);
+
+    for (let i = 0; i < 4 && (await page.getByText("New headband").count()) === 0; i++) {
+        await nextPage(page);
+    }
+
+    await page.getByRole("heading", { name: "7 day streak" }).waitFor();
+    await pastResult(page, "Done");
+
+    await button(page, "Streak: 7 days, done today").click();
+    await page.getByRole("img", { name: "1 freeze ready" }).waitFor();
+    const before = await coins(page);
+    await button(page, "Get one 200").click();
+    await button(page, "Buy").click();
+    await page.getByRole("img", { name: "2 freezes ready" }).waitFor();
+    await button(page, "Get one 300").waitFor();
+    await expect.poll(() => coins(page)).toBe(before - 200);
+
+    await button(page, "All your days").click();
+    await page.getByRole("button", { name: /, streak frozen$/ }).waitFor();
+    await page.reload();
+    await button(page, "Streak: 7 days, done today").click();
+    await page.getByRole("img", { name: "2 freezes ready" }).waitFor();
     expect(errors).toEqual([]);
 });

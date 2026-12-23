@@ -150,7 +150,11 @@ describe("what medals pay", () => {
         expect(chest).toEqual({ id: "medal:1:gold", tier: "plain" });
 
         if (chest) {
-            const opened: Entry = openingOf(chest, { ups: [false, false, false], coins: 15, extras: [] });
+            const opened: Entry = openingOf(
+                chest,
+                { ups: [false, false, false], coins: 15, extras: [] },
+                TODAY,
+            );
 
             expect(opened.id).toBe(openingId(chest));
             expect(overview(runs, TODAY, [opened]).chests).toEqual([]);

@@ -92,6 +92,10 @@ export const wearItem = (id: string): string => WEAR + id;
 export const wornIn = (text: string): string | null =>
     text.startsWith(WEAR) ? text.slice(WEAR.length) : null;
 
+/** The headband that day `days` of a streak brings, or null. */
+export const headbandFor = (days: number): ItemId | null =>
+    ITEMS.find((item: Item) => item.from?.kind === "streak" && item.from.days === days)?.id ?? null;
+
 interface Achieved {
     ledger: Ledger;
     /** Chunks learned. */

@@ -1,0 +1,97 @@
+@use "../../styles/mixins" as *;
+
+.freezes {
+    padding: 18px 16px 16px;
+    border: 2px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--plate);
+
+    > p,
+    > small {
+        color: var(--dim);
+        font-weight: 700;
+        text-wrap: pretty;
+    }
+
+    > p + p {
+        margin-top: 10px;
+    }
+
+    > small {
+        display: block;
+        margin-top: 8px;
+        font-size: 0.9375rem;
+        text-align: center;
+    }
+}
+
+.places {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+
+    svg {
+        display: block;
+        width: 42px;
+    }
+
+    b {
+        font-size: 1.125rem;
+        font-weight: 1000;
+    }
+
+    // An empty place has the shape of the ice.
+    [data-none] path {
+        fill: var(--track);
+    }
+
+    [data-none] path + path {
+        fill: none;
+    }
+}
+
+.get {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 14px;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 16px;
+    padding: 4px 12px;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    font-size: 1.0625rem;
+    font-weight: 900;
+    transition:
+        background-color var(--t-press),
+        transform var(--t-press) var(--ease);
+
+    @include pressed {
+        background: var(--track);
+        opacity: 1;
+        transform: scale(0.97);
+    }
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.5;
+    }
+
+    span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    > :first-child {
+        color: var(--link);
+    }
+
+    svg {
+        width: 22px;
+    }
+}

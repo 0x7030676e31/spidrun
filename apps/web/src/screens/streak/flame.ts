@@ -18,6 +18,8 @@ const LAYERS = [
 ] as const;
 const CORE = 2;
 const POINTS = 120;
+/** By then nothing is left of how it caught, in seconds. */
+const SETTLED = 3;
 
 /** From 0 to 1 while `s` goes from `a` to `b`, soft at both ends. */
 export function ease(s: number, a: number, b: number): number {
@@ -84,6 +86,10 @@ function stamp(digit: string, size: number, ink: string, edge?: string): HTMLCan
 export interface Flame {
     /** Draws it `s` seconds in. */
     draw(s: number): void;
+    /** Draws it as it burns long after that, `s` seconds on. */
+    burn(s: number): void;
+    /** Draws it gray, before anything has come to it. */
+    cold(): void;
     /** When it catches, in seconds. */
     lit: number;
     /** From 0 for one day to 1 for a thousand: how big a flare it is. */
@@ -98,13 +104,13 @@ export function flame(
     canvas: HTMLCanvasElement,
     heat: Heat,
     streak: number,
-    digitsOf: (n: number) => string,
+    digitsOf: (n: number) => string = () => "",
 ): Flame {
     const power = min(1, Math.log10(max(1, streak)) / 3);
     const g = canvas.getContext("2d");
 
     if (!g) {
-        return { draw() {}, lit: 0, power };
+        return { draw() {}, burn() {}, cold() {}, lit: 0, power };
     }
 
     const sharp = min(2, devicePixelRatio || 1);
@@ -207,7 +213,7 @@ export function flame(
         /** When it is in the flame. */
         at: 1.85 + turns.indexOf(i) * step + between(-0.3, 0.3) * step,
     }));
-    const lit = max(...digits.map(({ at }) => at)) + 0.03;
+    const lit = max(0, ...digits.map(({ at }) => at)) + 0.03;
 
     const bits = Array.from({ length: Math.round(12 + 26 * power) }, (_, i) => ({
         angle: between(-2.9, -0.24),
@@ -356,14 +362,29 @@ export function flame(
         }
     };
 
+    const wipe = (): void => {
+        g.setTransform(zoom, 0, 0, zoom, VIEW.left * zoom, VIEW.top * zoom);
+        g.clearRect(-VIEW.left, -VIEW.top, VIEW.width, VIEW.height);
+        g.globalAlpha = 1;
+    };
+
     return {
         lit,
         power,
 
+        burn(s) {
+            wipe();
+            drawLit(s, SETTLED + s);
+        },
+
+        cold() {
+            wipe();
+            drawCold(0, -1);
+        },
+
         draw(s) {
             const age = s - lit;
-            g.setTransform(zoom, 0, 0, zoom, VIEW.left * zoom, VIEW.top * zoom);
-            g.clearRect(-VIEW.left, -VIEW.top, VIEW.width, VIEW.height);
+            wipe();
 
             if (age < 0.24) {
                 drawCold(s, age);

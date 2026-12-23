@@ -1,5 +1,6 @@
 import {
     type Activity,
+    addDays,
     nextUp,
     type Overview,
     type Plans,
@@ -29,7 +30,7 @@ interface TodayProps extends QuestActions {
     onOpen: (place: Place) => void;
 }
 
-function greeting({ fresh, today, streak }: Overview): { title: string; text: string } {
+function greeting({ fresh, today, streak, forgiven }: Overview): { title: string; text: string } {
     if (fresh) {
         return { title: "Hi, I'm Rho", text: "Let's learn some pi together." };
     }
@@ -40,8 +41,13 @@ function greeting({ fresh, today, streak }: Overview): { title: string; text: st
 
     const goal = `Reach ${count(today.goal)} ${today.goal === 1 ? "digit" : "digits"} in one ranked run`;
 
+    const wasFrozen = forgiven.has(addDays(today.day, -1));
+
     return streak > 0
-        ? { title: "Keep your streak", text: `${goal} for day ${count(streak + 1)}.` }
+        ? {
+              title: wasFrozen ? "A freeze kept your streak" : "Keep your streak",
+              text: `${goal} for day ${count(streak + 1)}.`,
+          }
         : { title: "Start a streak", text: `${goal}.` };
 }
 

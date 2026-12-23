@@ -1,4 +1,4 @@
-import { daysBetween, type PiDigits } from "@spidrun/core";
+import { addDays, daysBetween, FIRST_WORN, headbandFor, type PiDigits, streakStep } from "@spidrun/core";
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
@@ -9,9 +9,13 @@ import { between } from "../../lib/random";
 import { startShow } from "../../lib/show";
 import { TickIcon } from "../../ui/icons";
 import { onKey } from "../../ui/onKey";
+import { Rho } from "../../ui/Rho";
+import { FreezeArt } from "../../ui/rewardArt";
+import { ease, flame, overshoot } from "../streak/flame";
+import hearth from "../streak/Hearth.module.scss";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
-import { ease, flame, overshoot } from "./flame";
+import { Gifts } from "./Gifts";
 import styles from "./StreakPage.module.scss";
 
 const DAYS = [..."MTWTFSS"];
@@ -19,6 +23,8 @@ const DAYS = [..."MTWTFSS"];
 const MONDAY = "2024-01-01";
 /** How long everything takes after the flame has caught, in seconds. */
 const AFTER = 2.3;
+/** When what the day brings comes up, and how long that takes. */
+const GIFTS = { at: 2, long: 0.6 } as const;
 
 /** A digit of the count, and when it rolls after the flame has caught; null when it stays. */
 interface Reel {
@@ -36,13 +42,30 @@ function reelsOf(shown: string, other: string): Reel[] {
     }));
 }
 
+/** Where the streak begins in the week, from 0 for Monday. Frozen days are in it but don't add to it. */
+function firstOf(weekday: number, streak: number, isFrozen: (i: number) => boolean): number {
+    let first = weekday;
+    let left = streak - 1;
+
+    while (first > 0 && left > 0) {
+        first--;
+        left -= isFrozen(first) ? 0 : 1;
+    }
+
+    return first;
+}
+
 /** The first run of the day that reached its goal lights the flame. */
 export function StreakPage(props: ResultProps & { pi: PiDigits }) {
-    const { streak, today } = props.outcome.after;
+    const { streak, today, forgiven, longest } = props.outcome.after;
     const heat = heatOf(streak);
     const weekday = daysBetween(MONDAY, today.day) % 7;
+    const isFrozen = (i: number): boolean => forgiven.has(addDays(today.day, i - weekday));
     /** Only this week counts here, however long the streak is. */
-    const first = Math.max(0, weekday - streak + 1);
+    const first = firstOf(weekday, streak, isFrozen);
+    /** What this day brings, if the streak was never this long before. */
+    const step = longest > props.outcome.before.longest ? streakStep(longest) : null;
+    const band = step && headbandFor(step.days);
     const [was, is] = [reelsOf(count(streak - 1), count(streak)), reelsOf(count(streak), count(streak - 1))];
     const [ready, setReady] = createSignal(false);
     const show = startShow();
@@ -59,6 +82,7 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
     let fill!: HTMLElement;
     let ring!: HTMLElement;
     let tick!: HTMLElement;
+    let gifts: HTMLDivElement | undefined;
 
     const drawCount = (age: number, power: number): void => {
         const light = ease(age, 0.1, 0.3);
@@ -121,19 +145,34 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
 
             return props.pi.slice(from, from + n - 1);
         });
-        const drop = (week.offsetHeight + 22) / 2;
-        const long = lit + AFTER;
+        const below = week.offsetHeight > 0 ? week.offsetHeight + 22 : 0;
+        const drop = (below + (gifts ? gifts.offsetHeight + 16 : 0)) / 2;
+        const long = lit + (gifts ? GIFTS.at + GIFTS.long + 0.2 : AFTER);
         // The track is there up to yesterday before it reaches today.
         const before = weekday > first ? (weekday - first) / (weekday - first + 1) : 0;
         let frame = 0;
         let caught = false;
         let filled = false;
+        let given = false;
+
+        /** One after another, under the week. */
+        const drawGifts = (age: number): void => {
+            for (const [i, gift] of [...(gifts?.children ?? [])].entries()) {
+                const at = GIFTS.at + 0.16 * i;
+
+                if (gift instanceof HTMLElement) {
+                    gift.style.opacity = String(ease(age, at, at + 0.16));
+                    gift.style.transform = `translateY(${14 * (1 - ease(age, at, at + 0.3))}px) scale(${0.86 + 0.14 * overshoot(age, at, at + 0.4)})`;
+                }
+            }
+        };
 
         const drawAt = (s: number): void => {
             const age = s - lit;
             draw(s);
             drawCount(age, power);
             drawWeek(age, drop, before);
+            drawGifts(age);
             glow.style.opacity = String((0.75 + 0.25 * power) * ease(age, 0, 0.5));
 
             if (!caught && age >= 0) {
@@ -144,6 +183,11 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
             if (!filled && age >= 1.6) {
                 filled = true;
                 feedback("score");
+            }
+
+            if (gifts && !given && age >= GIFTS.at) {
+                given = true;
+                feedback("better");
             }
         };
 
@@ -188,12 +232,13 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.
         <main
             class={styles.page}
+            data-gifts={step ? "" : undefined}
             style={{ "--hot": heat.ink, "--hot-edge": heat.edge, "--glow": heat.glow }}
             onClick={() => show.hurry()}
         >
             <div class={styles.middle}>
                 <div ref={top} class={styles.top}>
-                    <div class={styles.hearth} aria-hidden="true">
+                    <div class={`${hearth.hearth} ${styles.hearth}`} aria-hidden="true">
                         <i ref={glow} />
                         <canvas ref={canvas} />
                     </div>
@@ -224,7 +269,8 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
                         {(day, i) => (
                             <div
                                 ref={(el) => (days[i()] = el)}
-                                data-done={(i() >= first && i() < weekday) || undefined}
+                                data-done={(i() >= first && i() < weekday && !isFrozen(i())) || undefined}
+                                data-frozen={(i() >= first && i() < weekday && isFrozen(i())) || undefined}
                                 data-today={i() === weekday || undefined}
                             >
                                 {day}
@@ -241,7 +287,7 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
                                                 }
                                             }}
                                         >
-                                            <TickIcon />
+                                            {isFrozen(i()) && i() < weekday ? <FreezeArt /> : <TickIcon />}
                                         </span>
                                     </Show>
                                 </b>
@@ -249,6 +295,22 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
                         )}
                     </For>
                 </div>
+                <Show when={step}>
+                    {(brings) => (
+                        <div ref={gifts} class={styles.gifts}>
+                            <Show when={band}>
+                                <p class={styles.band}>
+                                    <Rho mood="proud" worn={{ ...FIRST_WORN, band }} />
+                                    <span>
+                                        <b>New headband</b>
+                                        Rho keeps it for good
+                                    </span>
+                                </p>
+                            </Show>
+                            <Gifts {...brings()} />
+                        </div>
+                    )}
+                </Show>
             </div>
             <Actions {...props} ready={ready()} />
         </main>

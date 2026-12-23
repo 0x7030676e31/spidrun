@@ -1,4 +1,4 @@
-import { levelAt, type Overview, type PiDigits, startSession } from "@spidrun/core";
+import { addDays, levelAt, type Overview, type PiDigits, startSession } from "@spidrun/core";
 import { createSignal, Show } from "solid-js";
 
 import type { Account } from "../account/account";
@@ -27,6 +27,8 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
             : {
                   ...me,
                   streak: isAfter ? page.days : page.days - 1,
+                  longest: isAfter ? page.days : page.days - 1,
+                  forgiven: new Set(page.frozen?.map((back) => addDays(me.today.day, -back))),
                   today: { ...me.today, done: isAfter },
               };
 

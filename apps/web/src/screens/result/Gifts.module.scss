@@ -1,7 +1,8 @@
 .gifts {
     display: flex;
+    width: 100%;
     max-width: 420px;
-    margin: 22px auto 0;
+    margin: var(--gifts-top, 22px) auto 0;
     border: 2px solid var(--line);
     border-radius: var(--r-card);
     background: var(--plate);
@@ -21,6 +22,13 @@
         border-left: 2px solid var(--line);
     }
 
+    // Three don't fit with their words beside them.
+    &[data-many] > div {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        text-align: center;
+    }
+
     b {
         font-weight: 1000;
     }
@@ -31,7 +39,7 @@
     }
 
     @media (max-height: 620px) {
-        margin-top: 12px;
+        margin-top: var(--gifts-top, 12px);
 
         > div {
             min-height: 54px;

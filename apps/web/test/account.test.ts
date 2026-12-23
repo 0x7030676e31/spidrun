@@ -790,6 +790,47 @@ describe("quests and chests", () => {
         expect((await open(store)).worn()).toEqual({ ...FIRST_WORN, head: "cap" });
     });
 
+    test("freezes cost more the more there are, up to three", async () => {
+        const store = memory();
+        await store.addEntries([gift(550)]);
+        const { account } = await busy(undefined, store);
+        const { coins } = account.overview();
+
+        expect(await account.buyFreeze()).toBe("done");
+        expect(await account.buyFreeze()).toBe("done");
+        expect(account.overview()).toMatchObject({ freezes: 2, coins: coins - 300 });
+        expect(await account.buyFreeze()).toBe("gone");
+
+        await store.addEntries([{ ...gift(900), id: "more" }]);
+        const { account: later } = await busyAgain(store);
+        expect(await later.buyFreeze()).toBe("done");
+        expect(await later.buyFreeze()).toBe("gone");
+        expect(later.overview()).toMatchObject({ freezes: 3, coins: coins - 600 + 900 });
+    });
+
+    test("the seventh day in a row puts the new headband on", async () => {
+        const store = memory();
+        const { account: first } = await busy(undefined, memory());
+        const [run] = first.everything().runs;
+
+        for (let day = 16; run && day < 22; day++) {
+            await store.saveRun({ ...run, id: `day${day}`, day: `2026-12-${day}` });
+        }
+
+        const account = await open(store);
+        await account.prefer({ worn: { ...FIRST_WORN, neck: "bow" } });
+        account.begin({ mode: "ranked" });
+
+        for (const digit of DIGITS.slice(0, 30)) {
+            account.type(Number(digit));
+        }
+
+        await account.end();
+        expect(account.overview()).toMatchObject({ streak: 7, freezes: 1 });
+        expect(account.prefs().worn).toEqual({ ...FIRST_WORN, neck: "bow", band: "band-red-hot" });
+        expect((await open(store)).worn().band).toBe("band-red-hot");
+    });
+
     test("without a connection nothing is bought", async () => {
         const store = memory();
         await store.addEntries([gift(1000)]);

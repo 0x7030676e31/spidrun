@@ -4,6 +4,7 @@ import { createEffect, createSignal, on, Show } from "solid-js";
 import { addMonths, type MonthKey, monthName, monthOf, weekOf, yearOf } from "../../lib/calendar";
 import { EASE_OUT, isCalm } from "../../lib/motion";
 import { NextIcon } from "../../ui/icons";
+import { FreezeArt } from "../../ui/rewardArt";
 import styles from "./Calendar.module.scss";
 import { Day } from "./Day";
 import { Month } from "./Month";
@@ -20,6 +21,7 @@ export interface CalendarHandle {
 
 interface CalendarProps {
     log: DayLog;
+    forgiven: ReadonlySet<DayKey>;
     first: DayKey;
     today: DayKey;
     ref: (handle: CalendarHandle) => void;
@@ -41,7 +43,11 @@ export function Calendar(props: CalendarProps) {
 
         const at = props.log.days.get(key);
 
-        return at?.done ? "done" : at ? "played" : "none";
+        if (at?.done) {
+            return "done";
+        }
+
+        return props.forgiven.has(key) ? "frozen" : at ? "played" : "none";
     };
     const isFull = (key: DayKey): boolean => weekOf(key).every((one) => markOf(one) === "done");
 
@@ -221,12 +227,27 @@ export function Calendar(props: CalendarProps) {
                     Streak day
                 </li>
                 <li>
+                    <Show when={isYear()} fallback={<FreezeArt />}>
+                        <i data-mark="frozen" data-small />
+                    </Show>
+                    Streak frozen
+                </li>
+                <li>
                     <i data-mark="played" data-small={isYear() || undefined} />
                     Played, goal missed
                 </li>
             </ul>
             <div ref={box} class={styles.fold}>
-                <Show when={day()}>{(key) => <Day log={props.log} key={key()} today={props.today} />}</Show>
+                <Show when={day()}>
+                    {(key) => (
+                        <Day
+                            log={props.log}
+                            key={key()}
+                            today={props.today}
+                            frozen={props.forgiven.has(key())}
+                        />
+                    )}
+                </Show>
             </div>
         </section>
     );

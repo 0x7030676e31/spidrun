@@ -449,6 +449,9 @@ test("every screen fits small and large windows", async () => {
     await button(page, "Stats").click();
     await page.waitForTimeout(300);
     await check("stats");
+    await page.getByRole("button", { name: /^Streak/ }).click();
+    await page.waitForTimeout(500);
+    await check("streak");
     await page.getByRole("button", { name: /^Profile/ }).click();
     await page.waitForTimeout(500);
     await check("profile");

@@ -128,8 +128,17 @@ export function sumOf(typed: number, ms: number, isToday: boolean): string {
     return ms > 0 ? `${digits(typed)} in ${hours(ms)}` : digits(typed);
 }
 
-/** Why a day that was played didn't keep the streak. */
-export function whyNot(day: LoggedDay | undefined, key: DayKey, today: DayKey): string | null {
+/** Why a day didn't keep the streak by itself. */
+export function whyNot(
+    day: LoggedDay | undefined,
+    key: DayKey,
+    today: DayKey,
+    frozen: boolean,
+): string | null {
+    if (frozen) {
+        return "A freeze kept your streak";
+    }
+
     if (!day || day.done || key === today) {
         return null;
     }

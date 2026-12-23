@@ -19,7 +19,9 @@ import {
     endSession,
     type Finish,
     finishSession,
+    freezeBuy,
     groupsOf,
+    headbandFor,
     hide,
     type Input,
     type ItemId,
@@ -159,6 +161,8 @@ export interface Account {
     boost(booster: Booster): Promise<Reply>;
     /** Buys something to wear. It isn't put on by itself. */
     buy(item: ItemId): Promise<Reply>;
+    /** Buys one more streak freeze. */
+    buyFreeze(): Promise<Reply>;
     /** Takes in what another device played or changed, once this one has saved it. */
     receive(news: News): void;
     /** All there is, for the player to keep a copy of. */
@@ -340,12 +344,34 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
             { freezes: totals().freezes, unowned: unownedOf(ledgerOf(entries())) },
             random,
         );
-        const entry = openingOf(chest, roll);
+        const entry = openingOf(chest, roll, day());
 
         return {
             roll,
             reply: secure(() => (ledgerOf(entries()).has(entry.id) ? null : entry)),
         };
+    };
+
+    const prefer = async (wanted: Partial<Prefs>): Promise<void> => {
+        const make = (all: SharedPrefs): SharedPrefs => ({ ...all, prefs: { ...all.prefs, ...wanted } });
+        setPrefs(make);
+
+        try {
+            const next = await store.changePrefs(make);
+            live.tell({ prefs: next });
+            changed?.();
+        } catch (error) {
+            console.warn("could not keep the choice", error);
+        }
+    };
+
+    /** Rho puts a new headband on by himself. */
+    const dress = (before: Overview, after: Overview): void => {
+        const band = after.longest > before.longest ? headbandFor(after.longest) : null;
+
+        if (band) {
+            void prefer({ worn: { ...prefs().prefs.worn, band } });
+        }
     };
 
     /** The one way any session ends: work out the run, save it, then let every screen see it at once. */
@@ -377,6 +403,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
 
             if (finished) {
                 add([finished.run]);
+                dress(finished.before, finished.after);
             }
 
             setOutcome({ session: ended, run: null, before: same, after: same, ...finished });
@@ -533,18 +560,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
             changed?.();
         },
 
-        async prefer(wanted) {
-            const make = (all: SharedPrefs): SharedPrefs => ({ ...all, prefs: { ...all.prefs, ...wanted } });
-            setPrefs(make);
-
-            try {
-                const next = await store.changePrefs(make);
-                live.tell({ prefs: next });
-                changed?.();
-            } catch (error) {
-                console.warn("could not keep the choice", error);
-            }
-        },
+        prefer,
 
         claim: async (quests) => {
             await take(quests.filter((quest) => quest.done && !quest.claimed).map(claimOf));
@@ -615,6 +631,14 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
             }),
 
         buy: (item) => secure(() => (canBuy(item, totals().owned, totals().coins) ? buyOf(item) : null)),
+
+        buyFreeze: () =>
+            secure(() => {
+                const { freezes, coins } = totals();
+                const entry = freezeBuy(ledgerOf(entries()), freezes, day());
+
+                return entry && coins + entry.coins >= 0 ? entry : null;
+            }),
 
         receive(news) {
             hear(news);

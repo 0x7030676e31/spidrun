@@ -53,6 +53,10 @@
             background: var(--bar);
         }
 
+        &[data-mark="frozen"] {
+            background: #66c9fb;
+        }
+
         &[data-mark="played"] {
             background: color-mix(in srgb, var(--bar) 34%, transparent);
         }

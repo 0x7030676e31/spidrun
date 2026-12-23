@@ -97,6 +97,10 @@
         gap: 6px;
     }
 
+    li svg {
+        width: 16px;
+    }
+
     i {
         width: 22px;
         height: 12px;
@@ -111,6 +115,10 @@
             background: color-mix(in srgb, var(--go) 30%, transparent);
         }
 
+        &[data-mark="frozen"] {
+            background: #66c9fb;
+        }
+
         &[data-mark="played"] {
             width: 16px;
             height: 16px;
@@ -123,6 +131,10 @@
             border-radius: 4px;
             background: var(--bar);
             box-shadow: none;
+
+            &[data-mark="frozen"] {
+                background: #66c9fb;
+            }
 
             &[data-mark="played"] {
                 background: color-mix(in srgb, var(--bar) 34%, transparent);

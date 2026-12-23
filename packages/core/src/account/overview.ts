@@ -1,11 +1,13 @@
-import { daysDone, goalOn, longestIn, streakOn } from "../days/goal";
+import { daysDone, goalOn } from "../days/goal";
+import { streakChests, streakCoins, streakOf } from "../days/streak";
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
 import { type Level, levelAt, levelCoins, levelPay } from "../progression/level";
 import { type ChunkMedal, medalChests, medalCoins, medalsOf } from "../progression/medals";
 import { type Achievement, achievementsOf } from "../rewards/achievements";
 import { type Boosters, boostersOf } from "../rewards/boosters";
-import { type Chest, chestsFrom, claimedChests, openingId, readExtra, TIERS } from "../rewards/chests";
+import { type Chest, chestsFrom, claimedChests, openingId, TIERS } from "../rewards/chests";
+import { freezesIn } from "../rewards/freezes";
 import { type Entry, type Ledger, ledgerOf } from "../rewards/ledger";
 import { type Quests, questsOf } from "../rewards/quests";
 import { type ItemId, ownedOf } from "../rewards/wardrobe";
@@ -24,6 +26,12 @@ export interface Overview {
     recent: Record<"ranked" | "mercy", number[]>;
     today: { day: DayKey; goal: number; best: number; done: boolean };
     streak: number;
+    /** The most days it ever had. */
+    longest: number;
+    /** Missed days that took a freeze. */
+    forgiven: ReadonlySet<DayKey>;
+    /** Those that are left. */
+    freezes: number;
     learning: Learning;
     /** The medal of every learned chunk, the first chunk first. */
     medals: readonly ChunkMedal[];
@@ -34,17 +42,21 @@ export interface Overview {
     /** Those waiting to be opened, the plainest first. */
     chests: readonly Chest[];
     boosters: Boosters;
-    /** Days off the streak forgives. */
-    freezes: number;
     /** What the player has to wear. */
     owned: ReadonlySet<ItemId>;
     /** Nothing was ever saved. */
     fresh: boolean;
 }
 
-/** Every chest the player was given and didn't open. Levels and medals give theirs without being asked. */
-function chestsLeft(level: number, medals: readonly ChunkMedal[], ledger: Ledger): Chest[] {
-    const given = [...claimedChests(ledger), ...medalChests(medals)];
+interface Reached {
+    level: number;
+    medals: readonly ChunkMedal[];
+    longest: number;
+}
+
+/** Every chest the player was given and didn't open. Only those of quests and achievements have to be claimed. */
+function chestsLeft({ level, medals, longest }: Reached, ledger: Ledger): Chest[] {
+    const given = [...claimedChests(ledger), ...medalChests(medals), ...streakChests(longest)];
 
     for (let ten = 10; ten <= level; ten += 10) {
         given.push(...chestsFrom(`level:${ten}`, levelPay(ten).chests));
@@ -75,6 +87,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
     const level = levelAt(Math.floor(xp / 100));
     const traded = entries.reduce((sum, entry) => sum + entry.coins, 0);
     const done = daysDone(runs);
+    const { days, longest, forgiven, freezes } = streakOf(done, freezesIn(entries), today);
     const learning = learningOf(runs);
     const medals = medalsOf(runs).slice(0, learning.learned);
     const recall = recallOf(runs);
@@ -88,11 +101,21 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
     return {
         level,
         // Two devices can have spent the same coins before one of them signed in.
-        coins: Math.max(0, Math.floor(coins / 100) + levelCoins(level.level) + medalCoins(medals) + traded),
+        coins: Math.max(
+            0,
+            Math.floor(coins / 100) +
+                levelCoins(level.level) +
+                medalCoins(medals) +
+                streakCoins(longest) +
+                traded,
+        ),
         best,
         recent: { ranked: recent("ranked"), mercy: recent("mercy") },
         today: { day: today, goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
-        streak: streakOn(done, today),
+        streak: days,
+        longest,
+        forgiven,
+        freezes,
         learning,
         medals,
         recall,
@@ -101,15 +124,13 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
             learned: learning.learned,
             reviews: recall.reviews,
         }),
-        chests: chestsLeft(level.level, medals, ledger),
+        chests: chestsLeft({ level: level.level, medals, longest }, ledger),
         boosters: boostersOf(runs, ledger),
-        freezes: entries.flatMap(({ items }) => items).filter((item) => readExtra(item)?.kind === "freeze")
-            .length,
         owned: ownedOf({
             ledger,
             learned: learning.learned,
             best: Math.max(best.ranked, best.mercy),
-            days: longestIn(done),
+            days: longest,
         }),
         fresh: runs.length === 0,
     };
