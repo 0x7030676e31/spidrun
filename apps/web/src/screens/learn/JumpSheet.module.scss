@@ -51,7 +51,8 @@
     }
 
     [data-look="done"] {
-        background: var(--go);
+        background: var(--rim);
+        box-shadow: inset 0 0 0 2px var(--rim-edge);
         transform: none;
     }
 

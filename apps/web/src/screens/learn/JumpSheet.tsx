@@ -1,6 +1,7 @@
-import { CHECKPOINT_EVERY, type Learning } from "@spidrun/core";
+import { CHECKPOINT_EVERY, type ChunkMedal, type Learning } from "@spidrun/core";
 import { For, onMount, Show } from "solid-js";
 
+import { metalStyle } from "../../lib/medalLook";
 import { digitsOf } from "../../lib/words";
 import { Button } from "../../ui/Button";
 import { NextIcon } from "../../ui/icons";
@@ -16,13 +17,14 @@ interface JumpSheetProps {
     unit: number;
     units: number;
     learning: Learning;
+    medals: readonly ChunkMedal[];
     at: Stop;
     onClose: () => void;
     onPick: (unit: number) => void;
     onShowKnown: () => void;
 }
 
-/** Every thousand digits so far, with a dot for each chunk. */
+/** Every thousand digits so far, with a dot for each chunk in the color of its medal. */
 export function JumpSheet(props: JumpSheetProps) {
     return (
         <Sheet open={props.open} title="Jump to" cross onClose={props.onClose}>
@@ -43,6 +45,7 @@ function Row(props: JumpSheetProps & { row: number }) {
     const { row } = props;
     const learned = () => learnedIn(row, props.learning);
     const isHere = () => unitOf(props.at) === row;
+    const medalAt = (i: number) => props.medals[row * CHECKPOINT_EVERY + i]?.medal;
     const isShown = props.unit === row;
 
     onMount(() => {
@@ -70,6 +73,7 @@ function Row(props: JumpSheetProps & { row: number }) {
                     >
                         {Array.from({ length: CHECKPOINT_EVERY }, (_, i) => (
                             <i
+                                style={metalStyle(medalAt(i) ?? "bronze")}
                                 data-look={
                                     i < learned() ? "done" : isHere() && i === learned() ? "now" : undefined
                                 }

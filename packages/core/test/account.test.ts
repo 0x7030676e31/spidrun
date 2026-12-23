@@ -118,6 +118,7 @@ describe("the overview", () => {
 
         expect(quests).toMatchObject({ today: [{ now: 0 }, { now: 0 }, { now: 0 }], earlier: [] });
         expect(rest).toEqual({
+            medals: [],
             chests: [],
             boosters: { held: [], left: { xp: 0, coin: 0 } },
             owned: new Set(["band-green", "keys-slate"]),

@@ -1,14 +1,14 @@
-import { FIRST_WORN, ITEMS, TIERS, type Worn } from "@spidrun/core";
+import { FIRST_WORN, ITEMS, MEDALS, TIERS, type Worn } from "@spidrun/core";
 import { For, type JSX } from "solid-js";
 
 import { heatOf } from "../lib/heat";
 import { CheckpointFace, ChunkFace } from "../screens/learn/Node";
-import { Medal } from "../screens/result/Medal";
 import { GitHubMark, GoogleMark } from "../ui/brands";
 import { ChestArt } from "../ui/chestArt";
 import { Flag } from "../ui/Flag";
 import { Gem } from "../ui/Gem";
 import * as icons from "../ui/icons";
+import { Medal } from "../ui/Medal";
 import { Rho } from "../ui/Rho";
 import { BoostArt, FreezeArt } from "../ui/rewardArt";
 import type { RhoMood } from "../ui/rhoArt";
@@ -47,7 +47,7 @@ export function Drawings() {
             <CoinIcon />
             <TrophyIcon won />
             <TrophyIcon />
-            <Medal />
+            <For each={MEDALS}>{({ id }) => <Medal medal={id} />}</For>
         </>
     );
     const Flames = () => (

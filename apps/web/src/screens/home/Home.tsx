@@ -75,6 +75,9 @@ interface HomeProps extends QuestActions {
     plans: Plans;
     pi: PiDigits;
     news: News | null;
+    /** A chunk the path goes to and opens, once. */
+    visit: number | null;
+    onVisit: (chunk: number | null) => void;
     /** What to tell about the copy in the account, on the portrait or in a line. Null when all is well. */
     sync: SyncWords | null;
     syncAt: "face" | "line";
@@ -146,6 +149,8 @@ export function Home(props: HomeProps) {
                                 prefs={props.prefs}
                                 person={props.person}
                                 sync={props.sync}
+                                pi={props.pi}
+                                onVisit={props.onVisit}
                                 canSignIn={props.canSignIn}
                                 onPrefer={props.onPrefer}
                                 onOpen={props.onOpen}
@@ -212,6 +217,9 @@ export function Home(props: HomeProps) {
                         <Match when={props.tab === "learn"}>
                             <Learn
                                 learning={props.overview.learning}
+                                medals={props.overview.medals}
+                                visit={props.visit}
+                                onVisited={() => props.onVisit(null)}
                                 plans={props.plans}
                                 pi={props.pi}
                                 news={props.news}

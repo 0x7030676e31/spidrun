@@ -1,7 +1,8 @@
-import { type Plans, planFor, type Span, sectionsOf, sizeOf, spanOf } from "@spidrun/core";
+import { type MedalId, type Plans, planFor, type Span, sectionsOf, sizeOf, spanOf } from "@spidrun/core";
 import { createUniqueId, For, Show } from "solid-js";
 
 import { count } from "../../lib/format";
+import { isBright, metalStyle } from "../../lib/medalLook";
 import type { StopState } from "./layout";
 import styles from "./Node.module.scss";
 import { RING_LENGTH, ringPath } from "./ring";
@@ -35,11 +36,19 @@ interface FaceProps {
     parts?: readonly Part[];
 }
 
-export function ChunkFace(props: FaceProps & { chunk: number }) {
+/** A learned chunk has its medal as a rim, and the last medal all over. */
+export function ChunkFace(props: FaceProps & { chunk: number; medal?: MedalId }) {
     const size = () => (props.chunk > 999 ? "small" : props.chunk > 99 ? "middle" : undefined);
+    const medal = () => (props.state === "done" ? (props.medal ?? "bronze") : undefined);
 
     return (
-        <span class={styles.chunk} data-state={props.state}>
+        <span
+            class={styles.chunk}
+            data-state={props.state}
+            data-medal={medal()}
+            data-bright={isBright(medal() ?? "bronze") || undefined}
+            style={medal() && metalStyle(medal() ?? "bronze")}
+        >
             <Show when={props.parts}>{(parts) => <Ring parts={parts()} />}</Show>
             <span class={styles.disc}>
                 <Show when={props.state !== "locked"}>

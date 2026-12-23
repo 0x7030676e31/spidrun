@@ -1,0 +1,153 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    max-width: calc(var(--page-width) + 32px);
+    margin: 0 auto;
+    padding-top: env(safe-area-inset-top);
+}
+
+.middle {
+    display: grid;
+    flex: 1;
+    align-content: safe center;
+    justify-items: center;
+    min-height: 0;
+    overflow: hidden auto;
+    padding: 20px var(--s4);
+    text-align: center;
+
+    h1 {
+        font-size: 1.875rem;
+        font-weight: 1000;
+        line-height: 1.2;
+        text-wrap: balance;
+    }
+
+    @media (max-height: 620px) {
+        padding-block: 8px;
+
+        h1 {
+            font-size: 1.5rem;
+        }
+    }
+}
+
+.list {
+    --art: 78px;
+    // Three in a row, or two when the words are large.
+    --tile: max(5.5rem, 31%);
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px 8px;
+    justify-content: center;
+    width: 100%;
+    max-width: 372px;
+    margin-top: 28px;
+    list-style: none;
+
+    &[data-many="1"] {
+        --art: 150px;
+        --tile: 100%;
+    }
+
+    &[data-many="2"] {
+        --art: 96px;
+        --tile: 40%;
+    }
+
+    li {
+        display: grid;
+        flex: 0 0 var(--tile);
+        justify-items: center;
+    }
+
+    b {
+        font-weight: 1000;
+    }
+
+    small {
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 800;
+        transition: color 260ms;
+    }
+
+    [data-new] small {
+        color: var(--text);
+    }
+
+    @media (max-height: 620px) {
+        --art: 60px;
+
+        gap: 10px 8px;
+        margin-top: 14px;
+
+        &[data-many="1"] {
+            --art: 96px;
+        }
+    }
+
+    @include low {
+        --tile: 5.5rem;
+
+        max-width: none;
+    }
+}
+
+.art {
+    position: relative;
+    width: var(--art);
+    margin-bottom: 8px;
+
+    svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
+}
+
+.light {
+    position: absolute;
+    inset: 0;
+    filter: brightness(0) invert(1);
+    opacity: 0;
+}
+
+.more {
+    margin-top: 18px;
+    color: var(--dim);
+    font-weight: 800;
+}
+
+// There from the start, so nothing moves when it comes.
+.paid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    margin-top: 18px;
+    color: var(--text);
+    font-size: 1.125rem;
+    font-weight: 900;
+    visibility: hidden;
+
+    &[data-shown] {
+        visibility: visible;
+    }
+
+    svg {
+        width: 24px;
+    }
+
+    svg:not(:first-child) {
+        width: 30px;
+        margin-left: 4px;
+    }
+}

@@ -1,9 +1,9 @@
-import type { Entry } from "@spidrun/core";
+import type { Entry, Run } from "@spidrun/core";
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 
-import { openApp, openSite, type Site, stats } from "./browser";
-import { button, endRun, firstRun, nextPage, pastResult } from "./steps";
+import { openApp, openSite, type Site, stats, type } from "./browser";
+import { button, endRun, firstRun, nextPage, pastResult, showKnown } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -27,29 +27,34 @@ async function playOnce(page: Page): Promise<void> {
     await pastResult(page, "Done");
 }
 
-/** Puts entries in the ledger as if they had been earned, then opens the app again. */
-async function earn(page: Page, entries: readonly Entry[]): Promise<void> {
-    await page.evaluate(async (all) => {
-        const [{ name = "" } = {}] = await indexedDB.databases();
-        const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open(name);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
-        const tx = db.transaction("entries", "readwrite");
+/** Puts something in the device's record as if it had happened, then opens the app again. */
+async function put(page: Page, store: "entries" | "runs", items: readonly object[]): Promise<void> {
+    await page.evaluate(
+        async ([store, all]) => {
+            const [{ name = "" } = {}] = await indexedDB.databases();
+            const db = await new Promise<IDBDatabase>((resolve, reject) => {
+                const request = indexedDB.open(name);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+            const tx = db.transaction(store, "readwrite");
 
-        for (const entry of all) {
-            tx.objectStore("entries").put(entry);
-        }
+            for (const one of all) {
+                tx.objectStore(store).put(one);
+            }
 
-        await new Promise((resolve) => {
-            tx.oncomplete = resolve;
-        });
-        db.close();
-    }, entries);
+            await new Promise((resolve) => {
+                tx.oncomplete = resolve;
+            });
+            db.close();
+        },
+        [store, items] as const,
+    );
     await page.reload();
     await page.locator("main").waitFor();
 }
+
+const earn = (page: Page, entries: readonly Entry[]): Promise<void> => put(page, "entries", entries);
 
 const today = (page: Page): Promise<string> =>
     page.evaluate(() => {
@@ -268,5 +273,68 @@ test("something to wear is tried on, bought and put on, and is still on after a 
     await page.locator("main").waitFor();
     expect(await worn()).not.toBe(bare);
     expect(await coins(page)).toBe(before - 400);
+    expect(errors).toEqual([]);
+});
+
+test("a chunk that got a better medal has its page, its pay and a way back to the path", async () => {
+    const { page, errors } = await openApp(site, context);
+    await showKnown(page, 200);
+    const day = await today(page);
+    // Practice of the first chunk, 100 XP short of Gold.
+    const practised: Run = {
+        id: "practised",
+        mode: "practice",
+        day,
+        at: Date.now(),
+        from: 1,
+        to: 100,
+        ms: null,
+        slips: [],
+        splits: [],
+        goal: null,
+        earned: Array.from({ length: 29 }, () => [1, 100]),
+        clean: [],
+        aided: [],
+        bonus: [],
+        learned: [],
+        checkpoints: [],
+        xp: 0,
+        coins: 0,
+    };
+    await put(page, "runs", [practised]);
+    const before = await coins(page);
+
+    await button(page, "Learn").click();
+    await page.getByRole("button", { name: "Chunk 1, learned, Silver medal" }).click();
+    await page.getByText("100 XP to Gold").waitFor();
+    await button(page, "Practice").click();
+    await page.locator("[data-pos]").first().waitFor();
+    await type(page, 1, 100);
+
+    for (let i = 0; i < 6 && (await page.getByText("A better medal!").count()) === 0; i++) {
+        await nextPage(page);
+    }
+
+    await page.getByText("+100", { exact: true }).waitFor();
+    await pastResult(page);
+    await page.getByRole("button", { name: "Chunk 1, learned, Gold medal" }).waitFor();
+    // The hundred digits pay a coin of their own.
+    await expect.poll(() => coins(page)).toBeGreaterThanOrEqual(before + 101);
+
+    await page.getByRole("button", { name: /^Profile/ }).click();
+    await page.getByRole("button", { name: "Inventory 1 chest" }).waitFor();
+    await button(page, "See all").click();
+    const gold = page.getByRole("dialog", { name: "Medals" }).getByRole("button", { name: "Gold 1 chunk" });
+    const room = page.getByRole("dialog", { name: "Gold medal" });
+    await gold.click();
+    await room.waitFor();
+    await page.keyboard.press("Escape");
+    await room.waitFor({ state: "detached" });
+    // Only the medal went, not the sheet it was opened from.
+    await gold.click();
+    await room.getByRole("button", { name: "Gold 1 chunk" }).click();
+    await room.getByRole("button", { name: /^Chunk 1 / }).click();
+    await page.getByText("7,000 XP to Emerald").waitFor();
+    await button(page, "Practice").waitFor();
     expect(errors).toEqual([]);
 });

@@ -1,4 +1,4 @@
-import { CHUNK, claimable, type Overview, type Prefs } from "@spidrun/core";
+import { CHUNK, claimable, type Overview, type PiDigits, type Prefs } from "@spidrun/core";
 import { onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
@@ -12,6 +12,7 @@ import { AwardIcon, GearIcon, GiftIcon, NextIcon, PersonIcon, ShirtIcon } from "
 import { onEscape } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import scroll from "../home/Page.module.scss";
+import { Medals } from "../medals/Medals";
 import { GoalCard } from "./GoalCard";
 import styles from "./Profile.module.scss";
 import rows from "./Rows.module.scss";
@@ -19,12 +20,15 @@ import rows from "./Rows.module.scss";
 interface ProfileProps {
     overview: Overview;
     prefs: Prefs;
+    pi: PiDigits;
     /** Null for a guest. */
     person: Person | null;
     /** What to tell about the copy in the account. Null when all is well. */
     sync: SyncWords | null;
     canSignIn: boolean;
     onPrefer: (change: Partial<Prefs>) => void;
+    /** Goes to a chunk on the path. */
+    onVisit: (chunk: number) => void;
     onOpen: (
         place: "levels" | "achievements" | "inventory" | "wardrobe" | "settings" | "account" | null,
     ) => void;
@@ -87,17 +91,24 @@ export function Profile(props: ProfileProps) {
                 best={props.overview.best.ranked}
                 onPick={(goal) => props.onPrefer({ goal })}
             />
+            <Show when={props.overview.medals.length > 0}>
+                <Medals medals={props.overview.medals} pi={props.pi} onVisit={props.onVisit} />
+            </Show>
             <section class={rows.rows}>
                 <button type="button" onClick={() => props.onOpen("achievements")}>
                     <AwardIcon />
-                    <b class={rows.two}>Achievements</b>
-                    <Show when={toClaim()}>{(steps) => <em>{count(steps())} to claim</em>}</Show>
+                    <span class={styles.named}>
+                        <b>Achievements</b>
+                        <Show when={toClaim()}>{(steps) => <em>{count(steps())} to claim</em>}</Show>
+                    </span>
                     <NextIcon />
                 </button>
                 <button type="button" onClick={() => props.onOpen("inventory")}>
                     <GiftIcon />
-                    <b class={rows.two}>Inventory</b>
-                    <Show when={inside()}>{(words) => <em>{words()}</em>}</Show>
+                    <span class={styles.named}>
+                        <b>Inventory</b>
+                        <Show when={inside()}>{(words) => <em>{words()}</em>}</Show>
+                    </span>
                     <NextIcon />
                 </button>
                 <button type="button" onClick={() => props.onOpen("wardrobe")}>

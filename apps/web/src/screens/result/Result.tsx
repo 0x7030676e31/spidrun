@@ -12,6 +12,7 @@ import { LevelPage } from "./LevelPage";
 import { MedalPage } from "./MedalPage";
 import { Page } from "./Page";
 import { QuestPage } from "./QuestPage";
+import { RaisesPage } from "./RaisesPage";
 import { StreakPage } from "./StreakPage";
 import { Tally } from "./Tally";
 
@@ -105,6 +106,8 @@ export function Result(props: Props) {
                                     doubled={own.outcome.run?.boosted?.xp !== undefined}
                                 />
                             );
+                        case "raises":
+                            return <RaisesPage {...own} raises={page.raises} />;
                         case "streak":
                             return <StreakPage {...own} pi={props.pi} />;
                         case "quests":

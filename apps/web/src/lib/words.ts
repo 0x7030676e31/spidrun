@@ -24,6 +24,8 @@ export function digitsOf([from, to]: Span): string {
     return `Digits ${count(from)}–${count(to)}`;
 }
 
+export const chunkCount = (many: number): string => `${count(many)} ${many === 1 ? "chunk" : "chunks"}`;
+
 const same = (a: Span, step: Pick<Step, "from" | "to">): boolean => a[0] === step.from && a[1] === step.to;
 
 /** What a stage asks for: "Group 2", "Groups 1–3" or "Whole section". */

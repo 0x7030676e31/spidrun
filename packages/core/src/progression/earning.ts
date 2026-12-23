@@ -1,7 +1,10 @@
 import type { Doubles } from "../rewards/boosters";
 import type { Mode } from "../session/session";
 
-/** XP for one digit in hundredths, so 1.25 stays exact however a session is cut up. */
+/**
+ * XP for one digit in hundredths, so 1.25 stays exact however a session is cut up. Medals are worked out from these
+ * too, so a lower one would take some back.
+ */
 const XP_PER_DIGIT: Record<Mode, number> = {
     learn: 100,
     pass: 100,
@@ -23,6 +26,8 @@ export interface Pay {
     xp: number;
     coins: number;
 }
+
+export const digitXp = (mode: Mode): number => XP_PER_DIGIT[mode];
 
 interface Extras {
     /** How many digits pay the extra XP of a finished section. */

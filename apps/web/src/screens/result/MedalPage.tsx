@@ -2,12 +2,12 @@ import { createSignal, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { isCalm } from "../../lib/motion";
+import { Medal } from "../../ui/Medal";
 import { onKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
 import { Facts } from "./Facts";
 import { GATHER_MS, gather, type Spot } from "./gather";
-import { Medal } from "./Medal";
 import styles from "./MedalPage.module.scss";
 
 /** After the medal has landed its words come up, and then the button counts. */
@@ -47,7 +47,7 @@ export function MedalPage(props: ResultProps & { text: string; spots: readonly S
         <main class={styles.page} data-landed={landed() || undefined}>
             <div class={styles.stage}>
                 <div class={styles.medal}>
-                    <Medal />
+                    <Medal medal="bronze" />
                 </div>
                 <div ref={layer} class={styles.layer} aria-hidden="true" />
             </div>

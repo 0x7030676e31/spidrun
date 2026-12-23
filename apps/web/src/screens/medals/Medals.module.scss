@@ -1,0 +1,93 @@
+@use "../../styles/mixins" as *;
+
+.best {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+
+    button {
+        display: grid;
+        justify-items: center;
+        padding: 14px 4px 12px;
+        border: 2px solid var(--line);
+        border-radius: var(--r-card);
+        background: var(--plate);
+        transition: transform var(--t-press) var(--ease);
+
+        @include pressed {
+            background: var(--track);
+            transform: scale(0.97);
+        }
+    }
+
+    svg {
+        width: 58px;
+        overflow: visible;
+    }
+
+    b {
+        margin-top: 4px;
+        font-size: 1.375rem;
+        font-weight: 1000;
+        line-height: 1.1;
+    }
+
+    small {
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-weight: 800;
+    }
+
+    @media (max-width: 350px) {
+        gap: 6px;
+
+        small {
+            font-size: 0.8125rem;
+        }
+    }
+}
+
+.all {
+    display: grid;
+    // Three, or two when the words are large.
+    grid-template-columns: repeat(auto-fit, minmax(max(6.25rem, 28%), 1fr));
+    gap: 18px 8px;
+    max-height: 60dvh;
+    overflow-y: auto;
+    padding: 4px 0 8px;
+    list-style: none;
+
+    svg {
+        width: 58px;
+        overflow: visible;
+    }
+
+    button {
+        display: grid;
+        justify-items: center;
+        width: 100%;
+        text-align: center;
+        transition: transform var(--t-press) var(--ease);
+
+        @include pressed {
+            transform: scale(0.95);
+        }
+
+        &:disabled svg {
+            filter: grayscale(1);
+            opacity: 0.4;
+        }
+    }
+
+    b {
+        margin-top: 4px;
+        font-weight: 900;
+    }
+
+    small {
+        color: var(--dim);
+        font-size: 0.875rem;
+        font-weight: 800;
+    }
+}

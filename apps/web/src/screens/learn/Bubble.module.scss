@@ -25,7 +25,7 @@
         transform: rotate(45deg);
     }
 
-    > * {
+    > :not(.medal) {
         position: relative;
     }
 
@@ -59,6 +59,27 @@
         transition:
             opacity 120ms ease-in,
             transform 125ms ease-in;
+    }
+}
+
+.medal {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 46px;
+
+    svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
+}
+
+.xp {
+    margin-top: 12px;
+
+    > :last-child {
+        margin-top: 6px;
     }
 }
 

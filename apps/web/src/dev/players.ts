@@ -198,6 +198,26 @@ const player = (name: string, progress: Progress): Player => ({
     runs: (today, now) => runsOf(progress, today, now),
 });
 
+/** Practice of the first chunks for this much XP each, all at once. */
+function practised(xp: readonly number[], today: DayKey, now: number): Run[] {
+    return xp.map((all, i) =>
+        run("practice", chunkSpan(i + 1), {
+            day: addDays(today, -1),
+            at: now - 20 * HOUR + i,
+            earned: Array.from({ length: all / CHUNK }, () => chunkSpan(i + 1)),
+            xp: 0,
+        }),
+    );
+}
+
+const medalist = (name: string, xp: readonly number[]): Player => ({
+    name,
+    runs: (today, now) => [
+        ...runsOf({ learned: 36, sections: 1, ranked: MONTH }, today, now),
+        ...practised(xp, today, now),
+    ],
+});
+
 const MONTH = upTo(23).map((day) => Math.round(900 + 700 * Math.sin(day * 1.7) ** 2 + day));
 
 export const PLAYERS = {
@@ -223,6 +243,17 @@ export const PLAYERS = {
         today: 412,
     }),
     year: { name: "More than a year in", runs: longRuns },
+    medals: medalist(
+        "Every medal",
+        [
+            412_300, 263_800, 171_000, 104_000, 61_200, 98_700, 33_000, 45_100, 12_400, 10_900, 27_000, 3400,
+            3000, 7100, 8800, 5200, 1000, 1900, 2500, 1200, 1400, 600, 300,
+        ],
+    ),
+    near: medalist(
+        "Just short of better medals",
+        [2800, 800, 249_800, 800, 9800, 29_800, 59_800, 99_800, 159_800, 800],
+    ),
     ready: player("Ready for a perfect pass", { learned: 17, sections: 4, ranked: MONTH }),
     checkpoint: player("At a checkpoint", { learned: 10, checkpoints: 0, ranked: [310, 402, 388] }),
     all: player("Knows all 100,000", { learned: 1000, ranked: [9400] }),

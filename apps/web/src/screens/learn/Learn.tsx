@@ -1,6 +1,7 @@
 import {
     type Activity,
     CHECKPOINT_EVERY,
+    type ChunkMedal,
     chunkOf,
     type Learning,
     nextUp,
@@ -13,6 +14,7 @@ import { createMemo, createSignal, For, onCleanup, onMount, Show, untrack } from
 
 import { count } from "../../lib/format";
 import { linger } from "../../lib/linger";
+import { MEDAL_NAMES } from "../../lib/medalLook";
 import { isCalm } from "../../lib/motion";
 import type { News } from "../../lib/news";
 import { play, smooth } from "../../lib/timeline";
@@ -40,6 +42,7 @@ import {
 } from "./layout";
 import { appear, cheer, leap } from "./moves";
 import { CheckpointFace, ChunkFace, type Part, partsOf } from "./Node";
+import { startSpecks } from "./specks";
 
 /** How far down the window the player's own stop is kept. */
 const EYE = 0.42;
@@ -48,6 +51,7 @@ const NEAR = 500;
 
 interface LearnProps {
     learning: Learning;
+    medals: readonly ChunkMedal[];
     plans: Plans;
     pi: PiDigits;
     /** What the last session changed. Shown once, when the path appears. */
@@ -57,6 +61,9 @@ interface LearnProps {
     onStart: (activity: Activity) => void;
     onShowKnown: () => void;
     onRegroup: (chunk: number, plan: Plan) => Promise<void>;
+    /** A chunk to go to and open, once. */
+    visit: number | null;
+    onVisited: () => void;
 }
 
 const sameList = (a: readonly number[], b: readonly number[]): boolean => a.join() === b.join();
@@ -168,6 +175,18 @@ export function Learn(props: LearnProps) {
         scroll.scrollTop = lights.size > 0 ? 0 : eyeOn(hasMoved && !isCalm() ? was : here);
         setTop(scroll.scrollTop);
 
+        onCleanup(startSpecks(scroll));
+
+        const { visit } = props;
+
+        if (visit !== null) {
+            scroll.scrollTop = eyeOn({ chunk: visit });
+            setTop(scroll.scrollTop);
+            setOpen({ chunk: visit });
+            props.onVisited();
+            return;
+        }
+
         const catchUp = setTimeout(() => setCaught(true), 380);
         onCleanup(() => clearTimeout(catchUp));
 
@@ -195,6 +214,8 @@ export function Learn(props: LearnProps) {
 
         if (time !== undefined) {
             appear(el, Math.max(0, born + time - performance.now()));
+        } else if ("chunk" in stop && news?.raised.includes(stop.chunk)) {
+            cheer(el, 420);
         } else if (was && !sameStop(was, at()) && sameStop(stop, at())) {
             cheer(el, lights.size > 0 ? Math.max(...lights.values()) + 500 : 820);
         }
@@ -233,6 +254,7 @@ export function Learn(props: LearnProps) {
                             <Unit
                                 unit={index}
                                 learning={props.learning}
+                                medals={props.medals}
                                 at={at()}
                                 parts={parts()}
                                 open={open()}
@@ -264,6 +286,7 @@ export function Learn(props: LearnProps) {
                                 state={stateOf(stop, props.learning, at())}
                                 next={next()}
                                 learning={props.learning}
+                                medals={props.medals}
                                 parts={parts()}
                                 going={bubble.going()}
                                 scroll={scroll}
@@ -292,6 +315,7 @@ export function Learn(props: LearnProps) {
                 unit={unit()}
                 units={units()}
                 learning={props.learning}
+                medals={props.medals}
                 at={at()}
                 onClose={() => setListing(false)}
                 onPick={(to) => {
@@ -341,6 +365,7 @@ function learnedOf(unit: number, learning: Learning): string {
 interface UnitProps {
     unit: number;
     learning: Learning;
+    medals: readonly ChunkMedal[];
     at: Stop;
     parts: readonly Part[];
     open: Stop | null;
@@ -368,6 +393,7 @@ function Unit(props: UnitProps) {
             <For each={stops}>
                 {(stop) => {
                     const state = createMemo(() => stateOf(stop, props.learning, props.at));
+                    const medal = () => ("chunk" in stop ? props.medals[stop.chunk - 1]?.medal : undefined);
                     const hasGoal = () => "chunk" in stop && stop.chunk === props.goalIn;
 
                     return (
@@ -376,7 +402,7 @@ function Unit(props: UnitProps) {
                             ref={(el) => onMount(() => props.onLight(el, stop))}
                             class={styles.stop}
                             style={{ top: `${stopTop(stop)}px`, "--x": `${stopX(stop)}px` }}
-                            aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}${hasGoal() ? ", your goal" : ""}`}
+                            aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}${medal() ? `, ${MEDAL_NAMES[medal() ?? "bronze"]} medal` : ""}${hasGoal() ? ", your goal" : ""}`}
                             aria-expanded={props.open !== null && sameStop(props.open, stop)}
                             data-state={state()}
                             onClick={() => props.onOpen(stop)}
@@ -385,6 +411,7 @@ function Unit(props: UnitProps) {
                                 <ChunkFace
                                     chunk={stop.chunk}
                                     state={state()}
+                                    medal={medal()}
                                     parts={state() === "now" ? props.parts : undefined}
                                 />
                             ) : (

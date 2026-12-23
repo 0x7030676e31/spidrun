@@ -5,9 +5,9 @@ import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
 import { listOf, whyReview } from "../../lib/words";
 import { BlanksIcon, TickIcon } from "../../ui/icons";
+import { Medal } from "../../ui/Medal";
 import { SetupPage } from "../../ui/SetupPage";
 import { Sheet } from "../../ui/Sheet";
-import { Medal } from "../result/Medal";
 import styles from "./Review.module.scss";
 
 interface ReviewProps {
@@ -21,6 +21,7 @@ export function Review(props: ReviewProps) {
     const [picked, setPicked] = createSignal<number | null>(null);
     const [choosing, setChoosing] = createSignal(false);
     const recall = () => props.overview.recall;
+    const medalOf = (chunk: number) => props.overview.medals[chunk - 1]?.medal ?? "bronze";
     const today = () => props.overview.today.day;
     const main = () =>
         recall().chunks.find(({ chunk }) => chunk === picked()) ?? nextReview(recall(), today());
@@ -43,7 +44,7 @@ export function Review(props: ReviewProps) {
                                 <h2>Today's set</h2>
                                 <div>
                                     <button type="button" onClick={() => setChoosing(true)}>
-                                        <Medal />
+                                        <Medal medal={medalOf(main().chunk)} />
                                         <Words
                                             name={`Chunk ${count(main().chunk)}`}
                                             text={whyReview(main(), today())}

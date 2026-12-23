@@ -1,0 +1,334 @@
+@use "../../styles/mixins" as *;
+
+.room {
+    --night: #10161b;
+    --open: 0;
+    --size: 190px;
+
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    // Not hidden: focus would scroll it to the panel that is still on its way.
+    overflow: clip;
+    border: 0;
+    background: radial-gradient(
+        circle at 50% 30%,
+        color-mix(in srgb, var(--rim) 62%, var(--night)),
+        color-mix(in srgb, var(--rim) 20%, var(--night)) 72%
+    );
+    color: var(--text);
+    animation: shade 220ms;
+    touch-action: none;
+    user-select: none;
+
+    &::backdrop {
+        background: none;
+    }
+
+    &[data-warm] {
+        --night: #35130a;
+    }
+
+    &[data-going] {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 200ms ease-in;
+    }
+
+    @media (max-height: 700px) {
+        --size: 130px;
+    }
+}
+
+// Above what shows of the panel; it makes room as the panel comes up.
+.stage {
+    position: absolute;
+    inset: env(safe-area-inset-top) 0 var(--peek, 150px);
+    display: grid;
+    place-items: center;
+    transform: translateY(calc(var(--open) * var(--travel, 0px) / -2));
+    transition: transform 380ms var(--ease-settle);
+}
+
+.lift {
+    position: relative;
+    scale: calc(1 - var(--open) * 0.22);
+    transition: scale 380ms var(--ease-settle);
+}
+
+.around {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    color: #fff;
+    pointer-events: none;
+    animation: shade 700ms 120ms backwards;
+}
+
+.art {
+    position: relative;
+    width: var(--size);
+    animation: arrive 460ms var(--ease-settle);
+
+    svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
+}
+
+.grip {
+    position: relative;
+    display: grid;
+    flex: none;
+    justify-items: center;
+    width: 100%;
+    padding: 26px 20px calc(18px + env(safe-area-inset-bottom) * (1 - var(--open)));
+    cursor: grab;
+
+    &::before {
+        position: absolute;
+        top: 10px;
+        width: 44px;
+        height: 5px;
+        border-radius: 9px;
+        background: var(--lock);
+        content: "";
+    }
+
+    strong {
+        font-size: 1.875rem;
+        font-weight: 1000;
+        line-height: 1.15;
+    }
+}
+
+.total {
+    color: var(--gold);
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
+}
+
+.many {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--dim);
+    font-size: 1.0625rem;
+    font-weight: 800;
+
+    // Points up, and down once the list is there.
+    svg {
+        width: 18px;
+        transform: scaleY(calc(1 - var(--open) * 2)) rotate(-90deg);
+        transition: transform 380ms var(--ease-settle);
+    }
+}
+
+.cross {
+    position: absolute;
+    top: calc(8px + env(safe-area-inset-top));
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    color: #fff;
+
+    svg {
+        width: 26px;
+    }
+}
+
+.panel {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    max-width: var(--page-width);
+    max-height: 68%;
+    margin: 0 auto;
+    border-radius: 24px 24px 0 0;
+    background: var(--bg);
+    animation: come 420ms var(--ease-settle);
+    transform: translateY(calc((1 - var(--open)) * var(--travel, 100%)));
+    transition: transform 380ms var(--ease-settle);
+
+    ul {
+        @include rows;
+
+        min-height: 0;
+        margin: 0 20px calc(20px + env(safe-area-inset-bottom));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: var(--plate);
+        touch-action: pan-y;
+        visibility: hidden;
+        transition: visibility 0s 380ms;
+
+        &[data-open] {
+            visibility: visible;
+            transition: none;
+        }
+    }
+
+    li {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 68px;
+    }
+
+    li button {
+        @include row-button;
+
+        gap: 12px;
+        min-height: 66px;
+        padding: 8px 12px;
+    }
+
+    b {
+        display: block;
+        font-weight: 1000;
+        line-height: 1.25;
+    }
+
+    small {
+        display: block;
+        color: var(--dim);
+        font-size: 0.875rem;
+        font-weight: 800;
+    }
+
+    li button > svg {
+        flex: none;
+        width: 18px;
+        color: var(--dim);
+    }
+
+    @media (max-width: 380px) {
+        ul {
+            margin-inline: 12px;
+        }
+
+        li button {
+            gap: 8px;
+            padding-inline: 8px;
+        }
+    }
+}
+
+.room[data-held] :is(.stage, .lift, .panel) {
+    transition: none;
+}
+
+.room[data-held] .panel ul {
+    visibility: visible;
+}
+
+.words {
+    flex: 1;
+    min-width: 0;
+}
+
+// The chunk from the path, at the size of a row.
+.face {
+    flex: none;
+    width: 44px;
+    height: 41px;
+
+    > span {
+        filter: none;
+        scale: 0.63;
+        transform-origin: 0 0;
+    }
+}
+
+// The medal beside its chunks, which are always there.
+@include low {
+    .stage {
+        inset: 0 50% 0 0;
+        transform: none;
+    }
+
+    .lift {
+        scale: none;
+    }
+
+    .panel {
+        left: 50%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        border-radius: 24px 0 0 24px;
+        transform: none;
+
+        ul {
+            visibility: visible;
+        }
+    }
+
+    .grip {
+        padding-top: 14px;
+        pointer-events: none;
+
+        &::before {
+            display: none;
+        }
+    }
+
+    .panel .many svg {
+        display: none;
+    }
+
+    .cross {
+        right: auto;
+        left: 8px;
+    }
+}
+
+@keyframes shade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+}
+
+@keyframes come {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .room,
+    .around,
+    .art,
+    .panel {
+        animation: none;
+    }
+
+    .room,
+    .stage,
+    .lift,
+    .panel,
+    .panel ul,
+    .many svg {
+        transition: none;
+    }
+}

@@ -96,6 +96,7 @@ export function App(props: AppProps) {
     const [place, setPlace] = createSignal(where.place);
     const [isHot, setHot] = createSignal(false);
     const [news, setNews] = createSignal<News | null>(null);
+    const [visit, setVisit] = createSignal<number | null>(null);
     const [leaving, setLeaving] = createSignal(false);
     const [spots, setSpots] = createSignal<Spot[]>([]);
     const [lit, setLit] = createSignal(false);
@@ -406,6 +407,18 @@ export function App(props: AppProps) {
                         plans={account.plans()}
                         pi={props.pi}
                         news={news()}
+                        visit={visit()}
+                        onVisit={(chunk) => {
+                            batch(() => {
+                                setVisit(chunk);
+
+                                if (chunk !== null) {
+                                    setNews(null);
+                                    setPlace(null);
+                                    setTab("learn");
+                                }
+                            });
+                        }}
                         sync={syncTrouble()}
                         syncAt={__DEV_UI__ && isDesign("sync", "line") ? "line" : "face"}
                         canSignIn={member.canSignIn}

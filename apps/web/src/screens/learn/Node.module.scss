@@ -4,6 +4,7 @@
 .check {
     --face: var(--go);
     --edge: var(--go-edge);
+    --low: var(--go-low);
 
     position: relative;
     display: block;
@@ -15,9 +16,9 @@
         letter-spacing: -0.02em;
         line-height: 1;
         text-shadow:
-            0 1px 0 var(--go-low),
-            0 2px 0 var(--go-low),
-            0 3px 0 var(--go-low);
+            0 1px 0 var(--low),
+            0 2px 0 var(--low),
+            0 3px 0 var(--low);
 
         &[data-size="middle"] {
             font-size: 1.3125rem;
@@ -105,16 +106,90 @@
     fill-opacity: 0.24;
 }
 
-// Learned: a rim of bronze, the first medal.
-.chunk[data-state="done"] {
-    --edge: #a65d2b;
+.chunk[data-medal] {
+    --edge: var(--rim-edge);
 
     .disc {
-        box-shadow: inset 0 0 0 4px #e0955a;
+        box-shadow:
+            inset 0 0 0 4px var(--inner, var(--rim)),
+            inset 0 0 0 6px var(--line-in, transparent);
     }
 
     .shine {
         transform: scale(0.84);
+    }
+}
+
+// Bronze and gold need a line to stand apart from the orange.
+:global([data-palette="ember"]) .chunk {
+    --line-in: #a84a08;
+}
+
+.chunk[data-bright] {
+    filter: drop-shadow(0 0 var(--glow) color-mix(in srgb, var(--rim) 75%, transparent));
+}
+
+.chunk[data-medal="crown"] {
+    --face: #ffb800;
+    --edge: #c97700;
+    --low: #b86a00;
+    --inner: #ffe08a;
+    --line-in: transparent;
+}
+
+.speck {
+    position: absolute;
+    z-index: 2;
+    width: 10px;
+    height: 10px;
+    background: color-mix(in srgb, var(--rim), var(--spark, #fff) 45%);
+    clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+    opacity: 0;
+    pointer-events: none;
+
+    &[data-of="emerald"],
+    &[data-of="ruby"],
+    &[data-of="sapphire"] {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        clip-path: none;
+    }
+
+    &[data-of="diamond"] {
+        width: 13px;
+        height: 13px;
+    }
+
+    &[data-of="amethyst"] {
+        width: 6px;
+        height: 12px;
+        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    }
+
+    &[data-of="ruby"] {
+        background: #ff9b6a;
+    }
+
+    &[data-of="sapphire"] {
+        width: 8px;
+        height: 8px;
+        border: 2px solid color-mix(in srgb, var(--rim), var(--spark, #fff) 45%);
+        background: none;
+    }
+
+    &[data-of="crown"] {
+        @include digits;
+
+        width: auto;
+        height: auto;
+        background: none;
+        clip-path: none;
+        color: var(--gold);
+        font-size: 0.9375rem;
+        font-style: normal;
+        font-weight: 800;
+        line-height: 1;
     }
 }
 

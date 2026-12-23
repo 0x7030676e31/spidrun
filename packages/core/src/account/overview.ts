@@ -2,6 +2,7 @@ import { daysDone, goalOn, longestIn, streakOn } from "../days/goal";
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
 import { type Level, levelAt, levelCoins, levelPay } from "../progression/level";
+import { type ChunkMedal, medalChests, medalCoins, medalsOf } from "../progression/medals";
 import { type Achievement, achievementsOf } from "../rewards/achievements";
 import { type Boosters, boostersOf } from "../rewards/boosters";
 import { type Chest, chestsFrom, claimedChests, openingId, readExtra, TIERS } from "../rewards/chests";
@@ -24,6 +25,8 @@ export interface Overview {
     today: { day: DayKey; goal: number; best: number; done: boolean };
     streak: number;
     learning: Learning;
+    /** The medal of every learned chunk, the first chunk first. */
+    medals: readonly ChunkMedal[];
     /** What needs a review. */
     recall: Recall;
     quests: Quests;
@@ -39,9 +42,9 @@ export interface Overview {
     fresh: boolean;
 }
 
-/** Every chest the player was given and didn't open. Levels give theirs without being asked. */
-function chestsLeft(level: number, ledger: Ledger): Chest[] {
-    const given = claimedChests(ledger);
+/** Every chest the player was given and didn't open. Levels and medals give theirs without being asked. */
+function chestsLeft(level: number, medals: readonly ChunkMedal[], ledger: Ledger): Chest[] {
+    const given = [...claimedChests(ledger), ...medalChests(medals)];
 
     for (let ten = 10; ten <= level; ten += 10) {
         given.push(...chestsFrom(`level:${ten}`, levelPay(ten).chests));
@@ -73,6 +76,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
     const traded = entries.reduce((sum, entry) => sum + entry.coins, 0);
     const done = daysDone(runs);
     const learning = learningOf(runs);
+    const medals = medalsOf(runs).slice(0, learning.learned);
     const recall = recallOf(runs);
     const recent = (mode: "ranked" | "mercy"): number[] =>
         runs
@@ -84,19 +88,20 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
     return {
         level,
         // Two devices can have spent the same coins before one of them signed in.
-        coins: Math.max(0, Math.floor(coins / 100) + levelCoins(level.level) + traded),
+        coins: Math.max(0, Math.floor(coins / 100) + levelCoins(level.level) + medalCoins(medals) + traded),
         best,
         recent: { ranked: recent("ranked"), mercy: recent("mercy") },
         today: { day: today, goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
         streak: streakOn(done, today),
         learning,
+        medals,
         recall,
         quests: questsOf(runs, ledger, today),
         achievements: achievementsOf(runs, ledger, {
             learned: learning.learned,
             reviews: recall.reviews,
         }),
-        chests: chestsLeft(level.level, ledger),
+        chests: chestsLeft(level.level, medals, ledger),
         boosters: boostersOf(runs, ledger),
         freezes: entries.flatMap(({ items }) => items).filter((item) => readExtra(item)?.kind === "freeze")
             .length,

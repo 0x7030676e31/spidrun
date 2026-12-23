@@ -88,6 +88,16 @@
     margin-top: -16px;
 }
 
+.named {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 10px;
+    min-width: 0;
+}
+
 .far {
     display: flex;
     flex: 1;

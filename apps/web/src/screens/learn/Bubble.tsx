@@ -1,10 +1,20 @@
-import { type Activity, CHECKPOINT_EVERY, chunkSpan, type Learning, type NextUp } from "@spidrun/core";
+import {
+    type Activity,
+    CHECKPOINT_EVERY,
+    type ChunkMedal,
+    chunkSpan,
+    type Learning,
+    type NextUp,
+} from "@spidrun/core";
 import { For, type JSX, Match, onMount, Show, Switch } from "solid-js";
 
 import { count } from "../../lib/format";
+import { xpShare, xpWords } from "../../lib/medalLook";
 import { isCalm } from "../../lib/motion";
 import { chunkDigits, digitsOf } from "../../lib/words";
+import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
+import { Medal } from "../../ui/Medal";
 import styles from "./Bubble.module.scss";
 import { type Stop, type StopState, stopTop, stopX } from "./layout";
 import type { Part } from "./Node";
@@ -14,6 +24,7 @@ interface BubbleProps {
     state: StopState;
     next: NextUp;
     learning: Learning;
+    medals: readonly ChunkMedal[];
     parts: readonly Part[];
     going: boolean;
     /** What the path scrolls in, to bring the whole bubble into view. */
@@ -79,6 +90,19 @@ function AboutChunk(props: BubbleProps & { chunk: number }) {
                 </Match>
                 <Match when={props.state === "done"}>
                     <p>{chunkDigits(chunk)}</p>
+                    <Show when={props.medals[chunk - 1]}>
+                        {(own) => (
+                            <>
+                                <span class={styles.medal}>
+                                    <Medal medal={own().medal} />
+                                </span>
+                                <div class={styles.xp}>
+                                    <Bar share={xpShare(own())} />
+                                    <p>{xpWords(own())}</p>
+                                </div>
+                            </>
+                        )}
+                    </Show>
                     <Button kind="main" onClick={practice}>
                         Practice
                     </Button>

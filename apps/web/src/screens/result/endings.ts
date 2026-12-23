@@ -10,6 +10,8 @@ import {
     nextUp,
     type Plans,
     planFor,
+    type Raise,
+    raisedIn,
     ranOut,
     retryable,
     rightFirst,
@@ -78,6 +80,7 @@ export type Ending =
 export type ResultPage =
     | Exclude<Ending, { kind: "back" }>
     | { kind: "level" }
+    | { kind: "raises"; raises: readonly Raise[] }
     | { kind: "streak" }
     | { kind: "quests" };
 
@@ -466,6 +469,8 @@ export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
     const isUp = after.level.level > before.level.level;
     const earned = isUp || after.level.into > before.level.into;
     const xp: ResultPage[] = earned ? [{ kind: "level" }] : [];
+    const raises = raisedIn(before.medals, after.medals);
+    const medals: ResultPage[] = raises.length > 0 ? [{ kind: "raises", raises }] : [];
     const streak: ResultPage[] = after.today.done && !before.today.done ? [{ kind: "streak" }] : [];
     const quests: ResultPage[] = hasNewQuest(outcome) ? [{ kind: "quests" }] : [];
 
@@ -473,19 +478,20 @@ export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
         case "back":
         case "stay":
             // Nothing was finished, so only what doesn't happen every time gets a page.
-            return [...(isUp ? xp : []), ...streak, ...quests];
+            return [...(isUp ? xp : []), ...medals, ...streak, ...quests];
         case "tally":
             return [
                 ending,
                 ...xp,
                 ...(run?.mode === "place" ? [] : medalFor(run?.learned ?? [])),
+                ...medals,
                 ...streak,
                 ...quests,
             ];
         case "offer":
             // What it asks is answered last.
-            return [...xp, ...streak, ...quests, ending];
+            return [...xp, ...medals, ...streak, ...quests, ending];
         default:
-            return [ending, ...xp, ...streak, ...quests];
+            return [ending, ...xp, ...medals, ...streak, ...quests];
     }
 }

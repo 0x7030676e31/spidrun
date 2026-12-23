@@ -222,6 +222,29 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Achievements, first visit", player: "new", place: "achievements" },
         { name: "Achievements, a year in", player: "year", place: "achievements" },
     ],
+    Medals: [
+        { name: "Profile, every medal", player: "medals", place: "profile" },
+        { name: "Profile, first medals", player: "week", place: "profile" },
+        { name: "Path, every medal", player: "medals", tab: "learn" },
+        {
+            name: "A better medal",
+            player: "near",
+            activity: { mode: "practice", chunk: 1 },
+            typing: { to: "end" },
+        },
+        {
+            name: "Three better medals",
+            player: "near",
+            activity: { mode: "ranked" },
+            typing: { to: 310, slips: 3 },
+        },
+        {
+            name: "Ten better medals",
+            player: "near",
+            activity: { mode: "ranked" },
+            typing: { to: 1010, slips: 3 },
+        },
+    ],
     Wardrobe: [
         { name: "Wardrobe", player: "month", place: "wardrobe" },
         {

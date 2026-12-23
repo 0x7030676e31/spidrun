@@ -19,14 +19,27 @@ interface Look {
     alpha: number;
 }
 
+export type Shape = "dot" | "star" | "leaf" | "petal" | "gem";
+
 interface Speck {
     color: string;
-    isStar: boolean;
+    shape: Shape;
     /** In seconds. */
     born: number;
     life: number;
     /** From its age, 0 to 1. */
     at: (k: number) => Look;
+    /** Comes back in another place when it is gone. */
+    again?: () => Speck;
+}
+
+/** Specks that keep moving around something. */
+export interface Drift {
+    move: "rise" | "fall" | "orbit" | "twinkle";
+    shape: Shape;
+    count: number;
+    /** How long each lives, in seconds. */
+    life: number;
 }
 
 export interface Aura {
@@ -34,23 +47,99 @@ export interface Aura {
     gather(ms: number, color: string): void;
     /** And bursts out: the circles light up one after another. */
     burst(color: string): void;
+    drift(drift: Drift, colors: readonly string[]): void;
     stop(): void;
 }
 
-function shape(g: Context, isStar: boolean): void {
-    g.beginPath();
-
-    if (!isStar) {
+/** Each about 10 px large, around the middle. */
+const SHAPES: Record<Shape, (g: Context) => void> = {
+    dot(g) {
         g.arc(0, 0, 4, 0, 2 * Math.PI);
-    } else {
+    },
+
+    star(g) {
         for (let i = 0; i < 8; i++) {
             const r = i % 2 === 0 ? 8 : 2.2;
             g.lineTo(r * Math.sin((i * Math.PI) / 4), -r * Math.cos((i * Math.PI) / 4));
         }
-    }
+    },
 
-    g.fill();
-}
+    leaf(g) {
+        g.moveTo(0, 8);
+        g.bezierCurveTo(-13, 0, -7, -10, 0, -4);
+        g.bezierCurveTo(7, -10, 13, 0, 0, 8);
+    },
+
+    petal(g) {
+        g.ellipse(0, 0, 3.6, 7, 0, 0, 2 * Math.PI);
+    },
+
+    gem(g) {
+        g.moveTo(0, -8);
+        g.lineTo(6, 0);
+        g.lineTo(0, 8);
+        g.lineTo(-6, 0);
+    },
+};
+
+/** Ways for one speck to go. `r` is how far the thing in the middle reaches. */
+const MOVES: Record<Drift["move"], (r: number) => Speck["at"]> = {
+    rise(r) {
+        const [x, y] = [between(-1.5, 1.5) * r, between(0.2, 1.4) * r];
+        const [sway, size] = [between(-14, 14), between(0.5, 1.2)];
+
+        return (k) => ({
+            x: x + sway * Math.sin(5 * k),
+            y: y - 1.7 * r * k,
+            size,
+            turn: 0.06 * sway * k,
+            alpha: Math.sin(Math.PI * k),
+        });
+    },
+
+    fall(r) {
+        const [x, sway, size] = [between(-1.7, 1.7) * r, between(10, 26), between(0.7, 1.4)];
+        const [from, spin] = [between(0, 6), between(-3, 3)];
+
+        return (k) => ({
+            x: x + sway * Math.sin(5 * k + from),
+            y: (4 * k - 1.9) * r,
+            size,
+            turn: from + spin * k,
+            alpha: Math.min(1, 6 * k, 4 * (1 - k)),
+        });
+    },
+
+    orbit(r) {
+        const [from, tilt] = [between(0, 2 * Math.PI), between(-0.35, 0.35)];
+        const [wide, size] = [between(1.2, 1.5) * r, between(0.6, 1.1)];
+
+        return (k) => {
+            const angle = from + 2 * Math.PI * k;
+            const [x, y] = [wide * Math.cos(angle), 0.36 * wide * Math.sin(angle)];
+
+            return {
+                x: x * Math.cos(tilt) - y * Math.sin(tilt),
+                y: x * Math.sin(tilt) + y * Math.cos(tilt),
+                size: size * (0.8 + 0.3 * Math.sin(angle)),
+                turn: angle,
+                alpha: Math.min(1, 8 * k, 8 * (1 - k)) * (0.65 + 0.35 * Math.sin(angle)),
+            };
+        };
+    },
+
+    twinkle(r) {
+        const [angle, far, size] = [between(0, 2 * Math.PI), between(0.95, 1.65) * r, between(0.7, 1.7)];
+
+        return (k) => ({
+            x: far * Math.cos(angle),
+            y: far * Math.sin(angle),
+            size: size * Math.sin(Math.PI * k),
+            turn: 0.8 * k,
+            alpha: 1,
+        });
+    },
+};
 
 /** Digits of pi on one circle, drawn once and then only turned. */
 function circle(digits: string, radius: number, sharp: number, ink: string): HTMLCanvasElement {
@@ -87,7 +176,7 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
     const g = canvas.getContext("2d");
 
     if (isCalm() || !g) {
-        return { gather() {}, burst() {}, stop() {} };
+        return { gather() {}, burst() {}, drift() {}, stop() {} };
     }
 
     const sharp = Math.min(1.5, devicePixelRatio || 1);
@@ -116,11 +205,13 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
 
     const draw = (): void => {
         const s = now();
-        specks = specks.filter(({ born, life }) => s < born + life);
+        specks = specks.flatMap((speck) =>
+            s < speck.born + speck.life ? [speck] : speck.again ? [speck.again()] : [],
+        );
         g.setTransform(sharp, 0, 0, sharp, half * sharp, half * sharp);
         g.clearRect(-half, -half, 2 * half, 2 * half);
 
-        for (const { born, life, at, color, isStar } of specks) {
+        for (const { born, life, at, color, shape } of specks) {
             const k = (s - born) / life;
 
             if (k <= 0) {
@@ -134,7 +225,9 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
             g.translate(x, y);
             g.rotate(turn);
             g.scale(size, size);
-            shape(g, isStar);
+            g.beginPath();
+            SHAPES[shape](g);
+            g.fill();
             g.restore();
         }
 
@@ -161,7 +254,7 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
 
                     return {
                         color: pick(color, i),
-                        isStar: i % 2 === 0,
+                        shape: i % 2 === 0 ? "star" : "dot",
                         born: now() + between(0, long / 2),
                         life: long / 2,
                         at(k) {
@@ -200,7 +293,7 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
 
                 return {
                     color: pick(color, i),
-                    isStar: i % 3 !== 0,
+                    shape: i % 3 !== 0 ? "star" : "dot",
                     born: now(),
                     life: between(0.7, 1.2),
                     at(k) {
@@ -224,7 +317,7 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
 
                 return {
                     color: pick(color, i),
-                    isStar: true,
+                    shape: "star",
                     born: now() + 0.3 + i * 0.12,
                     life: 1.2,
                     at: (k) => ({
@@ -238,6 +331,23 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
             });
 
             add([...shards, ...stars]);
+        },
+
+        drift({ move, shape, count, life }, colors) {
+            const speck = (i: number, born: number): Speck => {
+                const long = life * between(0.8, 1.2);
+
+                return {
+                    color: colors[i % colors.length] ?? "#fff",
+                    shape,
+                    born,
+                    life: long,
+                    at: MOVES[move](reach),
+                    again: () => speck(i, now()),
+                };
+            };
+
+            add(Array.from({ length: count }, (_, i) => speck(i, now() + (i / count) * life)));
         },
 
         stop: () => cancelAnimationFrame(frame),
