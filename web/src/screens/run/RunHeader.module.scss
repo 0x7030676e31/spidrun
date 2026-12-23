@@ -1,18 +1,15 @@
 @use "../../styles/mixins" as *;
 
 .bar {
+    position: relative;
     display: grid;
     grid-area: bar;
     // The number stays in the middle, whatever is beside it.
     grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
     gap: 8px;
     align-items: center;
-    min-height: 68px;
-    padding: 6px 6px 4px;
-
-    @media (max-height: 620px) {
-        min-height: 56px;
-    }
+    min-height: var(--bar);
+    padding: 0 6px;
 }
 
 .count {
@@ -24,7 +21,7 @@
     b {
         @include digits;
 
-        --most: 2.25rem;
+        --most: 2.125rem;
 
         // As large as fits between the lives and as much room on the other side.
         font-size: min(var(--most), (100vw - 220px) / (0.61 * var(--letters)));

@@ -122,7 +122,16 @@
     left: clamp(60px, calc(50% + var(--x)), calc(100% - 60px));
     width: 104px;
     margin-left: -52px;
-    pointer-events: none;
+
+    // He jumps instead.
+    @include pressed {
+        opacity: 1;
+        transform: none;
+    }
+
+    &:focus-visible {
+        border-radius: 40px;
+    }
 
     svg {
         display: block;

@@ -86,6 +86,13 @@ export function dayLogOf(runs: readonly Run[]): DayLog {
     };
 }
 
+/** Right digits out of all keys, in percent. Null when nothing was typed from memory. */
+export function accuracyOf(runs: readonly Run[]): number | null {
+    const digits = sum(runs, digitsIn);
+
+    return digits > 0 ? (100 * digits) / (digits + sum(runs, (run) => run.slips.length)) : null;
+}
+
 /** One number for all days between two, both included. Null when nothing on them counts. */
 export function measure(days: DayLog["days"], metric: Metric, from: DayKey, to: DayKey): number | null {
     const runs: Run[] = [];
@@ -107,13 +114,7 @@ export function measure(days: DayLog["days"], metric: Metric, from: DayKey, to: 
         return ms > 0 ? (1000 * sum(timed, (run) => run.to)) / ms : null;
     }
 
-    const digits = sum(runs, digitsIn);
-
-    if (metric === "digits" || digits === 0) {
-        return digits > 0 ? digits : null;
-    }
-
-    return (100 * digits) / (digits + sum(runs, (run) => run.slips.length));
+    return metric === "accuracy" ? accuracyOf(runs) : sum(runs, digitsIn) || null;
 }
 
 export function chartOf(log: DayLog, metric: Metric, range: Range, today: DayKey): ChartPoint[] {

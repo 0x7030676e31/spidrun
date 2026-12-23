@@ -1,9 +1,12 @@
 import type { PiDigits, Plans, Span } from "@spidrun/core";
-import { For } from "solid-js";
+import { createMemo, For } from "solid-js";
 
 import { count } from "../../lib/format";
 import styles from "./Leaf.module.scss";
-import { chunksOn, linesOf, type Mark, pieces, type View } from "./pages";
+import { chunksOn, GAP, linesOf, type Mark, pieces, type View, widthOf } from "./pages";
+
+/** Five groups of five, in em. */
+const MOST = 17.5;
 
 interface LeafProps {
     ref: HTMLElement;
@@ -21,9 +24,23 @@ export function Leaf(props: LeafProps) {
     const status = (chunk: number): string =>
         chunk > props.current ? "Not learned yet" : chunk === props.current ? "Learning now" : "";
 
+    /** One size for the whole page. A line of the player's own that would make it tiny takes two rows instead. */
+    const ems = createMemo(() =>
+        Math.min(
+            MOST,
+            widthOf(chunksOn(props.page).flatMap((chunk) => linesOf(chunk, props.view, props.plans))),
+        ),
+    );
+
     return (
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: what scrolls has to be reachable with a keyboard.
-        <section ref={props.ref} class={styles.leaf} tabIndex={0} aria-label="Digits of pi">
+        <section
+            ref={props.ref}
+            class={styles.leaf}
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: what scrolls has to be reachable with a keyboard.
+            tabIndex={0}
+            aria-label="Digits of pi"
+            style={{ "--ems": ems(), "--gap": `${GAP}em` }}
+        >
             <For each={chunksOn(props.page)}>
                 {(chunk) => (
                     <div data-chunk={chunk}>

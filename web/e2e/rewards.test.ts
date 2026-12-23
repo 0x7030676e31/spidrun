@@ -237,7 +237,7 @@ test("achievements are told after a run, claimed together, and claimed only once
     const { page, errors } = await openApp(site, context);
     await firstRun(page, 60);
     await endRun(page);
-    expect(await page.getByText("Without a slip").textContent()).toContain("50");
+    await page.getByText("1 achievement reached").waitFor();
     await pastResult(page, "Done");
 
     await page.getByRole("button", { name: /^Profile/ }).click();

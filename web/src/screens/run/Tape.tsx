@@ -27,6 +27,8 @@ const KEPT = 12;
 /** Where the first line sits and how far down it goes from there, in parts of the height. After that the lines move up. */
 const FIRST_AT = 0.3;
 const LOWEST_AT = 0.6;
+/** Above pi's first line once there is more to see than fits, in px. */
+const ABOVE = 8;
 /** Lines are drawn this far above and below what is seen, in parts of the height. */
 const SPARE = 0.6;
 
@@ -117,13 +119,20 @@ function Lines(props: TapeProps & { start: number }) {
             ? Math.max(38, (height() - 5 * LINE) / 2 + 12) - topOf(startLine)
             : height() * 0.52 - LINE / 2 - topOf(current());
 
-    /** Above the very first line. */
-    const room = () => Math.round(FIRST_AT * height() - LINE / 2);
     /** Where the line being typed is seen. */
     const lineTop = () =>
-        Math.min(room() + topOf(current()) - topOf(startLine), Math.round(LOWEST_AT * height() - LINE / 2));
-    /** How far to scroll for that, which is also as far as it goes. */
+        Math.max(
+            ABOVE,
+            Math.min(
+                Math.round(FIRST_AT * height() - LINE / 2) + topOf(current()) - topOf(startLine),
+                Math.round(LOWEST_AT * height() - LINE / 2),
+            ),
+        );
+    /** Above the very first line. It goes before anything scrolls, so scrolling back ends right at that line. */
+    const room = createMemo(() => Math.max(ABOVE, lineTop() - topOf(current())));
+    /** How far to scroll for the line being typed, which is also as far as it goes. */
     const target = createMemo(() => (scrolls ? room() + topOf(current()) - lineTop() : 0));
+    let roomBefore = 0;
 
     const lines = createMemo(() => {
         const last = session().to;
@@ -191,9 +200,11 @@ function Lines(props: TapeProps & { start: number }) {
     };
 
     const follow = (glides: boolean): void => {
-        const from = new DOMMatrix(getComputedStyle(roll).transform).m42 - tape.scrollTop;
+        const from = new DOMMatrix(getComputedStyle(roll).transform).m42 + roomBefore - tape.scrollTop;
         const most = SPARE * height();
-        const by = Math.max(-most, Math.min(most, from + target()));
+        const by = Math.max(-most, Math.min(most, from + target() - room()));
+
+        roomBefore = room();
 
         isHeld = false;
         // Without this a flick that is still going would carry on from here.
@@ -216,9 +227,9 @@ function Lines(props: TapeProps & { start: number }) {
 
     if (scrolls) {
         createEffect(
-            on([target, height], ([, now], before) => {
-                if (before?.[1] === now || !isBack()) {
-                    follow(before?.[1] === now);
+            on([target, room, height], ([, , now], before) => {
+                if (before?.[2] === now || !isBack()) {
+                    follow(before?.[2] === now);
                 }
             }),
         );
@@ -264,7 +275,11 @@ function Lines(props: TapeProps & { start: number }) {
             data-scrolls={scrolls || undefined}
             data-back={isBack() || undefined}
             style={
-                scrolls ? { "--fade": `${isBack() ? 28 : Math.max(0, Math.round(0.8 * lineTop()))}px` } : {}
+                scrolls
+                    ? {
+                          "--fade": `${isBack() ? (seen() > ABOVE ? 28 : 0) : Math.max(0, Math.round(0.8 * lineTop()))}px`,
+                      }
+                    : {}
             }
             onPointerDown={() => {
                 isHeld = true;
@@ -296,7 +311,7 @@ function Lines(props: TapeProps & { start: number }) {
                 data-still={height() === 0 || undefined}
                 style={
                     scrolls
-                        ? { top: `${room()}px`, height: `${target() - room() + height()}px` }
+                        ? { top: `${room()}px`, height: `${target() + height() - room()}px` }
                         : { transform: `translateY(${Math.round(rollTo())}px)` }
                 }
             >

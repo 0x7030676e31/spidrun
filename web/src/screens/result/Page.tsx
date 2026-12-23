@@ -22,7 +22,7 @@ interface PageProps extends ResultProps {
 export function Page(props: PageProps) {
     let art!: HTMLDivElement;
     let words!: HTMLDivElement;
-    let facts!: HTMLDivElement;
+    let facts: HTMLDivElement | undefined;
     const [ready, setReady] = createSignal(isCalm());
 
     onMount(() => {
@@ -39,7 +39,11 @@ export function Page(props: PageProps) {
         }
 
         comeIn(words, 260);
-        comeIn(facts, 420);
+
+        if (facts) {
+            comeIn(facts, 420);
+        }
+
         feedback("score");
         const timer = setTimeout(() => setReady(true), READY);
         onCleanup(() => clearTimeout(timer));
@@ -63,9 +67,11 @@ export function Page(props: PageProps) {
                     <p>{props.words.text}</p>
                     <Show when={props.words.note}>{(note) => <p class={styles.note}>{note()}</p>}</Show>
                 </div>
-                <div ref={facts} class={styles.facts}>
-                    <Facts outcome={props.outcome} without={props.isNext} />
-                </div>
+                <Show when={!props.isNext}>
+                    <div ref={facts} class={styles.facts}>
+                        <Facts outcome={props.outcome} />
+                    </div>
+                </Show>
             </div>
             <Actions {...props} ready={ready()} />
         </main>

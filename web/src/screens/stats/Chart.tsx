@@ -12,13 +12,12 @@ import {
 import { createEffect, createMemo, createSignal, Index, on, onCleanup, onMount, Show } from "solid-js";
 
 import { shortDate, weekdayName } from "../../lib/calendar";
-import { isCalm } from "../../lib/motion";
 import { CloseIcon } from "../../ui/icons";
 import { onKey } from "../../ui/onKey";
 import { Segments } from "../../ui/Segments";
 import styles from "./Chart.module.scss";
 import { heightOf, marksOf, scaleOf } from "./scale";
-import { amountOf, caption, METRIC_NAMES, RANGE_NAMES, unitOf } from "./words";
+import { amountOf, caption, METRIC_NAMES, RANGE_NAMES, RANGE_SHORT, unitOf } from "./words";
 
 /** A tap this close to the one that is picked lets it go, in px. */
 const NEAR = 14;
@@ -38,7 +37,6 @@ interface ChartProps {
 /** A bar for each day or week for amounts, a line for rates. Slide along it to read one. */
 export function Chart(props: ChartProps) {
     let section!: HTMLElement;
-    let head!: HTMLDivElement;
     let plot!: HTMLDivElement;
     let area!: HTMLDivElement;
     const [picked, setPicked] = createSignal<number | null>(null);
@@ -130,27 +128,28 @@ export function Chart(props: ChartProps) {
         onCleanup(() => document.removeEventListener("pointerdown", away));
     });
 
-    createEffect(
-        on(
-            [metric, range],
-            () => {
-                setPicked(null);
-
-                if (!isCalm()) {
-                    head.animate({ opacity: [0.2, 1] }, { duration: 160, easing: "ease-out" });
-                }
-            },
-            { defer: true },
-        ),
-    );
+    createEffect(on([metric, range], () => setPicked(null), { defer: true }));
 
     return (
         <section
             ref={section}
             class={styles.chart}
-            aria-label="How it goes"
+            aria-label="Progress"
             onPointerLeave={(event) => event.pointerType === "mouse" && setPicked(null)}
         >
+            <header class={styles.top}>
+                <h2>Progress</h2>
+                <Segments
+                    bare
+                    kind="plain"
+                    title="How far back"
+                    options={RANGES}
+                    name={(id) => RANGE_SHORT[id]}
+                    says={(id) => RANGE_NAMES[id]}
+                    picked={range()}
+                    onPick={setRange}
+                />
+            </header>
             <Segments
                 bare
                 title="What to show"
@@ -159,7 +158,7 @@ export function Chart(props: ChartProps) {
                 picked={metric()}
                 onPick={setMetric}
             />
-            <div ref={head} class={styles.head}>
+            <div class={styles.head}>
                 <p class={styles.number}>
                     <Show when={shown()} fallback="–">
                         {(value) => (
@@ -213,15 +212,6 @@ export function Chart(props: ChartProps) {
                     </button>
                 </Show>
             </div>
-            <Segments
-                bare
-                kind="plain"
-                title="How far back"
-                options={RANGES}
-                name={(id) => RANGE_NAMES[id]}
-                picked={range()}
-                onPick={setRange}
-            />
             <div
                 ref={plot}
                 class={styles.plot}
@@ -264,7 +254,7 @@ export function Chart(props: ChartProps) {
                                             <i
                                                 style={{
                                                     "--y": `${heightOf(value(), scale())}%`,
-                                                    "--wait": `${Math.min(8, 240 / points().length) * i}ms`,
+                                                    "--wait": `${Math.min(5, 120 / points().length) * i}ms`,
                                                 }}
                                             />
                                         )}

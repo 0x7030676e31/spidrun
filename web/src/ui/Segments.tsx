@@ -12,6 +12,8 @@ interface SegmentsProps<Id extends string | number> {
     options: readonly Id[];
     /** What to write on one, when it isn't the option itself. */
     name?: (id: Id) => string;
+    /** The whole name, when what is written is short for it. */
+    says?: (id: Id) => string;
     picked: Id;
     onPick: (id: Id) => void;
 }
@@ -50,6 +52,7 @@ export function Segments<Id extends string | number>(props: SegmentsProps<Id>) {
                         <button
                             type="button"
                             role="radio"
+                            aria-label={props.says?.(id)}
                             aria-checked={props.picked === id}
                             tabIndex={props.picked === id ? 0 : -1}
                             onClick={() => props.onPick(id)}

@@ -49,14 +49,14 @@
     }
 
     @include low {
-        --digit: min(17px, (100vw - 340px) / 20);
+        --digit: min(17px, (100vw - 352px) / 20);
     }
 }
 
 .roll {
     position: absolute;
     top: 0;
-    left: calc(50% + 11px);
+    left: 50%;
     width: calc(20 * var(--digit) + var(--gap));
     margin-left: calc(-10 * var(--digit) - var(--gap) / 2);
     transition: transform 360ms cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -105,6 +105,7 @@
         height: 36px;
     }
 
+    // It hangs into the margin, so the digits have as much room on both sides.
     em {
         position: absolute;
         right: calc(100% + 1px);

@@ -1,4 +1,4 @@
-import { CHUNK, chunkSpan, type Plans, planFor, type Span, sectionsOf } from "@spidrun/core";
+import { CHUNK, chunkSpan, type Plans, planFor, type Span, sectionsOf, sizeOf } from "@spidrun/core";
 
 /** How the digits are set apart: so many at a time, or the way the player learns them. */
 export type View = "5" | "10" | "mine";
@@ -28,6 +28,20 @@ export function linesOf(chunk: number, view: View, plans: Plans): Span[][] {
 
             return [from, from + size - 1];
         }),
+    );
+}
+
+/** What a digit and the gap between two groups take, in em. */
+const DIGIT = 0.602;
+export const GAP = 0.6;
+
+/** How wide the longest of these lines is, in em, so the digits can be as large as the page lets them. */
+export function widthOf(lines: readonly (readonly Span[])[]): number {
+    return Math.max(
+        ...lines.map(
+            (groups) =>
+                DIGIT * groups.reduce((sum, group) => sum + sizeOf(group), 0) + GAP * (groups.length - 1),
+        ),
     );
 }
 

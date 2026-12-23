@@ -16,6 +16,8 @@ interface TopBarProps {
     /** What to say on the portrait about the copy in the account, if anything. */
     sync: SyncWords | null;
     onStreak: () => void;
+    onCoins: () => void;
+    onBest: () => void;
     onProfile: () => void;
 }
 
@@ -35,19 +37,25 @@ export function TopBar(props: TopBarProps) {
                 <FlameIcon lit={me().today.done ? heatOf(me().streak).icon : null} />
                 <b data-stat="streak">{count(me().streak)}</b>
             </button>
-            <span class={styles.stat} role="img" aria-label={`${count(me().coins)} decimals`}>
+            <button
+                type="button"
+                class={styles.stat}
+                aria-label={`${count(me().coins)} decimals to spend`}
+                onClick={() => props.onCoins()}
+            >
                 <CoinIcon />
                 <b data-stat="coins">{count(coins())}</b>
-            </span>
-            <span
+            </button>
+            <button
+                type="button"
                 class={styles.stat}
                 data-off={me().best.ranked === 0 || undefined}
-                role="img"
                 aria-label={`Best ranked run: ${count(me().best.ranked)} digits`}
+                onClick={() => props.onBest()}
             >
                 <TrophyIcon won={me().best.ranked > 0} />
                 <b data-stat="best">{count(me().best.ranked)}</b>
-            </span>
+            </button>
             <button
                 type="button"
                 class={styles.me}

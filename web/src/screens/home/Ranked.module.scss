@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 .goal {
     display: grid;
     grid-template-columns: 84px minmax(0, 1fr);
@@ -91,13 +93,7 @@
         height: 100%;
         border-radius: 99px;
         background: var(--go);
-        animation: fill 480ms var(--ease-settle) 160ms backwards;
-    }
-}
-
-@keyframes fill {
-    from {
-        width: 0;
+        @include settle-in;
     }
 }
 
@@ -109,7 +105,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .track i,
     .goal[data-reached] h1 svg {
         animation: none;
     }

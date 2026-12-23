@@ -13,6 +13,11 @@ export function duration(ms: number): string {
         : `${Math.floor(minutes / 60)}:${pad(minutes % 60)}:${pad(seconds % 60)}`;
 }
 
+/** "100%" or "98.4%", never rounded up to all of it. */
+export function percent(share: number): string {
+    return share === 100 ? "100%" : `${(Math.floor(share * 10) / 10).toFixed(1)}%`;
+}
+
 /** Digits per second with one decimal. */
 export function pace(digits: number, ms: number): string {
     return ((1000 * digits) / Math.max(1, ms)).toFixed(1);

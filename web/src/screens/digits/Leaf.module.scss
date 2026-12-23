@@ -7,12 +7,22 @@
     overscroll-behavior: contain;
     padding: 0 var(--s4) calc(24px + env(safe-area-inset-bottom));
 
+    // Beside each line: where it starts.
+    --at: 50px;
+
     &[data-gone] {
         pointer-events: none;
     }
 
     &:focus-visible {
         outline-offset: -4px;
+    }
+
+    // No wider than its digits can be large.
+    > div {
+        container-type: inline-size;
+        max-width: 480px;
+        margin: 0 auto;
     }
 
     h2 {
@@ -33,7 +43,7 @@
 
     p {
         display: grid;
-        grid-template-columns: 52px minmax(0, 1fr);
+        grid-template-columns: var(--at) minmax(0, 1fr);
         align-items: baseline;
 
         > small {
@@ -48,11 +58,11 @@
 
             display: flex;
             flex-wrap: wrap;
-            column-gap: 0.45em;
-            // Twenty digits always fit beside their number.
-            font-size: min(1.1875rem, (100vw - 88px) / 13.6);
-            font-weight: 700;
-            line-height: 1.75;
+            column-gap: var(--gap);
+            // As large as the longest line on the page lets them be.
+            font-size: calc((100cqw - var(--at) - 1px) / var(--ems));
+            font-weight: 600;
+            line-height: 1.6;
 
             > span {
                 min-width: 0;
@@ -65,11 +75,6 @@
     [data-view="mine"] {
         + [data-view="mine"] {
             margin-top: 6px;
-        }
-
-        // Five groups of five still fit on one.
-        > span {
-            font-size: min(1.1875rem, (100vw - 88px) / 17.2);
         }
     }
 

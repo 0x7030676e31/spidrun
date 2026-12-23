@@ -107,10 +107,16 @@ interface HomeProps extends QuestActions {
 export function Home(props: HomeProps) {
     let content!: HTMLDivElement;
     const shown = createMemo(() => props.page ?? props.tab);
+    /** The page the wardrobe was opened from; the coins above open it from anywhere. */
+    let shopFrom: Page | null = "profile";
     const at = (id: Tab | Page): number => ORDER.indexOf(id);
 
     createEffect(
         on(shown, (now, before) => {
+            if (now === "wardrobe" && before) {
+                shopFrom = isPage(before) ? before : null;
+            }
+
             const from = before && at(before) > at(now) ? -16 : 16;
             comeIn(content, 0, before ? `translateX(${from}px)` : "translateY(14px)", 240);
         }),
@@ -140,6 +146,8 @@ export function Home(props: HomeProps) {
                     overview={props.overview}
                     sync={props.syncAt === "face" ? props.sync : null}
                     onStreak={() => props.onOpen("streak")}
+                    onCoins={() => props.onOpen("wardrobe")}
+                    onBest={() => props.onTab("ranked")}
                     onProfile={() => props.onOpen("profile")}
                 />
                 <SyncLine
@@ -204,7 +212,7 @@ export function Home(props: HomeProps) {
                                 worn={props.worn}
                                 onWear={(worn) => props.onPrefer({ worn })}
                                 onBuy={props.onBuy}
-                                onBack={() => props.onOpen("profile")}
+                                onBack={() => props.onOpen(shopFrom)}
                             />
                         </Match>
                         <Match when={props.page === "settings"}>

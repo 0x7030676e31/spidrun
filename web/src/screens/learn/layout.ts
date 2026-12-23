@@ -18,6 +18,9 @@ const SWAY = [0, -46, -70, -46, 0, 46, 70, 46];
 /** A stop on the path: a chunk, or the checkpoint after a unit. */
 export type Stop = { chunk: number } | { checkpoint: number };
 
+/** What can be pressed on the path: a stop, or Rho next to the one he is at. */
+export type Pressed = Stop | "rho";
+
 export const unitOfChunk = (chunk: number): number => Math.floor((chunk - 1) / CHECKPOINT_EVERY);
 
 export function unitTop(unit: number): number {

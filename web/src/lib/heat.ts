@@ -18,15 +18,15 @@ export interface Heat {
 const FIRST: Heat = {
     from: 1,
     paint: [
-        ["#ff9a1f", "#ff6a13"],
-        ["#ffb733", "#ff9518"],
+        ["#ff9422", "#ff6f0f"],
+        ["#ffb13a", "#ff8f1a"],
         ["#ffd84a", "#fff0a0"],
     ],
     ink: "#ff9600",
     edge: "#e46b00",
     glow: "255 150 30",
     sparks: ["#ffd84a", "#ff9a1f", "#ff6a13"],
-    icon: ["#ff9600", "#ffd43b"],
+    icon: ["#ff8a00", "#ffd43b"],
 };
 
 /** The longer the streak, the hotter it burns: orange, red-hot, gold, blue, then violet. */
@@ -35,28 +35,28 @@ const HEATS: readonly Heat[] = [
     {
         from: 7,
         paint: [
-            ["#ff5a3c", "#e3260c"],
-            ["#ff8a2a", "#ff5418"],
-            ["#ffd04a", "#fff0a0"],
+            ["#ff3d3d", "#cf1020"],
+            ["#ff6a4a", "#f5302c"],
+            ["#ffb25a", "#ffe0a0"],
         ],
-        ink: "#ff4b2b",
-        edge: "#c2270b",
-        glow: "255 80 40",
-        sparks: ["#ffd04a", "#ff8a2a", "#ff4b2b"],
-        icon: ["#ff4b2b", "#ffb43b"],
+        ink: "#ff3b3b",
+        edge: "#b50f1c",
+        glow: "255 55 55",
+        sparks: ["#ffb25a", "#ff6a4a", "#ff3b3b"],
+        icon: ["#f5302c", "#ffa65a"],
     },
     {
         from: 30,
         paint: [
-            ["#ffc21f", "#ff9800"],
-            ["#ffdc4a", "#ffbd1f"],
-            ["#fff6c4", "#ffffff"],
+            ["#ffe04a", "#f7bd00"],
+            ["#fff08a", "#ffd92e"],
+            ["#fffbe0", "#ffffff"],
         ],
-        ink: "#f5a400",
-        edge: "#c97a00",
-        glow: "255 200 40",
-        sparks: ["#fff6c4", "#ffdc4a", "#ffb31f"],
-        icon: ["#ffb000", "#fff1a8"],
+        ink: "#f2b900",
+        edge: "#b88600",
+        glow: "255 220 60",
+        sparks: ["#fffbe0", "#fff08a", "#ffd92e"],
+        icon: ["#ffcf0a", "#fffbe0"],
     },
     {
         from: 100,

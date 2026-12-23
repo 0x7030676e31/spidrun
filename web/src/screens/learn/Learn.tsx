@@ -30,6 +30,7 @@ import styles from "./Learn.module.scss";
 import {
     besideX,
     hasMore,
+    type Pressed,
     pathHeight,
     type Stop,
     shownUnits,
@@ -67,7 +68,7 @@ interface LearnProps {
 }
 
 const sameList = (a: readonly number[], b: readonly number[]): boolean => a.join() === b.join();
-const sameStop = (a: Stop, b: Stop): boolean => JSON.stringify(a) === JSON.stringify(b);
+const sameStop = (a: Pressed, b: Pressed): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** When each chunk just shown to be known lights up, in ms. They come faster and faster. */
 function lightTimes(chunks: readonly number[]): Map<number, number> {
@@ -85,7 +86,7 @@ function lightTimes(chunks: readonly number[]): Map<number, number> {
 
 export function Learn(props: LearnProps) {
     let scroll!: HTMLDivElement;
-    let rho!: HTMLDivElement;
+    let rho!: HTMLButtonElement;
     const news = untrack(() => props.news);
     const born = performance.now();
     const next = createMemo(() => nextUp(props.learning, props.plans));
@@ -94,7 +95,7 @@ export function Learn(props: LearnProps) {
     const lights = lightTimes(news && news.learned.length > 1 ? news.learned : []);
     const [top, setTop] = createSignal(0);
     const [height, setHeight] = createSignal(0);
-    const [open, setOpen] = createSignal<Stop | null>(null);
+    const [open, setOpen] = createSignal<Pressed | null>(null);
     const [listing, setListing] = createSignal(false);
     const [editing, setEditing] = createSignal<number | null>(null);
     // The ring first shows the sections as they were, and then fills up to what is done now.
@@ -221,6 +222,10 @@ export function Learn(props: LearnProps) {
         }
     };
 
+    const press = (what: Pressed): void => {
+        setOpen((now) => (now && sameStop(now, what) ? null : what));
+    };
+
     const start = (activity: Activity): void => {
         setOpen(null);
         props.onStart(activity);
@@ -243,7 +248,12 @@ export function Learn(props: LearnProps) {
                 class={styles.scroll}
                 onScroll={() => setTop(scroll.scrollTop)}
                 onClick={(event) => {
-                    if (!(event.target as Element).closest("button, [data-bubble]")) {
+                    // By now what was tapped may be drawn anew, like Rho, so the way it came counts.
+                    const isOnSomething = event
+                        .composedPath()
+                        .some((el) => el instanceof Element && el.matches("button, [data-bubble]"));
+
+                    if (!isOnSomething) {
                         setOpen(null);
                     }
                 }}
@@ -260,30 +270,38 @@ export function Learn(props: LearnProps) {
                                 open={open()}
                                 goalIn={props.goal === null ? null : chunkOf(props.goal)}
                                 onLight={light}
-                                onOpen={(stop) =>
-                                    setOpen((now) => (now && sameStop(now, stop) ? null : stop))
-                                }
+                                onOpen={press}
                             />
                         )}
                     </For>
-                    <div
+                    <button
                         ref={rho}
+                        type="button"
                         class={styles.rho}
                         style={{ top: `${stopTop(at()) - 6}px`, "--x": `${besideX(at())}px` }}
-                        aria-hidden="true"
+                        aria-label="Rho"
+                        aria-expanded={open() === "rho"}
+                        onClick={() => {
+                            press("rho");
+
+                            if (open() === "rho") {
+                                cheer(rho, 0);
+                            }
+                        }}
                     >
-                        <Rho mood={news ? "cheer" : "waving"} />
-                    </div>
+                        <Rho mood={open() === "rho" ? "happy" : news ? "cheer" : "waving"} />
+                    </button>
                     <Show when={hasMore(units())}>
                         <p class={styles.more} style={{ top: `${unitTop(units()) + 20}px` }}>
                             More opens at digit {count((units() - 1) * CHECKPOINT_EVERY * 100 + 1)}
                         </p>
                     </Show>
                     <Show when={bubble.shown()} keyed>
-                        {(stop) => (
+                        {(what) => (
                             <Bubble
-                                stop={stop}
-                                state={stateOf(stop, props.learning, at())}
+                                about={what}
+                                at={at()}
+                                state={what === "rho" ? "now" : stateOf(what, props.learning, at())}
                                 next={next()}
                                 learning={props.learning}
                                 medals={props.medals}
@@ -368,7 +386,7 @@ interface UnitProps {
     medals: readonly ChunkMedal[];
     at: Stop;
     parts: readonly Part[];
-    open: Stop | null;
+    open: Pressed | null;
     /** The chunk with the player's goal in it, where a flag stands. */
     goalIn: number | null;
     onLight: (el: HTMLElement, stop: Stop) => void;

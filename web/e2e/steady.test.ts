@@ -88,6 +88,9 @@ test("what was typed can be looked at again, and the next key goes back", async 
     await page.mouse.move(200, 300);
     await page.mouse.wheel(0, -4000);
     await expect.poll(() => first.isVisible()).toBe(true);
+    // The first line of pi is the end of it, with no empty space above.
+    const top = (await page.locator("[data-scrolls]").boundingBox())?.y ?? 0;
+    await expect.poll(async () => ((await first.boundingBox())?.y ?? 0) - top).toBeLessThan(24);
     expect(await line()).toBeGreaterThan(resting + 200);
 
     await type(page, 401, 401);
@@ -108,6 +111,52 @@ test("reaching the goal moves nothing at the top of a run", async () => {
     await page.waitForTimeout(900);
 
     expect(Math.abs((await middle()) - before)).toBeLessThanOrEqual(1);
+    expect(errors).toEqual([]);
+});
+
+test("Peek is level with the way out in every mode, and the digits have even margins", async () => {
+    const { page, errors } = await openApp(site, context);
+    const middleOf = async (name: string) => {
+        const box = await button(page, name).boundingBox();
+
+        return { x: Math.round((box?.x ?? 0) + 24), y: Math.round((box?.y ?? 0) + 24) };
+    };
+
+    await showKnown(page, 130);
+    await button(page, "Chunk 1, learned, Bronze medal").click();
+    await button(page, "Practice").click();
+    await button(page, "Peek at this group").waitFor();
+    await page.waitForTimeout(400);
+    const inPractice = await middleOf("Peek at this group");
+    expect(inPractice.y).toBe((await middleOf("Leave")).y);
+
+    await type(page, 1, 20);
+    const digits = await page.locator("[data-pos='1'], [data-pos='20']").evaluateAll((all) => {
+        const [first, last] = all.map((el) => el.getBoundingClientRect());
+
+        return [first?.left ?? 0, innerWidth - (last?.right ?? 0)];
+    });
+    expect(Math.abs((digits[0] ?? 0) - (digits[1] ?? 99))).toBeLessThanOrEqual(1);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").getByRole("button").first().waitFor();
+    expect(errors).toEqual([]);
+});
+
+test("Rho and everything in the top bar can be pressed", async () => {
+    const { page, errors } = await openApp(site, context);
+    await showKnown(page, 130);
+    await button(page, "Rho").click();
+    await button(page, "Continue").waitFor();
+    await button(page, "Rho").click();
+    await button(page, "Continue").waitFor({ state: "detached" });
+
+    await page.getByRole("button", { name: /decimals to spend$/ }).click();
+    await page.getByRole("heading", { name: "Wardrobe" }).waitFor();
+    await button(page, "Back").click();
+    await button(page, "Rho").waitFor();
+    await page.getByRole("button", { name: /^Best ranked run/ }).click();
+    await button(page, "Start a run").waitFor();
     expect(errors).toEqual([]);
 });
 

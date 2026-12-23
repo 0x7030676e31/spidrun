@@ -5,7 +5,6 @@ import { count } from "../../lib/format";
 import { isBright, metalStyle } from "../../lib/medalLook";
 import type { StopState } from "./layout";
 import styles from "./Node.module.scss";
-import { RING_LENGTH, ringPath } from "./ring";
 
 const DIAMOND =
     "M23.7 6.9Q39 -6 54.3 6.9L68.7 19.1Q84 32 68.7 44.9L54.3 57.1Q39 70 23.7 57.1L9.3 44.9Q-6 32 9.3 19.1Z";
@@ -87,8 +86,21 @@ export function CheckpointFace(props: FaceProps & { index: number }) {
     );
 }
 
-/** Between two arcs, in px, with their round ends in it. */
-const HALF_GAP = 7;
+/** The ring is a plain circle round the middle of the button, in px. */
+const RADIUS = 43.5;
+const MIDDLE = { x: 35, y: 32.5 };
+/** Half of what is between two arcs, with their round ends in it. */
+const HALF_GAP = 0.16;
+
+/** From one angle to another, clockwise from the top. */
+function arcPath(from: number, to: number): string {
+    const [a, b] = [from, to].map(
+        (angle) =>
+            `${(MIDDLE.x + RADIUS * Math.sin(angle)).toFixed(2)} ${(MIDDLE.y - RADIUS * Math.cos(angle)).toFixed(2)}`,
+    );
+
+    return `M${a}A${RADIUS} ${RADIUS} 0 ${to - from > Math.PI ? 1 : 0} 1 ${b}`;
+}
 
 /** An arc for each section, as long as its digits. Once all are done the gaps close. */
 function Ring(props: { parts: readonly Part[] }) {
@@ -98,10 +110,10 @@ function Ring(props: { parts: readonly Part[] }) {
 
         return props.parts.map(({ digits, done }) => {
             const from = at;
-            at += (RING_LENGTH * digits) / whole;
-            const gap = props.parts.length > 1 ? Math.min(HALF_GAP, 0.3 * (at - from)) : 0.05;
+            at += (2 * Math.PI * digits) / whole;
+            const gap = props.parts.length > 1 ? Math.min(HALF_GAP, 0.3 * (at - from)) : 0.001;
 
-            return { done, path: ringPath(from + gap, at - gap), join: ringPath(at - gap, at + gap) };
+            return { done, path: arcPath(from + gap, at - gap), join: arcPath(at - gap, at + gap) };
         });
     };
     const isWhole = () => props.parts.every(({ done }) => done === 1);
@@ -109,7 +121,7 @@ function Ring(props: { parts: readonly Part[] }) {
     return (
         <svg
             class={styles.ring}
-            viewBox="-14 -14 98 93"
+            viewBox="-14 -16.5 98 98"
             data-whole={isWhole() || undefined}
             aria-hidden="true"
         >

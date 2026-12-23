@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Outcome } from "../src/account/account";
 import { type Ending, pagesOf } from "../src/screens/result/endings";
+import { factsOf } from "../src/screens/result/Facts";
 
 const TALLY: Ending = {
     kind: "tally",
@@ -79,5 +80,31 @@ describe("the pages of a result", () => {
         expect(kinds({ xp: [0, 12] }, { kind: "back" })).toEqual([]);
         expect(kinds({ xp: [390, 402], lit: true }, { kind: "back" })).toEqual(["level", "streak"]);
         expect(kinds({ xp: [390, 402] }, { kind: "stay" })).toEqual(["level"]);
+    });
+});
+
+describe("the numbers of a session", () => {
+    const played = (mode: Run["mode"], slips: number[] = []) => {
+        const { run } = outcome({ mode });
+
+        return run ? factsOf({ ...run, ms: 50_000, earned: [[1, 100]], slips }) : [];
+    };
+
+    test("there are always at least two, each with what it is", () => {
+        expect(played("ranked", [7])).toEqual([
+            ["0:50", "time"],
+            ["2.0", "per second"],
+            ["99.0%", "correct"],
+        ]);
+        expect(played("learn")).toEqual([
+            ["0:50", "time"],
+            ["100", "from memory"],
+            ["100%", "correct"],
+        ]);
+    });
+
+    test("where one slip ends it, how much was right goes without saying", () => {
+        expect(played("pass").map(([, label]) => label)).toEqual(["time", "per second"]);
+        expect(played("mercy", [101]).map(([, label]) => label)).toEqual(["time", "per second"]);
     });
 });

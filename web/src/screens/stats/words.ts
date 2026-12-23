@@ -16,6 +16,14 @@ export const RANGE_NAMES: Record<Range, string> = {
     365: "1 year",
 };
 
+/** Where there is only room for a few letters. */
+export const RANGE_SHORT: Record<Range, string> = {
+    7: "7d",
+    30: "30d",
+    90: "90d",
+    365: "1y",
+};
+
 export const MODE_NAMES: Record<Mode, string> = {
     learn: "Lesson",
     pass: "Perfect pass",

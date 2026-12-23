@@ -250,3 +250,19 @@
         }
     }
 }
+
+// A bar settles into its length when it appears: enough to be felt, too little to draw the eye.
+@mixin settle-in {
+    @keyframes settle-in {
+        from {
+            transform: scaleX(0.9);
+        }
+    }
+
+    animation: settle-in 420ms var(--ease-settle) backwards;
+    transform-origin: 0 50%;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}

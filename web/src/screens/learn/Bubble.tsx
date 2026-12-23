@@ -16,11 +16,13 @@ import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Medal } from "../../ui/Medal";
 import styles from "./Bubble.module.scss";
-import { type Stop, type StopState, stopTop, stopX } from "./layout";
+import { besideX, type Pressed, type Stop, type StopState, stopTop, stopX } from "./layout";
 import type { Part } from "./Node";
 
 interface BubbleProps {
-    stop: Stop;
+    about: Pressed;
+    /** Where the player is. */
+    at: Stop;
     state: StopState;
     next: NextUp;
     learning: Learning;
@@ -33,10 +35,11 @@ interface BubbleProps {
     onEdit: (chunk: number) => void;
 }
 
-/** What a stop on the path offers, right under it. */
+/** What a stop on the path offers, or what Rho says, right under it. */
 export function Bubble(props: BubbleProps) {
     let bubble!: HTMLDivElement;
-    const { stop } = props;
+    const { about, at } = props;
+    const [top, x] = about === "rho" ? [stopTop(at) + 104, besideX(at)] : [stopTop(about) + 98, stopX(about)];
 
     onMount(() => {
         // From its place in the path, because it is still growing to its size.
@@ -53,18 +56,77 @@ export function Bubble(props: BubbleProps) {
         <div
             ref={bubble}
             class={styles.bubble}
-            style={{ top: `${stopTop(stop) + 98}px`, "--x": `${stopX(stop)}px` }}
+            style={{ top: `${top}px`, "--x": `${x}px` }}
             data-bubble=""
             data-quiet={props.state === "locked" || undefined}
             data-going={props.going || undefined}
             inert={props.going}
         >
-            {"chunk" in stop ? (
-                <AboutChunk {...props} chunk={stop.chunk} />
+            {about === "rho" ? (
+                <RhoSays {...props} />
+            ) : "chunk" in about ? (
+                <AboutChunk {...props} chunk={about.chunk} />
             ) : (
-                <AboutCheckpoint {...props} index={stop.checkpoint} />
+                <AboutCheckpoint {...props} index={about.checkpoint} />
             )}
         </div>
+    );
+}
+
+/** He asks for what comes next. */
+function RhoSays(props: BubbleProps) {
+    const { next } = props;
+
+    const invite = (): { words: string; button: string; activity: Activity } => {
+        if (next.kind === "checkpoint") {
+            const { index } = next;
+
+            return props.learning.checkpoints > index
+                ? {
+                      words: "You know every digit here. Once more?",
+                      button: "Start checkpoint",
+                      activity: { mode: "checkpoint", index },
+                  }
+                : {
+                      words: "Ten chunks! Let's see what stuck.",
+                      button: "Start checkpoint",
+                      activity: { mode: "checkpoint", index },
+                  };
+        }
+
+        const { chunk } = next;
+
+        if (next.kind === "pass") {
+            return {
+                words: "Every section done. All 100 in one go?",
+                button: "Start the perfect pass",
+                activity: { mode: "pass", chunk },
+            };
+        }
+
+        const { section } = next;
+        const left = props.parts.length - section;
+        const isFresh = props.parts.every((part) => part.done === 0);
+
+        return {
+            words: isFresh
+                ? "A fresh chunk. Shall we?"
+                : left === 1
+                  ? "Last section! Finish it with me?"
+                  : `${left} sections to go. Shall we?`,
+            button: isFresh ? "Start" : "Continue",
+            activity: { mode: "learn", chunk, section },
+        };
+    };
+    const { words, button, activity } = invite();
+
+    return (
+        <>
+            <h2>{words}</h2>
+            <Button kind="main" onClick={() => props.onStart(activity)}>
+                {button}
+            </Button>
+        </>
     );
 }
 

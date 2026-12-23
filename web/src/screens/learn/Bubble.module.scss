@@ -1,4 +1,7 @@
 .bubble {
+    // As close to the side as Rho stands on a narrow phone.
+    --tip: clamp(44px, calc(50% + var(--x)), calc(100% - 44px));
+
     position: absolute;
     right: var(--s4);
     left: var(--s4);
@@ -8,13 +11,13 @@
     background: var(--plate);
     box-shadow: 0 8px 24px rgb(0 0 0 / 28%);
     animation: pop 155ms cubic-bezier(0.2, 0.7, 0.3, 1);
-    transform-origin: calc(50% + var(--x)) -12px;
+    transform-origin: var(--tip) -12px;
 
     // The corner that points at the stop.
     &::before {
         position: absolute;
         top: -12px;
-        left: calc(50% + var(--x) - 11px);
+        left: calc(var(--tip) - 11px);
         width: 22px;
         height: 22px;
         border: solid var(--line);
