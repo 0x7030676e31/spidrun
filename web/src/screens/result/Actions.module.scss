@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 .foot {
     padding: var(--s3) 20px calc(20px + env(safe-area-inset-bottom));
     opacity: 0;
@@ -22,6 +24,24 @@
         padding: 0 8px;
         color: var(--quiet);
         font-weight: 900;
+    }
+
+    // Of three, the first two share a line.
+    @include low {
+        &:has(> button:nth-of-type(3)) {
+            display: flex;
+            flex-wrap: wrap;
+            column-gap: 12px;
+
+            > * {
+                flex: 1 1 100%;
+            }
+
+            > button:nth-of-type(-n + 2) {
+                flex: 1 1 40%;
+                margin-top: 0;
+            }
+        }
     }
 }
 

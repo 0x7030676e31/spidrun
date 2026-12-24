@@ -11,8 +11,13 @@
 }
 
 .middle {
+    --art: min(200px, 28dvh);
+    --under: 18px;
+
     display: grid;
-    flex: 1;
+    flex: 1 1 0;
+    // Where there is no room for everything, the picture gives way.
+    grid-template-rows: minmax(84px, calc(var(--art) + var(--under)));
     grid-template-areas:
         "art"
         "words"
@@ -44,7 +49,14 @@
         font-size: 1rem;
     }
 
+    @media (max-height: 700px) {
+        --art: 21dvh;
+        --under: 10px;
+    }
+
     @media (max-height: 620px) {
+        --art: 20dvh;
+
         padding-block: 8px;
 
         h1 {
@@ -58,8 +70,12 @@
 
     // The picture beside the words.
     @include low {
-        grid-template: "art words" auto "art facts" auto / auto auto;
+        --art: 34dvh;
+        --under: 0px;
+
+        grid-template: "art words" auto "art facts" auto / auto minmax(0, 1fr);
         align-items: center;
+        align-content: center;
         justify-content: center;
         justify-items: start;
         column-gap: 28px;
@@ -85,30 +101,23 @@
 .art {
     display: grid;
     grid-area: art;
+    align-self: stretch;
     place-items: center;
-    width: min(200px, 28dvh);
+    min-height: 0;
     aspect-ratio: 1;
-    margin-bottom: 18px;
+    margin-bottom: var(--under);
     transform-origin: 50% 90%;
 
     > svg {
         display: block;
         width: 100%;
+        height: 100%;
         overflow: visible;
     }
 
-    @media (max-height: 700px) {
-        width: 21dvh;
-        margin-bottom: 10px;
-    }
-
-    @media (max-height: 620px) {
-        width: 20dvh;
-    }
-
     @include low {
-        width: 34dvh;
-        margin: 0;
+        align-self: center;
+        width: var(--art);
     }
 }
 

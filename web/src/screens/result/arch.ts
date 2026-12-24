@@ -88,7 +88,7 @@ export function arch(canvas: HTMLCanvasElement, digits: string): (ms: number) =>
     };
 
     return (ms) => {
-        g.clearRect(0, 0, WIDTH, HEIGHT);
+        g.clearRect(0, 0, WIDTH, (canvas.height * WIDTH) / canvas.width);
         g.save();
         g.globalAlpha = smooth(part(ms, 150, 1000)) * (0.34 - 0.21 * smooth(part(ms, 1150, 750)));
         g.fillStyle = glow;

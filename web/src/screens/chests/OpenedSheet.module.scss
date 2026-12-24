@@ -1,7 +1,13 @@
+@use "../../styles/mixins" as *;
+
 .opened {
     max-height: min(66dvh, 560px);
     margin-bottom: 16px;
     overflow-y: auto;
+
+    @include low {
+        max-height: 48dvh;
+    }
 
     p {
         margin: 14px 0 0;
