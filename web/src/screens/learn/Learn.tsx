@@ -142,7 +142,8 @@ export function Learn(props: LearnProps) {
     const away = (): "up" | "down" | null => {
         const y = stopTop(at()) - top();
 
-        return y < -20 ? "up" : y > height() - 60 ? "down" : null;
+        // Not before the page was measured and stands where it opens.
+        return height() === 0 ? null : y < -20 ? "up" : y > height() - 60 ? "down" : null;
     };
 
     /** Scrolls gently from start to end. A finger or the wheel takes over. */
