@@ -9,11 +9,12 @@ import {
     type Session,
     stepOf,
 } from "@spidrun/core";
-import { createMemo, createSignal, For, onMount, Show } from "solid-js";
+import { createMemo, For, onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { linger } from "../../lib/linger";
 import { comeIn } from "../../lib/motion";
+import { setShowsPath, showsPath } from "../../lib/settings";
 import { lessonAsk, lessonLine, stageName } from "../../lib/words";
 import { CloseIcon, TickIcon } from "../../ui/icons";
 import type { GuideProps } from "./Guide";
@@ -79,7 +80,6 @@ export function LessonScreen(props: LessonScreenProps) {
     const typing = useTyping(props);
     const peeking = usePeek(props);
     const view = useHeld(() => props.session);
-    const [whole, setWhole] = createSignal(false);
     const isLesson = () => props.session.mode === "learn";
     const isCopy = () => stepOf(view()).kind === "copy";
     const done = createMemo((most: number) => Math.max(most, progress(props.session)), 0);
@@ -101,7 +101,7 @@ export function LessonScreen(props: LessonScreenProps) {
         }
 
         return isCopy() && to !== null
-            ? { digits: props.pi.slice(from, to), at: next - from, whole: whole() }
+            ? { digits: props.pi.slice(from, to), at: next - from, whole: showsPath() }
             : null;
     });
 
@@ -155,13 +155,13 @@ export function LessonScreen(props: LessonScreenProps) {
                         type="button"
                         class={styles.whole}
                         data-off={!isLesson() || !isCopy() || undefined}
-                        aria-pressed={whole()}
+                        aria-pressed={showsPath()}
                         onClick={(event) => {
                             event.currentTarget.blur();
-                            setWhole(!whole());
+                            setShowsPath(!showsPath());
                         }}
                     >
-                        {whole() ? "Hide the whole path" : "Show the whole path"}
+                        {showsPath() ? "Hide the whole path" : "Show the whole path"}
                     </button>
                 </div>
                 <Show when={settled.shown()}>

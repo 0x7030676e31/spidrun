@@ -25,6 +25,9 @@ export const [showsTime, setShowsTime] = remember("show-time", true);
 /** How far the player's goal still is, in Ranked. */
 export const [showsGoal, setShowsGoal] = remember("show-goal", false);
 
+/** A new group's whole way over the keypad, and not only the next key. Picked in a lesson. */
+export const [showsPath, setShowsPath] = remember("show-path", false);
+
 export const INPUTS: readonly Input[] = ["classic", "runway"];
 /** How digits are entered, from the next session on. No Mercy is always Classic. */
 export const [input, setInput] = rememberAs<Input>("input", "classic", oneOf(INPUTS));
