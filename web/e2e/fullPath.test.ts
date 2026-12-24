@@ -127,7 +127,8 @@ describe("No Mercy", () => {
         await page.getByText("Your runs will show up here.").waitFor();
         await page.keyboard.press("ArrowRight");
         await button(page, "Bring it on").waitFor();
-        await page.getByRole("img", { name: "Last runs: 14" }).waitFor();
+        await page.getByText("Your best").waitFor();
+        expect(await page.locator("section", { hasText: "Your best" }).textContent()).toContain("14");
         await page.keyboard.press("Escape");
         await button(page, "Start a run").waitFor();
         expect(errors).toEqual([]);

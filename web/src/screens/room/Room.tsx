@@ -207,19 +207,26 @@ function History(props: { best: number; runs: readonly number[]; none: string })
                     <span>Last run</span>
                 </p>
             </div>
-            <div class={styles.runs} role="img" aria-label={`Last runs: ${props.runs.map(count).join(", ")}`}>
-                <For each={props.runs}>
-                    {(run, i) => (
-                        <i
-                            class={styles.run}
-                            data-look={run === props.best ? "best" : isLast(i()) ? "last" : undefined}
-                            style={{ "--tall": run / top(), "--i": i() }}
-                        >
-                            {count(run)}
-                        </i>
-                    )}
-                </For>
-            </div>
+            {/* A single bar says nothing. */}
+            <Show when={props.runs.length > 1}>
+                <div
+                    class={styles.runs}
+                    role="img"
+                    aria-label={`Last runs: ${props.runs.map(count).join(", ")}`}
+                >
+                    <For each={props.runs}>
+                        {(run, i) => (
+                            <i
+                                class={styles.run}
+                                data-look={run === props.best ? "best" : isLast(i()) ? "last" : undefined}
+                                style={{ "--tall": run / top(), "--i": i() }}
+                            >
+                                {count(run)}
+                            </i>
+                        )}
+                    </For>
+                </div>
+            </Show>
         </Show>
     );
 }
