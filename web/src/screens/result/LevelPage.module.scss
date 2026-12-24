@@ -153,6 +153,8 @@
 }
 
 .words {
+    --paid: 56px;
+
     position: relative;
     width: 100%;
     max-width: 460px;
@@ -183,40 +185,18 @@
         align-items: baseline;
         justify-content: space-between;
         gap: 2px 12px;
-        margin-top: 12px;
+        margin-top: 6px;
         color: var(--dim);
         font-variant-numeric: tabular-nums;
         font-weight: 800;
         transition: color 400ms;
     }
 
-    b {
+    p b {
         color: var(--link);
         font-size: 1.25rem;
         font-weight: 900;
         transition: color 400ms;
-    }
-
-    // There from the start, so nothing moves when it fills.
-    .paid {
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        min-height: 28px;
-        margin-top: 8px;
-        color: var(--text);
-        font-size: 1.125rem;
-        font-weight: 900;
-
-        svg {
-            width: 24px;
-        }
-
-        svg + svg,
-        svg:not(:first-child) {
-            width: 30px;
-            margin-left: 4px;
-        }
     }
 
     [data-again] & {
@@ -228,6 +208,8 @@
     }
 
     @media (max-height: 620px) {
+        --paid: 46px;
+
         padding-bottom: 12px;
 
         h1 {
@@ -243,10 +225,59 @@
     }
 }
 
+// It stands where the gifts will be and makes room for them, so nothing else moves.
+.title {
+    transition: transform 460ms var(--ease-settle);
+
+    .words:not([data-paid]) > &:has(+ .paid) {
+        transform: translateY(calc(var(--paid) / 2));
+    }
+}
+
+.paid {
+    display: grid;
+    align-items: end;
+    height: var(--paid);
+
+    @include low {
+        justify-content: start;
+    }
+}
+
+.road {
+    display: flex;
+    align-items: center;
+    margin-top: 16px;
+
+    @media (max-height: 620px) {
+        margin-top: 8px;
+    }
+}
+
+// The end of the bar, with what the next level brings in it.
+.prize {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-left: -12px;
+    border-radius: 50%;
+    background: var(--track);
+
+    span,
+    svg {
+        display: block;
+        width: 30px;
+        height: 30px;
+    }
+}
+
 .bar {
     position: relative;
+    flex: 1;
     height: 18px;
-    margin-top: 22px;
     overflow: hidden;
     border-radius: 99px;
     background: var(--track);
@@ -262,13 +293,11 @@
         background: color-mix(in srgb, var(--go), #fff 55%);
         opacity: 0;
     }
-
-    @media (max-height: 620px) {
-        margin-top: 12px;
-    }
 }
 
 .say {
+    --gift: 72px;
+
     position: absolute;
     top: var(--say);
     right: 20px;
@@ -284,6 +313,18 @@
             font-size: 2rem;
         }
     }
+
+    > div {
+        margin-top: 20px;
+    }
+
+    @media (max-height: 620px) {
+        --gift: 48px;
+
+        > div {
+            margin-top: 10px;
+        }
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -292,6 +333,7 @@
     .around,
     .words,
     [data-flooded] .words,
+    .title,
     .words p,
     .words b {
         transition: none;

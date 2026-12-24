@@ -10,6 +10,15 @@ export function onEscape(leave: () => void): void {
     });
 }
 
+/** The same as `onKey` for a page that can have a sheet in front of it, which then has the keys to itself. */
+export function onPageKey(handle: (event: KeyboardEvent) => void): void {
+    onKey((event) => {
+        if (!document.querySelector("dialog[open]")) {
+            handle(event);
+        }
+    });
+}
+
 /** Listens to the whole window's keys while a screen is up. Android's back button arrives here as Escape. */
 export function onKey(handle: (event: KeyboardEvent) => void): void {
     onMount(() => {

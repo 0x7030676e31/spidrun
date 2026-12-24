@@ -29,7 +29,7 @@ export function Rewards(props: { streak: number; longest: number }) {
                                 worn={{ ...FIRST_WORN, band: headbandFor(step.days) }}
                             />
                             <div>
-                                <b>{step.days === 365 ? "A year" : `${step.days} days`}</b>
+                                <b>{step.days === 365 ? "A year" : `${count(step.days)} days`}</b>
                                 <Brings step={step} />
                             </div>
                             <Show when={isReached()}>

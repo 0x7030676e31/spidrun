@@ -14,6 +14,7 @@ export const STREAK_STEPS: readonly StreakStep[] = [
     { days: 30, coins: 100, chests: ["gold"], freezes: 1 },
     { days: 100, coins: 500, chests: ["prism"], freezes: 0 },
     { days: 365, coins: 1000, chests: ["crown"], freezes: 0 },
+    { days: 1000, coins: 2000, chests: ["crown"], freezes: 0 },
 ];
 
 /** Every hundredth day after the first one. */

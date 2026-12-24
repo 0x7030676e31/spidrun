@@ -4,8 +4,9 @@ import styles from "./burst.module.scss";
 
 const DIGITS = "314159265358";
 const FRAMES = 30;
-/** In px and seconds. */
-const GRAVITY = 620;
+/** How much the air slows them down, and how fast they fall, in px and seconds. */
+const AIR = 2.6;
+const FALL = 430;
 const LONG = 1400;
 
 /** Digits thrown out of the middle of `el`, and words that rise out of it, if any. They live on after it is gone. */
@@ -33,9 +34,9 @@ export function burst(el: Element, words = "", color = "#ffc21a"): void {
             Array.from({ length: FRAMES + 1 }, (_, frame) => {
                 const k = frame / FRAMES;
                 const t = k * life;
-                // The air slows it down sideways.
-                const x = (speed * Math.cos(angle) * (1 - Math.exp(-1.6 * t))) / 1.6;
-                const y = (speed * Math.sin(angle) - 150) * t + (GRAVITY * t * t) / 2;
+                const flown = (1 - Math.exp(-AIR * t)) / AIR;
+                const x = speed * Math.cos(angle) * flown;
+                const y = (speed * Math.sin(angle) - 150) * flown + (FALL * (t - flown)) / AIR;
 
                 return {
                     transform: `translate(${x}px, ${y}px) rotate(${spin * k}deg) scale(${Math.min(1, 0.4 + k * 5)})`,

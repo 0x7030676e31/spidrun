@@ -1,8 +1,8 @@
 @use "../../styles/mixins" as *;
 
 .page {
-    // One unit of the flame, which is 200 wide and 250 tall.
-    --u: min(0.92px, 0.24vw, 0.13vh);
+    // One unit of the flame, which is 200 wide and 250 tall. It has the same size on every day.
+    --u: min(0.84px, 0.22vw, 0.11vh);
 
     position: fixed;
     inset: 0;
@@ -14,9 +14,6 @@
 
     // Room for what the day brings.
     &[data-gifts] {
-        --u: min(0.78px, 0.2vw, 0.1vh);
-        --count: min(84px, 22vw, 10.5vh);
-
         // Too low for both: the week is on Stats too.
         @media (max-height: 600px) {
             .week {
@@ -74,7 +71,7 @@
     height: 1.1em;
     margin-top: 6px;
     overflow: clip;
-    font-size: var(--count, min(96px, 25vw, 13vh));
+    font-size: min(88px, 23vw, 11.5vh);
     font-variant-numeric: tabular-nums;
     font-weight: 1000;
     letter-spacing: -0.02em;
@@ -98,6 +95,18 @@
     i {
         display: inline-block;
         font-style: normal;
+    }
+
+    // A flame of many colors gives them to its number.
+    [data-many] & > :last-child {
+        filter: drop-shadow(0 0.04em 0 var(--hot-edge));
+        text-shadow: none;
+
+        i {
+            background: linear-gradient(var(--hot-all));
+            background-clip: text;
+            color: transparent;
+        }
     }
 }
 
@@ -171,52 +180,12 @@
 }
 
 .gifts {
-    --gifts-top: 0;
-
-    display: grid;
-    gap: 10px;
-    width: min(100%, 330px);
-    margin-top: 16px;
-
-    .band {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        padding: 6px 12px;
-        border: 2px solid var(--line);
-        border-radius: var(--r-card);
-        background: var(--plate);
-        color: var(--dim);
-        font-size: 0.9375rem;
-        font-weight: 800;
-        line-height: 1.25;
-        text-align: left;
-    }
-
-    .band > svg {
-        flex: none;
-        width: 60px;
-    }
-
-    .band b {
-        display: block;
-        color: var(--text);
-        font-size: 1.0625rem;
-        font-weight: 1000;
-    }
+    margin-top: 22px;
 
     @media (max-height: 700px) {
-        gap: 8px;
-        margin-top: 10px;
+        --gift: 44px;
 
-        .band {
-            padding-block: 2px;
-        }
-
-        .band > svg {
-            width: 46px;
-        }
+        margin-top: 12px;
     }
 }
 

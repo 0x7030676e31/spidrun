@@ -112,9 +112,15 @@ const NECK: Record<ItemFor<"neck">, string> = {
 /** The first one is left out: a mood can have a color of its own as long as no other was picked. */
 const BANDS: Record<Exclude<ItemFor<"band">, "band-green">, Band> = {
     "band-red-hot": { face: "#ff4b2b", shade: "#c2270b", pi: "#ffe3d6" },
-    "band-gold": { face: "#f5a400", shade: "#c97a00", pi: "#fff6d6" },
-    "band-blue": { face: "#1cb0f6", shade: "#0f78c2", pi: "#e2f6ff" },
+    "band-pink": { face: "#ff4fa3", shade: "#c21f74", pi: "#ffe4f1" },
     "band-violet": { face: "#a560ff", shade: "#7330d4", pi: "#f3e8ff" },
+    "band-blue": { face: "#1cb0f6", shade: "#0f78c2", pi: "#e2f6ff" },
+    "band-rainbow": {
+        face: "#1cb0f6",
+        shade: "#5b36b8",
+        pi: "#ffffff",
+        stripes: ["#ff8a1f", "#ff3d5e", "#ff4fa3", "#a560ff", "#1cb0f6"],
+    },
 };
 
 const pieces = <T>(drawings: Record<string, T>, make: (drawing: T) => Costume): [string, Costume][] =>

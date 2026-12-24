@@ -86,20 +86,19 @@ export function CheckpointFace(props: FaceProps & { index: number }) {
     );
 }
 
-/** The ring is a plain circle round the middle of the button, in px. */
-const RADIUS = 43.5;
-const MIDDLE = { x: 35, y: 32.5 };
+/** A little flatter than a circle, as the button is seen from above. */
+const RING = { x: 50, y: 48, wide: 45, tall: 43 } as const;
 /** Half of what is between two arcs, with their round ends in it. */
-const HALF_GAP = 0.16;
+const HALF_GAP = 0.17;
 
 /** From one angle to another, clockwise from the top. */
 function arcPath(from: number, to: number): string {
     const [a, b] = [from, to].map(
         (angle) =>
-            `${(MIDDLE.x + RADIUS * Math.sin(angle)).toFixed(2)} ${(MIDDLE.y - RADIUS * Math.cos(angle)).toFixed(2)}`,
+            `${(RING.x + RING.wide * Math.sin(angle)).toFixed(2)} ${(RING.y - RING.tall * Math.cos(angle)).toFixed(2)}`,
     );
 
-    return `M${a}A${RADIUS} ${RADIUS} 0 ${to - from > Math.PI ? 1 : 0} 1 ${b}`;
+    return `M${a}A${RING.wide} ${RING.tall} 0 ${to - from > Math.PI ? 1 : 0} 1 ${b}`;
 }
 
 /** An arc for each section, as long as its digits. Once all are done the gaps close. */
@@ -119,12 +118,7 @@ function Ring(props: { parts: readonly Part[] }) {
     const isWhole = () => props.parts.every(({ done }) => done === 1);
 
     return (
-        <svg
-            class={styles.ring}
-            viewBox="-14 -16.5 98 98"
-            data-whole={isWhole() || undefined}
-            aria-hidden="true"
-        >
+        <svg class={styles.ring} viewBox="0 0 100 96" data-whole={isWhole() || undefined} aria-hidden="true">
             <Index each={arcs()}>{(arc) => <path d={arc().path} />}</Index>
             <Index each={arcs()}>
                 {(arc) => (

@@ -52,7 +52,7 @@ export function Drawings() {
     );
     const Flames = () => (
         <>
-            <For each={[1, 7, 30, 100, 365]}>{(days) => <FlameIcon lit={heatOf(days).icon} />}</For>
+            <For each={[1, 7, 30, 100, 365, 1000]}>{(days) => <FlameIcon lit={heatOf(days).icon} />}</For>
             <FlameIcon lit={null} />
         </>
     );

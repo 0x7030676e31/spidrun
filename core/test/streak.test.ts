@@ -146,16 +146,18 @@ describe("what a streak brings", () => {
         expect(streakStep(30)).toEqual({ days: 30, coins: 100, chests: ["gold"], freezes: 1 });
         expect(streakStep(100)).toEqual({ days: 100, coins: 500, chests: ["prism"], freezes: 0 });
         expect(streakStep(365)).toEqual({ days: 365, coins: 1000, chests: ["crown"], freezes: 0 });
-        expect(streakStep(1000)).toEqual({ days: 1000, coins: 250, chests: ["prism"], freezes: 0 });
+        expect(streakStep(1000)).toEqual({ days: 1000, coins: 2000, chests: ["crown"], freezes: 0 });
+        expect(streakStep(1100)).toEqual({ days: 1100, coins: 250, chests: ["prism"], freezes: 0 });
         expect([0, 1, 14, 50, 101, 366].map(streakStep)).toEqual(Array(6).fill(null));
     });
 
     test("a headband at each new color of the flame", () => {
-        expect([7, 30, 100, 365].map(headbandFor)).toEqual([
+        expect([7, 30, 100, 365, 1000].map(headbandFor)).toEqual([
             "band-red-hot",
-            "band-gold",
-            "band-blue",
+            "band-pink",
             "band-violet",
+            "band-blue",
+            "band-rainbow",
         ]);
         expect([1, 200].map(headbandFor)).toEqual([null, null]);
     });
@@ -186,7 +188,7 @@ describe("the overview", () => {
         expect(before.chests).toEqual([{ id: "streak:30", tier: "gold" }]);
         expect(after).toMatchObject({ streak: 0, longest: 30, freezes: 0, coins: 100 });
         expect(after.chests).toEqual(before.chests);
-        expect([...after.owned]).toContain("band-gold");
+        expect([...after.owned]).toContain("band-pink");
     });
 
     test("bought and found ones count the same", () => {

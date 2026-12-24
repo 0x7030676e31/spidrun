@@ -1,4 +1,4 @@
-import { addDays, daysBetween, FIRST_WORN, headbandFor, type PiDigits, streakStep } from "@spidrun/core";
+import { addDays, daysBetween, headbandFor, type PiDigits, streakStep } from "@spidrun/core";
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
@@ -8,8 +8,7 @@ import { isCalm } from "../../lib/motion";
 import { between } from "../../lib/random";
 import { startShow } from "../../lib/show";
 import { TickIcon } from "../../ui/icons";
-import { onKey } from "../../ui/onKey";
-import { Rho } from "../../ui/Rho";
+import { onPageKey } from "../../ui/onKey";
 import { FreezeArt } from "../../ui/rewardArt";
 import { ease, flame, overshoot } from "../streak/flame";
 import hearth from "../streak/Hearth.module.scss";
@@ -214,7 +213,7 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
         });
     });
 
-    onKey((event) => {
+    onPageKey((event) => {
         if (!["Enter", " ", "Escape"].includes(event.key)) {
             return;
         }
@@ -233,7 +232,13 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
         <main
             class={styles.page}
             data-gifts={step ? "" : undefined}
-            style={{ "--hot": heat.ink, "--hot-edge": heat.edge, "--glow": heat.glow }}
+            data-many={heat.paint[0].length > 2 || undefined}
+            style={{
+                "--hot": heat.ink,
+                "--hot-edge": heat.edge,
+                "--glow": heat.glow,
+                "--hot-all": heat.paint[0].join(),
+            }}
             onClick={() => show.hurry()}
         >
             <div class={styles.middle}>
@@ -297,17 +302,8 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
                 </div>
                 <Show when={step}>
                     {(brings) => (
-                        <div ref={gifts} class={styles.gifts}>
-                            <Show when={band}>
-                                <p class={styles.band}>
-                                    <Rho mood="proud" worn={{ ...FIRST_WORN, band }} />
-                                    <span>
-                                        <b>New headband</b>
-                                        Rho keeps it for good
-                                    </span>
-                                </p>
-                            </Show>
-                            <Gifts {...brings()} />
+                        <div class={styles.gifts}>
+                            <Gifts ref={(el) => (gifts = el)} band={band} {...brings()} />
                         </div>
                     )}
                 </Show>

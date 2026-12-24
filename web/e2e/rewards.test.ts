@@ -405,7 +405,7 @@ test("a missed day takes a freeze, the seventh day pays, and the next freeze is 
     await type(page, 1, 20);
     await endRun(page);
 
-    for (let i = 0; i < 4 && (await page.getByText("New headband").count()) === 0; i++) {
+    for (let i = 0; i < 4 && (await page.getByText("Headband", { exact: true }).count()) === 0; i++) {
         await nextPage(page);
     }
 

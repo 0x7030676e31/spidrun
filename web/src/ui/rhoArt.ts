@@ -36,6 +36,31 @@ export interface Band {
     face: string;
     shade: string;
     pi: string;
+    /** Several colors side by side in place of `face`, from his right ear to his left. */
+    stripes?: readonly string[];
+}
+
+/** A point on the upper or the lower edge of the headband, `k` of the way across. */
+function edgeAt(k: number, [end, bend, left, inner]: readonly [number, number, number, number]): string {
+    const [a, b, c, d] = [(1 - k) ** 3, 3 * k * (1 - k) ** 2, 3 * k ** 2 * (1 - k), k ** 3];
+    const x = a * left + b * inner + c * (120 - inner) + d * (120 - left);
+
+    return `${x.toFixed(2)} ${((a + d) * end + (b + c) * bend).toFixed(2)}`;
+}
+
+const UPPER = [47.5, 36, 20.6, 41] as const;
+const LOWER = [56.5, 46, 17.7, 40] as const;
+
+function stripesOf(colors: readonly string[]): string {
+    return colors
+        .map((color, i) => {
+            const across = [0, 0.25, 0.5, 0.75, 1].map((k) => (i + k) / colors.length);
+            const upper = across.map((k) => edgeAt(k, UPPER));
+            const lower = across.map((k) => edgeAt(k, LOWER)).reverse();
+
+            return area(`M${[...upper, ...lower].join("L")}Z`, color);
+        })
+        .join("");
 }
 
 /** What Rho has on, as drawings that fit him standing. */
@@ -130,7 +155,9 @@ export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
         ),
         `<g opacity="0.55" fill="${BLUSH}"><ellipse cx="38.5" cy="74.5" rx="4.4" ry="2.5"/><ellipse cx="81.5" cy="74.5" rx="4.4" ry="2.5"/></g>`,
         area("M55.5 69.8Q60 68.5 64.5 69.8L61.3 73.3Q60 74.4 58.7 73.3Z", INK),
-        area(HEADBAND, band.shade, 'transform="translate(0 2.6)"') + area(HEADBAND, band.face),
+        area(HEADBAND, band.shade, 'transform="translate(0 2.6)"') +
+            area(HEADBAND, band.face) +
+            stripesOf(band.stripes ?? []),
         line("M55 41.5Q60 40.7 66 41.5M57.8 41.2L57.1 45M63.3 41.2V44Q63.3 45 64.5 44.8", 1.7, band.pi),
         `<ellipse cx="99.6" cy="51.6" rx="3.6" ry="4.6" fill="${band.shade}"/>`,
         face + glasses + neck + front + head,

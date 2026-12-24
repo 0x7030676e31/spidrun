@@ -7,7 +7,7 @@ import {
     type PiDigits,
     type Tier,
 } from "@spidrun/core";
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
@@ -18,7 +18,7 @@ import { ChestArt } from "../../ui/chestArt";
 import { Gem } from "../../ui/Gem";
 import { gemColor } from "../../ui/gemArt";
 import { CoinIcon } from "../../ui/icons";
-import { onKey } from "../../ui/onKey";
+import { onPageKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import { type Aura, aura } from "./aura";
 import type { ResultProps } from "./endings";
@@ -31,6 +31,15 @@ const FEW = 2;
 const QUICK = 5000;
 /** The gem at the height of a tenth level: at most this wide, and this share of the page above the button. */
 const BIG = { most: 210, share: 0.34, middle: 0.36 } as const;
+
+/** The gifts of a tenth level come one after another, once its name is there. */
+function standUp(gifts: HTMLDivElement): void {
+    onMount(() => {
+        for (const [i, gift] of [...gifts.children].entries()) {
+            comeIn(gift, 260 + 130 * i, "translateY(26px) scale(0.6)", 460);
+        }
+    });
+}
 
 /** Picks up speed and keeps it, for a bar that is about to be full. */
 const speedUp = (k: number): number => k * k * (2.3 - 1.3 * k);
@@ -88,7 +97,8 @@ export function LevelPage(
     let light!: HTMLSpanElement;
     let title!: HTMLHeadingElement;
     let spent!: HTMLElement;
-    let purse!: HTMLParagraphElement;
+    let gifts: HTMLDivElement | undefined;
+    let prize!: HTMLElement;
     let content!: HTMLDivElement;
     let back: Aura | undefined;
     let goOn = (): void => {};
@@ -129,9 +139,52 @@ export function LevelPage(
         prop.style.transform = `scale(${1 - 0.1 * smooth(k)})`;
     };
 
+    /** What was at the end of the bar jumps up to its place under the title, and the next prize takes the empty spot. */
+    const bringUp = (from: DOMRect, before: number): void => {
+        const things = [...(gifts?.children ?? [])];
+
+        for (const [i, thing] of things.entries()) {
+            const to = (thing.firstElementChild ?? thing).getBoundingClientRect();
+            const x = from.left + from.width / 2 - (to.left + to.width / 2);
+            const y = from.top + from.height / 2 - (to.top + to.height / 2);
+
+            if (i < before) {
+                thing.animate(
+                    [{ transform: "none" }, { transform: "scale(1.12)", offset: 0.4 }, { transform: "none" }],
+                    { duration: 340, easing: "ease-out" },
+                );
+                continue;
+            }
+
+            thing.firstElementChild?.animate(
+                [
+                    { transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` },
+                    { transform: `translate(${x * 0.42}px, ${-34 - 8 * i}px) scale(1.2)`, offset: 0.58 },
+                    { transform: "none" },
+                ],
+                { duration: 620, delay: 90 * i, fill: "backwards", easing: "cubic-bezier(0.35, 0, 0.3, 1)" },
+            );
+            thing.lastElementChild?.animate(
+                { opacity: [0, 1], transform: ["translateX(-8px)", "none"] },
+                { duration: 260, delay: 480 + 90 * i, fill: "backwards", easing: EASE_OUT },
+            );
+        }
+
+        prize.animate(
+            [
+                { opacity: 0, transform: "scale(0.3)" },
+                { opacity: 1, transform: "scale(1.14)", offset: 0.6 },
+                { opacity: 1, transform: "none" },
+            ],
+            { duration: 360, delay: 420, fill: "backwards", easing: "ease-out" },
+        );
+    };
+
     /** The light takes the new shape, and the color comes back. */
     const change = (next: number, isLoud: boolean): void => {
         const pay = levelPay(next);
+        const from = prize.getBoundingClientRect();
+        const before = gifts?.childElementCount ?? 0;
         setLevel(next);
         setPaid((all) => ({ coins: all.coins + pay.coins, chests: [...all.chests, ...pay.chests] }));
         setNew(true);
@@ -160,10 +213,7 @@ export function LevelPage(
             ],
             { duration: 420, easing: "cubic-bezier(0.3, 0.6, 0.3, 1)" },
         );
-        purse.animate(
-            [{ transform: "scale(0.7)" }, { transform: "scale(1.1)", offset: 0.5 }, { transform: "none" }],
-            { duration: 380, easing: "ease-out" },
-        );
+        bringUp(from, before);
         // The full bar lets go of its light instead of snapping back to empty.
         spent.animate({ opacity: [1, 0] }, { duration: 520, easing: "ease-out" });
         back?.burst(color());
@@ -288,7 +338,7 @@ export function LevelPage(
         });
     });
 
-    onKey((event) => {
+    onPageKey((event) => {
         if (!["Enter", " ", "Escape"].includes(event.key)) {
             return;
         }
@@ -307,6 +357,7 @@ export function LevelPage(
         }
     });
 
+    const coming = () => levelPay(level() + 1);
     const left = () => bar().needs - Math.round(bar().into);
 
     return (
@@ -336,14 +387,32 @@ export function LevelPage(
                         </div>
                     </div>
                 </div>
-                <div class={styles.words}>
-                    <h1 ref={title} data-stat="level">
-                        Level {count(level())}
-                        {isNew() ? "!" : ""}
-                    </h1>
-                    <div class={styles.bar} aria-hidden="true">
-                        <i style={{ transform: `translateX(${100 * (bar().into / bar().needs - 1)}%)` }} />
-                        <i ref={spent} class={styles.spent} />
+                <div class={styles.words} data-paid={paid().coins > 0 || undefined}>
+                    <div class={styles.title}>
+                        <h1 ref={title} data-stat="level">
+                            Level {count(level())}
+                            {isNew() ? "!" : ""}
+                        </h1>
+                    </div>
+                    <Show when={ups > 0}>
+                        <div class={styles.paid}>
+                            <Gifts ref={(el) => (gifts = el)} line {...paid()} />
+                        </div>
+                    </Show>
+                    <div class={styles.road} aria-hidden="true">
+                        <div class={styles.bar}>
+                            <i
+                                style={{ transform: `translateX(${100 * (bar().into / bar().needs - 1)}%)` }}
+                            />
+                            <i ref={spent} class={styles.spent} />
+                        </div>
+                        <span class={styles.prize}>
+                            <span ref={prize}>
+                                <Show when={coming().chests[0]} fallback={<CoinIcon />}>
+                                    {(tier) => <ChestArt tier={tier()} />}
+                                </Show>
+                            </span>
+                        </span>
                     </div>
                     <p>
                         <b data-stat="xp">
@@ -353,14 +422,6 @@ export function LevelPage(
                             {count(left())} to level {count(level() + 1)}
                         </span>
                     </p>
-                    <Show when={ups > 0}>
-                        <p ref={purse} class={styles.paid}>
-                            <Show when={paid().coins > 0}>
-                                <CoinIcon />+{count(paid().coins)}
-                                <For each={paid().chests}>{(tier) => <ChestArt tier={tier} />}</For>
-                            </Show>
-                        </p>
-                    </Show>
                 </div>
             </div>
             <Show when={waits()}>
@@ -369,7 +430,7 @@ export function LevelPage(
                         Level {count(level())}
                         {props.again ? "" : "!"}
                     </h2>
-                    <Gifts {...levelPay(level())} />
+                    <Gifts ref={standUp} {...levelPay(level())} />
                 </div>
             </Show>
             <Actions

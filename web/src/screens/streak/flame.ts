@@ -124,10 +124,12 @@ export function flame(
     const ash = color("--lock");
     const ember = color("--lock-ink");
     const hot = isLight ? heat.edge : heat.sparks[1];
-    const paint = heat.paint.map(([top, foot]) => {
+    const paint = heat.paint.map((colors) => {
         const shade = g.createLinearGradient(0, 20, 0, FOOT);
-        shade.addColorStop(0, top);
-        shade.addColorStop(1, foot);
+
+        for (const [i, color] of colors.entries()) {
+            shade.addColorStop(i / (colors.length - 1), color);
+        }
 
         return shade;
     });

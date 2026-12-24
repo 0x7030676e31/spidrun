@@ -48,8 +48,8 @@ describe("what there is to wear", () => {
 
         expect(owned.has("grad")).toBe(true);
         expect(owned.has("crown")).toBe(false);
-        expect(owned.has("band-gold")).toBe(true);
-        expect(owned.has("band-blue")).toBe(false);
+        expect(owned.has("band-pink")).toBe(true);
+        expect(owned.has("band-violet")).toBe(false);
         expect(ownedOf({ ...NOTHING, best: 5000 }).has("crown")).toBe(true);
     });
 });
@@ -74,13 +74,13 @@ test("chests only hold what can be bought and isn't there yet", () => {
     expect(left).toContain("wizard");
     expect(left).toContain("keys-gold");
 
-    for (const id of ["cap", "bow", "crown", "grad", "band-gold", "band-green", "keys-slate"]) {
+    for (const id of ["cap", "bow", "crown", "grad", "band-pink", "band-green", "keys-slate"]) {
         expect(left).not.toContain(id);
     }
 });
 
 test("only the player's own things are worn, each in its place", () => {
-    const worn = { ...FIRST_WORN, head: "cap", eyes: "glasses", band: "band-gold" } as const;
+    const worn = { ...FIRST_WORN, head: "cap", eyes: "glasses", band: "band-pink" } as const;
 
     expect(wearable(worn, new Set(["glasses", "band-green"]))).toEqual({ ...FIRST_WORN, eyes: "glasses" });
     expect(itemOf("glasses").slot).toBe("eyes");

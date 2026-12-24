@@ -1,4 +1,6 @@
-import type { JSX } from "solid-js";
+import { createUniqueId, For, type JSX, Show } from "solid-js";
+
+import type { FlameColors } from "../lib/heat";
 
 function Stroke(props: { width?: number; children: JSX.Element }) {
     return (
@@ -214,6 +216,12 @@ export const GiftIcon = () => (
     </Stroke>
 );
 
+export const SendIcon = () => (
+    <Stroke>
+        <path d="M12 3.5V15M7.5 7.5 12 3l4.5 4.5M5 12.5v6A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-6" />
+    </Stroke>
+);
+
 export const StopIcon = () => (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <rect x="5" y="5" width="14" height="14" rx="4" />
@@ -254,22 +262,46 @@ export const ShirtIcon = () => (
 const GRAY_SHADE = "color-mix(in srgb, var(--lock-ink) 45%, var(--lock))";
 
 /** The outer flame and its core. Without colors it is out. */
-export const FlameIcon = (props: { lit: readonly [string, string] | null }) => (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-        <g transform="translate(.9 .7) scale(.925)" stroke-width="1.2" stroke-linejoin="round">
-            <path
-                d="M13.2 1.5C13.5 5 15.7 6.8 17.5 8.9 19.3 11 20.6 12.9 20.6 15.3A8.6 8.6 0 0 1 3.4 15.3C3.4 12.3 4.6 10 6.2 8 7.2 9.6 8 10.3 9.2 10.5 8.8 6.8 10.3 3.7 13.2 1.5Z"
-                fill={props.lit?.[0] ?? "var(--lock)"}
-                stroke={props.lit?.[0] ?? "var(--lock)"}
-            />
-            <path
-                d="M12.3 11.8C12.8 13.7 16.2 14.7 16.2 17.6A4.2 4.2 0 0 1 7.8 17.6C7.8 15.2 10.6 14.3 12.3 11.8Z"
-                fill={props.lit?.[1] ?? GRAY_SHADE}
-                stroke={props.lit?.[1] ?? GRAY_SHADE}
-            />
-        </g>
-    </svg>
-);
+export const FlameIcon = (props: { lit: FlameColors | null }) => {
+    const id = createUniqueId();
+    const outer = () => props.lit?.[0] ?? "var(--lock)";
+    const shades = () => {
+        const colors = outer();
+
+        return typeof colors === "string" ? null : colors;
+    };
+    const fill = () => {
+        const colors = outer();
+
+        return typeof colors === "string" ? colors : `url(#${id})`;
+    };
+
+    return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <Show when={shades()}>
+                {(colors) => (
+                    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="23">
+                        <For each={colors()}>
+                            {(color, i) => <stop offset={i() / (colors().length - 1)} stop-color={color} />}
+                        </For>
+                    </linearGradient>
+                )}
+            </Show>
+            <g transform="translate(.9 .7) scale(.925)" stroke-width="1.2" stroke-linejoin="round">
+                <path
+                    d="M13.2 1.5C13.5 5 15.7 6.8 17.5 8.9 19.3 11 20.6 12.9 20.6 15.3A8.6 8.6 0 0 1 3.4 15.3C3.4 12.3 4.6 10 6.2 8 7.2 9.6 8 10.3 9.2 10.5 8.8 6.8 10.3 3.7 13.2 1.5Z"
+                    fill={fill()}
+                    stroke={fill()}
+                />
+                <path
+                    d="M12.3 11.8C12.8 13.7 16.2 14.7 16.2 17.6A4.2 4.2 0 0 1 7.8 17.6C7.8 15.2 10.6 14.3 12.3 11.8Z"
+                    fill={props.lit?.[1] ?? GRAY_SHADE}
+                    stroke={props.lit?.[1] ?? GRAY_SHADE}
+                />
+            </g>
+        </svg>
+    );
+};
 
 export const CoinIcon = () => (
     <svg viewBox="0 0 24 24" aria-hidden="true">
