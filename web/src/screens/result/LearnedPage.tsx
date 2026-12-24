@@ -32,6 +32,7 @@ export function LearnedPage(props: LearnedPageProps) {
     const show = startShow();
     const [filled, setFilled] = createSignal(show.isFast);
     const [learned, setLearned] = createSignal(show.isFast);
+    const [ready, setReady] = createSignal(show.isFast);
     let around!: HTMLDivElement;
     let face!: HTMLDivElement;
     let light!: HTMLSpanElement;
@@ -51,6 +52,7 @@ export function LearnedPage(props: LearnedPageProps) {
         setLearned(true);
 
         if (show.isFast) {
+            setReady(true);
             return;
         }
 
@@ -64,6 +66,8 @@ export function LearnedPage(props: LearnedPageProps) {
         comeIn(title, 160, "translateY(22px)", 480);
         comeIn(words, 280, "translateY(16px)", 420);
         comeIn(gifts, 420, "translateY(26px) scale(0.6)", 460);
+        await show.rest(700);
+        setReady(true);
     };
 
     onMount(() => {
@@ -82,7 +86,7 @@ export function LearnedPage(props: LearnedPageProps) {
             return;
         }
 
-        if (!learned()) {
+        if (!ready()) {
             event.preventDefault();
             show.hurry();
         } else if (event.key === "Escape") {
@@ -124,7 +128,7 @@ export function LearnedPage(props: LearnedPageProps) {
                     <Gifts ref={(el) => (gifts = el)} medal="bronze" coins={0} chests={[]} />
                 </div>
             </div>
-            <Actions {...props} ready={learned()} />
+            <Actions {...props} ready={ready()} />
         </main>
     );
 }
