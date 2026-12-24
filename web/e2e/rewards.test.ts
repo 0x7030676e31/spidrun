@@ -237,7 +237,7 @@ test("the inventory opens everything at once but the Crown", async () => {
     await playOnce(page);
     await earn(page, [chests("plain", "plain", "gold", "crown")]);
     await toInventory(page);
-    await button(page, "Open all 3").click();
+    await button(page, "Open 3").click();
     await page.getByRole("heading", { name: "3 chests opened" }).waitFor();
     await button(page, "Continue").click();
     await page.getByRole("dialog").waitFor({ state: "detached" });

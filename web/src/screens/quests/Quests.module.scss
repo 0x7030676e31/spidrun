@@ -124,6 +124,12 @@
     align-items: center;
     gap: 12px;
     margin-top: 5px;
+
+    // As wide as the longest count of its list, so the bars end in one line.
+    em {
+        width: var(--count-width, auto);
+        text-align: right;
+    }
 }
 
 // As tall as the bar's line, so a quest that is done keeps its row's height.

@@ -3,6 +3,7 @@ import { createSignal, Index } from "solid-js";
 
 import type { Reply } from "../../account/account";
 import { feedback } from "../../lib/feedback";
+import { questPlace } from "../../lib/questLook";
 import { payOfAll } from "../../lib/questWords";
 import { burst } from "../../ui/burst";
 import { GiftIcon } from "../../ui/icons";
@@ -40,7 +41,12 @@ export function Quests(props: QuestsProps) {
             <Unfold when={quests().earlier.length > 0 ? quests().earlier : null}>
                 {(earlier) => <Earlier quests={earlier()} onClaim={props.onClaimAll} />}
             </Unfold>
-            <ul class={styles.list}>
+            <ul
+                class={styles.list}
+                style={{
+                    "--count-width": `${Math.max(...quests().today.map((quest) => questPlace({ ...quest, now: quest.target }).length))}ch`,
+                }}
+            >
                 <Index each={quests().today}>
                     {(quest) => <QuestRow quest={quest()} onClaim={props.onClaim} onOpen={setLooking} />}
                 </Index>

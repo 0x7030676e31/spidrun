@@ -5,6 +5,7 @@ import { count } from "../../lib/format";
 import { Bar } from "../../ui/Bar";
 import { Flag } from "../../ui/Flag";
 import { NumberSheet } from "../../ui/NumberSheet";
+import page from "../home/Page.module.scss";
 import styles from "./GoalCard.module.scss";
 
 interface GoalCardProps {
@@ -31,8 +32,8 @@ export function GoalCard(props: GoalCardProps) {
     };
 
     return (
-        <section class={styles.goal}>
-            <header>
+        <section>
+            <header class={page.title}>
                 <h2>Your goal</h2>
                 <button type="button" aria-label="Change your goal" onClick={() => setAsking(true)}>
                     Change

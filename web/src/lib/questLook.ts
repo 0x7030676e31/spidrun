@@ -3,9 +3,9 @@ import type { JSX } from "solid-js";
 
 import {
     AgainIcon,
+    BlanksIcon,
     BoltIcon,
     BookIcon,
-    HeartIcon,
     KeysIcon,
     MapIcon,
     RowIcon,
@@ -29,7 +29,7 @@ export const QUEST_LOOK: Record<QuestKind, Look> = {
         color: "#ffb000",
         icon: () => TrophyIcon({ plain: true }),
     },
-    mercy: { name: (n) => `Reach ${count(n)} in No Mercy`, color: "#ff4b2b", icon: HeartIcon },
+    mercy: { name: (n) => `Reach ${count(n)} in No Mercy`, color: "#ff4b2b", icon: TargetIcon },
     row: { name: (n) => `${count(n)} in a row, no slips`, color: "#12aa96", icon: RowIcon },
     speed: { name: (n) => `Type 100 digits in ${n} seconds`, color: "#ff6fa8", icon: BoltIcon },
     review: {
@@ -37,7 +37,7 @@ export const QUEST_LOOK: Record<QuestKind, Look> = {
         color: "#58cc02",
         icon: AgainIcon,
     },
-    sequence: { name: (n) => `Complete ${count(n)} sequences`, color: "#ee7d22", icon: TargetIcon },
+    sequence: { name: (n) => `Complete ${count(n)} sequences`, color: "#ee7d22", icon: BlanksIcon },
     chunks: { name: (n) => `Type ${n} different chunks`, color: "#7b8f9a", icon: MapIcon },
 };
 

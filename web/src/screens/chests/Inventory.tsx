@@ -67,7 +67,12 @@ export function Inventory(props: InventoryProps) {
                     <h2>Chests</h2>
                     <Show when={pile().length > 1}>
                         <button type="button" disabled={props.opening} onClick={() => props.onOpen(pile())}>
-                            {props.opening ? "Opening" : "Open all"} {pile().length}
+                            {props.opening
+                                ? "Opening"
+                                : pile().length === shelf().chests.length
+                                  ? "Open all"
+                                  : "Open"}{" "}
+                            {pile().length}
                         </button>
                     </Show>
                 </div>
