@@ -18,6 +18,8 @@ export interface Typing {
     type: (digit: number) => void;
     /** Only in Runway. */
     use: ((tool: Tool) => void) | undefined;
+    /** Puts the wrong key away. */
+    forget: () => void;
     leave: () => void;
     stay: () => void;
 }
@@ -114,6 +116,7 @@ export function useTyping(props: TypingProps): Typing {
         get use() {
             return isRunway() ? use : undefined;
         },
+        forget: () => setWrong(null),
         leave,
         stay: () => setAsking(false),
     };

@@ -79,6 +79,11 @@ function askOnce(session: Session): { text: string; done?: boolean } {
 export function LessonScreen(props: LessonScreenProps) {
     const typing = useTyping(props);
     const peeking = usePeek(props);
+    /** What helps takes the place of what was wrong. */
+    const peek = (): void => {
+        typing.forget();
+        peeking.peek();
+    };
     const view = useHeld(() => props.session);
     const isLesson = () => props.session.mode === "learn";
     const isCopy = () => stepOf(view()).kind === "copy";
@@ -128,7 +133,7 @@ export function LessonScreen(props: LessonScreenProps) {
                     <PeekButton
                         hides={isCopy()}
                         disabled={props.session.paused}
-                        onPress={() => (isCopy() ? props.onHide() : peeking.peek())}
+                        onPress={() => (isCopy() ? props.onHide() : peek())}
                     />
                 </Show>
             </header>

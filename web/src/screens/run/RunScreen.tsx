@@ -56,6 +56,11 @@ interface RunScreenProps {
 export function RunScreen(props: RunScreenProps) {
     const typing = useTyping(props);
     const peeking = usePeek(props);
+    /** What helps takes the place of what was wrong. */
+    const peek = (): void => {
+        typing.forget();
+        peeking.peek();
+    };
     const [passed, setPassed] = createSignal(0);
     const [isLow, setLow] = createSignal(false);
     const mode = () => props.session.mode;
@@ -106,7 +111,7 @@ export function RunScreen(props: RunScreenProps) {
                     <Hearts left={props.session.lives ?? 0} />
                 </Show>
                 <Show when={mode() === "practice"}>
-                    <PeekButton disabled={props.session.endedAt !== null} onPress={peeking.peek} />
+                    <PeekButton disabled={props.session.endedAt !== null} onPress={peek} />
                 </Show>
             </RunHeader>
             <Show
