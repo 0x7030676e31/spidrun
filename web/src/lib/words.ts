@@ -51,6 +51,9 @@ function inFull(step: Pick<Step, "from" | "to">, groups: readonly Span[]): strin
         : name;
 }
 
+/** Slips in a row at one digit before help is offered. */
+const STUCK = 2;
+
 /** The line above the keypad: what to do now. */
 export function lessonAsk(session: Session): string {
     const groups = session.groups ?? [];
@@ -77,6 +80,12 @@ export function lessonAsk(session: Session): string {
             : before.aided.length > 0
               ? "Once more, without help"
               : "Once more";
+    }
+
+    const next = session.reached + 1;
+
+    if (session.aided.length === 0 && session.missed.filter((pos) => pos === next).length >= STUCK) {
+        return "Stuck? The eye shows it";
     }
 
     if (kind === "weakest") {
