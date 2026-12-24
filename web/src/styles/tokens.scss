@@ -69,6 +69,9 @@
 
     --page-width: 600px;
 
+    // How much darker the flame's small texts are than the flame, to be read on a light page.
+    --ink-share: 0%;
+
     // Used by the public pages only.
     --surface: #1b242a;
     --surface-2: #243038;
@@ -121,6 +124,7 @@
     --known: color-mix(in srgb, var(--link) 85%, var(--text));
     --wrong-ink: #d3203c;
     --guide-ink: #a35a00;
+    --ink-share: 35%;
 
     --surface: #ffffff;
     --surface-2: #eaeef0;

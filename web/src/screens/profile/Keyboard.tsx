@@ -79,7 +79,15 @@ export function Keyboard(props: { hint?: string; onBack: () => void }) {
                         onPick={setInput}
                     />
                     <p>
-                        {INPUT_TEXTS[input()]} {props.hint}
+                        <span>
+                            {INPUT_TEXTS[input()]} {props.hint}
+                        </span>
+                        <span aria-hidden="true" class={styles.measure}>
+                            {INPUT_TEXTS.classic} {props.hint}
+                        </span>
+                        <span aria-hidden="true" class={styles.measure}>
+                            {INPUT_TEXTS.runway} {props.hint}
+                        </span>
                     </p>
                 </div>
                 <For each={Object.keys(NAMES) as (keyof PadLook)[]}>

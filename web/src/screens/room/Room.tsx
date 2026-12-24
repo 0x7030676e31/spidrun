@@ -158,16 +158,19 @@ export function Room(props: RoomProps) {
                 </div>
                 <div ref={words} class={styles.words}>
                     <h1>{isHard() ? "One mistake ends it" : aimOf(props.overview)}</h1>
-                    <p>
-                        <Show when={!isHard()} fallback="Time runs out too. Every right digit buys you more.">
+                    <div class={styles.description}>
+                        <p aria-hidden={isHard()} data-hidden={isHard() || undefined}>
                             <span aria-hidden="true">
                                 <HeartIcon />
                                 <HeartIcon />
                                 <HeartIcon />
                             </span>
                             Three&nbsp;lives, no&nbsp;time&nbsp;limit
-                        </Show>
-                    </p>
+                        </p>
+                        <p aria-hidden={!isHard()} data-hidden={!isHard() || undefined}>
+                            Time runs out too. Every right digit buys you more.
+                        </p>
+                    </div>
                 </div>
             </div>
             <section ref={history} class={styles.history} aria-label="Your runs">

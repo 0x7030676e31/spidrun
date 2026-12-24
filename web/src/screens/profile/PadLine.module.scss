@@ -14,6 +14,7 @@
     }
 
     &:disabled {
+        color: var(--text);
         opacity: 1;
     }
 

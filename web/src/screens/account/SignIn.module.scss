@@ -15,7 +15,8 @@
         border: 2px solid var(--line);
         border-radius: var(--r-control);
         background: var(--plate);
-        font-size: 1.0625rem;
+        // On a small phone with large text it stays on one line, next to its logo.
+        font-size: min(1.0625rem, 6.2vw);
         font-weight: 900;
     }
 

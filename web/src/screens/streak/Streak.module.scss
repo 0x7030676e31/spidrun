@@ -47,10 +47,11 @@
 
     &[data-lit] {
         h2 {
-            color: var(--hot);
+            color: color-mix(in srgb, var(--hot), #000 var(--ink-share));
         }
 
         b {
+            color: var(--hot);
             text-shadow: 0 0.04em 0 var(--hot-edge);
         }
     }

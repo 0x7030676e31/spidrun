@@ -291,6 +291,18 @@
     }
 }
 
+.description {
+    display: grid;
+
+    p {
+        grid-area: 1 / 1;
+    }
+
+    [data-hidden] {
+        visibility: hidden;
+    }
+}
+
 .history {
     grid-area: history;
     align-self: end;
