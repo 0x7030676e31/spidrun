@@ -27,8 +27,8 @@ export function partsOf(plans: Plans, chunk: number, done: (groups: readonly Spa
 
 /** Light falling across the face, in two bands. */
 const Shine = () => (
-    <svg class={styles.shine} viewBox="0 0 72 64" aria-hidden="true">
-        <path d="M-6 44L42 -4H62L14 44L-6 64ZM18 64L70 12V24L30 64Z" />
+    <svg class={styles.shine} viewBox="0 0 70 57" aria-hidden="true">
+        <path d="M38.4 5.4C20.6 4.7 5.7 14.2 5.7 27.2c0 3.9.9 7.2 2.3 9.9q1.5 2.6 3.7.5L39.8 9q2.7-3.4-1.4-3.6zM49.4 10.9q2.5-2.4 5.1-.5 4 3 6.2 6.7 1.2 2.2-.8 4.2L32.8 48.9q-1.9 1.9-4.4 1.4-5.6-1-10.1-3.6-2.4-1.5-.4-3.6z" />
     </svg>
 );
 
@@ -38,6 +38,8 @@ interface FaceProps {
     parts?: readonly Part[];
     /** Keeps the sections apart even when all are done, so they can come together later. */
     apart?: boolean;
+    /** The ring breathes, for the one place on the path where the player is. */
+    lively?: boolean;
 }
 
 /** A learned chunk has its medal as a rim, and the last medal all over. */
@@ -53,9 +55,11 @@ export function ChunkFace(props: FaceProps & { chunk: number; medal?: MedalId })
             data-bright={isBright(medal() ?? "bronze") || undefined}
             style={medal() && metalStyle(medal() ?? "bronze")}
         >
-            <Show when={props.parts}>{(parts) => <Ring parts={parts()} apart={props.apart} />}</Show>
+            <Show when={props.parts}>
+                {(parts) => <Ring parts={parts()} apart={props.apart} lively={props.lively} />}
+            </Show>
             <span class={styles.disc}>
-                <Show when={props.state !== "locked"}>
+                <Show when={props.state === "done"}>
                     <Shine />
                 </Show>
                 <b data-size={size()}>{props.chunk}</b>
@@ -77,7 +81,7 @@ export function CheckpointFace(props: FaceProps & { index: number }) {
                 <path class={styles.edge} d={DIAMOND} transform="translate(0 8)" />
                 <g class={styles.face}>
                     <path d={DIAMOND} />
-                    <Show when={props.state !== "locked"}>
+                    <Show when={props.state === "done"}>
                         <path
                             class={styles.glare}
                             clip-path={`url(#${clip})`}
@@ -91,10 +95,11 @@ export function CheckpointFace(props: FaceProps & { index: number }) {
     );
 }
 
-const MIDDLE = 50;
-const RADIUS = 47;
+/** Seen from a little above, like the button in it, so it is as far from it all around. */
+const MIDDLE = [48, 45] as const;
+const RADIUS = [43.6, 40.6] as const;
 /** Half of what is between two arcs, with their round ends in it. */
-const HALF_GAP = 0.15;
+const HALF_GAP = 0.16;
 /** Once the last section has filled its arc, the ends of all of them meet. In ms, like the transition of `--arc-gap`. */
 const MEET = 960;
 
@@ -102,17 +107,17 @@ const MEET = 960;
 function arcPath(from: number, to: number): string {
     const [a, b] = [from, to].map(
         (angle) =>
-            `${(MIDDLE + RADIUS * Math.sin(angle)).toFixed(2)} ${(MIDDLE - RADIUS * Math.cos(angle)).toFixed(2)}`,
+            `${(MIDDLE[0] + RADIUS[0] * Math.sin(angle)).toFixed(2)} ${(MIDDLE[1] - RADIUS[1] * Math.cos(angle)).toFixed(2)}`,
     );
 
-    return `M${a}A${RADIUS} ${RADIUS} 0 ${to - from > Math.PI ? 1 : 0} 1 ${b}`;
+    return `M${a}A${RADIUS.join(" ")} 0 ${to - from > Math.PI ? 1 : 0} 1 ${b}`;
 }
 
 /**
  * An arc for each section, as long as its digits. When the last of them is done they grow into each other. A ring that is
  * whole from the start is simply there.
  */
-function Ring(props: { parts: readonly Part[]; apart?: boolean }) {
+function Ring(props: { parts: readonly Part[]; apart?: boolean; lively?: boolean }) {
     let ring!: SVGSVGElement;
     const isWhole = () => !props.apart && props.parts.every(({ done }) => done === 1);
     const arcs = () => {
@@ -148,7 +153,8 @@ function Ring(props: { parts: readonly Part[]; apart?: boolean }) {
         <svg
             ref={ring}
             class={styles.ring}
-            viewBox="0 0 100 100"
+            viewBox="0 0 96 90"
+            data-lively={props.lively || undefined}
             data-whole={isWhole() || undefined}
             aria-hidden="true"
         >

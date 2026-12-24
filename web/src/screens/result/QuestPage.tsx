@@ -13,9 +13,9 @@ import type { ResultProps } from "./endings";
 import styles from "./QuestPage.module.scss";
 
 /** The page is there and read before the first bar moves. */
-const FIRST_LOOK = 1000;
+const FIRST_LOOK = 800;
 /** A breath between a full bar and what it brings. */
-const FULL_LOOK = 180;
+const FULL_LOOK = 260;
 
 /** The quests a session moved, at least one of them to its end. Each fills up, and then it can be claimed right here. */
 export function QuestPage(

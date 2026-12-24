@@ -76,7 +76,7 @@ function Earlier(props: { quests: readonly Quest[]; onClaim: QuestActions["onCla
                             type="button"
                             onClick={(event) => {
                                 feedback("claim");
-                                burst(event.currentTarget, `+${payOfAll(props.quests)}`);
+                                burst(event.currentTarget);
                                 props.onClaim(props.quests);
                             }}
                         >

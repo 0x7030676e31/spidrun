@@ -12,6 +12,7 @@ import { OfferPage } from "./OfferPage";
 import { Page } from "./Page";
 import { QuestPage } from "./QuestPage";
 import { RaisesPage } from "./RaisesPage";
+import { SlipPage } from "./SlipPage";
 import { StreakPage } from "./StreakPage";
 import { Tally } from "./Tally";
 
@@ -83,7 +84,16 @@ export function Result(props: Props) {
                         case "offer":
                             return <OfferPage {...own} words={page} chunk={page.chunk} plans={plans} />;
                         case "slip":
-                            return <Page {...own} words={page} art={<Rho mood="thinking" />} />;
+                            return (
+                                <SlipPage
+                                    {...own}
+                                    words={page}
+                                    position={page.position}
+                                    furthest={page.furthest}
+                                    plans={plans}
+                                    pi={props.pi}
+                                />
+                            );
                         case "learned":
                             return (
                                 <LearnedPage

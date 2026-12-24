@@ -3,10 +3,10 @@ import { onMount, Show } from "solid-js";
 
 import { counting } from "../../lib/counting";
 import { feedback } from "../../lib/feedback";
-import { count } from "../../lib/format";
 import { comeIn, isCalm } from "../../lib/motion";
 import { QUEST_LOOK, questName, questPlace } from "../../lib/questLook";
 import { payOf } from "../../lib/questWords";
+import { smooth } from "../../lib/timeline";
 import { whenChanged } from "../../lib/whenChanged";
 import { burst } from "../../ui/burst";
 import { ChestArt } from "../../ui/chestArt";
@@ -14,8 +14,8 @@ import { CoinIcon, TickIcon } from "../../ui/icons";
 import { Unfold } from "../../ui/Unfold";
 import styles from "./Quests.module.scss";
 
-/** How long a bar takes to fill, in ms. The styles have it too. */
-export const FILL = 900;
+/** How long a bar takes to fill, in ms. The styles have it too, and ease it like `smooth`. */
+export const FILL = 1500;
 
 interface QuestRowProps {
     quest: Quest;
@@ -34,7 +34,7 @@ export function QuestIcon(props: { quest: Pick<Quest, "kind">; done?: boolean })
 
 /** How far it is. */
 export function QuestBar(props: { quest: Quest }) {
-    const now = counting(() => props.quest.now, FILL);
+    const now = counting(() => props.quest.now, FILL, smooth);
     const place = () =>
         questPlace(props.quest.kind === "speed" ? props.quest : { ...props.quest, now: now() });
 
@@ -126,11 +126,10 @@ export function QuestRow(props: QuestRowProps) {
                                         type="button"
                                         aria-label={`${pay().chest ? "Open" : "Claim"} ${payOf(quest())}`}
                                         onClick={(event) => {
-                                            const { chest, coins } = pay();
                                             feedback("claim");
 
-                                            if (!chest) {
-                                                burst(event.currentTarget, `+${count(coins)} decimals`);
+                                            if (!pay().chest) {
+                                                burst(event.currentTarget);
                                             }
 
                                             props.onClaim(quest());

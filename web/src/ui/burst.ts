@@ -8,10 +8,9 @@ const FRAMES = 30;
 const AIR = 2.6;
 const FALL = 430;
 const LONG = 1400;
-const EDGE = 12;
 
-/** Digits thrown out of the middle of `el`, and words that rise out of it, if any. They live on after it is gone. */
-export function burst(el: Element, words = "", color = "#ffc21a"): void {
+/** Digits thrown out of the middle of `el`. They live on after it is gone. */
+export function burst(el: Element, color = "#ffc21a"): void {
     if (isCalm()) {
         return;
     }
@@ -48,23 +47,6 @@ export function burst(el: Element, words = "", color = "#ffc21a"): void {
         );
     }
 
-    const label = document.createElement("b");
-    label.textContent = words;
-    holder.append(label);
-    label.animate(
-        [
-            { transform: "translate(-50%, -30%) scale(0.6)", opacity: 0 },
-            { transform: "translate(-50%, -150%) scale(1.06)", opacity: 1, offset: 0.2 },
-            { transform: "translate(-50%, -165%)", opacity: 1, offset: 0.7 },
-            { transform: "translate(-50%, -210%)", opacity: 0 },
-        ],
-        { duration: 1200, fill: "forwards", easing: "ease-out" },
-    );
     (el.closest("dialog") ?? document.body).append(holder);
-
-    // Long words beside the edge of the screen move in until all of them can be read.
-    const half = label.offsetWidth / 2 + EDGE;
-    const middle = left + width / 2;
-    label.style.marginLeft = `${Math.max(half, Math.min(innerWidth - half, middle)) - middle}px`;
     setTimeout(() => holder.remove(), LONG);
 }

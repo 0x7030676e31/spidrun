@@ -64,13 +64,19 @@ export async function pastResult(page: Page, last = "Continue"): Promise<void> {
     }
 }
 
+/** Ends "Show what you know" where it is. */
+export async function stopShowing(page: Page): Promise<void> {
+    await button(page, "Leave").click();
+    await button(page, "That's all I know").click();
+}
+
 /** Shows `digits` from the first one, which is the quickest honest way to a path with something on it. */
 export async function showKnown(page: Page, digits: number): Promise<void> {
     await button(page, "I already know some").click();
     await button(page, "Start").click();
     await page.getByLabel("3 of 3 lives left").waitFor();
     await type(page, 1, digits);
-    await button(page, "Done").click();
+    await stopShowing(page);
     await pastResult(page, "See your path");
     await button(page, "Jump to other digits").waitFor();
 }

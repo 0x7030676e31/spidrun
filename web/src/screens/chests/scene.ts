@@ -1,25 +1,14 @@
 import type { Tier } from "@spidrun/core";
 
+import { blend, css, type Rgb, rgbOf, WHITE } from "../../lib/color";
 import { isCalm, wait } from "../../lib/motion";
 import { between } from "../../lib/random";
+import { smooth } from "../../lib/timeline";
 import { CHEST_COLORS, CHEST_PATHS, type ChestColors, CROWN } from "../../ui/chestArt";
 import { CHEST_LIGHT } from "./looks";
 
-type Rgb = readonly [number, number, number];
 type Point = readonly [x: number, y: number];
 type Inks = Record<keyof ChestColors, Rgb>;
-
-const rgbOf = (hex: string): Rgb => [
-    Number.parseInt(hex.slice(1, 3), 16),
-    Number.parseInt(hex.slice(3, 5), 16),
-    Number.parseInt(hex.slice(5, 7), 16),
-];
-const blend = (a: Rgb, b: Rgb, k: number): Rgb => [
-    a[0] + (b[0] - a[0]) * k,
-    a[1] + (b[1] - a[1]) * k,
-    a[2] + (b[2] - a[2]) * k,
-];
-const css = (rgb: Rgb, alpha = 1): string => `rgb(${rgb.map(Math.round).join(" ")} / ${alpha})`;
 
 const inksOf = (tier: Tier): Inks => {
     const { edge, body, band, lid, star } = CHEST_COLORS[tier];
@@ -27,10 +16,7 @@ const inksOf = (tier: Tier): Inks => {
     return { edge: rgbOf(edge), body: rgbOf(body), band: rgbOf(band), lid: rgbOf(lid), star: rgbOf(star) };
 };
 
-const WHITE: Rgb = [255, 255, 255];
 const NIGHT: Rgb = [16, 10, 8];
-/** The light that gold gives off. */
-const WARM: Rgb = [255, 190, 70];
 const DUST = ["#ffe9a8", "#ffc21a"] as const;
 
 /** A chest is 120 by 100 in its own drawing. This is where the lid turns, how deep it is and how far it opens. */
@@ -149,6 +135,13 @@ interface Coin {
     roll: number;
 }
 
+interface Look {
+    kind: Tier;
+    ink: Inks;
+    /** How much of it is there, from the floor up. */
+    shown: number;
+}
+
 interface Spark {
     x: number;
     y: number;
@@ -165,6 +158,12 @@ interface Spark {
 }
 
 const GRAVITY = 2300;
+
+/** A better chest climbs over the old one in this many seconds, from below its floor to above its crown. */
+const CLIMB = 0.36;
+const CLIMBS_FROM = 96;
+const CLIMBS_TO = -40;
+const climbedTo = (shown: number): number => CLIMBS_FROM + (CLIMBS_TO - CLIMBS_FROM) * smooth(shown);
 
 function drawSpeck(c: CanvasRenderingContext2D, isStar: boolean): void {
     c.beginPath();
@@ -225,11 +224,9 @@ export function chestScene(
     }
 
     let [scale, left, top, sharp, wide] = [1, 0, 0, 1, 0];
-    let kind = tier;
-    let ink = inksOf(tier);
-    let was = ink;
-    /** How far the color has changed from `was`, and the white that hides the change. */
-    let turned = 1;
+    /** What it is, and above that what it turns into: each look climbs over the one before it. */
+    let looks: Look[] = [{ kind: tier, ink: inksOf(tier), shown: 1 }];
+    let [{ kind, ink }] = looks as [Look];
     let flash = 0;
 
     // Where each part is and how fast it goes. `squash` is of the whole chest, `drop` of the star on its front.
@@ -252,8 +249,9 @@ export function chestScene(
     let landed = (): void => {};
     let frame = 0;
 
-    const tone = (part: keyof Inks): string => css(blend(blend(was[part], ink[part], turned), WHITE, flash));
-    const deep = (): string => css(blend(blend(was.edge, ink.edge, turned), NIGHT, 0.72));
+    const tone = (part: keyof Inks): string => css(blend(ink[part], WHITE, flash));
+    const deep = (): string => css(blend(ink.edge, NIGHT, 0.72));
+    const inner = (): Rgb => rgbOf(CHEST_LIGHT[kind].inside);
     /** From the drawing to the screen, without its hops and squashes. */
     const spot = (x: number, y: number): Point => [left + side + x * scale, top + y * scale];
 
@@ -429,10 +427,10 @@ export function chestScene(
         c.fillRect(87, rim + 5, 8, high - 5);
         c.restore();
 
-        // The gold lights it from below, strongest at the hinge.
+        // Lit from below, strongest at the hinge.
         const glow = c.createLinearGradient(0, rim + 5, 0, HINGE + 3);
-        glow.addColorStop(0, css(WARM, 0.04 * light));
-        glow.addColorStop(1, css(WARM, 0.5 * light));
+        glow.addColorStop(0, css(inner(), 0.08 * light));
+        glow.addColorStop(1, css(inner(), 0.62 * light));
         round(glow, [16, rim + 5], [88, high - 5], corners);
     };
 
@@ -451,8 +449,8 @@ export function chestScene(
 
     const paintGold = (): void => {
         const glow = c.createLinearGradient(0, 38, 0, 56);
-        glow.addColorStop(0, css(WARM, 0.1 + 0.34 * light));
-        glow.addColorStop(1, css(WARM, 0.3 + 0.3 * light));
+        glow.addColorStop(0, css(inner(), 0.1 + 0.62 * light));
+        glow.addColorStop(1, css(inner(), 0.3 + 0.4 * light));
 
         c.save();
         c.clip(shape.inside);
@@ -548,20 +546,7 @@ export function chestScene(
         c.restore();
     };
 
-    const paint = (): void => {
-        c.setTransform(1, 0, 0, 1, 0, 0);
-        c.clearRect(0, 0, canvas.width, canvas.height);
-
-        whole();
-        const [x, y] = spot(WIDE / 2, FLOOR + 1);
-        c.globalAlpha = 0.2 * seen * (1 - Math.min(0.6, lift / 120));
-        c.fillStyle = "#000";
-        c.beginPath();
-        c.ellipse(x, y, (44 - lift * 0.12) * scale, 5 * scale, 0, 0, 7);
-        c.fill();
-        c.globalAlpha = seen;
-
-        pose();
+    const paintChest = (): void => {
         const rim = lidAt(lid, [LID_DEEP, 0]);
         const highest = topOf(lid);
         const isBehind = rim < HINGE;
@@ -588,6 +573,58 @@ export function chestScene(
         }
 
         paintStar();
+    };
+
+    /** A line of light on the chest where the new look meets the old one. */
+    const paintClimb = (shown: number): void => {
+        const at = climbedTo(shown);
+        const line = c.createLinearGradient(0, at - 12, 0, at + 34);
+        line.addColorStop(0, css(WHITE, 0));
+        line.addColorStop(0.26, css(WHITE, 0.95));
+        line.addColorStop(1, css(WHITE, 0));
+        c.save();
+        c.globalCompositeOperation = "source-atop";
+        c.fillStyle = line;
+        c.fillRect(-20, at - 12, WIDE + 40, 46);
+        c.restore();
+    };
+
+    const paint = (): void => {
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.clearRect(0, 0, canvas.width, canvas.height);
+
+        whole();
+        const [x, y] = spot(WIDE / 2, FLOOR + 1);
+        c.globalAlpha = 0.2 * seen * (1 - Math.min(0.6, lift / 120));
+        c.fillStyle = "#000";
+        c.beginPath();
+        c.ellipse(x, y, (44 - lift * 0.12) * scale, 5 * scale, 0, 0, 7);
+        c.fill();
+        c.globalAlpha = seen;
+
+        for (const look of looks) {
+            ({ kind, ink } = look);
+            pose();
+            c.save();
+
+            if (look.shown < 1) {
+                const at = climbedTo(look.shown);
+                c.beginPath();
+                c.rect(-60, at, WIDE + 120, CLIMBS_FROM + 20 - at);
+                c.clip();
+            }
+
+            paintChest();
+            c.restore();
+        }
+
+        for (const { shown } of looks) {
+            if (shown < 1) {
+                pose();
+                paintClimb(shown);
+            }
+        }
+
         whole();
         coins.filter((coin) => !coin.inside).forEach(paintCoin);
         sparks.forEach(paintSpark);
@@ -663,19 +700,48 @@ export function chestScene(
     };
 
     const turn = (next: Tier): void => {
-        was = {
-            edge: blend(was.edge, ink.edge, turned),
-            body: blend(was.body, ink.body, turned),
-            band: blend(was.band, ink.band, turned),
-            lid: blend(was.lid, ink.lid, turned),
-            star: blend(was.star, ink.star, turned),
-        };
-        ink = inksOf(next);
-        kind = next;
-        turned = calm ? 1 : 0;
+        const look = { kind: next, ink: inksOf(next), shown: calm ? 1 : 0 };
+        looks = calm ? [look] : [...looks, look];
 
         if (calm) {
             paint();
+        }
+    };
+
+    const climb = (dt: number): void => {
+        for (const look of looks) {
+            if (look.shown === 1) {
+                continue;
+            }
+
+            look.shown = Math.min(1, look.shown + dt / CLIMB);
+
+            // Sparks leave both of its sides where the light is.
+            for (const [x, way] of [
+                [12, -1],
+                [108, 1],
+            ] as const) {
+                const [atX, atY] = spot(x, Math.max(16, climbedTo(look.shown)));
+                sparks.push({
+                    x: atX,
+                    y: atY - lift,
+                    vx: way * between(60, 260),
+                    vy: between(-260, -60),
+                    t: 0,
+                    life: between(0.4, 0.8),
+                    size: between(0.4, 1),
+                    spin: between(-5, 5),
+                    isStar: Math.random() < 0.5,
+                    drifts: false,
+                    color: Math.random() < 0.5 ? CHEST_LIGHT[look.kind].shine : "#fff",
+                });
+            }
+
+            if (look.shown === 1) {
+                looks = looks.slice(looks.indexOf(look));
+                flash = 0.3;
+                squashing += 2.4;
+            }
         }
     };
 
@@ -699,7 +765,7 @@ export function chestScene(
             move(dt / 6);
         }
 
-        turned = Math.min(1, turned + dt / 0.22);
+        climb(dt);
         flash = Math.max(0, flash - dt / 0.3);
 
         if (isOpen) {
@@ -764,10 +830,14 @@ export function chestScene(
         better(next) {
             turn(next);
 
+            // Higher than a tap alone, so there is time to see it change.
             if (!calm) {
-                flash = 0.85;
-                squashing += 3;
-                spark(20, spot(60, 46), 460);
+                hops.push({
+                    after: 0.05,
+                    go() {
+                        lifting += 210;
+                    },
+                });
             }
         },
 

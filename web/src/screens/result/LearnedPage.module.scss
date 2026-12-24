@@ -72,13 +72,31 @@
     }
 }
 
+// The circles of digits fade out before they get to the words.
+.sky {
+    --over: 40vh;
+
+    position: absolute;
+    inset: calc(-1 * var(--over)) -50vw calc(-14px * var(--times));
+    mask-image: linear-gradient(to top, transparent, #000 calc(34px * var(--times)));
+    pointer-events: none;
+
+    @include low {
+        inset: -50vh -30vw;
+        mask-image: none;
+    }
+}
+
 .around {
     position: absolute;
-    top: 50%;
+    top: calc(50% + var(--over) / 2 - 7px * var(--times));
     left: 50%;
     width: 0;
     height: 0;
-    pointer-events: none;
+
+    @include low {
+        top: 50%;
+    }
 }
 
 .face {
@@ -100,9 +118,9 @@
 // Over the whole button, in its shape.
 .light {
     position: absolute;
-    width: 72px;
-    height: 72px;
-    border-radius: 36px;
+    width: 70px;
+    height: 65px;
+    border-radius: 35px / 32.5px;
     background: #fff;
     opacity: 0;
     scale: var(--times);

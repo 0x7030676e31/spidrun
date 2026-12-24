@@ -12,6 +12,7 @@ import {
     nextPage,
     pastResult,
     showKnown,
+    stopShowing,
     toRanked,
 } from "./steps";
 
@@ -57,7 +58,7 @@ test("everything a run came to has a page, once and in order", async () => {
 
     // The level changes on its own, without anything to hurry it.
     await page.getByRole("heading", { name: "Level 1", exact: true }).waitFor();
-    await page.getByRole("heading", { name: "Level 2!", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Level 2", exact: true }).waitFor();
     await page.getByText(/^\d+ to level 3$/).waitFor();
     await nextPage(page);
 
@@ -436,7 +437,7 @@ test("every screen fits small and large windows", async () => {
     await page.getByLabel("3 of 3 lives left").waitFor();
     await type(page, 1, 175);
     await check("showing");
-    await button(page, "Done").click();
+    await stopShowing(page);
     await page.locator('[data-stat="reached"]').click();
     await page.waitForTimeout(400);
     await check("shown");

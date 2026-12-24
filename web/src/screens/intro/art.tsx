@@ -1,5 +1,17 @@
 import type { PiDigits } from "@spidrun/core";
-import { batch, createSignal, For, type JSX, onCleanup, onMount, Show, useContext } from "solid-js";
+import {
+    type Accessor,
+    batch,
+    createContext,
+    createEffect,
+    createSignal,
+    For,
+    type JSX,
+    onCleanup,
+    Show,
+    untrack,
+    useContext,
+} from "solid-js";
 
 import { ORDERS, PAD, type Pad } from "../../lib/keypadPath";
 import { isCalm, wait } from "../../lib/motion";
@@ -12,14 +24,28 @@ import { Guide } from "../run/Guide";
 import { Hearts } from "../run/Hearts";
 import styles from "./art.module.scss";
 
+/** The slide has been in view. Until then a picture is seen the way it begins, also from the slide before it. */
+export const Playing = createContext<Accessor<boolean>>(() => true);
+
 /** What an art waits before something in it changes, in ms. */
 const LOOK = 700;
+
+/** Runs `start` once the picture is in view. */
+function whenPlaying(start: () => void): void {
+    const isPlaying = useContext(Playing);
+
+    createEffect(() => {
+        if (isPlaying()) {
+            start();
+        }
+    });
+}
 
 /** False at first and true once the picture was seen for a moment. */
 function later(ms = LOOK): () => boolean {
     const [isOver, setOver] = createSignal(isCalm());
 
-    onMount(() => {
+    whenPlaying(() => {
         const timer = setTimeout(() => setOver(true), ms);
         onCleanup(() => clearTimeout(timer));
     });
@@ -29,19 +55,19 @@ function later(ms = LOOK): () => boolean {
 
 /** From one typed digit to the next, and how long all places are seen empty before the first, in ms. */
 const KEY_EVERY = 190;
-const FIRST_KEY = 620;
+const FIRST_KEY = 480;
 
 /** How many of `many` digits have been typed by now, one after another. */
 function typing(many: number): () => number {
     const [typed, setTyped] = createSignal(isCalm() ? many : 0);
 
-    onMount(() => {
-        if (typed() === many) {
+    whenPlaying(() => {
+        if (untrack(typed) === many) {
             return;
         }
 
         let timer = setTimeout(function type() {
-            if (setTyped(typed() + 1) < many) {
+            if (setTyped((now) => now + 1) < many) {
                 timer = setTimeout(type, KEY_EVERY);
             }
         }, FIRST_KEY);
@@ -66,7 +92,7 @@ interface LineProps {
     at?: number;
 }
 
-/** Digits the way they look while typing: all places come in first, and then the digits take them. */
+/** Digits the way they look while typing: all places are there, and the digits take them one by one. */
 export function Line(props: LineProps) {
     const before = [...(props.before ?? "")];
     const typed = [...(props.typed ?? ""), ...(props.wrong ?? "")];
@@ -78,18 +104,15 @@ export function Line(props: LineProps) {
     return (
         <p class={styles.line}>
             <For each={before}>
-                {(digit, i) => (
-                    <i style={{ "--i": i() }}>
+                {(digit) => (
+                    <i>
                         <b data-look="before">{digit}</b>
                     </i>
                 )}
             </For>
             <For each={places}>
                 {(digit, i) => (
-                    <i
-                        style={{ "--i": before.length + i() }}
-                        data-next={(i() === at() && !isWrong(i() - 1)) || undefined}
-                    >
+                    <i data-next={(i() === at() && !isWrong(i() - 1)) || undefined}>
                         <Show when={digit !== null && (props.copied || i() < at())} fallback={<u />}>
                             <b
                                 data-look={
@@ -124,7 +147,7 @@ export function Copying(props: { digits: string }) {
     const [isWhole, setWhole] = createSignal(true);
     const [held, setHeld] = createSignal<string | null>(null);
 
-    onMount(() => {
+    whenPlaying(() => {
         let isOver = false;
 
         const show = async (): Promise<void> => {

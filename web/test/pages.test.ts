@@ -1,4 +1,4 @@
-import { levelAt, overview, type PiDigits, type Run, startSession } from "@spidrun/core";
+import { levelAt, overview, type Run, startSession } from "@spidrun/core";
 import { describe, expect, test } from "vitest";
 
 import type { Outcome } from "../src/account/account";
@@ -15,7 +15,7 @@ const TALLY: Ending = {
     actions: [],
 };
 const OFFER: Ending = { kind: "offer", chunk: 2, title: "", text: "", actions: [] };
-const SLIP: Ending = { kind: "slip", title: "", text: "", actions: [] };
+const SLIP: Ending = { kind: "slip", position: 1, furthest: 0, title: "", text: "", actions: [] };
 
 interface Change {
     /** XP before and after. */
@@ -99,14 +99,13 @@ describe("a perfect pass that slipped", () => {
                 before: { ...before, learning: { ...before.learning, furthest } },
             },
             {},
-            { at: () => 9 } as unknown as PiDigits,
         );
     };
 
-    test("says how far it came and what the digit was", () => {
-        expect(slipAt(1762)).toMatchObject({ title: "62 of 100", text: "Digit 1,763 is 9." });
-        expect(slipAt(1762, 40)).toMatchObject({ text: "Your furthest yet. Digit 1,763 is 9." });
-        expect(slipAt(1762, 80)).toMatchObject({ text: "Digit 1,763 is 9." });
+    test("says how far it came and which digit was missed", () => {
+        expect(slipAt(1762)).toMatchObject({ title: "62 of 100", position: 1763 });
+        expect(slipAt(1762, 40)).toMatchObject({ text: "Your furthest yet." });
+        expect(slipAt(1762, 80)).toMatchObject({ text: "Your best is 80.", furthest: 80 });
         expect(slipAt(1700)).toMatchObject({ title: "Right at the start" });
     });
 });

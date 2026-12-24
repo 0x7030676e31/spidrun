@@ -6,6 +6,7 @@ import { comeIn, isCalm } from "../../lib/motion";
 import { Button } from "../../ui/Button";
 import { CloseIcon } from "../../ui/icons";
 import { onEscape, onKey } from "../../ui/onKey";
+import { Playing } from "./art";
 import styles from "./Intro.module.scss";
 import { INTRO_NAMES, slidesFor } from "./slides";
 
@@ -22,7 +23,7 @@ interface IntroProps {
 export function Intro(props: IntroProps) {
     const slides = slidesFor(props.id, props.pi);
     const [at, setAt] = createSignal(0);
-    /** The furthest slide that was in view. A picture moves when it is first seen and stays as it is after that. */
+    /** The furthest slide that was in view. All pictures are there from the start, and each moves once it is seen. */
     const [seen, setSeen] = createSignal(0);
     let track!: HTMLDivElement;
     let page!: HTMLElement;
@@ -77,9 +78,9 @@ export function Intro(props: IntroProps) {
             >
                 <For each={slides}>
                     {(slide, i) => (
-                        <section aria-hidden={i() !== at()}>
+                        <section aria-hidden={i() !== at()} data-playing={i() <= seen() || undefined}>
                             <div class={styles.art} aria-hidden="true">
-                                <Show when={i() <= seen()}>{slide.art()}</Show>
+                                <Playing.Provider value={() => i() <= seen()}>{slide.art()}</Playing.Provider>
                             </div>
                             <div class={styles.words}>
                                 <h2>{slide.title}</h2>

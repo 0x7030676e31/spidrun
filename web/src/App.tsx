@@ -148,7 +148,7 @@ export function App(props: AppProps) {
     const ending = createMemo(() => {
         const outcome = account.outcome();
 
-        return outcome && endingOf(outcome, account.plans(), props.pi, faced());
+        return outcome && endingOf(outcome, account.plans(), faced());
     });
     const pages = createMemo((): ResultPage[] => {
         const [outcome, end] = [account.outcome(), ending()];
@@ -550,7 +550,7 @@ export function App(props: AppProps) {
                         <Result
                             outcome={outcome}
                             pages={pages()}
-                            actions={actionsOf(endingOf(outcome, account.plans(), props.pi, faced()))}
+                            actions={actionsOf(endingOf(outcome, account.plans(), faced()))}
                             plans={account.plans()}
                             pi={props.pi}
                             overview={account.overview()}

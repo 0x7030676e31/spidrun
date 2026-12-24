@@ -9,7 +9,6 @@ import {
     isRanked,
     nextReview,
     nextUp,
-    type PiDigits,
     type Plans,
     planFor,
     type Raise,
@@ -76,7 +75,7 @@ export interface PageWords {
  */
 export type Ending =
     | { kind: "back" }
-    | ({ kind: "slip" } & PageWords)
+    | ({ kind: "slip"; position: number; furthest: number } & PageWords)
     | ({ kind: "tally" } & TallyWords)
     | ({ kind: "page"; mood: RhoMood } & PageWords)
     | ({ kind: "offer"; chunk: number } & PageWords)
@@ -425,21 +424,22 @@ function afterCheckpoint({ session, run }: Outcome): Ending {
     };
 }
 
-function afterSlip({ session, before }: Outcome, pi: PiDigits): Ending {
+function afterSlip({ session, before }: Outcome): Ending {
     const position = session.reached + 1;
     const right = position - session.from;
     const { furthest } = before.learning;
-    const missed = `Digit ${count(position)} is ${pi.at(position)}.`;
 
     return {
         kind: "slip",
+        position,
+        furthest,
         title: right > 0 ? `${right} of ${CHUNK}` : "Right at the start",
         text:
-            right === 0
-                ? `It happens. ${missed}`
-                : right > furthest && furthest > 0
-                  ? `Your furthest yet. ${missed}`
-                  : missed,
+            furthest === 0
+                ? "Your sections stay done."
+                : right > furthest
+                  ? "Your furthest yet."
+                  : `Your best is ${furthest}.`,
         actions: [
             { label: "Try again", activity: { mode: "pass", chunk: chunkOf(session.from) } },
             { label: "Practice this group", activity: { mode: "mend", position } },
@@ -449,12 +449,7 @@ function afterSlip({ session, before }: Outcome, pi: PiDigits): Ending {
 }
 
 /** `dare` is the friend's challenge the run was about, if there was one. */
-export function endingOf(
-    outcome: Outcome,
-    plans: Plans,
-    pi: PiDigits,
-    dare: Challenge | null = null,
-): Ending {
+export function endingOf(outcome: Outcome, plans: Plans, dare: Challenge | null = null): Ending {
     const { session, run } = outcome;
     const learned = run?.learned[0];
 
@@ -484,7 +479,7 @@ export function endingOf(
                 return { kind: "learned", chunk: learned, text: "All 100 digits from memory." };
             }
 
-            return session.lives === 0 ? afterSlip(outcome, pi) : { kind: "back" };
+            return session.lives === 0 ? afterSlip(outcome) : { kind: "back" };
         default:
             if (learned === undefined && session.to === null) {
                 return afterFree(session);

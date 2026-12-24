@@ -181,7 +181,7 @@ async function pop(art: Element, color: string): Promise<Twice | null> {
         ],
         { duration: 480, easing: "ease-out" },
     );
-    burst(art, "", color);
+    burst(art, color);
     const two = await twiceFrom(art, color);
     await wait(300);
 

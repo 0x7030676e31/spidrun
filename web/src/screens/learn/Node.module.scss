@@ -17,10 +17,10 @@
 .check {
     --face: var(--go);
     --edge: var(--go-edge);
-    --low: var(--go-low);
 
     position: relative;
     display: block;
+    isolation: isolate;
 
     b {
         color: #fff;
@@ -28,10 +28,6 @@
         font-weight: 1000;
         letter-spacing: -0.02em;
         line-height: 1;
-        text-shadow:
-            0 1px 0 var(--low),
-            0 2px 0 var(--low),
-            0 3px 0 var(--low);
 
         &[data-size="middle"] {
             font-size: 1.3125rem;
@@ -43,15 +39,15 @@
     }
 }
 
-// A solid cylinder. The face and its base together are as high as they are wide, so the ring is equally far all around.
+// A solid disc seen from a little above: a face of 70 by 57 on a base of 8.
 .chunk {
-    width: 72px;
-    height: 72px;
+    width: 70px;
+    height: 65px;
 
     &::before {
         position: absolute;
-        inset: 32px 0 0;
-        border-radius: 0 0 36px 36px / 0 0 32px 32px;
+        inset: 28.5px 0 0;
+        border-radius: 0 0 35px 35px / 0 0 28.5px 28.5px;
         background: var(--edge);
         content: "";
     }
@@ -80,9 +76,8 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    clip-path: ellipse(30px 26px);
     fill: #fff;
-    fill-opacity: 0.22;
+    fill-opacity: 0.26;
 }
 
 .check {
@@ -130,7 +125,9 @@
     }
 
     .shine {
-        clip-path: ellipse(27px 23px);
+        inset: 9%;
+        width: 82%;
+        height: 82%;
     }
 }
 
@@ -146,7 +143,6 @@
 .chunk[data-medal="crown"] {
     --face: #ffb800;
     --edge: #c97700;
-    --low: #b86a00;
     --inner: #ffe08a;
     --line-in: transparent;
 }
@@ -209,12 +205,11 @@
 
 .chunk[data-state="locked"],
 .check[data-state="locked"] {
-    --face: var(--track);
-    --edge: var(--key-edge);
+    --face: var(--lock);
+    --edge: color-mix(in srgb, var(--lock) 82%, #000);
 
     b {
         color: var(--lock-ink);
-        text-shadow: none;
     }
 }
 
@@ -241,12 +236,18 @@ button {
 
 .ring {
     position: absolute;
-    // A circle around the middle of the whole button, its base too.
-    top: calc(50% - 50px);
-    left: calc(50% - 50px);
-    width: 100px;
-    height: 100px;
+    // Around the middle of the whole button, its base too.
+    top: calc(50% - 45px);
+    left: calc(50% - 48px);
+    width: 96px;
+    height: 90px;
     pointer-events: none;
+
+    // Behind the button by the time it is smallest.
+    &[data-lively] {
+        z-index: -1;
+        animation: breathe 2800ms ease-in-out 1200ms infinite;
+    }
 
     path {
         fill: none;
@@ -254,7 +255,7 @@ button {
         stroke-dasharray: calc((1 - 2 * var(--arc-gap)) * 1px) 2px;
         stroke-dashoffset: calc(var(--arc-gap) * -1px);
         stroke-linecap: round;
-        stroke-width: 6;
+        stroke-width: 8;
     }
 
     .arc {
@@ -271,7 +272,17 @@ button {
     }
 }
 
+@keyframes breathe {
+    50% {
+        transform: scale(0.91);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .ring[data-lively] {
+        animation: none;
+    }
+
     .ring .arc,
     .ring[data-whole] .arc {
         transition: none;

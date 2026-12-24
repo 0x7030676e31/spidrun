@@ -23,7 +23,7 @@ const COINS_SHOWN: Record<Tier, number> = { plain: 10, silver: 14, gold: 18, pri
 const PATIENCE = 900;
 /** The chest is seen shaking from the last tap before it opens, and longer when that tap made it better. */
 const LAST_TAP = 420;
-const LAST_TURN = 700;
+const LAST_TURN = 860;
 const AROUND = 92;
 
 interface ChestScreenProps {
@@ -59,13 +59,11 @@ export function ChestScreen(props: ChestScreenProps) {
     let held = props.taps > 0 ? props.onOpen(chest) : null;
     const [taps, setTaps] = createSignal(props.taps);
     const [tier, setTier] = createSignal(held ? tierAfter(chest.tier, held.roll, props.taps) : chest.tier);
-    const [isBetter, setBetter] = createSignal(false);
     const [phase, setPhase] = createSignal<"shut" | "waiting" | "open" | "failed">("shut");
     const [trouble, setTrouble] = createSignal("");
     const [loot, setLoot] = createSignal<Loot[]>([]);
     const [ready, setReady] = createSignal(false);
     let dialog!: HTMLDialogElement;
-    let sky!: HTMLDivElement;
     let field!: HTMLCanvasElement;
     let glow!: HTMLElement;
     let around!: HTMLDivElement;
@@ -81,42 +79,49 @@ export function ChestScreen(props: ChestScreenProps) {
     let isTouched = false;
     let isLeaving = false;
 
-    /** The light of a chest over the whole screen, on top of the last one's. */
-    const paint = (of: Tier): HTMLElement => {
-        const { color, shine, night } = CHEST_LIGHT[of];
-        const light = document.createElement("i");
-        light.style.setProperty("--light", color);
-        light.style.setProperty("--night", night);
-        dialog.style.setProperty("--shine", shine);
-        sky.append(light);
-
-        return light;
+    /** What was there fades away while something else takes its place. */
+    const seeOff = (part: HTMLElement): void => {
+        const old = part.cloneNode(true) as HTMLElement;
+        old.classList.add(styles.old ?? "");
+        old.setAttribute("aria-hidden", "true");
+        old.style.top = `${part.offsetTop}px`;
+        part.before(old);
+        void old
+            .animate(
+                { opacity: [1, 0], transform: ["none", "scale(0.86)"] },
+                { duration: 160, easing: "ease-in", fill: "forwards" },
+            )
+            .finished.then(() => old.remove());
     };
 
-    /** Another chest's light and digits come in over what is there. The next change can start before this one ends. */
-    const change = async (to: Tier): Promise<void> => {
-        const light = paint(to);
-        back?.turn(to);
-
-        if (!isCalm()) {
-            await light.animate({ opacity: [0, 1] }, { duration: 640, easing: "ease-in-out" }).finished;
+    const rename = (to: Tier): void => {
+        if (isCalm()) {
+            setTier(to);
+            return;
         }
 
-        while (light.previousSibling) {
-            light.previousSibling.remove();
-        }
+        seeOff(title);
+        setTier(to);
+        title.animate(
+            [
+                { opacity: 0, transform: "scale(0.86)", color: CHEST_LIGHT[to].color },
+                { opacity: 1, transform: "scale(1.06)", color: CHEST_LIGHT[to].color, offset: 0.4 },
+                { transform: "none", color: CHEST_LIGHT[to].color, offset: 0.6 },
+                {},
+            ],
+            { duration: 900, delay: 130, easing: "ease-out", fill: "backwards" },
+        );
     };
 
     const fail = (reply: Exclude<Reply, "done">): void => {
         props.onTapped(chest, 0);
         setTrouble(FAILED[reply]);
         setPhase("failed");
-        setBetter(false);
 
         if (tier() !== chest.tier) {
-            setTier(chest.tier);
+            rename(chest.tier);
             scene?.turn(chest.tier);
-            void change(chest.tier);
+            back?.turn(chest.tier);
         }
     };
 
@@ -181,7 +186,7 @@ export function ChestScreen(props: ChestScreenProps) {
         }
     };
 
-    /** The coins fly to their tile, and its number runs after them. */
+    /** The coins fly to their tile. Its number comes with the first of them and runs after the others. */
     const pour = async (tile: Element, coins: number): Promise<void> => {
         const art = tile.querySelector("[data-art]");
         const number = tile.querySelector("b");
@@ -195,6 +200,11 @@ export function ChestScreen(props: ChestScreenProps) {
         let value = 0;
         // As wide as it will get, so nothing around it moves.
         number.style.minWidth = `${number.offsetWidth}px`;
+        const words = tile.querySelectorAll<HTMLElement>("b, small");
+
+        for (const part of words) {
+            part.style.opacity = "0";
+        }
 
         const counted = new Promise<void>((resolve) => {
             const frame = (): void => {
@@ -221,6 +231,14 @@ export function ChestScreen(props: ChestScreenProps) {
             },
             () => {
                 landed++;
+
+                if (landed === 1) {
+                    for (const part of words) {
+                        part.style.opacity = "";
+                        comeIn(part, 0, "translateY(5px)", 200);
+                    }
+                }
+
                 art.animate([{ transform: "scale(1.16)" }, { transform: "none" }], {
                     duration: 180,
                     easing: "ease-out",
@@ -237,7 +255,11 @@ export function ChestScreen(props: ChestScreenProps) {
     /** The coins first, then anything more. */
     const open = async (roll: Roll): Promise<void> => {
         props.onTapped(chest, TAPS);
-        setBetter(false);
+
+        if (!isCalm()) {
+            seeOff(tell);
+        }
+
         setLoot(lootIn(roll));
         setPhase("open");
         feedback("open");
@@ -307,7 +329,6 @@ export function ChestScreen(props: ChestScreenProps) {
         const before = taps();
         const turns = held.roll.ups[before] === true;
         setTaps(before + 1);
-        setBetter(turns);
 
         if (before + 1 < TAPS) {
             props.onTapped(chest, before + 1);
@@ -315,31 +336,23 @@ export function ChestScreen(props: ChestScreenProps) {
 
         if (turns) {
             const next = tierAfter(chest.tier, held.roll, before + 1);
-            setTier(next);
+            rename(next);
             scene?.better(next);
-            void change(next);
+            back?.turn(next);
         }
 
         feedback(turns ? "better" : "knock");
         scene?.tap(before);
-        back?.wave(turns ? 0.7 : 0.22);
+
+        if (!turns) {
+            back?.wave(0.22);
+        }
 
         if (!isCalm()) {
             pips.children[before]?.animate(
                 [{ transform: "scale(0.4)" }, { transform: "scale(1.4)" }, { transform: "none" }],
                 { duration: 300, easing: "ease-out" },
             );
-
-            if (turns) {
-                title.animate(
-                    [
-                        { transform: "scale(0.8)" },
-                        { transform: "scale(1.1)", offset: 0.45 },
-                        { transform: "none" },
-                    ],
-                    { duration: 340, easing: "ease-out" },
-                );
-            }
         }
 
         if (before + 1 === TAPS) {
@@ -377,7 +390,6 @@ export function ChestScreen(props: ChestScreenProps) {
     };
 
     onMount(() => {
-        paint(props.after ?? tier());
         openModal(dialog);
         scene = chestScene(canvas, prop, tier(), props.after !== null);
         back = digitField(field, prop, props.pi.slice(1, 400), props.after ?? tier(), props.after !== null);
@@ -390,7 +402,7 @@ export function ChestScreen(props: ChestScreenProps) {
             }
 
             if (props.after !== tier()) {
-                void change(tier());
+                back.turn(tier());
             }
         }
 
@@ -426,9 +438,9 @@ export function ChestScreen(props: ChestScreenProps) {
             data-follows={props.after !== null || undefined}
             data-going={props.going || undefined}
             aria-label={chestName(chest.tier)}
+            style={{ "--shine": CHEST_LIGHT[tier()].shine }}
             onCancel={(event) => event.preventDefault()}
         >
-            <div ref={sky} class={styles.sky} aria-hidden="true" />
             <canvas ref={field} class={styles.field} />
             <div
                 class={styles.stage}
@@ -460,10 +472,7 @@ export function ChestScreen(props: ChestScreenProps) {
             </div>
             <div class={styles.panel}>
                 <div class={styles.words} aria-live="polite">
-                    <h2 ref={title}>
-                        {chestName(tier())}
-                        {isBetter() ? "!" : ""}
-                    </h2>
+                    <h2 ref={title}>{chestName(tier())}</h2>
                     <div ref={tell}>
                         <Show
                             when={phase() === "open"}

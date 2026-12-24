@@ -7,13 +7,12 @@ import { MEDAL_NAMES, metalOf } from "../../lib/medalLook";
 import { comeIn, isCalm } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { smooth } from "../../lib/timeline";
-import { ChestArt } from "../../ui/chestArt";
-import { CoinIcon } from "../../ui/icons";
 import { Medal } from "../../ui/Medal";
 import { onPageKey } from "../../ui/onKey";
 import { sparks } from "../../ui/sparks";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
+import { Gifts } from "./Gifts";
 import styles from "./RaisesPage.module.scss";
 
 /** More than this don't fit; the best ones are shown. */
@@ -34,7 +33,7 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
     const lights: HTMLElement[] = [];
     let list!: HTMLUListElement;
     let title!: HTMLHeadingElement;
-    let paid!: HTMLParagraphElement;
+    let paid!: HTMLDivElement;
 
     const change = async (raise: Raise, i: number): Promise<void> => {
         const [art, light] = [arts[i], lights[i]];
@@ -148,14 +147,13 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
                 <Show when={raises.length > shown.length}>
                     <p class={styles.more}>and {count(raises.length - shown.length)} more</p>
                 </Show>
-                <p
+                <div
                     ref={paid}
                     class={styles.paid}
                     data-shown={ready() || changed() === shown.length || undefined}
                 >
-                    <CoinIcon />+{count(pay.coins)}
-                    <For each={pay.chests.slice(0, MOST)}>{(tier) => <ChestArt tier={tier} />}</For>
-                </p>
+                    <Gifts {...pay} />
+                </div>
             </div>
             <Actions {...props} ready={ready()} />
         </main>

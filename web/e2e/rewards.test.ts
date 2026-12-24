@@ -381,6 +381,15 @@ test("a chunk that got a better medal has its page, its pay and a way back to th
     }
 
     await page.getByText("+100", { exact: true }).waitFor();
+    // Everything on the page shares one middle.
+    const middles = await page.getByRole("heading", { name: "A better medal!" }).evaluate((title) =>
+        [title, ...document.querySelectorAll("main li")].map((el) => {
+            const { left, right } = el.getBoundingClientRect();
+
+            return (left + right) / 2;
+        }),
+    );
+    expect(Math.abs((middles[1] ?? 0) - (middles[0] ?? 0))).toBeLessThan(2);
     await pastResult(page);
     await page.getByRole("button", { name: "Chunk 1, learned, Gold medal" }).waitFor();
     // The hundred digits pay a coin of their own.

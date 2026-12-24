@@ -1,7 +1,7 @@
 import { CHECKPOINT_EVERY, CHUNKS, type Learning, type NextUp } from "@spidrun/core";
 
 /** The path in px, from its top. A unit is ten chunks and the checkpoint after them, under a heading from the second on. */
-export const ROW = 96;
+export const ROW = 88;
 const TOP = 18;
 const GAP = 16;
 /** Room for what is written under the last unit. */

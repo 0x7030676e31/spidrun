@@ -8,7 +8,6 @@
     font-weight: 600;
     line-height: 1;
 
-    // Every place comes in, whatever is in it.
     i {
         position: relative;
         display: grid;
@@ -16,7 +15,6 @@
         width: 0.74em;
         height: 1.5em;
         font-style: normal;
-        animation: arrive 260ms var(--ease-settle) calc(120ms + 45ms * var(--i)) backwards;
     }
 
     b {
@@ -136,7 +134,10 @@
 
     > span {
         zoom: 0.8;
-        animation: rise 340ms var(--ease-settle) calc(140ms + 90ms * var(--i)) backwards;
+
+        [data-playing] & {
+            animation: hop 520ms ease-in-out calc(420ms + 160ms * var(--i));
+        }
     }
 
     > :nth-child(even) {
@@ -159,22 +160,6 @@
     width: min(270px, 70vw);
 }
 
-.time {
-    height: 20px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: var(--track);
-
-    i {
-        display: block;
-        height: 100%;
-        border-radius: inherit;
-        background: #ff9a2e;
-        transform: translateX(-34%);
-        animation: drain 3400ms linear 300ms backwards;
-    }
-}
-
 .parts {
     display: flex;
     gap: 7px;
@@ -192,13 +177,37 @@
         height: 100%;
         border-radius: 99px;
         background: var(--go);
+        transform: scaleX(0);
         transform-origin: 0 50%;
-        animation: fill 260ms ease-out calc(900ms + 300ms * var(--i)) backwards;
+
+        [data-playing] & {
+            transform: none;
+            animation: fill 260ms ease-out calc(1100ms + 300ms * var(--i)) backwards;
+        }
     }
 
-    :first-child > u {
+    [data-playing] & :first-child > u {
         animation-duration: 800ms;
-        animation-delay: 300ms;
+        animation-delay: 500ms;
+    }
+}
+
+.time {
+    height: 20px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--track);
+
+    i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: #ff9a2e;
+
+        [data-playing] & {
+            transform: translateX(-34%);
+            animation: drain 3400ms linear 500ms backwards;
+        }
     }
 }
 
@@ -242,10 +251,9 @@
     }
 }
 
-@keyframes rise {
-    from {
-        opacity: 0;
-        transform: translateY(18px) scale(0.7);
+@keyframes hop {
+    40% {
+        transform: translateY(-10px) scale(1.06);
     }
 }
 
@@ -287,12 +295,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .line i,
     .line b,
-    .mixed > span,
-    .time i,
-    .parts u,
-    .parts :first-child > u {
+    [data-playing] :is(.mixed > span, .time i, .parts u) {
         animation: none;
     }
 

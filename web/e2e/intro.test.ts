@@ -2,7 +2,7 @@ import type { BrowserContext } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 
 import { openApp, openSite, type Site, type } from "./browser";
-import { button, finishLesson, pastResult } from "./steps";
+import { button, finishLesson, pastResult, stopShowing } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -52,7 +52,7 @@ test("slides started from a result go back to the tabs, and can be looked at aga
     await button(page, "Start").click();
     await page.getByLabel("3 of 3 lives left").waitFor();
     await type(page, 1, 175);
-    await button(page, "Done").click();
+    await stopShowing(page);
     await pastResult(page, "See your path");
     await page.locator('button[data-state="now"]').click();
     await button(page, "Continue section 4").click();

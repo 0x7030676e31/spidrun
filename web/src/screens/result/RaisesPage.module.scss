@@ -126,28 +126,18 @@
 
 // There from the start, so nothing moves when it comes.
 .paid {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 32px;
-    margin-top: 18px;
-    color: var(--text);
-    font-size: 1.125rem;
-    font-weight: 900;
+    --gift: 48px;
+
+    margin-top: 26px;
     visibility: hidden;
 
     &[data-shown] {
         visibility: visible;
     }
 
-    svg {
-        width: 24px;
-    }
+    @media (max-height: 620px) {
+        --gift: 34px;
 
-    svg:not(:first-child) {
-        width: 30px;
-        margin-left: 4px;
+        margin-top: 12px;
     }
 }

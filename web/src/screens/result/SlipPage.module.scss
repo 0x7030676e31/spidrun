@@ -1,0 +1,114 @@
+@use "../../styles/mixins" as *;
+
+.slip {
+    display: grid;
+    justify-items: center;
+    width: 100%;
+    max-width: 340px;
+    margin-top: 20px;
+}
+
+.way {
+    position: relative;
+    width: 100%;
+
+    > div {
+        padding: 0;
+    }
+
+    // The furthest try so far.
+    > i {
+        position: absolute;
+        top: -4px;
+        bottom: -4px;
+        width: 4px;
+        margin-left: -2px;
+        border-radius: 4px;
+        background: #ffc21a;
+        box-shadow: 0 0 0 2px var(--bg);
+    }
+}
+
+.digits {
+    @include digits;
+
+    display: flex;
+    justify-content: center;
+    margin-top: 26px;
+    font-size: min(2.25rem, 10vw);
+    font-weight: 600;
+    line-height: 1;
+
+    span {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 0.86em;
+        height: 1.5em;
+    }
+
+    [data-look="typed"] {
+        color: var(--dim);
+    }
+
+    [data-look="missed"] {
+        color: var(--link);
+        font-weight: 800;
+
+        &::after {
+            position: absolute;
+            right: 3px;
+            bottom: 0;
+            left: 3px;
+            height: 4px;
+            border-radius: 4px;
+            background: var(--go);
+            content: "";
+        }
+    }
+
+    [data-look="ahead"]::before {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--lock);
+        content: "";
+    }
+}
+
+.answer {
+    margin-top: 10px;
+    color: var(--dim);
+    font-weight: 800;
+
+    b {
+        color: var(--text);
+        font-weight: 1000;
+    }
+}
+
+@media (max-height: 700px) {
+    .slip,
+    .digits {
+        margin-top: 12px;
+    }
+
+    .answer {
+        margin-top: 4px;
+    }
+}
+
+@media (max-height: 620px) {
+    .slip {
+        margin-top: 8px;
+    }
+
+    .digits {
+        margin-top: 8px;
+        font-size: 1.5rem;
+
+        span {
+            height: 1.3em;
+        }
+    }
+}

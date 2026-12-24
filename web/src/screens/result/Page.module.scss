@@ -72,7 +72,32 @@
 }
 
 .words {
+    display: grid;
     grid-area: words;
+    justify-items: center;
+    width: 100%;
+
+    @include low {
+        justify-items: start;
+    }
+}
+
+// A chunk as on the path, only larger.
+.node {
+    display: grid;
+    place-items: center;
+
+    > span {
+        scale: 1.9;
+
+        @media (max-height: 760px) {
+            scale: 1.6;
+        }
+
+        @media (max-height: 620px) {
+            scale: 1.05;
+        }
+    }
 }
 
 .art {
@@ -91,6 +116,7 @@
     }
 
     @media (max-height: 700px) {
+        width: 21dvh;
         margin-bottom: 10px;
     }
 

@@ -1,7 +1,10 @@
 import type { Tier } from "@spidrun/core";
 
+import { blend, rgbOf } from "../../lib/color";
 import { isCalm } from "../../lib/motion";
 import { part, smooth } from "../../lib/timeline";
+import { frontAt, paintRing, paintSky, reaches, roomAround, type Sky, SPREAD } from "../../ui/spreading";
+import { CHEST_LIGHT } from "./looks";
 
 /** Where a digit is around the chest: how far, at which angle, how large and how clearly it is seen. */
 interface Place {
@@ -38,9 +41,8 @@ const DIGIT = 19;
 const BOX = 24;
 /** Drawn this large, so the big ones stay sharp. */
 const LARGE = 1.6;
-/** From one chest's circles to the next one's, in ms. Those farther out start a little later. */
-const CHANGE = 900;
-const LATER = 65;
+/** A circle of digits takes this long to its new place, from when the light gets there. */
+const CHANGE = 600;
 /** A circle only one of two chests has comes from this far outside, or leaves to there. */
 const OUTSIDE = 26;
 
@@ -78,6 +80,16 @@ const CIRCLES: Record<Tier, readonly Circle[]> = {
     ],
 };
 
+/** The sky of a chest: brightest behind it, and even from most of the way out. */
+const skyOf = (tier: Tier): Sky => {
+    const [color, night] = [rgbOf(CHEST_LIGHT[tier].color), rgbOf(CHEST_LIGHT[tier].night)];
+
+    return [
+        [0, blend(night, color, 0.7)],
+        [0.78, blend(night, color, 0.26)],
+    ];
+};
+
 /** The short way around. */
 const nearest = (angle: number): number => angle - FULL * Math.round(angle / FULL);
 
@@ -110,7 +122,7 @@ function digitPictures(sharp: number): HTMLCanvasElement[] {
 let left: { tier: Tier; digits: Digit[] } | null = null;
 
 export interface Field {
-    /** The digits leave for the circles of another chest, from wherever they are by now. */
+    /** The light of another chest spreads from this one, and the digits leave for its circles as it gets to them. */
     turn(tier: Tier): void;
     /** Light runs outward through them. */
     wave(strength: number): void;
@@ -118,8 +130,8 @@ export interface Field {
 }
 
 /**
- * Pi's digits in circles around the chest, set differently for each kind. The clock is the page's, so the next chest
- * finds them where the last one left them.
+ * The sky behind the chest and pi's digits in circles around it, set differently for each kind. The clock is the page's,
+ * so the next chest finds them where the last one left them.
  */
 export function digitField(
     canvas: HTMLCanvasElement,
@@ -134,8 +146,12 @@ export function digitField(
     let pictures = digitPictures(LARGE * sharp);
     let circles = CIRCLES[tier];
     let since = 0;
+    /** The chest whose sky is everywhere, and the lights on their way over it. */
+    let under = tier;
+    let lights: { tier: Tier; since: number }[] = [];
     let waves: { since: number; strength: number }[] = [];
     let [x, y] = [0, 0];
+    let room = roomAround(0, 0, 1, 1);
     let frame = 0;
 
     if (!g) {
@@ -174,7 +190,7 @@ export function digitField(
         }
 
         // The same for a whole circle, so it stays one on the way.
-        const way = part(now - since, LATER * Math.min(5, line), CHANGE - 5 * LATER);
+        const way = part(now - since, reaches(room.full, was.far) - 60, CHANGE);
         const k = smooth(way);
         // Those that go make room before the others close up, and those that come wait until there is some.
         const shown = smooth(
@@ -240,11 +256,30 @@ export function digitField(
         ];
     };
 
-    const paint = (now: number): void => {
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.clearRect(0, 0, canvas.width, canvas.height);
+    const paintLights = (now: number): void => {
+        g.setTransform(sharp, 0, 0, sharp, 0, 0);
+        g.globalAlpha = 1;
+        paintSky(g, room, skyOf(under));
 
-        if (since > 0 && now - since > CHANGE) {
+        for (const { tier: of, since: began } of lights) {
+            const front = frontAt(room.full, now - began);
+            paintSky(g, room, skyOf(of), front);
+            // Its edge glows, less the farther it gets.
+            paintRing(g, room, rgbOf(CHEST_LIGHT[of].shine), front + 20, 90, 0.34 * (1 - front / room.full));
+        }
+    };
+
+    const paint = (now: number): void => {
+        const done = lights.filter((one) => now - one.since >= SPREAD).at(-1);
+
+        if (done) {
+            under = done.tier;
+            lights = lights.slice(lights.indexOf(done) + 1);
+        }
+
+        paintLights(now);
+
+        if (since > 0 && now - since > SPREAD + CHANGE) {
             since = 0;
             digits = digits.filter(({ at }) => at !== null).map((digit) => ({ ...digit, was: null }));
         }
@@ -257,7 +292,11 @@ export function digitField(
             const light = waves.reduce(
                 (sum, one) =>
                     sum + one.strength * Math.exp(-(((now - one.since) / 180 - line - 0.6) ** 2) * 1.1),
-                0,
+                lights.reduce(
+                    (sum, one) =>
+                        sum + 0.6 * Math.exp(-(((frontAt(room.full, now - one.since) - far) / 46) ** 2)),
+                    0,
+                ),
             );
             const picture = pictures[digit.value];
             // Light brings out what is there, so one that has faded away stays gone.
@@ -294,6 +333,7 @@ export function digitField(
         canvas.height = Math.round(canvas.clientHeight * sharp);
         x = box.left - around.left + box.width / 2;
         y = box.top - around.top + box.height / 2;
+        room = roomAround(x, y, canvas.clientWidth, canvas.clientHeight);
         paint(performance.now());
     };
 
@@ -319,12 +359,14 @@ export function digitField(
             circles = CIRCLES[next];
 
             if (calm) {
+                under = next;
                 digits = fresh();
                 paint(now);
                 return;
             }
 
             since = now;
+            lights.push({ tier: next, since: now });
             digits = Array.from({ length: lines }, (_, line) =>
                 respread(
                     placed.filter((digit) => digit.circle === line),

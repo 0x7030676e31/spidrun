@@ -77,12 +77,6 @@ export function RunScreen(props: RunScreenProps) {
         );
     });
 
-    /** Done says that what was typed ahead is meant to count. */
-    const finish = (): void => {
-        props.onCheck();
-        props.onEnd();
-    };
-
     const tick = (): void => {
         const { startedAt, endedAt, lastKeyAt } = props.session;
         const now = endedAt ?? (waits(props.session) ? lastKeyAt : null) ?? props.now();
@@ -134,7 +128,6 @@ export function RunScreen(props: RunScreenProps) {
                     passed={showsTime() && mode() !== "place" ? passed() : null}
                     low={isLow()}
                     now={props.now}
-                    onDone={finish}
                 />
             </Show>
             <Tape session={props.session} pi={props.pi} wrong={typing.wrong()} peeked={peeking.group()} />

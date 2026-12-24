@@ -14,6 +14,8 @@ const READY = 620;
 interface PageProps extends ResultProps {
     words: PageWords;
     art: JSX.Element;
+    /** Under the words. */
+    children?: JSX.Element;
 }
 
 /** A result in a few words under a picture. */
@@ -60,6 +62,7 @@ export function Page(props: PageProps) {
                     <h1>{props.words.title}</h1>
                     <p>{props.words.text}</p>
                     <Show when={props.words.note}>{(note) => <p class={styles.note}>{note()}</p>}</Show>
+                    {props.children}
                 </div>
                 <div ref={facts} class={styles.facts}>
                     <Facts outcome={props.outcome} />

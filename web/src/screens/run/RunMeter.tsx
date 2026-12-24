@@ -21,8 +21,6 @@ interface RunMeterProps {
     /** Little of No Mercy's time is left. */
     low: boolean;
     now: () => number;
-    /** While showing what you know: that was all. */
-    onDone: () => void;
 }
 
 /**
@@ -88,9 +86,6 @@ export function RunMeter(props: RunMeterProps) {
                             value={count(nextHundred())}
                             label={`to go, chunk ${count(chunkOf(props.session.reached + 1))}`}
                         />
-                        <button type="button" onClick={() => props.onDone()}>
-                            Done
-                        </button>
                     </Show>
                 </div>
             </Show>

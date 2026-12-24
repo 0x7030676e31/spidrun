@@ -279,7 +279,7 @@ export function Learn(props: LearnProps) {
                         ref={rho}
                         type="button"
                         class={styles.rho}
-                        style={{ top: `${stopTop(at()) - 4}px`, "--x": `${besideX(at())}px` }}
+                        style={{ top: `${stopTop(at()) - 8}px`, "--x": `${besideX(at())}px` }}
                         aria-label="Rho"
                         aria-expanded={open() === "rho"}
                         onClick={() => {
@@ -432,6 +432,7 @@ function Unit(props: UnitProps) {
                                     state={state()}
                                     medal={medal()}
                                     parts={state() === "now" ? props.parts : undefined}
+                                    lively
                                 />
                             ) : (
                                 <CheckpointFace index={stop.checkpoint} state={state()} />

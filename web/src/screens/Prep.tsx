@@ -18,7 +18,7 @@ export function Prep(props: { onStart: () => void; onBack: () => void }) {
                 <Rule icon={<HeartIcon />}>
                     You have three lives for each hundred. Run out, and your lessons start right there.
                 </Rule>
-                <Rule icon={<StopIcon />}>Stop whenever you've had enough.</Rule>
+                <Rule icon={<StopIcon />}>Had enough? Stop with the X at the top.</Rule>
             </ul>
         </SetupPage>
     );

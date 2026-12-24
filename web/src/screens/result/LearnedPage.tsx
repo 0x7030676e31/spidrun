@@ -115,7 +115,9 @@ export function LearnedPage(props: LearnedPageProps) {
             <div class={styles.wash} />
             <div class={styles.middle}>
                 <div class={styles.stage}>
-                    <div ref={around} class={styles.around} aria-hidden="true" />
+                    <div class={styles.sky} aria-hidden="true">
+                        <div ref={around} class={styles.around} />
+                    </div>
                     <div ref={face} class={styles.face}>
                         <ChunkFace
                             chunk={props.chunk}
