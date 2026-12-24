@@ -5,12 +5,12 @@ import {
     CHUNKS,
     type Challenge,
     chunkOf,
+    digitsLearned,
     isPrompt,
     isRanked,
     nextReview,
     nextUp,
     type Plans,
-    planFor,
     type Raise,
     raisedIn,
     ranOut,
@@ -19,6 +19,7 @@ import {
     type Session,
     type Span,
     sizeOf,
+    spanOf,
     triesOf,
 } from "@spidrun/core";
 import type { JSX } from "solid-js";
@@ -382,13 +383,16 @@ function afterLesson(outcome: Outcome, plans: Plans): Ending {
         return offer(chunk, 0, section);
     }
 
-    const left = planFor(plans, chunk).length - section - 1;
+    const [, last] = spanOf(session.groups ?? [[session.from, session.reached]]);
+    const left = chunk * CHUNK - digitsLearned(after.learning, plans);
 
     return {
-        kind: "page",
-        mood: "cheer",
-        title: `Section ${section + 1} done!`,
-        text: `${left} more to learn chunk ${count(chunk)}.`,
+        kind: "tally",
+        digits: last,
+        spans: [[1, last]],
+        isGreat: true,
+        title: "digits of pi!",
+        text: `Section ${section + 1} done${left > 0 ? `, ${left} digits to go in chunk ${count(chunk)}` : ""}.`,
         actions: NEXT,
     };
 }
