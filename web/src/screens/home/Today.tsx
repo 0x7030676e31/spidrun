@@ -11,7 +11,7 @@ import {
 import { Index, type JSX, Show } from "solid-js";
 
 import { count } from "../../lib/format";
-import { firstStep, nextStep } from "../../lib/words";
+import { firstStep, goalWords, nextStep } from "../../lib/words";
 import { NextIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
 import { type QuestActions, Quests } from "../quests/Quests";
@@ -35,8 +35,7 @@ function greeting({ fresh, today, streak, forgiven }: Overview): { title: string
         return { title: "Done for today", text: "Your streak is safe. More is a bonus." };
     }
 
-    const goal = `Reach ${count(today.goal)} ${today.goal === 1 ? "digit" : "digits"} in one ranked run`;
-
+    const goal = `${goalWords(today.goal)} in Ranked or No Mercy`;
     const wasFrozen = forgiven.has(addDays(today.day, -1));
 
     return streak > 0

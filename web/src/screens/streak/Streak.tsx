@@ -5,6 +5,7 @@ import type { Reply } from "../../account/account";
 import { count } from "../../lib/format";
 import { heatOf } from "../../lib/heat";
 import { comeIn } from "../../lib/motion";
+import { goalWords } from "../../lib/words";
 import { Button } from "../../ui/Button";
 import { BarsIcon, NextIcon } from "../../ui/icons";
 import { Tile } from "../../ui/Tile";
@@ -30,7 +31,7 @@ function lineOf({ today, streak, longest, forgiven }: Overview): string {
         return "Today is done. See you tomorrow.";
     }
 
-    const run = `Reach ${count(today.goal)} ${today.goal === 1 ? "digit" : "digits"} in one ranked run`;
+    const run = `${goalWords(today.goal)} in Ranked or No Mercy`;
 
     if (streak === 0) {
         return `${run} to start ${longest > 0 ? "a new one" : "one"}.`;
