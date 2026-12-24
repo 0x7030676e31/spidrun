@@ -13,7 +13,7 @@ import type { ResultProps } from "./endings";
 import styles from "./QuestPage.module.scss";
 
 /** The page is there and read before the first bar moves. */
-const FIRST_LOOK = 800;
+const FIRST_LOOK = 500;
 /** A breath between a full bar and what it brings. */
 const FULL_LOOK = 260;
 
@@ -111,7 +111,15 @@ export function QuestPage(
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.
-        <main class={styles.page} onClick={() => show.hurry()}>
+        <main
+            class={styles.page}
+            onClick={({ target }) => {
+                // Claiming one leaves the others at their own pace.
+                if (!(target instanceof Element && target.closest("li button"))) {
+                    show.hurry();
+                }
+            }}
+        >
             <div class={styles.middle}>
                 <div ref={art} class={styles.art}>
                     <Rho mood="cheer" />
