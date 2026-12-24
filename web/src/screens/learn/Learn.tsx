@@ -281,7 +281,7 @@ export function Learn(props: LearnProps) {
                         type="button"
                         class={styles.rho}
                         style={{ top: `${stopTop(at()) - 8}px`, "--x": `${besideX(at())}px` }}
-                        aria-label="Rho"
+                        aria-label="Talk to Rho"
                         aria-expanded={open() === "rho"}
                         onClick={() => {
                             press("rho");

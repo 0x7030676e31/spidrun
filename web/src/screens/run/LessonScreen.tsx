@@ -95,6 +95,7 @@ export function LessonScreen(props: LessonScreenProps) {
         { text: "" },
         { equals: (a, b) => a.text === b.text },
     );
+    const copied = () => props.pi.slice(view().from, view().to ?? view().from);
     const settled = linger(() => (props.session.paused ? props.session : null), 140);
 
     const guide = createMemo((): GuideProps | null => {
@@ -142,6 +143,10 @@ export function LessonScreen(props: LessonScreenProps) {
                 <GroupMap session={view()} />
             </Show>
             <Tape session={view()} pi={props.pi} wrong={typing.wrong()} peeked={peeking.group()} />
+            {/* The tape and the guide are only seen, so what is to be copied is said here. */}
+            <p class={styles.said} role="status">
+                {isCopy() ? `Copy ${[...copied()].join(" ")}` : ""}
+            </p>
             <div class={styles.cue}>
                 <div class={styles.words} data-under={settled.shown() !== null || undefined}>
                     <Show when={ask()} keyed>

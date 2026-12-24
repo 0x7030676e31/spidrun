@@ -183,15 +183,15 @@ test("Peek is level with the way out in every mode, and the digits have even mar
 test("Rho and everything in the top bar can be pressed", async () => {
     const { page, errors } = await openApp(site, context);
     await showKnown(page, 130);
-    await button(page, "Rho").click();
+    await button(page, "Talk to Rho").click();
     await button(page, "Continue").waitFor();
-    await button(page, "Rho").click();
+    await button(page, "Talk to Rho").click();
     await button(page, "Continue").waitFor({ state: "detached" });
 
     await page.getByRole("button", { name: /decimals to spend$/ }).click();
     await page.getByRole("heading", { name: "Wardrobe" }).waitFor();
     await button(page, "Back").click();
-    await button(page, "Rho").waitFor();
+    await button(page, "Talk to Rho").waitFor();
     await page.getByRole("button", { name: /^Best run/ }).click();
     await button(page, "Start a run").waitFor();
     expect(errors).toEqual([]);
