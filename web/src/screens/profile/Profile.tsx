@@ -1,4 +1,11 @@
-import { CHUNK, claimable, type Overview, type PiDigits, type Prefs } from "@spidrun/core";
+import {
+    claimable,
+    digitsLearned,
+    type Overview,
+    type PiDigits,
+    type Plans,
+    type Prefs,
+} from "@spidrun/core";
 import { onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
@@ -20,6 +27,7 @@ import rows from "./Rows.module.scss";
 
 interface ProfileProps {
     overview: Overview;
+    plans: Plans;
     prefs: Prefs;
     pi: PiDigits;
     /** Null for a guest. */
@@ -68,7 +76,7 @@ export function Profile(props: ProfileProps) {
                 </span>
                 <div>
                     <h1>{props.person?.name ?? "Your profile"}</h1>
-                    <p>{count(props.overview.learning.learned * CHUNK)} digits learned</p>
+                    <p>{count(digitsLearned(props.overview.learning, props.plans))} digits learned</p>
                 </div>
                 <button type="button" aria-label="Settings" onClick={() => props.onOpen("settings")}>
                     <GearIcon />

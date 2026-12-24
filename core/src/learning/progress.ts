@@ -66,6 +66,19 @@ export function sectionShare(groups: readonly Span[], clean: readonly Span[]): n
     return stages.filter((stage) => isClean(stage, clean)).length / stages.length;
 }
 
+/** The digits of learned chunks and of the sections done in the next one. */
+export function digitsLearned({ learned, clean }: Learning, plans: Plans): number {
+    const next = learned + 1;
+    const done =
+        next > CHUNKS
+            ? []
+            : sectionsOf(planFor(plans, next), next)
+                  .map(spanOf)
+                  .filter((section) => isClean(section, clean));
+
+    return learned * CHUNK + done.reduce((sum, section) => sum + sizeOf(section), 0);
+}
+
 /** How much of a chunk's lessons is done, from 0 to 1. Sections count by their digits. */
 export function chunkShare(plan: Plan, chunk: number, clean: readonly Span[]): number {
     const digits = sectionsOf(plan, chunk).map(

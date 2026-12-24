@@ -5,6 +5,7 @@ import {
     chunkSpan,
     createPiDigits,
     DEFAULT_PLAN,
+    digitsLearned,
     type Learning,
     nextUp,
     type Plan,
@@ -183,5 +184,17 @@ describe("what comes next", () => {
 
         expect(nextUp(learning({ clean }), { 1: [[10, 15], [25], [50]] })).toMatchObject({ section: 2 });
         expect(nextUp(learning({ clean }), { 1: [[20, 20], [60]] })).toMatchObject({ section: 0 });
+    });
+});
+
+describe("digits learned", () => {
+    test("are those of learned chunks and of the sections done after them", () => {
+        expect(digitsLearned(learning(), {})).toBe(0);
+        expect(digitsLearned(learning({ clean: [[1, 25]] }), {})).toBe(25);
+        expect(digitsLearned(learning({ learned: 2, clean: [[201, 250]] }), {})).toBe(250);
+    });
+
+    test("don't count a section that was only begun", () => {
+        expect(digitsLearned(learning({ clean: [[1, 20]] }), {})).toBe(0);
     });
 });

@@ -185,6 +185,7 @@ export function Home(props: HomeProps) {
                         <Match when={props.page === "profile"}>
                             <Profile
                                 overview={props.overview}
+                                plans={props.plans}
                                 prefs={props.prefs}
                                 person={props.person}
                                 sync={props.sync}
