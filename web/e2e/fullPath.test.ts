@@ -512,6 +512,8 @@ test("every screen fits small and large windows", async () => {
     await page.waitForTimeout(700);
     await check("offer");
     await button(page, "Try it now").click();
+    // Not while the screen is still coming in.
+    await page.waitForTimeout(700);
     await type(page, 101, 140);
     await check("pass");
     await miss(page, 141);
