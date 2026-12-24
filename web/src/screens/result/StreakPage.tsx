@@ -56,10 +56,12 @@ function firstOf(weekday: number, streak: number, isFrozen: (i: number) => boole
 
 /** The first run of the day that reached its goal lights the flame. */
 export function StreakPage(props: ResultProps & { pi: PiDigits }) {
-    const { streak, today, forgiven, longest } = props.outcome.after;
+    const { streak, today, forgiven, longest, days: played } = props.outcome.after;
     const heat = heatOf(streak);
     const weekday = daysBetween(MONDAY, today.day) % 7;
     const isFrozen = (i: number): boolean => forgiven.has(addDays(today.day, i - weekday));
+    /** Also a day from before the streak, as it was still played. */
+    const isDone = (i: number): boolean => i < weekday && played.has(addDays(today.day, i - weekday));
     /** Only this week counts here, however long the streak is. */
     const first = firstOf(weekday, streak, isFrozen);
     /** What this day brings, if the streak was never this long before. */
@@ -274,7 +276,7 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
                         {(day, i) => (
                             <div
                                 ref={(el) => (days[i()] = el)}
-                                data-done={(i() >= first && i() < weekday && !isFrozen(i())) || undefined}
+                                data-done={isDone(i()) || undefined}
                                 data-frozen={(i() >= first && i() < weekday && isFrozen(i())) || undefined}
                                 data-today={i() === weekday || undefined}
                             >
@@ -284,7 +286,7 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
                                         <i ref={ring} class={styles.ring} />
                                         <i ref={fill} class={styles.fill} />
                                     </Show>
-                                    <Show when={i() >= first && i() <= weekday}>
+                                    <Show when={isDone(i()) || (i() >= first && i() <= weekday)}>
                                         <span
                                             ref={(el) => {
                                                 if (i() === weekday) {

@@ -25,6 +25,8 @@ export interface Overview {
     /** How far the last few went, oldest first. */
     recent: Record<"ranked" | "mercy", number[]>;
     today: { day: DayKey; goal: number; best: number; done: boolean };
+    /** Every day that reached its goal. */
+    days: ReadonlySet<DayKey>;
     streak: number;
     /** The most days it ever had. */
     longest: number;
@@ -112,6 +114,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
         best,
         recent: { ranked: recent("ranked"), mercy: recent("mercy") },
         today: { day: today, goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
+        days: done,
         streak: days,
         longest,
         forgiven,

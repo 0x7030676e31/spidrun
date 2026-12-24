@@ -124,6 +124,7 @@ describe("the overview", () => {
             owned: new Set(["band-green", "keys-slate"]),
             freezes: 0,
             longest: 0,
+            days: new Set(),
             forgiven: new Set(),
             level: { level: 1, into: 0, needs: 400 },
             coins: 0,
