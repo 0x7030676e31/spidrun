@@ -298,7 +298,7 @@ test("achievements are told after a run, claimed together, and claimed only once
     expect(errors).toEqual([]);
 });
 
-test("something to wear is tried on, bought and put on, and is still on after a reload", async () => {
+test("something to wear is tried on and bought, stays on, and is still on after a reload", async () => {
     const { page, errors } = await openApp(site, context);
     await playOnce(page);
     await earn(page, [{ id: "earned", kind: "claim", coins: 1000, items: [] }]);
@@ -324,10 +324,7 @@ test("something to wear is tried on, bought and put on, and is still on after a 
     await page.getByText("Just trying it on").waitFor();
     await page.getByRole("button", { name: /^Buy Cap/ }).click();
     await button(page, "Buy").click();
-    await button(page, "Put on").waitFor();
-    // Bought, but not put on by itself.
-    expect(await worn()).toBe(bare);
-    await button(page, "Put on").click();
+    // Bought while it was tried on, so it stays on.
     await tile(/^Cap, Rho has it on/).waitFor();
     expect(await worn()).not.toBe(bare);
 

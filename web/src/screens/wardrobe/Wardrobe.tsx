@@ -129,8 +129,13 @@ export function Wardrobe(props: WardrobeProps) {
         }
     };
 
+    /** What was tried on and bought stays on. */
     const bought = (): void => {
-        setBuying(null);
+        batch(() => {
+            props.onWear({ ...props.worn, [slot()]: buying() });
+            setTried(null);
+            setBuying(null);
+        });
         feedback("better");
         burst(stage);
         squash();
