@@ -4,6 +4,7 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar } from "@capacitor/status-bar";
 import { createEffect, createRoot } from "solid-js";
 
+import { openLink } from "./links";
 import { log } from "./log";
 import { theme } from "./settings";
 import { isDark, watchDevice } from "./theme";
@@ -35,6 +36,8 @@ function goBack(): void {
 export function startNative(): void {
     void App.addListener("backButton", goBack);
     void App.addListener("resume", dressScreen);
+    // Also told about the link that started the app.
+    void App.addListener("appUrlOpen", ({ url }) => openLink(url));
     watchDevice(colorBars);
     dressScreen();
     createRoot(() => createEffect(colorBars));

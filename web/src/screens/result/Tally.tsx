@@ -1,11 +1,13 @@
 import type { PiDigits } from "@spidrun/core";
-import { createSignal, For, onCleanup, onMount } from "solid-js";
+import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
 import { part, play, settle, smooth } from "../../lib/timeline";
-import { onKey } from "../../ui/onKey";
+import { SendIcon } from "../../ui/icons";
+import { onPageKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
+import { SendSheet } from "../dare/SendSheet";
 import { Actions } from "./Actions";
 import { arch } from "./arch";
 import type { ResultProps, TallyWords } from "./endings";
@@ -34,6 +36,7 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
         .slice(0, DRAWN);
     const places = [...count(words.digits)];
     const [played, setPlayed] = createSignal(false);
+    const [sending, setSending] = createSignal(false);
     const reels: HTMLElement[] = [];
     let canvas!: HTMLCanvasElement;
     let rho!: HTMLDivElement;
@@ -70,7 +73,7 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
         onCleanup(show.stop);
     });
 
-    onKey((event) => {
+    onPageKey((event) => {
         if (!["Enter", " ", "Escape"].includes(event.key)) {
             return;
         }
@@ -87,6 +90,23 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.
         <main class={styles.page} onClick={() => hurry()}>
+            <Show when={words.sends}>
+                {(run) => (
+                    <>
+                        <button
+                            type="button"
+                            class={styles.send}
+                            data-ready={played() || undefined}
+                            inert={!played()}
+                            aria-label="Challenge a friend"
+                            onClick={() => setSending(true)}
+                        >
+                            <SendIcon />
+                        </button>
+                        <SendSheet open={sending()} run={run()} onClose={() => setSending(false)} />
+                    </>
+                )}
+            </Show>
             <div class={styles.middle}>
                 <div class={styles.arch} aria-hidden="true">
                     <canvas ref={canvas} />

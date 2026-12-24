@@ -1,16 +1,23 @@
-import type { Overview } from "@spidrun/core";
+import { type Challenge, type Overview, whoOf } from "@spidrun/core";
 import { Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { Button } from "../../ui/Button";
-import { TickIcon } from "../../ui/icons";
+import { NextIcon, TargetIcon, TickIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
 import type { Place } from "./Home";
 import scroll from "./Page.module.scss";
 import { Practice } from "./Practice";
+import rows from "./Practice.module.scss";
 import styles from "./Ranked.module.scss";
 
-export function Ranked(props: { overview: Overview; onOpen: (place: Place) => void }) {
+interface RankedProps {
+    overview: Overview;
+    dare: Challenge | null;
+    onOpen: (place: Place) => void;
+}
+
+export function Ranked(props: RankedProps) {
     const today = () => props.overview.today;
     const past = () => today().best - today().goal;
 
@@ -36,10 +43,34 @@ export function Ranked(props: { overview: Overview; onOpen: (place: Place) => vo
             <Button kind="main" onClick={() => props.onOpen("room")}>
                 Start a run
             </Button>
+            <Show when={props.dare}>{(dare) => <Waiting dare={dare()} onOpen={props.onOpen} />}</Show>
             <Show when={!props.overview.fresh}>
                 <Practice overview={props.overview} onOpen={props.onOpen} />
             </Show>
         </main>
+    );
+}
+
+/** A friend's challenge that wasn't beaten yet. */
+function Waiting(props: { dare: Challenge; onOpen: (place: Place) => void }) {
+    return (
+        <section class={`${rows.practice} ${styles.dare}`}>
+            <ul>
+                <li>
+                    <button type="button" onClick={() => props.onOpen("dare")}>
+                        <TargetIcon />
+                        <span>
+                            <b>
+                                Beat {count(props.dare.digits)}
+                                {props.dare.mode === "mercy" ? " in No Mercy" : ""}
+                            </b>
+                            <small>{whoOf(props.dare)} is waiting</small>
+                        </span>
+                        <NextIcon />
+                    </button>
+                </li>
+            </ul>
+        </section>
     );
 }
 

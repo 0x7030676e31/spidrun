@@ -1,7 +1,8 @@
 import type { Activity } from "@spidrun/core";
-import { createEffect, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 
 import { Button } from "../../ui/Button";
+import { SendSheet } from "../dare/SendSheet";
 import styles from "./Actions.module.scss";
 import type { Action } from "./endings";
 
@@ -18,6 +19,18 @@ interface ActionsProps {
 /** What can follow a result, at its foot. */
 export function Actions(props: ActionsProps) {
     let foot!: HTMLDivElement;
+    const [sending, setSending] = createSignal(false);
+    const sends = () => props.actions.find((action) => action.sends)?.sends;
+
+    const press = ({ activity, sends: isSent }: Action): void => {
+        if (isSent) {
+            setSending(true);
+        } else if (activity) {
+            props.onStart(activity);
+        } else {
+            props.onDone();
+        }
+    };
 
     // Enter goes on, and a screen reader is taken to what changed.
     createEffect(() => {
@@ -43,15 +56,15 @@ export function Actions(props: ActionsProps) {
                 </p>
             </Show>
             <For each={props.actions}>
-                {({ label, activity }, i) => (
-                    <Button
-                        kind={i() === 0 ? "main" : "quiet"}
-                        onClick={() => (activity ? props.onStart(activity) : props.onDone())}
-                    >
-                        {label}
+                {(action, i) => (
+                    <Button kind={i() === 0 ? "main" : "quiet"} onClick={() => press(action)}>
+                        {action.label}
                     </Button>
                 )}
             </For>
+            <Show when={sends()}>
+                {(run) => <SendSheet open={sending()} run={run()} onClose={() => setSending(false)} />}
+            </Show>
         </div>
     );
 }

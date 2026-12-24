@@ -22,6 +22,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- A friend's challenge. Android opens these here by itself once spidrun.com vouches for the app. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="spidrun.com"
+                    android:pathPrefix="/beat/" />
+            </intent-filter>
+
         </activity>
 
         <receiver

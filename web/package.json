@@ -16,6 +16,7 @@
         "@capacitor/app": "^9.0.2",
         "@capacitor/core": "^9.2.0",
         "@capacitor/haptics": "^9.0.0",
+        "@capacitor/share": "^9",
         "@capacitor/splash-screen": "^9.0.2",
         "@capacitor/status-bar": "^9.0.2",
         "@spidrun/core": "workspace:*",

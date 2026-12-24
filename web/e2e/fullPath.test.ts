@@ -88,7 +88,7 @@ test("three slips end a run, and a tap hurries its result", async () => {
 
     await page.locator('[data-stat="reached"]').waitFor();
     await page.locator('[data-stat="reached"]').click();
-    await page.locator("[data-ready]").waitFor({ timeout: 600 });
+    await page.locator("[data-actions][data-ready]").waitFor({ timeout: 600 });
     await pastResult(page, "Play again");
     await page.getByLabel("3 of 3 lives left").waitFor();
     await page.keyboard.press("Escape");

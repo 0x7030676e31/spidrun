@@ -7,6 +7,7 @@ import { browserTabs } from "./account/live";
 import { openStore } from "./account/store";
 import { steadyClock } from "./lib/clock";
 import { watchFocusRing } from "./lib/focusRing";
+import { readAddress } from "./lib/links";
 import { log } from "./lib/log";
 import { goAway } from "./lib/motion";
 import { startNative } from "./lib/native";
@@ -123,6 +124,7 @@ watchPerson(() => location.reload());
 forgetOldApp();
 watchPresses();
 watchFocusRing();
+readAddress();
 afterWelcome(
     () => void start(),
     (welcome) => {

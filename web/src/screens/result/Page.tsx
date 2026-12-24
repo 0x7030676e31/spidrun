@@ -2,7 +2,7 @@ import { createSignal, type JSX, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { comeIn, isCalm } from "../../lib/motion";
-import { onKey } from "../../ui/onKey";
+import { onPageKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import type { PageWords, ResultProps } from "./endings";
 import { Facts } from "./Facts";
@@ -49,7 +49,7 @@ export function Page(props: PageProps) {
         onCleanup(() => clearTimeout(timer));
     });
 
-    onKey((event) => {
+    onPageKey((event) => {
         if (event.key === "Escape" && ready()) {
             event.preventDefault();
             props.onDone();

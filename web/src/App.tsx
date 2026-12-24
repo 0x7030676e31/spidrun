@@ -6,6 +6,7 @@ import {
     type PiDigits,
     type Plan,
     type Quest,
+    type Session,
 } from "@spidrun/core";
 import {
     batch,
@@ -21,6 +22,8 @@ import {
 
 import type { Account } from "./account/account";
 import { isDesign } from "./dev/designs";
+import { type Dare, dareFor, rememberDare } from "./lib/dare";
+import { openedChallenge, putChallengeAway } from "./lib/links";
 import { log } from "./lib/log";
 import { goAway, isCalm, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
@@ -35,6 +38,7 @@ import { AccountPage } from "./screens/account/AccountPage";
 import { ClashSheet } from "./screens/account/ClashSheet";
 import { InvitePage, InviteSheet } from "./screens/account/Invite";
 import { Chests, tierNow } from "./screens/chests/Chests";
+import { DareScreen } from "./screens/dare/DareScreen";
 import { Digits } from "./screens/digits/Digits";
 import { Hello } from "./screens/Hello";
 import { Home, isPage, type Place, type Tab } from "./screens/home/Home";
@@ -102,6 +106,9 @@ export function App(props: AppProps) {
     const [spots, setSpots] = createSignal<Spot[]>([]);
     const [lit, setLit] = createSignal(false);
     const [invited, setInvited] = remember("invited", false);
+    const [dare, setDare] = rememberDare();
+    /** Its link was only just opened. */
+    const [isDareNew, setDareNew] = createSignal(false);
     const [clashing, setClashing] = createSignal<Activity | null>(null);
     const [deleted, setDeleted] = createSignal(props.deleted);
     const [chests, setChests] = createSignal<readonly Chest[] | null>(null);
@@ -124,10 +131,14 @@ export function App(props: AppProps) {
 
         return words.trouble && words;
     });
+    /** The challenge the last run was about, kept while its result shows. */
+    const faced = createMemo(
+        on(account.outcome, (outcome): Dare | null => outcome && dareFor(dare(), outcome.session)),
+    );
     const ending = createMemo(() => {
         const outcome = account.outcome();
 
-        return outcome && endingOf(outcome, account.plans());
+        return outcome && endingOf(outcome, account.plans(), faced());
     });
     const pages = createMemo((): ResultPage[] => {
         const [outcome, end] = [account.outcome(), ending()];
@@ -168,12 +179,20 @@ export function App(props: AppProps) {
         void pressSeen().then(then);
     };
 
-    const begin = (activity: Activity): void => {
+    const begin = (activity: Activity, takesDare = false): void => {
+        const rival = dare();
+        // Trying again right after is about the same challenge.
+        const isAgain = rival !== null && rival === faced() && rival.mode === activity.mode;
+
         batch(() => {
             setGreeted(true);
             setPlace(null);
             setNews(null);
             account.begin(activity, input());
+
+            if (rival && (takesDare || isAgain)) {
+                setDare({ ...rival, run: account.session()?.id ?? null });
+            }
         });
     };
 
@@ -203,7 +222,7 @@ export function App(props: AppProps) {
 
     /** Once, after the first session that counted. */
     const invite = (): void => {
-        if (!wantsInvite() || inviteAs() === "card") {
+        if (!wantsInvite() || inviteAs() === "card" || place() !== null) {
             return;
         }
 
@@ -335,7 +354,8 @@ export function App(props: AppProps) {
     const isRoom = () => place() === "room" || place() === "mercy";
 
     const isRed = createMemo((): boolean => {
-        const mode = account.session()?.mode ?? (isRoom() && isHot() ? "mercy" : null);
+        const picked = place() === "dare" ? dare()?.mode : isRoom() && isHot() ? "mercy" : null;
+        const mode = account.session()?.mode ?? picked;
 
         return !showing() && mode === "mercy";
     });
@@ -368,6 +388,45 @@ export function App(props: AppProps) {
     });
 
     createEffect(on(account.outcome, () => void settle(), { defer: true }));
+
+    // Beaten, so it waits no longer.
+    createEffect(
+        on(account.outcome, (outcome) => {
+            const rival = faced();
+
+            if (outcome && rival && outcome.session.reached > rival.digits) {
+                setDare(null);
+            }
+        }),
+    );
+
+    // Whatever is being typed or shown right now is finished first.
+    createEffect(
+        on(openedChallenge, (challenge) => {
+            if (challenge) {
+                batch(() => {
+                    setDare({ ...challenge, run: null });
+                    setDareNew(true);
+                    setPlace("dare");
+                    putChallengeAway();
+                });
+            }
+        }),
+    );
+
+    const closeDare = (keeps: boolean): void =>
+        void leave(() => {
+            setGreeted(true);
+            setDareNew(false);
+            setTab("ranked");
+            setPlace(null);
+
+            if (!keeps) {
+                setDare(null);
+            }
+        });
+
+    const dareIn = (session: Session): Dare | null => (dare()?.run === session.id ? dare() : null);
 
     onMount(() => {
         // Closed while it was being typed: there is no screen left to stay on or to go back from.
@@ -427,6 +486,7 @@ export function App(props: AppProps) {
                     <Home
                         tab={tab()}
                         page={pageAt(place())}
+                        dare={dare()}
                         overview={account.overview()}
                         runs={account.everything().runs}
                         plans={account.plans()}
@@ -480,7 +540,7 @@ export function App(props: AppProps) {
                         <Result
                             outcome={outcome}
                             pages={pages()}
-                            actions={actionsOf(endingOf(outcome, account.plans()))}
+                            actions={actionsOf(endingOf(outcome, account.plans(), faced()))}
                             plans={account.plans()}
                             pi={props.pi}
                             spots={spots()}
@@ -517,6 +577,7 @@ export function App(props: AppProps) {
                             pi={props.pi}
                             now={props.now}
                             goal={aimOf(account.prefs(), 0).at}
+                            dare={dareIn(session())}
                             furthest={account.overview().learning.furthest}
                             slipped={slipped()}
                             leaving={leaving()}
@@ -533,6 +594,16 @@ export function App(props: AppProps) {
                             onStart={(next) => (next.mode === "pass" ? stay(() => begin(next)) : start(next))}
                             onClose={closeRun}
                             onLit={() => void onLit()}
+                        />
+                    )}
+                </Match>
+                <Match when={place() === "dare" && dare()}>
+                    {(challenge) => (
+                        <DareScreen
+                            challenge={challenge()}
+                            onTake={() => void leave(() => begin({ mode: challenge().mode }, true))}
+                            onClose={() => closeDare(true)}
+                            onDrop={isDareNew() ? undefined : () => closeDare(false)}
                         />
                     )}
                 </Match>

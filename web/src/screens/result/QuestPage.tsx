@@ -4,7 +4,7 @@ import { type Accessor, createSignal, For, onCleanup, onMount } from "solid-js";
 import { feedback } from "../../lib/feedback";
 import { comeIn, isCalm } from "../../lib/motion";
 import { startShow } from "../../lib/show";
-import { onKey } from "../../ui/onKey";
+import { onPageKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import { FILL, QuestRow } from "../quests/QuestRow";
 import quests from "../quests/Quests.module.scss";
@@ -95,8 +95,8 @@ export function QuestPage(
         onCleanup(() => show.stop());
     });
 
-    onKey((event) => {
-        if (!["Enter", " ", "Escape"].includes(event.key) || document.querySelector("dialog[open]")) {
+    onPageKey((event) => {
+        if (!["Enter", " ", "Escape"].includes(event.key)) {
             return;
         }
 

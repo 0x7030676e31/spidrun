@@ -1,8 +1,9 @@
 import { dueOn, type Overview } from "@spidrun/core";
-import { For, type JSX } from "solid-js";
+import { createSignal, For, type JSX, Show } from "solid-js";
 
 import { count } from "../../lib/format";
-import { AgainIcon, BlanksIcon, EndlessIcon, NextIcon, SearchIcon } from "../../ui/icons";
+import { AgainIcon, BlanksIcon, EndlessIcon, NextIcon, SearchIcon, SendIcon } from "../../ui/icons";
+import { SendSheet } from "../dare/SendSheet";
 import type { Place } from "./Home";
 import styles from "./Practice.module.scss";
 
@@ -30,6 +31,8 @@ function reviewDoor({ recall, today }: Overview): Door[] {
 
 /** Everything to do with digits that isn't a lesson or a run. */
 export function Practice(props: { overview: Overview; onOpen: (place: Place) => void }) {
+    const [sending, setSending] = createSignal(false);
+    const best = () => props.overview.best.ranked;
     const doors = (): readonly Door[] => [
         {
             place: "free",
@@ -70,7 +73,24 @@ export function Practice(props: { overview: Overview; onOpen: (place: Place) => 
                         </li>
                     )}
                 </For>
+                <Show when={best() > 0}>
+                    <li>
+                        <button type="button" onClick={() => setSending(true)}>
+                            <SendIcon />
+                            <span>
+                                <b>Challenge a friend</b>
+                                <small>Can they beat your {count(best())}?</small>
+                            </span>
+                            <NextIcon />
+                        </button>
+                    </li>
+                </Show>
             </ul>
+            <SendSheet
+                open={sending()}
+                run={{ digits: best(), mode: "ranked" }}
+                onClose={() => setSending(false)}
+            />
         </section>
     );
 }

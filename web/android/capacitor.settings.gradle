@@ -12,6 +12,9 @@ project(':capacitor-app').projectDir = new File('../../node_modules/.bun/@capaci
 include ':capacitor-haptics'
 project(':capacitor-haptics').projectDir = new File('../../node_modules/.bun/@capacitor+haptics@9.0.0+63aee74c24dee1b8/node_modules/@capacitor/haptics/android')
 
+include ':capacitor-share'
+project(':capacitor-share').projectDir = new File('../../node_modules/.bun/@capacitor+share@9.0.3+63aee74c24dee1b8/node_modules/@capacitor/share/android')
+
 include ':capacitor-splash-screen'
 project(':capacitor-splash-screen').projectDir = new File('../../node_modules/.bun/@capacitor+splash-screen@9.0.2+63aee74c24dee1b8/node_modules/@capacitor/splash-screen/android')
 

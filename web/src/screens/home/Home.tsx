@@ -2,6 +2,7 @@ import type {
     Achievement,
     Activity,
     Booster,
+    Challenge,
     Chest,
     Entry,
     ItemId,
@@ -55,7 +56,9 @@ export type Place =
     | "review"
     | "sequence"
     | "digits"
-    | "account";
+    | "account"
+    /** A friend's challenge. */
+    | "dare";
 
 export const isPage = (place: string | null): place is Page =>
     (PAGES as readonly (string | null)[]).includes(place);
@@ -70,6 +73,8 @@ const TABS = [
 const ORDER: readonly (Tab | Page)[] = [...TABS.map(({ id }) => id), ...PAGES];
 
 interface HomeProps extends QuestActions {
+    /** A friend's challenge that waits. */
+    dare: Challenge | null;
     tab: Tab;
     /** Shown instead of the tab. */
     page: Page | null;
@@ -252,7 +257,7 @@ export function Home(props: HomeProps) {
                             />
                         </Match>
                         <Match when={props.tab === "ranked"}>
-                            <Ranked overview={props.overview} onOpen={props.onOpen} />
+                            <Ranked dare={props.dare} overview={props.overview} onOpen={props.onOpen} />
                         </Match>
                         <Match when={props.tab === "stats"}>
                             <Stats

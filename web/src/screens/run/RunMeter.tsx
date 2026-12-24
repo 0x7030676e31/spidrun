@@ -1,4 +1,4 @@
-import { CHUNK, chunkOf, type Session } from "@spidrun/core";
+import { CHUNK, type Challenge, chunkOf, type Session, whoOf } from "@spidrun/core";
 import { type JSX, Show } from "solid-js";
 
 import { count, duration, pace } from "../../lib/format";
@@ -14,6 +14,8 @@ interface RunMeterProps {
     typed: number;
     /** The digit to reach, if there is one. */
     aim: number | undefined;
+    /** Whose run that digit is from, if it is a friend's. */
+    dare: Challenge | null;
     /** How long it has been going, in ms, or null when that isn't shown. */
     passed: number | null;
     /** Little of No Mercy's time is left. */
@@ -32,6 +34,17 @@ export function RunMeter(props: RunMeterProps) {
     const isPlace = () => mode() === "place";
     const passed = () => props.passed ?? 0;
     const left = () => (props.aim ?? 0) - props.session.reached;
+    const aimLabel = () => {
+        if (left() > 0) {
+            return "to go";
+        }
+
+        if (left() === 0) {
+            return props.dare ? "a tie" : "reached";
+        }
+
+        return props.dare ? `past ${props.dare.by ? whoOf(props.dare) : "theirs"}` : "past goal";
+    };
     const nextHundred = () => CHUNK - (props.typed % CHUNK);
     const share = () =>
         isPlace()
@@ -66,7 +79,7 @@ export function RunMeter(props: RunMeterProps) {
                                     `${left() < 0 ? "+" : ""}${count(Math.abs(left()))}`
                                 )
                             }
-                            label={left() > 0 ? "to go" : left() === 0 ? "reached" : "past goal"}
+                            label={aimLabel()}
                             met={left() <= 0}
                         />
                     </Show>

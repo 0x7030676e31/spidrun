@@ -17,7 +17,8 @@ const PI = readFileSync(join(__dirname, "../../core/data/pi-100k.txt"), "utf8").
 
 describe("app routes", () => {
     it("leave the home page and the static pages to their own files", () => {
-        expect(APP_ROUTES).toEqual(["/"]);
+        expect(APP_ROUTES).toEqual(["/", "/beat/*"]);
+        expect(redirectsFile()).toBe("/beat/* / 200\n");
         expect(redirectsFile()).not.toMatch(/^\/ \/ 200$/m);
         expect(headersFile()).not.toMatch(/^\/\n/m);
     });

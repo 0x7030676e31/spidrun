@@ -4,6 +4,7 @@ import { render } from "solid-js/web";
 import type { Where } from "../App";
 import type { Account } from "../account/account";
 import { deleteStore, openStore } from "../account/store";
+import { openLink } from "../lib/links";
 import { input } from "../lib/settings";
 import type { Person } from "../sync/identity";
 import type { Names } from "../sync/membership";
@@ -28,6 +29,7 @@ const UID = "player";
 const PLAYING = "spidrun:dev:player";
 const NEXT = "spidrun:dev:next";
 const INVITED = "spidrun:invited";
+const DARE = "spidrun:dare";
 /** Until the first screen has come in. */
 const SETTLE = 450;
 
@@ -102,6 +104,7 @@ async function writeRecord(
     await Promise.all([deleteStore(NAMES.guest), deleteStore(NAMES.account + UID)]);
     localStorage.removeItem(NAMES.person);
     localStorage.removeItem(INVITED);
+    localStorage.removeItem(DARE);
 
     const store = openStore(account.signedIn ? NAMES.account + UID : NAMES.guest);
     const runs = PLAYERS[player].runs(dayKeyFor(new Date(now), 0), now);
@@ -187,6 +190,10 @@ export async function startDev(now: number): Promise<Dev> {
                     () => (page ? <PageScene page={page} account={account} pi={pi} /> : <Drawings />),
                     over,
                 );
+            }
+
+            if (scene?.link) {
+                openLink(scene.link);
             }
 
             if (scene?.activity) {

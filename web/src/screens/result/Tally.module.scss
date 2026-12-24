@@ -10,6 +10,29 @@
     padding-top: env(safe-area-inset-top);
 }
 
+// There from the start, so nothing moves when it comes.
+.send {
+    position: absolute;
+    z-index: 1;
+    top: calc(8px + env(safe-area-inset-top));
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    color: var(--dim);
+    opacity: 0;
+    transition: opacity 260ms;
+
+    &[data-ready] {
+        opacity: 1;
+    }
+
+    svg {
+        width: 25px;
+    }
+}
+
 .middle {
     container-type: size;
     display: grid;
@@ -44,6 +67,10 @@
     position: relative;
     width: min(110cqw, 60cqh, 384px);
     aspect-ratio: 360 / 232;
+
+    @include low {
+        width: 42cqh;
+    }
 
     canvas {
         position: absolute;

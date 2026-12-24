@@ -58,6 +58,8 @@ export interface Scene {
     page?:
         | { kind: "level"; xp: readonly [before: number, after: number] }
         | { kind: "streak"; days: number; frozen?: number[] };
+    /** A link that opens the app. */
+    link?: string;
     /** All drawings instead of the app. */
     drawings?: boolean;
 }
@@ -433,6 +435,18 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Room, never played", player: "new", place: "mercy" },
         { name: "Typing", player: "month", activity: { mode: "mercy" }, typing: { to: 48 } },
         { name: "Beaten", player: "week", activity: { mode: "mercy" }, typing: { to: 131, slips: 1 } },
+    ],
+    "A friend's challenge": [
+        { name: "Invite", player: "month", link: "/beat/412?by=Maya" },
+        { name: "Invite, No Mercy, no name", player: "month", link: "/beat/120/no-mercy" },
+        { name: "Invite, first visit", player: "new", link: "/beat/100000?by=WWWWWWWWWWWWWWWWWWWW" },
+        {
+            name: "Challenge beaten",
+            player: "week",
+            link: "/beat/100?by=Maya",
+            activity: { mode: "ranked" },
+            typing: { to: 146, slips: 3 },
+        },
     ],
     "Runs from digit 1": [
         { name: "Show what you know", player: "new", activity: { mode: "place" }, typing: { to: 95 } },

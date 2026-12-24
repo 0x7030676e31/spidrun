@@ -3,7 +3,7 @@ import { createSignal, onCleanup, onMount } from "solid-js";
 import { feedback } from "../../lib/feedback";
 import { isCalm } from "../../lib/motion";
 import { Medal } from "../../ui/Medal";
-import { onKey } from "../../ui/onKey";
+import { onPageKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
 import { Facts } from "./Facts";
@@ -36,7 +36,7 @@ export function MedalPage(props: ResultProps & { text: string; spots: readonly S
         onCleanup(() => timers.forEach(clearTimeout));
     });
 
-    onKey((event) => {
+    onPageKey((event) => {
         if (event.key === "Escape" && ready()) {
             event.preventDefault();
             props.onDone();

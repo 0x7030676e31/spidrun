@@ -3,6 +3,7 @@ import {
     CHECKPOINT_EVERY,
     CHUNK,
     CHUNKS,
+    type Challenge,
     chunkOf,
     isPrompt,
     isRanked,
@@ -29,6 +30,8 @@ import type { RhoMood } from "../../ui/rhoArt";
 export interface Action {
     label: string;
     activity?: Activity;
+    /** Asks a friend to beat this. */
+    sends?: Pick<Challenge, "digits" | "mode">;
 }
 
 export interface ResultProps {
@@ -49,6 +52,8 @@ export interface TallyWords {
     text: string;
     isGreat: boolean;
     actions: readonly Action[];
+    /** What a friend can be asked to beat. */
+    sends?: Action["sends"];
 }
 
 export interface PageWords {
@@ -86,7 +91,37 @@ export type ResultPage =
 
 export const NEXT: readonly Action[] = [{ label: "Continue" }];
 
-function afterRanked({ session, before, after }: Outcome): Ending {
+/** Close enough to say so. */
+const CLOSE = 0.8;
+
+/** A run against a friend's. */
+function afterDare(dare: Challenge, digits: number, isBest: boolean): Pick<TallyWords, "title" | "text"> {
+    const theirs = `${dare.by ? `@${dare.by}'s ` : ""}${count(dare.digits)}`;
+    const more = digits - dare.digits;
+
+    if (more > 0) {
+        return {
+            title: `You beat ${theirs}!`,
+            text: `${count(more)} more${isBest ? ", and your new best" : ""}.`,
+        };
+    }
+
+    return {
+        title:
+            more === 0
+                ? "A tie!"
+                : isBest
+                  ? "New best!"
+                  : digits >= dare.digits * CLOSE
+                    ? "So close!"
+                    : digits === 1
+                      ? "digit"
+                      : "digits",
+        text: more === 0 ? `Exactly ${theirs}.` : `${count(-more)} short of ${theirs}.`,
+    };
+}
+
+function afterRanked({ session, before, after }: Outcome, dare: Challenge | null): Ending {
     const { mode, reached } = session;
     const kind = mode === "mercy" ? "mercy" : "ranked";
     const best = before.best[kind];
@@ -99,14 +134,25 @@ function afterRanked({ session, before, after }: Outcome): Ending {
           ? `Your best${kind === "mercy" ? " in No Mercy" : ""} is ${count(best)}.`
           : "";
 
+    const words = dare
+        ? afterDare(dare, reached, isBest)
+        : { title: isBest ? "New best!" : reached === 1 ? "digit" : "digits", text: rest };
+    const isBeaten = dare !== null && reached > dare.digits;
+    const sends = { digits: reached, mode: kind } as const;
+
     return {
         kind: "tally",
         digits: reached,
         spans: [[1, reached]],
-        isGreat: isBest,
-        title: isBest ? "New best!" : reached === 1 ? "digit" : "digits",
-        text: `${ranOut(session) ? "Time ran out. " : ""}${rest}`,
-        actions: [{ label: "Play again", activity: { mode: kind } }, { label: "Done" }],
+        isGreat: isBest || isBeaten,
+        title: words.title,
+        text: `${ranOut(session) ? "Time ran out. " : ""}${words.text}`,
+        actions: [
+            ...(isBeaten ? [{ label: "Send it back", sends }] : []),
+            { label: dare && !isBeaten ? "Try again" : "Play again", activity: { mode: kind } },
+            { label: "Done" },
+        ],
+        ...(reached > 0 ? { sends } : {}),
     };
 }
 
@@ -378,12 +424,13 @@ function afterCheckpoint({ session, run }: Outcome): Ending {
     };
 }
 
-export function endingOf(outcome: Outcome, plans: Plans): Ending {
+/** `dare` is the friend's challenge the run was about, if there was one. */
+export function endingOf(outcome: Outcome, plans: Plans, dare: Challenge | null = null): Ending {
     const { session, run } = outcome;
     const learned = run?.learned[0];
 
     if (isRanked(session.mode)) {
-        return afterRanked(outcome);
+        return afterRanked(outcome, dare);
     }
 
     switch (session.mode) {

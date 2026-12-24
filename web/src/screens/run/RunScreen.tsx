@@ -1,5 +1,6 @@
 import {
     type Activity,
+    type Challenge,
     chunkOf,
     covers,
     cursorOf,
@@ -43,6 +44,8 @@ interface RunScreenProps {
     plans: Plans;
     /** The player's own, in digits. */
     goal: number;
+    /** The friend's run this one is meant to beat. */
+    dare: Challenge | null;
     /** The furthest try at this perfect pass so far. */
     furthest: number;
     /** A perfect pass that slipped, which stays here instead of going to a result. */
@@ -72,7 +75,8 @@ export function RunScreen(props: RunScreenProps) {
     const [isLow, setLow] = createSignal(false);
     const mode = () => props.session.mode;
     const typed = () => view().reached - view().from + 1;
-    const aim = () => view().aim ?? (mode() === "ranked" && showsGoal() ? props.goal : undefined);
+    const aim = () =>
+        props.dare?.digits ?? view().aim ?? (mode() === "ranked" && showsGoal() ? props.goal : undefined);
     const isBare = () => __DEV_UI__ && mode() === "pass" && isDesign("pass", "ring");
     const missing = () => (props.slipped ? props.session.reached + 1 : null);
 
@@ -140,6 +144,7 @@ export function RunScreen(props: RunScreenProps) {
                     session={view()}
                     typed={typed()}
                     aim={aim()}
+                    dare={props.dare}
                     passed={showsTime() && mode() !== "place" ? passed() : null}
                     low={isLow()}
                     now={props.now}

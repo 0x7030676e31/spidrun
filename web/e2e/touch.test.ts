@@ -97,8 +97,9 @@ test("a finger that scrolls presses nothing", async () => {
     });
     await send("touchStart", y);
 
-    for (let step = 1; step <= 8; step++) {
-        await send("touchMove", y - 12 * step);
+    // The first move is already a scroll. Smaller ones are held back by the browser for longer than the button waits.
+    for (let step = 1; step <= 6; step++) {
+        await send("touchMove", y - 30 * step);
     }
 
     await send("touchEnd", 0);

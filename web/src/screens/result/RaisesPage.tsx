@@ -10,7 +10,7 @@ import { smooth } from "../../lib/timeline";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon } from "../../ui/icons";
 import { Medal } from "../../ui/Medal";
-import { onKey } from "../../ui/onKey";
+import { onPageKey } from "../../ui/onKey";
 import { sparks } from "../../ui/sparks";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
@@ -93,7 +93,7 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
         setReady(true);
     });
 
-    onKey((event) => {
+    onPageKey((event) => {
         if (!["Enter", " ", "Escape"].includes(event.key)) {
             return;
         }
