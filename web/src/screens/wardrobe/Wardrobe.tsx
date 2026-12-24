@@ -46,9 +46,15 @@ export function Wardrobe(props: WardrobeProps) {
     let rack!: HTMLDivElement;
     let calmDown: ReturnType<typeof setTimeout> | undefined;
     const [slot, setSlot] = createSignal<Slot>("head");
-    const [tried, setTried] = createSignal<ItemId | null>(null);
+    /** What is tried on in each place, so a whole outfit can be seen together. */
+    const [tries, setTries] = createSignal<Partial<Worn>>({});
     const [mood, setMood] = createSignal<RhoMood>("happy");
     const [buying, setBuying] = createSignal<ItemId | null>(null);
+    const tried = () => tries()[slot()] ?? null;
+    const setTried = (id: ItemId | null): void => {
+        const { [slot()]: _, ...others } = tries();
+        setTries(id ? { ...others, [slot()]: id } : others);
+    };
     const items = (): readonly Item[] => ITEMS.filter((item) => item.slot === slot());
     const picked = () => tried() ?? props.worn[slot()];
     const isOn = (id: ItemId) => props.worn[slot()] === id;
@@ -81,10 +87,7 @@ export function Wardrobe(props: WardrobeProps) {
     };
 
     const look = (next: Slot): void => {
-        batch(() => {
-            setSlot(next);
-            setTried(null);
-        });
+        setSlot(next);
         rack.scrollTop = 0;
         showTiles();
         squash();
@@ -219,7 +222,7 @@ export function Wardrobe(props: WardrobeProps) {
                 <div ref={stage} class={styles.stage}>
                     <Show
                         when={slot() === "keys"}
-                        fallback={<Rho mood={mood()} worn={{ ...props.worn, [slot()]: picked() }} />}
+                        fallback={<Rho mood={mood()} worn={{ ...props.worn, ...tries() }} />}
                     >
                         <div class={styles.keypad}>
                             <KeysArt item={picked()} rows={3} />
