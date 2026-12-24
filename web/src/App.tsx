@@ -37,7 +37,7 @@ import { syncWords } from "./lib/syncWords";
 import { applyTheme } from "./lib/theme";
 import { AccountPage } from "./screens/account/AccountPage";
 import { ClashSheet } from "./screens/account/ClashSheet";
-import { InvitePage, InviteSheet } from "./screens/account/Invite";
+import { InvitePage } from "./screens/account/Invite";
 import { Chests, tierNow } from "./screens/chests/Chests";
 import { DareScreen } from "./screens/dare/DareScreen";
 import { Digits } from "./screens/digits/Digits";
@@ -63,8 +63,6 @@ import { Sheet } from "./ui/Sheet";
 /** How long the last digit stays before the run makes room for what follows. */
 const LAST_LOOK = 520;
 const FADE = 130;
-/** What just changed on the path is seen before anything is asked in front of it. */
-const FIRST_LOOK = 900;
 /** Coming back sooner than this doesn't ask the cloud for news again. */
 const FRESH = 60_000;
 
@@ -124,12 +122,6 @@ export function App(props: AppProps) {
     const [isOpening, setOpening] = createSignal(false);
     const wantsInvite = () =>
         member.canSignIn && member.person === null && !invited() && !account.overview().fresh;
-    const inviteAs = () =>
-        __DEV_UI__ && isDesign("invite", "sheet")
-            ? "sheet"
-            : __DEV_UI__ && isDesign("invite", "card")
-              ? "card"
-              : "page";
     // Trying again in the background says nothing new.
     const synced = createMemo<SyncState>((before) => {
         const state = sync?.state() ?? "saved";
@@ -250,22 +242,10 @@ export function App(props: AppProps) {
 
     /** Once, after the first session that counted. */
     const invite = (): void => {
-        if (!wantsInvite() || inviteAs() === "card" || place() !== null) {
-            return;
-        }
-
-        if (inviteAs() === "page") {
+        if (wantsInvite() && place() === null) {
             setInvited(true);
             setPlace("invite");
-            return;
         }
-
-        setTimeout(() => {
-            if (place() === null && account.session() === null) {
-                setInvited(true);
-                setPlace("invite");
-            }
-        }, FIRST_LOOK);
     };
 
     /** A quest that pays with a chest opens it right away. */
@@ -503,8 +483,6 @@ export function App(props: AppProps) {
                         sync={syncTrouble()}
                         syncAt={__DEV_UI__ && isDesign("sync", "line") ? "line" : "face"}
                         canSignIn={member.canSignIn}
-                        invites={inviteAs() === "card" && wantsInvite()}
-                        onInvited={() => setInvited(true)}
                         onTab={(next) => {
                             batch(() => {
                                 setNews(null);
@@ -668,7 +646,7 @@ export function App(props: AppProps) {
                         onBack={() => open(isNew() ? null : "profile")}
                     />
                 </Match>
-                <Match when={place() === "invite" && inviteAs() === "page"}>
+                <Match when={place() === "invite"}>
                     <InvitePage
                         onPrepare={member.prepare}
                         onSignIn={member.signIn}
@@ -683,12 +661,6 @@ export function App(props: AppProps) {
                     />
                 </Match>
             </Switch>
-            <InviteSheet
-                open={place() === "invite" && inviteAs() === "sheet"}
-                onPrepare={member.prepare}
-                onSignIn={member.signIn}
-                onLater={() => setPlace(null)}
-            />
             <ClashSheet
                 chunk={chunkIn(clashing())}
                 plans={account.plans()}

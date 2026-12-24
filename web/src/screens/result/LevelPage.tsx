@@ -31,9 +31,10 @@ const FEW = 2;
 /** All the quick ones together, in ms. */
 const QUICK = 5000;
 /** How long a level is looked at before the next bar fills, by its rank. */
-const HOLD = [900, 1500, 2100, 2600] as const;
-/** What a level brings on its way from the gem to its place. */
-const FLIGHT = 620;
+const HOLD = [1000, 1600, 2200, 2700] as const;
+/** From a new level to its coins, and from each thing it brings to the next. */
+const AFTER = 460;
+const NEXT = 240;
 /** Circles of digits around the gem, and how many a level of any rank lights up. */
 const CIRCLES = { usual: 2, big: 6 } as const;
 
@@ -51,8 +52,8 @@ const both = (a: LevelPay, b: LevelPay): LevelPay => ({
 const chestsIn = ({ chests }: LevelPay, tier: Tier): number => chests.filter((one) => one === tier).length;
 
 /**
- * The XP a session earned. The level changes at the moment its bar is full, as often as it takes, and what each level
- * brings comes out of the gem. Every level has the same moment, only more of it for a tenth, a hundredth and a
+ * The XP a session earned. The level changes at the moment its bar is full, as often as it takes, and what it
+ * brings is only a line under it. Every level has the same moment, only more of it for a tenth, a hundredth and a
  * thousandth. Everything is saved already, so hurrying or closing it changes nothing.
  */
 export function LevelPage(
@@ -90,7 +91,6 @@ export function LevelPage(
     let title!: HTMLHeadingElement;
     let spent!: HTMLElement;
     let content!: HTMLDivElement;
-    let gifts: HTMLDivElement | undefined;
     let sea!: HTMLCanvasElement;
     let back: Aura | undefined;
     let tide: Flood | undefined;
@@ -133,8 +133,12 @@ export function LevelPage(
             { duration: 1000 },
         );
         title.animate(
-            [{ transform: "none" }, { transform: "scale(1.1)", offset: 0.35 }, { transform: "none" }],
-            { duration: 420, easing: "ease-out" },
+            [
+                { transform: "scale(0.8)", easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
+                { transform: `scale(${1.16 + 0.04 * rankOf(next)})`, offset: 0.4, easing: "ease-in-out" },
+                { transform: "none" },
+            ],
+            { duration: 560 },
         );
         // The full bar lets go of its light instead of snapping back to empty.
         spent.animate({ opacity: [1, 0] }, { duration: 520, easing: "ease-out" });
@@ -142,109 +146,31 @@ export function LevelPage(
         feedback("level");
     };
 
-    /** One thing flies out of the gem in a bow to its place among what these levels brought. */
-    const fly = async (tile: Element, delay: number): Promise<void> => {
-        const art = tile.querySelector("svg");
-
-        if (!art) {
-            return;
-        }
-
-        const [to, from] = [art.getBoundingClientRect(), prop.getBoundingClientRect()];
-        const [x, y] = [
-            from.left + from.width / 2 - to.left - to.width / 2,
-            from.top + from.height / 2 - to.top - to.height / 2,
-        ];
-        const copy = art.cloneNode(true) as SVGElement;
-        copy.classList.add(styles.flying ?? "");
-        tile.append(copy);
-        await copy.animate(
-            Array.from({ length: 13 }, (_, i) => {
-                const k = i / 12;
-                const way = smooth(k);
-
-                return {
-                    transform: `translate(${x * (1 - way)}px, ${y * (1 - way) - 46 * Math.sin(Math.PI * k)}px) scale(${0.3 + 0.7 * settle(k)})`,
-                    opacity: Math.min(1, 5 * k),
-                };
-            }),
-            { duration: FLIGHT, delay, fill: "both" },
-        ).finished;
-        copy.remove();
-        art.animate(
-            [
-                { transform: "scale(1.2, 0.84)" },
-                { transform: "scale(0.95, 1.07)", offset: 0.5 },
-                { transform: "none" },
-            ],
-            { duration: 300, easing: "ease-out" },
-        );
-    };
-
-    /** Keeps what is there, and what is about to be, in the middle. */
-    const center = (pay: LevelPay): void => {
-        if (!gifts || getComputedStyle(gifts).justifyContent !== "center") {
-            return;
-        }
-
-        const seen = [...gifts.children].filter(
-            (tile): tile is HTMLElement =>
-                tile instanceof HTMLElement &&
-                (tile.dataset.empty === undefined ||
-                    tile.dataset.tier === undefined ||
-                    pay.chests.some((tier) => tier === tile.dataset.tier)),
-        );
-        const [first, last] = [seen[0], seen.at(-1)];
-
-        if (first && last) {
-            const middle = (first.offsetLeft + last.offsetLeft + last.offsetWidth) / 2;
-            gifts.style.transform = `translateX(${gifts.offsetWidth / 2 - middle}px)`;
-        }
-    };
-
-    /** What a level brings goes to its place, and counts once it is there. */
-    const bring = async (pay: LevelPay): Promise<void> => {
+    /** What a level brings follows the level itself, quietly: its coins, then a chest if there is one. */
+    const bring = async (pay: LevelPay, isBrief: boolean): Promise<void> => {
         const add = (more: LevelPay): void => {
             setGot((now) => both(now, more));
         };
 
-        if (show.isFast || !gifts) {
-            add(pay);
-            return;
+        if (!isBrief) {
+            await show.rest(AFTER);
         }
 
-        center(pay);
-        const tiles = [...gifts.children];
-        const coins = tiles[0];
-        const flights: Promise<void>[] = [];
+        add({ coins: pay.coins, chests: [] });
 
-        if (coins && pay.coins > 0) {
-            flights.push(
-                fly(coins, 120).then(() => {
-                    add({ coins: pay.coins, chests: [] });
-                    feedback("coin");
-                }),
-            );
+        if (!isBrief) {
+            feedback("coin");
         }
 
-        for (const [i, tier] of pay.chests.entries()) {
-            const tile = tiles.find((one) => one instanceof HTMLElement && one.dataset.tier === tier);
-
-            if (tile) {
-                flights.push(
-                    fly(tile, 300 + 140 * i).then(() => {
-                        add({ coins: 0, chests: [tier] });
-                        feedback("claim");
-                    }),
-                );
-            }
+        for (const tier of pay.chests) {
+            await show.rest(NEXT);
+            add({ coins: 0, chests: [tier] });
+            feedback("claim");
         }
-
-        await Promise.all(flights);
     };
 
     const run = async (): Promise<void> => {
-        const flights: Promise<void>[] = [];
+        const gifts: Promise<void>[] = [];
         let given = 0;
         await show.rest(420);
 
@@ -286,7 +212,7 @@ export function LevelPage(
             change(next);
             rise(rankOf(next));
             setPhase("up");
-            flights.push(bring(levelPay(next)));
+            gifts.push(bring(levelPay(next), isBrief));
 
             if (rankOf(next) > 1 && !show.isFast) {
                 void show.rest(520).then(() => back?.burst(color()));
@@ -295,9 +221,7 @@ export function LevelPage(
             await show.rest(isBrief ? 90 : HOLD[rankOf(next)]);
         }
 
-        await Promise.all(flights);
-        center(NOTHING);
-        await show.rest(200);
+        await Promise.all(gifts);
         setReady(true);
     };
 
@@ -391,26 +315,27 @@ export function LevelPage(
                         </p>
                     </Show>
                     <Show when={whole.coins > 0}>
-                        <div ref={gifts} class={styles.gifts}>
-                            <div data-empty={got().coins === 0 || undefined}>
+                        <div class={styles.gifts}>
+                            <p data-empty={got().coins === 0 || undefined}>
                                 <CoinIcon />
-                                <b data-full={`+${count(whole.coins)}`}>
-                                    <span>+{count(got().coins)}</span>
-                                </b>
-                            </div>
-                            <For each={[...new Set(whole.chests)]}>
-                                {(tier) => (
-                                    <div
-                                        data-tier={tier}
-                                        data-empty={chestsIn(got(), tier) === 0 || undefined}
-                                    >
-                                        <ChestArt tier={tier} />
-                                        <b data-full={chestName(tier, chestsIn(whole, tier))}>
-                                            <span>{chestName(tier, chestsIn(got(), tier))}</span>
-                                        </b>
-                                    </div>
-                                )}
-                            </For>
+                                <b>+{count(got().coins || whole.coins)}</b>
+                            </p>
+                            <Show when={whole.chests.length > 0}>
+                                <ul>
+                                    <For each={[...new Set(whole.chests)]}>
+                                        {(tier) => {
+                                            const has = () => chestsIn(got(), tier);
+
+                                            return (
+                                                <li data-tier={tier} data-empty={has() === 0 || undefined}>
+                                                    <ChestArt tier={tier} />
+                                                    <b>{chestName(tier, has() || chestsIn(whole, tier))}</b>
+                                                </li>
+                                            );
+                                        }}
+                                    </For>
+                                </ul>
+                            </Show>
                         </div>
                     </Show>
                 </div>

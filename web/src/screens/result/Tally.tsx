@@ -9,7 +9,7 @@ import { onPageKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import { SendSheet } from "../dare/SendSheet";
 import { Actions } from "./Actions";
-import { arch } from "./arch";
+import { arch, DRAWN } from "./arch";
 import type { ResultProps, TallyWords } from "./endings";
 import { Facts } from "./Facts";
 import styles from "./Tally.module.scss";
@@ -17,8 +17,6 @@ import styles from "./Tally.module.scss";
 /** When the whole number stands, and when everything under it does. */
 const LANDED = 1500;
 const LENGTH = LANDED + 1140;
-/** More digits than the two rows hold are never drawn. */
-const DRAWN = 49;
 
 /** Lifts something into its place, from `start` for `span` ms. */
 function rise(el: HTMLElement, ms: number, start: number, span: number, from = 18): void {
@@ -31,9 +29,9 @@ function rise(el: HTMLElement, ms: number, start: number, span: number, from = 1
 export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) {
     const { words, outcome } = props;
     const digits = words.spans
-        .map(([from, to]) => (to < from ? "" : props.pi.slice(from, Math.min(to, from + DRAWN - 1))))
+        .map(([from, to]) => (to < from ? "" : props.pi.slice(Math.max(from, to - DRAWN + 1), to)))
         .join("")
-        .slice(0, DRAWN);
+        .slice(-DRAWN);
     const places = [...count(words.digits)];
     const [played, setPlayed] = createSignal(false);
     const [sending, setSending] = createSignal(false);

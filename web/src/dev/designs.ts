@@ -2,10 +2,6 @@ import { createSignal, type Signal } from "solid-js";
 
 /** Moments with more than one version, the one that ships first. Once one is picked, the others and their entry go. */
 export const DESIGNS = {
-    invite: {
-        name: "Sign-in, after the first session",
-        options: { page: "Own page", sheet: "From below", card: "Card on Today" },
-    },
     sync: {
         name: "Not in the account yet",
         options: { face: "On the portrait", line: "Line under the top bar" },

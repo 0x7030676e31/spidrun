@@ -1,4 +1,4 @@
-import { CHUNK, type Challenge, chunkOf, type Session, whoOf } from "@spidrun/core";
+import { CHUNK, type Challenge, type Session, whoOf } from "@spidrun/core";
 import { type JSX, Show } from "solid-js";
 
 import { count, duration, pace } from "../../lib/format";
@@ -84,7 +84,7 @@ export function RunMeter(props: RunMeterProps) {
                     <Show when={isPlace()}>
                         <Cell
                             value={count(nextHundred())}
-                            label={`to go, chunk ${count(chunkOf(props.session.reached + 1))}`}
+                            label={`to ${count(props.typed + nextHundred())}`}
                         />
                     </Show>
                 </div>

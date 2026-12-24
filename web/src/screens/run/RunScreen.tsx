@@ -125,7 +125,7 @@ export function RunScreen(props: RunScreenProps) {
                     typed={typed()}
                     aim={aim()}
                     dare={props.dare}
-                    passed={showsTime() && mode() !== "place" ? passed() : null}
+                    passed={showsTime() ? passed() : null}
                     low={isLow()}
                     now={props.now}
                 />
@@ -145,6 +145,7 @@ export function RunScreen(props: RunScreenProps) {
                 mode={mode()}
                 open={typing.asking() && !props.leaving}
                 unchecked={props.session.pending.length > 0}
+                reached={props.session.reached}
                 onStay={typing.stay}
                 onLeave={props.onEnd}
             />

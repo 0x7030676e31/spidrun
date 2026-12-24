@@ -199,6 +199,7 @@ export function LessonScreen(props: LessonScreenProps) {
                 mode={props.session.mode}
                 open={typing.asking() && !props.leaving}
                 unchecked={props.session.pending.length > 0}
+                reached={props.session.reached}
                 onStay={typing.stay}
                 onLeave={props.onEnd}
             />

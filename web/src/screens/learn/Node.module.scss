@@ -237,15 +237,13 @@ button {
 .ring {
     position: absolute;
     // Around the middle of the whole button, its base too.
-    top: calc(50% - 45px);
-    left: calc(50% - 48px);
-    width: 96px;
-    height: 90px;
+    top: calc(50% - 51px);
+    left: calc(50% - 54px);
+    width: 108px;
+    height: 102px;
     pointer-events: none;
 
-    // Behind the button by the time it is smallest.
     &[data-lively] {
-        z-index: -1;
         animation: breathe 2800ms ease-in-out 1200ms infinite;
     }
 
@@ -274,7 +272,7 @@ button {
 
 @keyframes breathe {
     50% {
-        transform: scale(0.91);
+        transform: scale(1.035);
     }
 }
 

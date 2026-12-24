@@ -200,7 +200,7 @@
     text-align: center;
 
     h1 {
-        font-size: 1.875rem;
+        font-size: 2.5rem;
         font-variant-numeric: tabular-nums;
         font-weight: 1000;
         line-height: 1.2;
@@ -234,7 +234,7 @@
         padding-bottom: 8px;
 
         h1 {
-            font-size: 1.5rem;
+            font-size: 1.75rem;
         }
     }
 
@@ -271,89 +271,87 @@
     }
 }
 
-// Everything has its place before it gets there.
+// What it brings is said under it, small. It has its place from the start, so nothing moves when it comes.
 .gifts {
-    --gift: 56px;
+    margin-top: 14px;
+    font-weight: 900;
 
-    position: relative;
-    display: flex;
-    justify-content: center;
-    gap: 6px min(30px, 5vw);
-    margin-top: 22px;
-    transition: transform 420ms var(--ease-settle);
-
-    > div {
-        position: relative;
-        display: grid;
-        justify-items: center;
+    p {
+        justify-content: center;
+        align-items: center;
         gap: 6px;
-        min-width: 64px;
+        margin: 0;
+        font-size: 1.0625rem;
+
+        svg {
+            width: 1.375rem;
+        }
+    }
+
+    ul {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 20px;
+        margin-top: 8px;
+        list-style: none;
+    }
+
+    li {
+        --gift: 40px;
+
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+
+        svg {
+            width: var(--gift);
+            height: var(--gift);
+        }
+
+        &:not([data-tier="silver"]) {
+            --gift: 54px;
+        }
+    }
+
+    :is(p, li) {
+        transition:
+            opacity 300ms ease-out,
+            transform 420ms var(--ease-settle);
     }
 
     [data-empty] {
+        opacity: 0;
+        transform: translateY(8px);
         visibility: hidden;
     }
 
-    svg {
-        display: block;
-        width: var(--gift);
-        height: var(--gift);
-        overflow: visible;
-    }
-
-    // As wide as it will get.
-    b {
-        display: grid;
-        justify-items: center;
-        font-size: min(1.125rem, 4.6vw);
-        font-variant-numeric: tabular-nums;
-        font-weight: 1000;
-        line-height: 1.2;
-        white-space: nowrap;
-
-        &::before {
-            grid-area: 1 / 1;
-            visibility: hidden;
-            content: attr(data-full);
-        }
-
-        span {
-            grid-area: 1 / 1;
-        }
-    }
-
-    @media (max-height: 700px) {
-        --gift: 44px;
-
-        margin-top: 14px;
-    }
-
     @media (max-height: 620px) {
-        --gift: 34px;
+        margin-top: 6px;
 
-        gap: 2px min(24px, 5vw);
-        margin-top: 8px;
+        li {
+            --gift: 32px;
+
+            &:not([data-tier="silver"]) {
+                --gift: 40px;
+            }
+        }
     }
 
     @include low {
-        justify-content: flex-start;
+        p,
+        ul {
+            justify-content: flex-start;
+        }
     }
-}
-
-.gifts .flying {
-    position: absolute;
-    z-index: 3;
-    top: 0;
-    left: calc(50% - var(--gift) / 2);
-    pointer-events: none;
-    visibility: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .halo,
     .around,
     .lift,
-    .gifts,
+    .gifts :is(p, li),
     .words p,
     .words [data-stat],
     [data-phase] .halo,

@@ -1,6 +1,7 @@
-import type { Mode } from "@spidrun/core";
+import { CHUNK, chunkOf, type Mode } from "@spidrun/core";
 import { createSignal, Show } from "solid-js";
 
+import { count } from "../../lib/format";
 import { input } from "../../lib/settings";
 import { Button } from "../../ui/Button";
 import { KeysIcon, NextIcon } from "../../ui/icons";
@@ -52,14 +53,19 @@ const WORDS: Record<Mode, Words> = {
     },
 };
 
+/** With this few digits left of a chunk it is worth going on for. */
+const NEARLY = 30;
+
 export function LeaveSheet(props: {
     mode: Mode;
     open: boolean;
     unchecked: boolean;
+    reached: number;
     onStay: () => void;
     onLeave: () => void;
 }) {
     const words = () => WORDS[props.mode];
+    const left = () => CHUNK - (props.reached % CHUNK);
     const [keyboard, setKeyboard] = createSignal(false);
 
     return (
@@ -79,6 +85,9 @@ export function LeaveSheet(props: {
                 <p>
                     {words().text}
                     <Show when={props.unchecked && words().each}> What you haven't checked doesn't.</Show>
+                    <Show when={props.mode === "place" && left() <= NEARLY}>
+                        {` ${count(left())} more and chunk ${count(chunkOf(props.reached + 1))} counts.`}
+                    </Show>
                 </p>
                 {/* No Mercy's time runs out before anything could be picked. */}
                 <Show when={props.mode !== "mercy"}>

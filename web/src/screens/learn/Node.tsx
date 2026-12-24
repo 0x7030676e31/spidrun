@@ -36,8 +36,6 @@ interface FaceProps {
     state: StopState;
     /** Around the chunk being learned. */
     parts?: readonly Part[];
-    /** Keeps the sections apart even when all are done, so they can come together later. */
-    apart?: boolean;
     /** The ring breathes, for the one place on the path where the player is. */
     lively?: boolean;
 }
@@ -55,9 +53,7 @@ export function ChunkFace(props: FaceProps & { chunk: number; medal?: MedalId })
             data-bright={isBright(medal() ?? "bronze") || undefined}
             style={medal() && metalStyle(medal() ?? "bronze")}
         >
-            <Show when={props.parts}>
-                {(parts) => <Ring parts={parts()} apart={props.apart} lively={props.lively} />}
-            </Show>
+            <Show when={props.parts}>{(parts) => <Ring parts={parts()} lively={props.lively} />}</Show>
             <span class={styles.disc}>
                 <Show when={props.state === "done"}>
                     <Shine />
@@ -96,8 +92,8 @@ export function CheckpointFace(props: FaceProps & { index: number }) {
 }
 
 /** Seen from a little above, like the button in it, so it is as far from it all around. */
-const MIDDLE = [48, 45] as const;
-const RADIUS = [43.6, 40.6] as const;
+const MIDDLE = [54, 51] as const;
+const RADIUS = [46.5, 43.5] as const;
 /** Half of what is between two arcs, with their round ends in it. */
 const HALF_GAP = 0.16;
 /** Once the last section has filled its arc, the ends of all of them meet. In ms, like the transition of `--arc-gap`. */
@@ -117,9 +113,9 @@ function arcPath(from: number, to: number): string {
  * An arc for each section, as long as its digits. When the last of them is done they grow into each other. A ring that is
  * whole from the start is simply there.
  */
-function Ring(props: { parts: readonly Part[]; apart?: boolean; lively?: boolean }) {
+function Ring(props: { parts: readonly Part[]; lively?: boolean }) {
     let ring!: SVGSVGElement;
-    const isWhole = () => !props.apart && props.parts.every(({ done }) => done === 1);
+    const isWhole = () => props.parts.every(({ done }) => done === 1);
     const arcs = () => {
         const whole = props.parts.reduce((sum, { digits }) => sum + digits, 0);
         let at = 0;
@@ -153,7 +149,7 @@ function Ring(props: { parts: readonly Part[]; apart?: boolean; lively?: boolean
         <svg
             ref={ring}
             class={styles.ring}
-            viewBox="0 0 96 90"
+            viewBox="0 0 108 102"
             data-lively={props.lively || undefined}
             data-whole={isWhole() || undefined}
             aria-hidden="true"

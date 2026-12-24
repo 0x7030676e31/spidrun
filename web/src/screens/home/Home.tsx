@@ -101,9 +101,6 @@ interface HomeProps extends QuestActions {
     sync: SyncWords | null;
     syncAt: "face" | "line";
     canSignIn: boolean;
-    /** Whether Today asks to sign in. */
-    invites: boolean;
-    onInvited: () => void;
     onTab: (tab: Tab) => void;
     onStart: (activity: Activity) => void;
     /** Explains a kind of run once more. */
@@ -252,8 +249,6 @@ export function Home(props: HomeProps) {
                             <Today
                                 overview={props.overview}
                                 plans={props.plans}
-                                invites={props.invites}
-                                onInvited={props.onInvited}
                                 onClaim={props.onClaim}
                                 onClaimAll={props.onClaimAll}
                                 swapFor={props.swapFor}

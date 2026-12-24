@@ -5,7 +5,6 @@ import type { Provider } from "../../sync/identity";
 import { Button } from "../../ui/Button";
 import { onKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
-import { Sheet } from "../../ui/Sheet";
 import styles from "./Invite.module.scss";
 import { REASONS, SignIn } from "./SignIn";
 
@@ -63,35 +62,5 @@ export function InvitePage(props: InviteProps) {
                 </Button>
             </div>
         </main>
-    );
-}
-
-export function InviteSheet(props: InviteProps & { open: boolean }) {
-    return (
-        <Sheet open={props.open} title={REASONS.title} onClose={props.onLater}>
-            <p>{REASONS.text}</p>
-            <SignIn onPrepare={props.onPrepare} onSignIn={props.onSignIn} />
-            <Button kind="quiet" onClick={() => props.onLater()}>
-                Not now
-            </Button>
-        </Sheet>
-    );
-}
-
-/** A quiet card between the others, that opens the account page or goes for good. */
-export function InviteCard(props: { onOpen: () => void; onLater: () => void }) {
-    return (
-        <section class={styles.card}>
-            <h2>{REASONS.title}</h2>
-            <p>{REASONS.text}</p>
-            <div>
-                <button type="button" onClick={() => props.onOpen()}>
-                    Sign in
-                </button>
-                <button type="button" onClick={() => props.onLater()}>
-                    Not now
-                </button>
-            </div>
-        </section>
     );
 }
