@@ -61,8 +61,12 @@ export function Actions(props: ActionsProps) {
             </Show>
             <For each={props.actions}>
                 {(action, i) => (
-                    <Button kind={kindAt(i(), props.actions.length)} onClick={() => press(action)}>
-                        {action.label}
+                    <Button
+                        kind={kindAt(i(), props.actions.length)}
+                        aria-label={action.face ? action.label : undefined}
+                        onClick={() => press(action)}
+                    >
+                        {action.face?.() ?? action.label}
                     </Button>
                 )}
             </For>

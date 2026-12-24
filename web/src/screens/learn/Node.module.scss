@@ -61,11 +61,12 @@
     overflow: hidden;
     border-radius: 50%;
     background: var(--face);
+    transform: translateY(calc(var(--tall, 0px) * -1));
     transition:
-        transform var(--t-press) var(--ease),
+        transform var(--slow, var(--t-press)) var(--ease),
         filter var(--t-hover) var(--ease-hover);
 
-    b {
+    > b {
         position: relative;
         top: -1px;
     }

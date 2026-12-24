@@ -192,7 +192,7 @@ describe("finishing", () => {
 
         return endSession(s, 1000 + n * 100);
     };
-    const nothing = { runs: [], plans: {} };
+    const nothing = { runs: [] };
     const when = { day: "2026-12-22", at: 1_766_400_000_000 };
 
     test("it gives the run to save and the account before and after", () => {
@@ -220,7 +220,7 @@ describe("finishing", () => {
     test("finishing the same session again saves nothing twice", () => {
         const session = typed(rankedSetup(), 50);
         const first = finishSession(nothing, session, when);
-        const again = finishSession({ runs: first ? [first.run] : [], plans: {} }, session, when);
+        const again = finishSession({ runs: first ? [first.run] : [] }, session, when);
 
         expect(again).toBeNull();
     });

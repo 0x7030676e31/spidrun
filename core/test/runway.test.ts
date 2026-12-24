@@ -143,7 +143,7 @@ test("No Mercy is always Classic", () => {
 
 test("a run remembers that it was typed ahead", () => {
     const played = { ...check(typeAll(begin(), "1415", 1000), pi, 2000).session, endedAt: 2100 };
-    const run = finishSession({ runs: [], plans: {} }, played, { day: "2026-12-23", at: 2100 })?.run;
+    const run = finishSession({ runs: [] }, played, { day: "2026-12-23", at: 2100 })?.run;
 
     expect(run?.input).toBe("runway");
     expect(run && unpackRun("a", packRun(run))).toEqual(run);

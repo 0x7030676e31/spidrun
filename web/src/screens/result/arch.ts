@@ -6,8 +6,6 @@ const CENTER = { x: 180, y: 154 };
 /** Two rows of digits around Rho: the last ones reached near him, those before them farther out. */
 const NEAR = { holds: 17, radius: 112, font: "800 20px 'JetBrains Mono', monospace", rest: 0.77 };
 const FAR = { holds: 28, radius: 142, font: "700 16px 'JetBrains Mono', monospace", rest: 0.37 };
-/** The last digit is larger, and lands together with the number under it. */
-const LAST = { font: "900 27px 'JetBrains Mono', monospace", at: 1120 };
 /** More digits than the two rows hold are never drawn. */
 export const DRAWN = NEAR.holds + FAR.holds;
 const SPARKS = [
@@ -48,44 +46,38 @@ export function arch(canvas: HTMLCanvasElement, digits: string): (ms: number) =>
     const style = getComputedStyle(canvas);
     const color = (name: string): string => style.getPropertyValue(name).trim();
     const [text, link, dim] = [color("--text"), color("--link"), color("--dim")];
-    const [go, gold] = [color("--go"), color("--gold")];
+    const go = color("--go");
     const glow = g.createRadialGradient(CENTER.x, CENTER.y, 0, CENTER.x, CENTER.y, 151);
     glow.addColorStop(0, go);
     glow.addColorStop(1, `${go}00`);
 
-    /** `isLast` for the row that ends with the last digit. Digits fade towards the ends of a row, but never there. */
+    /** `isLast` for the row that ends with the last digit reached. Digits fade towards the ends of a row, but never there. */
     const drawRow = (ms: number, shown: string, row: typeof NEAR, start: number, isLast: boolean): void => {
         const end = shown.length - 1;
         const step = Math.min(0.2, 3.7 / Math.max(1, end));
 
         for (const [i, digit] of [...shown].entries()) {
-            const isIt = isLast && i === end;
             const along = i / Math.max(1, end);
-            const k = part(ms, isIt ? LAST.at : start + along * (1.3 - 0.3 * along) * 700, 480);
+            const k = part(ms, start + along * (1.3 - 0.3 * along) * 700, 480);
 
             if (k === 0) {
                 continue;
             }
 
-            const angle = step * (i - end / 2) + (isIt ? 0.04 : 0);
+            const angle = step * (i - end / 2);
             const far = isLast ? -angle : Math.abs(angle);
 
             g.save();
             g.translate(CENTER.x, CENTER.y);
             const turn = angle - 0.24 * (1 - settle(k));
             g.translate(row.radius * Math.sin(turn), -row.radius * Math.cos(turn));
-
-            // The last one stands upright, so it can be read wherever the row ends.
-            if (!isIt) {
-                g.rotate(turn);
-            }
-
-            g.font = isIt ? LAST.font : row.font;
+            g.rotate(turn);
+            g.font = row.font;
             g.globalAlpha =
                 smooth(Math.min(1, k * 3)) *
                 (1 - 0.86 * smooth(part(far, 0.75, 1))) *
-                (isIt ? 1 : 1 - (1 - row.rest) * smooth(k));
-            g.fillStyle = isIt ? gold : isLast ? link : dim;
+                (1 - (1 - row.rest) * smooth(k));
+            g.fillStyle = isLast ? link : dim;
             g.fillText(digit, 0, 0);
             // It lands bright, then cools to its own color.
             g.globalAlpha *= 1 - smooth(k);

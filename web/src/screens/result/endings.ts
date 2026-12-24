@@ -21,6 +21,7 @@ import {
     sizeOf,
     triesOf,
 } from "@spidrun/core";
+import type { JSX } from "solid-js";
 
 import type { Outcome } from "../../account/account";
 import { count } from "../../lib/format";
@@ -29,6 +30,8 @@ import type { RhoMood } from "../../ui/rhoArt";
 
 export interface Action {
     label: string;
+    /** Drawn on the button in place of its label, which is then only read out. */
+    face?: () => JSX.Element;
     activity?: Activity;
     /** Asks a friend to beat this. */
     sends?: Pick<Challenge, "digits" | "mode">;
@@ -78,7 +81,7 @@ export type Ending =
     | ({ kind: "slip"; position: number; furthest: number } & PageWords)
     | ({ kind: "tally" } & TallyWords)
     | ({ kind: "page"; mood: RhoMood } & PageWords)
-    | ({ kind: "offer"; chunk: number } & PageWords)
+    | ({ kind: "offer"; chunk: number; section: number | null } & PageWords)
     | { kind: "learned"; chunk: number; text: string };
 
 /** One screen of a result. */
@@ -325,13 +328,15 @@ function afterShowing({ session, run, after }: Outcome): Ending {
     };
 }
 
-function offer(chunk: number, furthest: number, isAgain: boolean): Ending {
+/** `section` is the one that was just finished, or null after going over a part that slipped. */
+function offer(chunk: number, furthest: number, section: number | null): Ending {
     const activity: Activity = { mode: "pass", chunk };
 
-    return isAgain
+    return section === null
         ? {
               kind: "offer",
               chunk,
+              section,
               title: "Ready for all 100?",
               text: `You've been over the part that slipped.${furthest > 0 ? ` Your best is ${furthest}.` : ""}`,
               actions: [{ label: "Try again", activity }, { label: "Later" }],
@@ -339,6 +344,7 @@ function offer(chunk: number, furthest: number, isAgain: boolean): Ending {
         : {
               kind: "offer",
               chunk,
+              section,
               title: "The perfect pass",
               text: `Type all 100 digits of chunk ${count(chunk)} from memory, and it's learned.`,
               note: "Take your time. One slip ends it, and you can try again right away.",
@@ -359,7 +365,7 @@ function afterLesson(outcome: Outcome, plans: Plans): Ending {
         const isReady = nextUp(after.learning, plans).kind === "pass" && chunk === after.learning.learned + 1;
 
         return isReady
-            ? offer(chunk, after.learning.furthest, true)
+            ? offer(chunk, after.learning.furthest, null)
             : { kind: "page", mood: "cheer", title: "Practice done!", text: "", actions: NEXT };
     }
 
@@ -367,7 +373,7 @@ function afterLesson(outcome: Outcome, plans: Plans): Ending {
     const next = nextUp(after.learning, plans);
 
     if (next.kind === "pass" && next.chunk === chunk) {
-        return offer(chunk, 0, false);
+        return offer(chunk, 0, section);
     }
 
     const left = planFor(plans, chunk).length - section - 1;
@@ -481,16 +487,8 @@ export function endingOf(outcome: Outcome, plans: Plans, dare: Challenge | null 
 
             return session.lives === 0 ? afterSlip(outcome) : { kind: "back" };
         default:
-            if (learned === undefined && session.to === null) {
-                return afterFree(session);
-            }
-
-            return learned !== undefined
-                ? {
-                      kind: "learned",
-                      chunk: learned,
-                      text: "No slips and no Peek, so that counts.",
-                  }
+            return session.to === null
+                ? afterFree(session)
                 : {
                       kind: "page",
                       mood: session.complete ? "cheer" : "happy",

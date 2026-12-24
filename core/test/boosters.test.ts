@@ -52,7 +52,7 @@ function play(entries: readonly Entry[], ms: number, runs: readonly Run[] = [], 
         session = press(session, pi, pi.at(pos), 1000 + pos).session;
     }
 
-    const finish = finishSession({ runs, plans: {}, entries }, endSession(session, 1001 + ms), {
+    const finish = finishSession({ runs, entries }, endSession(session, 1001 + ms), {
         day: DAY,
         at: 1001 + ms,
     });

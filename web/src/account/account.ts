@@ -426,7 +426,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
     /** The one way any session ends: work out the run, save it, then let every screen see it at once. */
     const finish = async (ended: Session): Promise<void> => {
         const at = ended.endedAt ?? now();
-        const finished = finishSession({ runs: runs(), plans: plans().plans, entries: shown() }, ended, {
+        const finished = finishSession({ runs: runs(), entries: shown() }, ended, {
             day: day(at),
             at,
         });

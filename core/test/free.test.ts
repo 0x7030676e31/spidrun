@@ -15,7 +15,7 @@ import {
 } from "../src";
 
 const pi = createPiDigits("1415926535".repeat(30));
-const HISTORY = { runs: [], plans: {} };
+const HISTORY = { runs: [] };
 const WHEN = { day: "2026-12-22", at: 1 };
 const free = (after: number, aim: number | null = null): Session =>
     startSession({ id: "f", ...freeSetup({ after, aim }) });

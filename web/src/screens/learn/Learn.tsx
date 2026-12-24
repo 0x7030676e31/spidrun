@@ -268,6 +268,7 @@ export function Learn(props: LearnProps) {
                                 medals={props.medals}
                                 at={at()}
                                 parts={parts()}
+                                isReady={next().kind === "pass"}
                                 open={open()}
                                 goalIn={props.goal === null ? null : chunkOf(props.goal)}
                                 onLight={light}
@@ -387,6 +388,8 @@ interface UnitProps {
     medals: readonly ChunkMedal[];
     at: Stop;
     parts: readonly Part[];
+    /** Only the perfect pass of the current chunk is left. */
+    isReady: boolean;
     open: Pressed | null;
     /** The chunk with the player's goal in it, where a flag stands. */
     goalIn: number | null;
@@ -432,6 +435,7 @@ function Unit(props: UnitProps) {
                                     state={state()}
                                     medal={medal()}
                                     parts={state() === "now" ? props.parts : undefined}
+                                    ready={state() === "now" && props.isReady ? "waiting" : undefined}
                                     lively
                                 />
                             ) : (

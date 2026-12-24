@@ -1,17 +1,10 @@
 import { goalOn } from "../days/goal";
-import { chunkOf, chunkSpan, type Plans, planFor, spanOf } from "../learning/plan";
-import {
-    CHECKPOINT_EVERY,
-    checkpointDue,
-    isClean,
-    type Learning,
-    learningOf,
-    sectionsDone,
-} from "../learning/progress";
+import { chunkOf, chunkSpan, spanOf } from "../learning/plan";
+import { CHECKPOINT_EVERY, checkpointDue, isClean, type Learning, learningOf } from "../learning/progress";
 import { paid } from "../progression/earning";
 import { boostedBy, boostersOf } from "../rewards/boosters";
 import { type Entry, ledgerOf } from "../rewards/ledger";
-import { type Session, type Try, triesOf } from "../session/session";
+import { type Session, TEACHES, type Try, triesOf } from "../session/session";
 import type { DayKey } from "../util/day";
 import { covers, type Span, sizeOf, without } from "../util/span";
 import { type Overview, overview } from "./overview";
@@ -27,7 +20,6 @@ export interface Finish {
 /** What a session is judged against. */
 export interface History {
     runs: readonly Run[];
-    plans: Plans;
     entries?: readonly Entry[];
 }
 
@@ -43,16 +35,15 @@ function evidence(tries: readonly Try[]): Pick<Run, "earned" | "clean" | "aided"
     };
 }
 
-/** The chunks and checkpoints this session proves, one after another from where the player is. Runs prove none. */
+/** The chunks and checkpoints this session proves, one after another from where the player is. */
 function proven(
     before: Learning,
     session: Session,
     clean: readonly Span[],
-    plans: Plans,
 ): Pick<Run, "learned" | "checkpoints"> {
     const { mode } = session;
 
-    if (isRanked(mode)) {
+    if (!TEACHES.has(mode)) {
         return { learned: [], checkpoints: [] };
     }
 
@@ -71,10 +62,7 @@ function proven(
               ]);
 
     const learns = (chunk: number): boolean =>
-        known(chunkSpan(chunk)) &&
-        (mode === "place" ||
-            mode === "pass" ||
-            (mode === "practice" && sectionsDone(planFor(plans, chunk), chunk, before.clean)));
+        (mode === "place" || mode === "pass") && known(chunkSpan(chunk));
 
     while (true) {
         const at = {
@@ -127,7 +115,7 @@ function sectionBonus(
  * Null when there is nothing to save: no digit counted, or this session is saved already.
  */
 export function finishSession(
-    { runs, plans, entries }: History,
+    { runs, entries }: History,
     session: Session,
     when: { day: DayKey; at: number },
 ): Finish | null {
@@ -163,7 +151,7 @@ export function finishSession(
         clean,
         aided,
         bonus,
-        ...proven(before, session, clean, plans),
+        ...proven(before, session, clean),
         ...pay,
         ...(boosts.length > 0
             ? { boosted: boostedBy(boosts, lasted, boostersOf(runs, ledgerOf(entries ?? []))) }

@@ -24,6 +24,9 @@ export type Input = "classic" | "runway";
 /** Modes where the player may look at a group. */
 export const PEEKS: ReadonlySet<Mode> = new Set(["learn", "practice", "review", "sequence"]);
 
+/** The only modes that move the player along the path. All others pay and train, and leave it as it was. */
+export const TEACHES: ReadonlySet<Mode> = new Set(["learn", "pass", "checkpoint", "place"]);
+
 /** After a slip, keys do nothing for this long, so fingers running ahead don't slip twice. */
 export const LOCK_MS = 300;
 

@@ -82,7 +82,16 @@ export function Result(props: Props) {
                         case "page":
                             return <Page {...own} words={page} art={<Rho mood={page.mood} />} />;
                         case "offer":
-                            return <OfferPage {...own} words={page} chunk={page.chunk} plans={plans} />;
+                            return (
+                                <OfferPage
+                                    {...own}
+                                    words={page}
+                                    chunk={page.chunk}
+                                    section={page.section}
+                                    plans={plans}
+                                    pi={props.pi}
+                                />
+                            );
                         case "slip":
                             return (
                                 <SlipPage

@@ -122,7 +122,7 @@ describe("complete the sequence", () => {
         const setup = { id: "q", ...from(0, 1000, 5) };
         const [a = 0, b = 0, c = 0] = starts(setup);
         const session = play(setup, [a + 3], [b]);
-        const { run } = finishSession({ runs: [], plans: {} }, session, WHEN) ?? {};
+        const { run } = finishSession({ runs: [] }, session, WHEN) ?? {};
 
         expect(session.complete).toBe(true);
         expect(triesOf(session).map(rightFirst)).toEqual([false, false, true, true, true]);
@@ -197,7 +197,7 @@ describe("review", () => {
         expect(play(setup, slips, [150])).toMatchObject({ complete: true, slips });
 
         const closed = closeInterrupted(play(setup, [], [], 1));
-        expect(finishSession({ runs: [], plans: {} }, closed, WHEN)?.run).toMatchObject({
+        expect(finishSession({ runs: [] }, closed, WHEN)?.run).toMatchObject({
             clean: [[101, 200]],
             ms: null,
         });

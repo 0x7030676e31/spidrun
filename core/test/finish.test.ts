@@ -9,6 +9,7 @@ import {
     endSession,
     type Finish,
     finishSession,
+    freeSetup,
     hide,
     learningOf,
     lessonSetup,
@@ -96,7 +97,7 @@ function player(plans: Record<number, Plan> = {}) {
             return self.finish();
         },
         finish(): Finish | null {
-            const done = finishSession({ runs, plans }, endSession(open(), now), when);
+            const done = finishSession({ runs }, endSession(open(), now), when);
             session = null;
 
             if (done) {
@@ -198,15 +199,15 @@ describe("a section", () => {
         expect(some.lesson(0)?.run.bonus).toEqual([[26, 50]]);
     });
 
-    test("practice finishes a section without the bonus", () => {
+    test("practice pays and finishes no section", () => {
         const some = player();
         const done = some
             .start(practiceSetup(1, sectionsOf(DEFAULT_PLAN, 1).flat()))
             .right(25)
             .finish();
 
-        expect(done?.run.bonus).toEqual([]);
-        expect(some.learning.clean).toContainEqual([1, 25]);
+        expect(done?.run).toMatchObject({ bonus: [], xp: 2500 });
+        expect(nextUp(some.learning, {})).toEqual({ kind: "lesson", chunk: 1, section: 0 });
     });
 });
 
@@ -227,32 +228,31 @@ describe("learning a chunk", () => {
         expect(some.learning).toMatchObject({ learned: 0, furthest: 62 });
     });
 
-    test("clean practice learns it only when every section was done before", () => {
-        const groups = sectionsOf(DEFAULT_PLAN, 1).flat();
-        const some = player();
-
-        expect(some.start(practiceSetup(1, groups)).right(100).finish()?.run.learned).toEqual([]);
-        expect(some.start(practiceSetup(1, groups)).right(40).slip().right(60).finish()?.run.learned).toEqual(
-            [],
-        );
-        expect(some.start(practiceSetup(1, groups)).right(100).finish()?.run.learned).toEqual([1]);
-    });
-
-    test.each([rankedSetup, mercySetup])(
-        "a clean run from the start of pi leaves the path as it was",
-        (setup) => {
+    describe.each([
+        ["Ranked", rankedSetup()],
+        ["No Mercy", mercySetup()],
+        ["Free practice", freeSetup({ after: 0, aim: null })],
+        ["practice of the chunk", practiceSetup(1, sectionsOf(DEFAULT_PLAN, 1).flat())],
+    ])("%s typed clean leaves the path as it was", (_, setup) => {
+        test("in the middle of the lessons", () => {
             const some = player();
             some.lesson(0);
-            const before = nextUp(some.learning, {});
+            const before = some.learning;
 
-            expect(some.start(setup()).right(250).finish()?.run).toMatchObject({
+            expect(some.start(setup).right(100).finish()?.run).toMatchObject({
                 learned: [],
                 checkpoints: [],
             });
-            expect(some.learning.clean.some(([, to]) => to > 25)).toBe(false);
-            expect(nextUp(some.learning, {})).toEqual(before);
-        },
-    );
+            expect(some.learning).toEqual(before);
+        });
+
+        test("with every section done", () => {
+            const some = player().sections();
+
+            expect(some.start(setup).right(100).finish()?.run.learned).toEqual([]);
+            expect(nextUp(some.learning, {})).toEqual({ kind: "pass", chunk: 1 });
+        });
+    });
 
     test("showing what you know accepts two slips in a hundred and stops at the third", () => {
         const some = player().start(placeSetup());

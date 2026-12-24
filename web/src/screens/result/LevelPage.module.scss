@@ -271,87 +271,10 @@
     }
 }
 
-// What it brings is said under it, small. It has its place from the start, so nothing moves when it comes.
-.gifts {
-    margin-top: 14px;
-    font-weight: 900;
-
-    p {
-        justify-content: center;
-        align-items: center;
-        gap: 6px;
-        margin: 0;
-        font-size: 1.0625rem;
-
-        svg {
-            width: 1.375rem;
-        }
-    }
-
-    ul {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 4px 20px;
-        margin-top: 8px;
-        list-style: none;
-    }
-
-    li {
-        --gift: 40px;
-
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        white-space: nowrap;
-
-        svg {
-            width: var(--gift);
-            height: var(--gift);
-        }
-
-        &:not([data-tier="silver"]) {
-            --gift: 54px;
-        }
-    }
-
-    :is(p, li) {
-        transition:
-            opacity 300ms ease-out,
-            transform 420ms var(--ease-settle);
-    }
-
-    [data-empty] {
-        opacity: 0;
-        transform: translateY(8px);
-        visibility: hidden;
-    }
-
-    @media (max-height: 620px) {
-        margin-top: 6px;
-
-        li {
-            --gift: 32px;
-
-            &:not([data-tier="silver"]) {
-                --gift: 40px;
-            }
-        }
-    }
-
-    @include low {
-        p,
-        ul {
-            justify-content: flex-start;
-        }
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .halo,
     .around,
     .lift,
-    .gifts :is(p, li),
     .words p,
     .words [data-stat],
     [data-phase] .halo,

@@ -124,7 +124,7 @@ describe("how it ends", () => {
     test("an interrupted one keeps its digits and no time", () => {
         const closed = closeInterrupted(type(mercy(), 40, 200));
 
-        expect(finishSession({ runs: [], plans: {} }, closed, { day: DAY, at: 1 })?.run).toMatchObject({
+        expect(finishSession({ runs: [] }, closed, { day: DAY, at: 1 })?.run).toMatchObject({
             to: 40,
             ms: null,
             mode: "mercy",
@@ -135,7 +135,7 @@ describe("how it ends", () => {
 test("it keeps its own best and recent runs, and both count for the day", () => {
     const done = (id: string, digits: number, at: number) => {
         const session = press(type(mercy(id), digits, 200), pi, 0, 1_000_000).session;
-        const { run } = finishSession({ runs: [], plans: {} }, session, { day: DAY, at }) ?? {};
+        const { run } = finishSession({ runs: [] }, session, { day: DAY, at }) ?? {};
 
         return run ? [run] : [];
     };

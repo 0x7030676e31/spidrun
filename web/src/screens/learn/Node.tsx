@@ -7,6 +7,8 @@ import { isCalm } from "../../lib/motion";
 import { whenChanged } from "../../lib/whenChanged";
 import type { StopState } from "./layout";
 import styles from "./Node.module.scss";
+import { ReadyOver, type ReadyPhase, ReadyUnder, readyLook } from "./Ready";
+import looks from "./Ready.module.scss";
 
 const DIAMOND =
     "M23.7 6.9Q39 -6 54.3 6.9L68.7 19.1Q84 32 68.7 44.9L54.3 57.1Q39 70 23.7 57.1L9.3 44.9Q-6 32 9.3 19.1Z";
@@ -41,24 +43,36 @@ interface FaceProps {
 }
 
 /** A learned chunk has its medal as a rim, and the last medal all over. */
-export function ChunkFace(props: FaceProps & { chunk: number; medal?: MedalId }) {
+export function ChunkFace(props: FaceProps & { chunk: number; medal?: MedalId; ready?: ReadyPhase }) {
     const size = () => (props.chunk > 999 ? "small" : props.chunk > 99 ? "middle" : undefined);
     const medal = () => (props.state === "done" ? (props.medal ?? "bronze") : undefined);
+
+    /** Until its own look has come, the chunk keeps its ring. */
+    const ring = () =>
+        props.ready && props.ready !== "coming" && look() !== "ring" ? undefined : props.parts;
+    const look = () => (props.ready ? readyLook() : undefined);
 
     return (
         <span
             class={styles.chunk}
+            classList={{ [looks.ready ?? ""]: props.ready !== undefined }}
+            data-ready={props.ready}
+            data-look={look()}
             data-state={props.state}
             data-medal={medal()}
             data-bright={isBright(medal() ?? "bronze") || undefined}
             style={medal() && metalStyle(medal() ?? "bronze")}
         >
-            <Show when={props.parts}>{(parts) => <Ring parts={parts()} lively={props.lively} />}</Show>
+            <Show when={ring()}>{(parts) => <Ring parts={parts()} lively={props.lively} />}</Show>
+            <Show when={look()}>{(name) => <ReadyUnder look={name()} />}</Show>
             <span class={styles.disc}>
                 <Show when={props.state === "done"}>
                     <Shine />
                 </Show>
                 <b data-size={size()}>{props.chunk}</b>
+                <Show when={look()}>
+                    {(name) => <ReadyOver look={name()} number={props.chunk} size={size()} />}
+                </Show>
             </span>
         </span>
     );
@@ -150,6 +164,7 @@ function Ring(props: { parts: readonly Part[]; lively?: boolean }) {
             ref={ring}
             class={styles.ring}
             viewBox="0 0 108 102"
+            data-extra
             data-lively={props.lively || undefined}
             data-whole={isWhole() || undefined}
             aria-hidden="true"

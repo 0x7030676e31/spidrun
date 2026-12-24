@@ -1,4 +1,5 @@
-import { isRanked, type Run } from "../account/run";
+import type { Run } from "../account/run";
+import { TEACHES } from "../session/session";
 import { covers, type Span, sizeOf } from "../util/span";
 import { CHUNK, CHUNKS, chunkSpan, type Plan, type Plans, planFor, sectionsOf, spanOf } from "./plan";
 
@@ -11,7 +12,7 @@ export interface Learning {
     learned: number;
     /** Checkpoints passed. */
     checkpoints: number;
-    /** Stretches past the learned chunks typed from memory without a slip or a Peek, except in runs and sequences. */
+    /** Stretches past the learned chunks typed from memory without a slip or a Peek, in the modes that teach. */
     clean: readonly Span[];
     /** The furthest try at the perfect pass of the chunk being learned, in digits. */
     furthest: number;
@@ -41,7 +42,7 @@ export function learningOf(runs: readonly Run[]): Learning {
         learned,
         checkpoints: countFrom(0, new Set(runs.flatMap((run) => run.checkpoints))),
         clean: runs
-            .filter(({ mode }) => mode !== "sequence" && !isRanked(mode))
+            .filter(({ mode }) => TEACHES.has(mode))
             .flatMap((run) => run.clean.filter(([, to]) => to >= from)),
         furthest: Math.max(0, ...tries.map((run) => run.to - run.from + 1)),
     };
@@ -63,10 +64,6 @@ export function sectionShare(groups: readonly Span[], clean: readonly Span[]): n
     const stages = stagesOf(groups);
 
     return stages.filter((stage) => isClean(stage, clean)).length / stages.length;
-}
-
-export function sectionsDone(plan: Plan, chunk: number, clean: readonly Span[]): boolean {
-    return sectionsOf(plan, chunk).every((groups) => isClean(spanOf(groups), clean));
 }
 
 /** How much of a chunk's lessons is done, from 0 to 1. Sections count by their digits. */
