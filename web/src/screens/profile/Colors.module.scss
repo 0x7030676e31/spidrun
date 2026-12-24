@@ -11,6 +11,7 @@
     button {
         display: grid;
         flex: 0 1 48px;
+        grid-template-columns: minmax(0, 1fr);
         justify-items: center;
         gap: 9px;
         min-width: 0;

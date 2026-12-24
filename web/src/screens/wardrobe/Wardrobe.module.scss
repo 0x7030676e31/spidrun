@@ -201,9 +201,14 @@
 // Low and wide: Rho and what to do on the left, what there is on the right.
 @include low {
     .wardrobe {
+        --side: var(--s4);
+
         grid-template-areas: "stage kinds" "stage rack" "deal rack";
         grid-template-rows: auto minmax(0, 1fr) auto;
         grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        width: 100%;
+        max-width: var(--page-width);
+        margin-inline: auto;
     }
 
     .stage {

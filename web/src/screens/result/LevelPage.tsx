@@ -353,9 +353,8 @@ export function LevelPage(
                             fallback={
                                 <div class={styles.bar} aria-hidden="true">
                                     <i
-                                        style={{
-                                            transform: `translateX(${100 * (bar().into / bar().needs - 1)}%)`,
-                                        }}
+                                        data-any={bar().into > 0 || undefined}
+                                        style={{ "--at": `${100 * (bar().into / bar().needs - 1)}%` }}
                                     />
                                     <i ref={spent} class={styles.spent} />
                                 </div>
