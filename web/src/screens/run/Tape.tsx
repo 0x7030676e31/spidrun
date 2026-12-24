@@ -321,7 +321,11 @@ function Lines(props: TapeProps & { start: number }) {
                     data-caret=""
                     style={{ transform: place() }}
                     data-start={column() === 0 || undefined}
-                    data-gone={next() !== caret() || session().endedAt !== null || undefined}
+                    data-gone={
+                        next() !== caret() ||
+                        (session().endedAt !== null && props.wrong === null) ||
+                        undefined
+                    }
                 >
                     <b ref={mark}>{props.wrong}</b>
                 </div>

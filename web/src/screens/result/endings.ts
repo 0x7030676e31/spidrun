@@ -54,6 +54,8 @@ export interface TallyWords {
     title: string;
     text: string;
     isGreat: boolean;
+    /** The digit that would have come next, to tell what it was. */
+    next?: number;
     actions: readonly Action[];
     /** What a friend can be asked to beat. */
     sends?: Action["sends"];
@@ -150,6 +152,7 @@ function afterRanked({ session, before, after }: Outcome, dare: Challenge | null
         isGreat: isBest || isBeaten,
         title: words.title,
         text: `${ranOut(session) ? "Time ran out. " : ""}${words.text}`,
+        next: reached + 1,
         actions: [
             ...(isBeaten ? [{ label: "Send it back", sends }] : []),
             { label: dare && !isBeaten ? "Try again" : "Play again", activity: { mode: kind } },

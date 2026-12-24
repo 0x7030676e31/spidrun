@@ -32,6 +32,13 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
         .map(([from, to]) => (to < from ? "" : props.pi.slice(Math.max(from, to - DRAWN + 1), to)))
         .join("")
         .slice(-DRAWN);
+    const { next } = words;
+    const text = [
+        words.text,
+        next !== undefined && next <= props.pi.length ? `Digit ${count(next)} is ${props.pi.at(next)}.` : "",
+    ]
+        .filter(Boolean)
+        .join(" ");
     const places = [...count(words.digits)];
     const [played, setPlayed] = createSignal(false);
     const [sending, setSending] = createSignal(false);
@@ -134,7 +141,7 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
                 <h1 ref={title} data-best={words.isGreat || undefined}>
                     {words.title}
                 </h1>
-                <p ref={note}>{words.text}</p>
+                <p ref={note}>{text}</p>
                 <div ref={facts} class={styles.facts}>
                     <Facts outcome={outcome} />
                 </div>

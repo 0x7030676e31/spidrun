@@ -56,6 +56,7 @@ describe("what a run against a friend comes to", () => {
     test("any other run says what it always did", () => {
         expect(after(450, null)).toMatchObject({ title: "digits", text: "Your best is 1,000." });
         expect(after(450, null).sends).toEqual({ digits: 450, mode: "ranked" });
+        expect(after(450, null).next).toBe(451);
     });
 });
 
