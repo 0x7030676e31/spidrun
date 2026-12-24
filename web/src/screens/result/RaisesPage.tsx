@@ -28,6 +28,7 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
     const show = startShow();
     /** How many have changed. */
     const [changed, setChanged] = createSignal(0);
+    const [isPaid, setPaid] = createSignal(false);
     const [ready, setReady] = createSignal(false);
     const arts: HTMLElement[] = [];
     const lights: HTMLElement[] = [];
@@ -82,6 +83,8 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
         for (const [i, raise] of shown.entries()) {
             await change(raise, i);
         }
+
+        setPaid(true);
 
         if (!show.isFast) {
             comeIn(paid, 0, "translateY(10px) scale(0.9)", 360);
@@ -147,11 +150,7 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
                 <Show when={raises.length > shown.length}>
                     <p class={styles.more}>and {count(raises.length - shown.length)} more</p>
                 </Show>
-                <div
-                    ref={paid}
-                    class={styles.paid}
-                    data-shown={ready() || changed() === shown.length || undefined}
-                >
+                <div ref={paid} class={styles.paid} data-shown={isPaid() || undefined}>
                     <Gifts {...pay} />
                 </div>
             </div>
