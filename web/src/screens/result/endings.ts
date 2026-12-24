@@ -9,6 +9,7 @@ import {
     isRanked,
     nextReview,
     nextUp,
+    type PiDigits,
     type Plans,
     planFor,
     type Raise,
@@ -67,19 +68,19 @@ export interface PageWords {
 /**
  * What follows a session:
  * - `back`: straight to where it was started.
- * - `stay`: a perfect pass that slipped; the run's own screen says so.
+ * - `slip`: a perfect pass that slipped.
  * - `tally`: a count of digits.
  * - `page`: Rho and a few words.
  * - `offer`: the chunk that is ready for its perfect pass.
- * - `medal`: a chunk was learned.
+ * - `learned`: a chunk was learned.
  */
 export type Ending =
     | { kind: "back" }
-    | { kind: "stay" }
+    | ({ kind: "slip" } & PageWords)
     | ({ kind: "tally" } & TallyWords)
     | ({ kind: "page"; mood: RhoMood } & PageWords)
     | ({ kind: "offer"; chunk: number } & PageWords)
-    | { kind: "medal"; chunk: number; text: string };
+    | { kind: "learned"; chunk: number; text: string };
 
 /** One screen of a result. */
 export type ResultPage =
@@ -424,8 +425,36 @@ function afterCheckpoint({ session, run }: Outcome): Ending {
     };
 }
 
+function afterSlip({ session, before }: Outcome, pi: PiDigits): Ending {
+    const position = session.reached + 1;
+    const right = position - session.from;
+    const { furthest } = before.learning;
+    const missed = `Digit ${count(position)} is ${pi.at(position)}.`;
+
+    return {
+        kind: "slip",
+        title: right > 0 ? `${right} of ${CHUNK}` : "Right at the start",
+        text:
+            right === 0
+                ? `It happens. ${missed}`
+                : right > furthest && furthest > 0
+                  ? `Your furthest yet. ${missed}`
+                  : missed,
+        actions: [
+            { label: "Try again", activity: { mode: "pass", chunk: chunkOf(session.from) } },
+            { label: "Practice this group", activity: { mode: "mend", position } },
+            { label: "Not now" },
+        ],
+    };
+}
+
 /** `dare` is the friend's challenge the run was about, if there was one. */
-export function endingOf(outcome: Outcome, plans: Plans, dare: Challenge | null = null): Ending {
+export function endingOf(
+    outcome: Outcome,
+    plans: Plans,
+    pi: PiDigits,
+    dare: Challenge | null = null,
+): Ending {
     const { session, run } = outcome;
     const learned = run?.learned[0];
 
@@ -451,13 +480,11 @@ export function endingOf(outcome: Outcome, plans: Plans, dare: Challenge | null 
                 ? afterRetry(session)
                 : afterReview(outcome);
         case "pass":
-            return learned !== undefined
-                ? {
-                      kind: "medal",
-                      chunk: learned,
-                      text: `A perfect pass. Chunk ${count(learned)} is learned.`,
-                  }
-                : { kind: session.lives === 0 ? "stay" : "back" };
+            if (learned !== undefined) {
+                return { kind: "learned", chunk: learned, text: "All 100 digits from memory." };
+            }
+
+            return session.lives === 0 ? afterSlip(outcome, pi) : { kind: "back" };
         default:
             if (learned === undefined && session.to === null) {
                 return afterFree(session);
@@ -465,9 +492,9 @@ export function endingOf(outcome: Outcome, plans: Plans, dare: Challenge | null 
 
             return learned !== undefined
                 ? {
-                      kind: "medal",
+                      kind: "learned",
                       chunk: learned,
-                      text: `No slips and no Peek, so chunk ${count(learned)} is learned.`,
+                      text: "No slips and no Peek, so that counts.",
                   }
                 : {
                       kind: "page",
@@ -503,10 +530,11 @@ export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
     const quests: ResultPage[] = hasNewQuest(outcome) ? [{ kind: "quests" }] : [];
 
     switch (ending.kind) {
+        // Nothing was finished, so only what doesn't happen every time gets a page.
         case "back":
-        case "stay":
-            // Nothing was finished, so only what doesn't happen every time gets a page.
             return [...(isUp ? xp : []), ...medals, ...streak, ...quests];
+        case "slip":
+            return [ending, ...(isUp ? xp : []), ...medals, ...streak, ...quests];
         case "tally":
             return [ending, ...xp, ...medals, ...streak, ...quests];
         case "offer":

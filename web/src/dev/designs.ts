@@ -2,18 +2,6 @@ import { createSignal, type Signal } from "solid-js";
 
 /** Moments with more than one version, the one that ships first. Once one is picked, the others and their entry go. */
 export const DESIGNS = {
-    pass: {
-        name: "Perfect pass, while typing",
-        options: { lines: "Five lines", ring: "Ring", bar: "Like Practice" },
-    },
-    slip: {
-        name: "Perfect pass, after a slip",
-        options: { stay: "Stay there", page: "Own page" },
-    },
-    medal: {
-        name: "Perfect pass, when it's passed",
-        options: { gather: "Digits become the medal", light: "Light runs through" },
-    },
     invite: {
         name: "Sign-in, after the first session",
         options: { page: "Own page", sheet: "From below", card: "Card on Today" },

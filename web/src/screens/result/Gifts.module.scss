@@ -30,20 +30,4 @@
         line-height: 1.2;
         white-space: nowrap;
     }
-
-    &[data-line] {
-        --gift: 40px;
-
-        align-items: center;
-
-        > div {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-        }
-
-        b {
-            font-size: min(1.375rem, 5.6vw);
-        }
-    }
 }

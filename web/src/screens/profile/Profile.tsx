@@ -11,6 +11,7 @@ import { Gem } from "../../ui/Gem";
 import { AwardIcon, GearIcon, GiftIcon, NextIcon, PersonIcon, ShirtIcon } from "../../ui/icons";
 import { onEscape } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
+import { Tile } from "../../ui/Tile";
 import scroll from "../home/Page.module.scss";
 import { Medals } from "../medals/Medals";
 import { GoalCard } from "./GoalCard";
@@ -96,7 +97,9 @@ export function Profile(props: ProfileProps) {
             </Show>
             <section class={rows.rows}>
                 <button type="button" onClick={() => props.onOpen("achievements")}>
-                    <AwardIcon />
+                    <Tile color="#ffb000">
+                        <AwardIcon />
+                    </Tile>
                     <span class={styles.named}>
                         <b>Achievements</b>
                         <Show when={toClaim()}>{(steps) => <em>{count(steps())} to claim</em>}</Show>
@@ -104,7 +107,9 @@ export function Profile(props: ProfileProps) {
                     <NextIcon />
                 </button>
                 <button type="button" onClick={() => props.onOpen("inventory")}>
-                    <GiftIcon />
+                    <Tile color="#ee7d22">
+                        <GiftIcon />
+                    </Tile>
                     <span class={styles.named}>
                         <b>Inventory</b>
                         <Show when={inside()}>{(words) => <em>{words()}</em>}</Show>
@@ -112,7 +117,9 @@ export function Profile(props: ProfileProps) {
                     <NextIcon />
                 </button>
                 <button type="button" onClick={() => props.onOpen("wardrobe")}>
-                    <ShirtIcon />
+                    <Tile color="#a560ff">
+                        <ShirtIcon />
+                    </Tile>
                     <b class={rows.two}>Wardrobe and shop</b>
                     <NextIcon />
                 </button>
@@ -120,7 +127,9 @@ export function Profile(props: ProfileProps) {
             <Show when={props.canSignIn}>
                 <section class={rows.rows}>
                     <button type="button" onClick={() => props.onOpen("account")}>
-                        <PersonIcon />
+                        <Tile color="#1cb0f6">
+                            <PersonIcon />
+                        </Tile>
                         <span class={rows.two}>
                             <b>Account</b>
                             <Show when={props.person}>

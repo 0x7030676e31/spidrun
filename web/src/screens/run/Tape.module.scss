@@ -26,13 +26,10 @@
         overscroll-behavior: contain;
         scrollbar-width: none;
         touch-action: pan-y;
-        transition: --fade 300ms;
-    }
-
-    // A perfect pass is read as one page, so only what leaves at the top fades.
-    &[data-page] {
-        min-height: 242px;
-        mask-image: linear-gradient(transparent, #000 56px);
+        // It also fades with the rest of the screen when that goes.
+        transition:
+            --fade 300ms,
+            opacity 130ms ease-in;
     }
 
     // One line at a time. A finished one stays for a moment and then leaves the way the next one comes.
@@ -181,12 +178,6 @@
         }
     }
 
-    [data-look="mended"] {
-        color: var(--wrong-ink);
-        font-weight: 800;
-        animation: mend 260ms var(--ease);
-    }
-
     [data-look="slot"]::after {
         position: absolute;
         bottom: 8px;
@@ -269,15 +260,8 @@
     }
 }
 
-@keyframes mend {
-    from {
-        opacity: 0;
-        transform: translateY(-9px);
-    }
-}
-
 @media (max-height: 620px) {
-    .tape:not([data-page], [data-scrolls]) {
+    .tape:not([data-scrolls]) {
         min-height: 92px;
         mask-image: linear-gradient(transparent, #000 10px calc(100% - 10px), transparent);
     }

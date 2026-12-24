@@ -3,9 +3,9 @@ import {
     gemFor,
     type Level,
     type LevelFill,
+    type LevelPay,
     levelPay,
     type PiDigits,
-    type Tier,
 } from "@spidrun/core";
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 
@@ -14,10 +14,8 @@ import { count } from "../../lib/format";
 import { comeIn, EASE_OUT, isCalm } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { part, settle, smooth } from "../../lib/timeline";
-import { ChestArt } from "../../ui/chestArt";
 import { Gem } from "../../ui/Gem";
 import { gemColor } from "../../ui/gemArt";
-import { CoinIcon } from "../../ui/icons";
 import { onPageKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import { type Aura, aura } from "./aura";
@@ -29,10 +27,13 @@ import styles from "./LevelPage.module.scss";
 const FEW = 2;
 /** All the quick ones together, in ms. */
 const QUICK = 5000;
-/** The gem at the height of a tenth level: at most this wide, and this share of the page above the button. */
-const BIG = { most: 210, share: 0.34, middle: 0.36 } as const;
+/** The gem when it has the page: at most this wide, and this share of the page above the button. */
+const TENTH = { most: 210, share: 0.34 } as const;
+const USUAL = { most: 180, share: 0.3 } as const;
+/** Its middle, as a share of the same. A low page needs more of it for the words. */
+const middleIn = (room: number): number => room * (room < 340 ? 0.27 : 0.36);
 
-/** The gifts of a tenth level come one after another, once its name is there. */
+/** The gifts come one after another, once its name is there. */
 function standUp(gifts: HTMLDivElement): void {
     onMount(() => {
         for (const [i, gift] of [...gifts.children].entries()) {
@@ -44,7 +45,7 @@ function standUp(gifts: HTMLDivElement): void {
 /** Picks up speed and keeps it, for a bar that is about to be full. */
 const speedUp = (k: number): number => k * k * (2.3 - 1.3 * k);
 
-/** Where the gem goes on a tenth level, from its place on the page. */
+/** Where the gem goes to have the page, from its place above the bar. */
 interface Flight {
     x: number;
     y: number;
@@ -53,9 +54,18 @@ interface Flight {
     reach: number;
 }
 
+/** A level that has the page, with everything the levels up to it brought. */
+interface Moment {
+    level: number;
+    pay: LevelPay;
+    /** Nothing comes after it, so it stays. */
+    isLast: boolean;
+}
+
 /**
- * The XP a session earned. The level changes at the moment its bar is full, as often as it takes; on a tenth level its
- * color floods the page. Everything is saved already, so hurrying or closing it changes nothing.
+ * The XP a session earned. The level changes at the moment its bar is full, as often as it takes. The last one reached
+ * gets the page, and so does a tenth level, whose color floods it. Everything is saved already, so hurrying or closing
+ * it changes nothing.
  */
 export function LevelPage(
     props: Omit<ResultProps, "outcome"> & {
@@ -63,31 +73,27 @@ export function LevelPage(
         pi: PiDigits;
         /** Its XP was doubled. */
         doubled?: boolean;
-        /** Only the moment of a tenth level that was reached before. */
+        /** Only the moment of a level that was reached before. */
         again?: boolean;
     },
 ) {
     const { before, after } = props.outcome;
     const fills = fillsBetween(before.level, after.level);
     const ups = after.level.level - before.level.level;
-    /** Only the last tenth of them gets the whole page. */
+    /** Only the last tenth of them floods the page. */
     const tenth = Math.floor(after.level.level / 10) * 10;
+    const gained = fills.reduce((sum, { from, to }) => sum + to - from, 0);
     const show = startShow();
     const [level, setLevel] = createSignal(before.level.level);
     const [isNew, setNew] = createSignal(false);
     /** What is in the bar, and what was added so far. */
     const [bar, setBar] = createSignal({ into: before.level.into, needs: before.level.needs, given: 0 });
-    /** What the levels passed so far have paid. */
-    const [paid, setPaid] = createSignal<{ coins: number; chests: readonly Tier[] }>({
-        coins: 0,
-        chests: [],
-    });
     const [phase, setPhase] = createSignal<"rest" | "charge" | "up">("rest");
     const [color, setColor] = createSignal("");
     const [charge, setCharge] = createSignal(0);
-    /** The tenth level that has the page, and whether it waits for the button. */
-    const [flooded, setFlooded] = createSignal(false);
-    const [waits, setWaits] = createSignal(false);
+    /** The words leave as soon as a level is about to take the page. */
+    const [taken, setTaken] = createSignal(false);
+    const [moment, setMoment] = createSignal<Moment | null>(null);
     const [ready, setReady] = createSignal(false);
     let page!: HTMLElement;
     let flight!: HTMLDivElement;
@@ -97,8 +103,6 @@ export function LevelPage(
     let light!: HTMLSpanElement;
     let title!: HTMLHeadingElement;
     let spent!: HTMLElement;
-    let gifts: HTMLDivElement | undefined;
-    let prize!: HTMLElement;
     let content!: HTMLDivElement;
     let back: Aura | undefined;
     let goOn = (): void => {};
@@ -109,18 +113,19 @@ export function LevelPage(
     };
 
     /** Where the gem has to go, measured when it is about to. */
-    const measure = (): Flight => {
+    const measure = ({ most, share }: { most: number; share: number }): Flight => {
         const box = prop.getBoundingClientRect();
         const all = page.getBoundingClientRect();
         const room = all.height - (page.querySelector("[data-actions]")?.clientHeight ?? 0);
-        const size = Math.min(BIG.most, room * BIG.share);
-        const middle = room * BIG.middle;
+        const size = Math.min(most, room * share);
+        const middle = middleIn(room);
         page.style.setProperty("--say", `${middle + size / 2 + 18}px`);
 
         return {
             x: all.left + all.width / 2 - (box.left + box.width / 2),
             y: all.top + middle - (box.top + box.height / 2),
-            scale: size / box.width,
+            // It may be drawn larger than it is by the level before.
+            scale: size / prop.offsetWidth,
             reach: Math.hypot(all.width / 2, all.height - middle),
         };
     };
@@ -139,54 +144,9 @@ export function LevelPage(
         prop.style.transform = `scale(${1 - 0.1 * smooth(k)})`;
     };
 
-    /** What was at the end of the bar jumps up to its place under the title, and the next prize takes the empty spot. */
-    const bringUp = (from: DOMRect, before: number): void => {
-        const things = [...(gifts?.children ?? [])];
-
-        for (const [i, thing] of things.entries()) {
-            const to = (thing.firstElementChild ?? thing).getBoundingClientRect();
-            const x = from.left + from.width / 2 - (to.left + to.width / 2);
-            const y = from.top + from.height / 2 - (to.top + to.height / 2);
-
-            if (i < before) {
-                thing.animate(
-                    [{ transform: "none" }, { transform: "scale(1.12)", offset: 0.4 }, { transform: "none" }],
-                    { duration: 340, easing: "ease-out" },
-                );
-                continue;
-            }
-
-            thing.firstElementChild?.animate(
-                [
-                    { transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` },
-                    { transform: `translate(${x * 0.42}px, ${-34 - 8 * i}px) scale(1.2)`, offset: 0.58 },
-                    { transform: "none" },
-                ],
-                { duration: 620, delay: 90 * i, fill: "backwards", easing: "cubic-bezier(0.35, 0, 0.3, 1)" },
-            );
-            thing.lastElementChild?.animate(
-                { opacity: [0, 1], transform: ["translateX(-8px)", "none"] },
-                { duration: 260, delay: 480 + 90 * i, fill: "backwards", easing: EASE_OUT },
-            );
-        }
-
-        prize.animate(
-            [
-                { opacity: 0, transform: "scale(0.3)" },
-                { opacity: 1, transform: "scale(1.14)", offset: 0.6 },
-                { opacity: 1, transform: "none" },
-            ],
-            { duration: 360, delay: 420, fill: "backwards", easing: "ease-out" },
-        );
-    };
-
     /** The light takes the new shape, and the color comes back. */
     const change = (next: number, isLoud: boolean): void => {
-        const pay = levelPay(next);
-        const from = prize.getBoundingClientRect();
-        const before = gifts?.childElementCount ?? 0;
         setLevel(next);
-        setPaid((all) => ({ coins: all.coins + pay.coins, chests: [...all.chests, ...pay.chests] }));
         setNew(true);
         light.style.opacity = "0";
         prop.style.transform = "";
@@ -213,29 +173,20 @@ export function LevelPage(
             ],
             { duration: 420, easing: "cubic-bezier(0.3, 0.6, 0.3, 1)" },
         );
-        bringUp(from, before);
         // The full bar lets go of its light instead of snapping back to empty.
         spent.animate({ opacity: [1, 0] }, { duration: 520, easing: "ease-out" });
         back?.burst(color());
         feedback("level");
     };
 
-    /** A tenth level has the page until the button is pressed, and then goes back to its place. */
+    /** A tenth level on the way to another has the page until the button is pressed, and then goes back to its place. */
     const holdTenth = async (to: Flight): Promise<void> => {
-        await show.move(950, (k) => spread(to, 1, smooth(k)));
-        setWaits(true);
         await new Promise<void>((resolve) => {
             goOn = resolve;
         });
-        setWaits(false);
-
-        if (props.again) {
-            props.onDone();
-            return;
-        }
-
+        setMoment(null);
         show.slow();
-        setFlooded(false);
+        setTaken(false);
         await show.move(820, (k) => {
             fly(to, 1 - smooth(k));
             spread(to, 1 - smooth(k), 1 - smooth(k));
@@ -245,6 +196,7 @@ export function LevelPage(
 
     const run = async (): Promise<void> => {
         let given = 0;
+        let owed: LevelPay = { coins: 0, chests: [] };
         await show.rest(420);
 
         for (const fill of fills) {
@@ -252,9 +204,11 @@ export function LevelPage(
             const added = fill.to - fill.from;
             const isFull = next <= after.level.level;
             const isBig = isFull && next === tenth;
-            const isBrief = ups > FEW && !isBig;
+            const isLast = next === after.level.level;
+            const isHeld = isBig || isLast;
+            const isBrief = ups > FEW && !isHeld;
             const long = isBrief ? Math.min(900, QUICK / ups) : 900 + 1100 * (added / fill.needs);
-            const last = isBrief ? long * 0.6 : Math.min(long * 0.8, isBig ? 1250 : 1000);
+            const last = isBrief ? long * 0.6 : Math.min(long * 0.8, isHeld ? 1250 : 1000);
             let to: Flight | null = null;
             let isCharging = false;
 
@@ -265,12 +219,11 @@ export function LevelPage(
                 setCharge(last);
                 back?.gather(last, color());
 
-                if (isBig) {
-                    setPhase("rest");
-                    to = measure();
-                    setFlooded(true);
-                } else {
-                    setPhase("charge");
+                setPhase(isBig ? "rest" : "charge");
+
+                if (isHeld) {
+                    to = measure(isBig ? TENTH : USUAL);
+                    setTaken(true);
                 }
             };
 
@@ -300,17 +253,33 @@ export function LevelPage(
             setBar({ into: 0, needs, given });
             change(next, isBig);
 
-            if (to) {
-                await holdTenth(to);
+            const pay = levelPay(next);
+            owed = { coins: owed.coins + pay.coins, chests: [...owed.chests, ...pay.chests] };
 
-                if (props.again) {
+            if (to) {
+                const flight: Flight = to;
+                setPhase(isBig ? "rest" : "up");
+
+                if (isBig) {
+                    await show.move(950, (k) => spread(flight, 1, smooth(k)));
+                } else {
+                    await show.rest(420);
+                }
+
+                setMoment({ level: next, pay: owed, isLast });
+
+                if (isLast) {
+                    setReady(true);
                     return;
                 }
+
+                owed = { coins: 0, chests: [] };
+                await holdTenth(flight);
             } else {
                 setPhase("up");
                 await show.rest(isBrief ? 90 : 1150);
 
-                if (!isBrief || next === after.level.level) {
+                if (!isBrief) {
                     setPhase("rest");
                 }
             }
@@ -338,26 +307,24 @@ export function LevelPage(
         });
     });
 
+    const passes = () => moment()?.isLast === false;
+    const leave = (): void => (passes() ? goOn() : props.onDone());
+
     onPageKey((event) => {
         if (!["Enter", " ", "Escape"].includes(event.key)) {
             return;
         }
 
-        if (!ready() && !waits()) {
+        if (!ready() && !moment()) {
             event.preventDefault();
             show.hurry();
         } else if (event.key === "Escape") {
             event.preventDefault();
 
-            if (waits()) {
-                goOn();
-            } else {
-                props.onDone();
-            }
+            leave();
         }
     });
 
-    const coming = () => levelPay(level() + 1);
     const left = () => bar().needs - Math.round(bar().into);
 
     return (
@@ -366,7 +333,7 @@ export function LevelPage(
             ref={page}
             class={styles.page}
             data-phase={phase()}
-            data-flooded={flooded() || undefined}
+            data-taken={taken() || undefined}
             data-again={props.again || undefined}
             style={{ "--gem": color() || undefined, "--charge": `${charge()}ms` }}
             onClick={() => show.hurry()}
@@ -387,32 +354,14 @@ export function LevelPage(
                         </div>
                     </div>
                 </div>
-                <div class={styles.words} data-paid={paid().coins > 0 || undefined}>
-                    <div class={styles.title}>
-                        <h1 ref={title} data-stat="level">
-                            Level {count(level())}
-                            {isNew() ? "!" : ""}
-                        </h1>
-                    </div>
-                    <Show when={ups > 0}>
-                        <div class={styles.paid}>
-                            <Gifts ref={(el) => (gifts = el)} line {...paid()} />
-                        </div>
-                    </Show>
-                    <div class={styles.road} aria-hidden="true">
-                        <div class={styles.bar}>
-                            <i
-                                style={{ transform: `translateX(${100 * (bar().into / bar().needs - 1)}%)` }}
-                            />
-                            <i ref={spent} class={styles.spent} />
-                        </div>
-                        <span class={styles.prize}>
-                            <span ref={prize}>
-                                <Show when={coming().chests[0]} fallback={<CoinIcon />}>
-                                    {(tier) => <ChestArt tier={tier()} />}
-                                </Show>
-                            </span>
-                        </span>
+                <div class={styles.words} inert={taken()}>
+                    <h1 ref={title} data-stat="level">
+                        Level {count(level())}
+                        {isNew() ? "!" : ""}
+                    </h1>
+                    <div class={styles.bar} aria-hidden="true">
+                        <i style={{ transform: `translateX(${100 * (bar().into / bar().needs - 1)}%)` }} />
+                        <i ref={spent} class={styles.spent} />
                     </div>
                     <p>
                         <b data-stat="xp">
@@ -424,20 +373,38 @@ export function LevelPage(
                     </p>
                 </div>
             </div>
-            <Show when={waits()}>
-                <div ref={(el) => onMount(() => comeIn(el, 0, "translateY(22px)", 520))} class={styles.say}>
-                    <h2>
-                        Level {count(level())}
-                        {props.again ? "" : "!"}
-                    </h2>
-                    <Gifts ref={standUp} {...levelPay(level())} />
-                </div>
+            <Show when={moment()}>
+                {(held) => (
+                    <div
+                        ref={(el) => onMount(() => comeIn(el, 0, "translateY(22px)", 520))}
+                        class={styles.say}
+                    >
+                        <h2>
+                            Level {count(held().level)}
+                            {props.again ? "" : "!"}
+                        </h2>
+                        <Show when={held().isLast && !props.again}>
+                            <p>
+                                <b>
+                                    +{count(gained)} XP{props.doubled ? ", doubled" : ""}
+                                </b>
+                                <span>
+                                    {count(after.level.needs - after.level.into)} to level{" "}
+                                    {count(after.level.level + 1)}
+                                </span>
+                            </p>
+                        </Show>
+                        <Gifts ref={standUp} {...held().pay} />
+                    </div>
+                )}
             </Show>
             <Actions
                 {...props}
-                actions={waits() ? [{ label: props.again ? "Close" : "Continue" }] : props.actions}
-                ready={ready() || waits()}
-                onDone={() => (waits() ? goOn() : props.onDone())}
+                actions={
+                    props.again ? [{ label: "Close" }] : passes() ? [{ label: "Continue" }] : props.actions
+                }
+                ready={ready() || moment() !== null}
+                onDone={leave}
             />
         </main>
     );

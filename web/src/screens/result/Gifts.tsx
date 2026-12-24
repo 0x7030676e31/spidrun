@@ -1,10 +1,12 @@
-import { FIRST_WORN, type ItemId, type Tier } from "@spidrun/core";
-import { Show } from "solid-js";
+import { FIRST_WORN, type ItemId, type MedalId, type Tier } from "@spidrun/core";
+import { For, Show } from "solid-js";
 
 import { count } from "../../lib/format";
+import { MEDAL_NAMES } from "../../lib/medalLook";
 import { chestName } from "../../lib/rewardWords";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon } from "../../ui/icons";
+import { Medal } from "../../ui/Medal";
 import { Rho } from "../../ui/Rho";
 import { FreezeArt } from "../../ui/rewardArt";
 import styles from "./Gifts.module.scss";
@@ -12,23 +14,29 @@ import styles from "./Gifts.module.scss";
 interface GiftsProps {
     ref?: (el: HTMLDivElement) => void;
     coins: number;
-    /** All of one kind. */
     chests: readonly Tier[];
     freezes?: number;
     band?: ItemId | null;
-    /** Each with its words beside it, in one low line. */
-    line?: boolean;
+    medal?: MedalId;
 }
 
 /** What a level or a long streak brings. The things themselves stand next to each other on the page. */
 export function Gifts(props: GiftsProps) {
     return (
-        <div ref={props.ref} class={styles.gifts} data-line={props.line || undefined}>
+        <div ref={props.ref} class={styles.gifts}>
             <Show when={props.band}>
                 {(band) => (
                     <div>
                         <Rho mood="proud" worn={{ ...FIRST_WORN, band: band() }} />
                         <b>Headband</b>
+                    </div>
+                )}
+            </Show>
+            <Show when={props.medal}>
+                {(medal) => (
+                    <div>
+                        <Medal medal={medal()} />
+                        <b>{MEDAL_NAMES[medal()]} medal</b>
                     </div>
                 )}
             </Show>
@@ -44,14 +52,14 @@ export function Gifts(props: GiftsProps) {
                     <b>+{count(props.coins)}</b>
                 </div>
             </Show>
-            <Show when={props.chests[0]}>
+            <For each={[...new Set(props.chests)]}>
                 {(tier) => (
                     <div>
-                        <ChestArt tier={tier()} />
-                        <b>{chestName(tier(), props.chests.length)}</b>
+                        <ChestArt tier={tier} />
+                        <b>{chestName(tier, props.chests.filter((one) => one === tier).length)}</b>
                     </div>
                 )}
-            </Show>
+            </For>
         </div>
     );
 }

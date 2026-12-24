@@ -109,6 +109,11 @@
         transform: scale(1.24);
         transition: transform 520ms var(--ease-settle);
     }
+
+    // It is on its way to its own size.
+    [data-taken] & {
+        transform: none;
+    }
 }
 
 .around {
@@ -123,18 +128,18 @@
 
     [data-phase="charge"] &,
     [data-phase="up"] &,
-    [data-flooded] & {
+    [data-taken] & {
         opacity: 1;
     }
 }
 
 // The outer circles would run through the words, so they wait until those are gone. The last child is the light.
-.page:not([data-flooded]) .around > :nth-child(n + 4):not(:last-child) {
+.page:not([data-taken]) .around > :nth-child(n + 4):not(:last-child) {
     visibility: hidden;
 }
 
 @include low {
-    .page:not([data-flooded]) .around > :nth-child(n + 2):not(:last-child) {
+    .page:not([data-taken]) .around > :nth-child(n + 2):not(:last-child) {
         visibility: hidden;
     }
 }
@@ -153,8 +158,6 @@
 }
 
 .words {
-    --paid: 56px;
-
     position: relative;
     width: 100%;
     max-width: 460px;
@@ -165,7 +168,7 @@
         opacity 360ms,
         transform 520ms var(--ease-settle);
 
-    [data-flooded] & {
+    [data-taken] & {
         opacity: 0;
         transform: translateY(16px);
         transition:
@@ -208,8 +211,6 @@
     }
 
     @media (max-height: 620px) {
-        --paid: 46px;
-
         padding-bottom: 12px;
 
         h1 {
@@ -225,62 +226,17 @@
     }
 }
 
-// It stands where the gifts will be and makes room for them, so nothing else moves.
-.title {
-    transition: transform 460ms var(--ease-settle);
-
-    .words:not([data-paid]) > &:has(+ .paid) {
-        transform: translateY(calc(var(--paid) / 2));
-    }
-}
-
-.paid {
-    display: grid;
-    align-items: end;
-    height: var(--paid);
-
-    @include low {
-        justify-content: start;
-    }
-}
-
-.road {
-    display: flex;
-    align-items: center;
+.bar {
+    position: relative;
+    height: 18px;
     margin-top: 16px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--track);
 
     @media (max-height: 620px) {
         margin-top: 8px;
     }
-}
-
-// The end of the bar, with what the next level brings in it.
-.prize {
-    position: relative;
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    margin-left: -12px;
-    border-radius: 50%;
-    background: var(--track);
-
-    span,
-    svg {
-        display: block;
-        width: 30px;
-        height: 30px;
-    }
-}
-
-.bar {
-    position: relative;
-    flex: 1;
-    height: 18px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: var(--track);
 
     i {
         position: absolute;
@@ -314,6 +270,17 @@
         }
     }
 
+    p {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0 14px;
+        margin-top: 6px;
+        font-size: 1.0625rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+    }
+
     > div {
         margin-top: 20px;
     }
@@ -332,8 +299,7 @@
     .lift,
     .around,
     .words,
-    [data-flooded] .words,
-    .title,
+    [data-taken] .words,
     .words p,
     .words b {
         transition: none;

@@ -16,6 +16,10 @@ interface ActionsProps {
     onDone: () => void;
 }
 
+/** The last of three is the way out. */
+const kindAt = (i: number, many: number): "main" | "second" | "quiet" =>
+    i === 0 ? "main" : i < many - 1 ? "second" : "quiet";
+
 /** What can follow a result, at its foot. */
 export function Actions(props: ActionsProps) {
     let foot!: HTMLDivElement;
@@ -57,7 +61,7 @@ export function Actions(props: ActionsProps) {
             </Show>
             <For each={props.actions}>
                 {(action, i) => (
-                    <Button kind={i() === 0 ? "main" : "quiet"} onClick={() => press(action)}>
+                    <Button kind={kindAt(i(), props.actions.length)} onClick={() => press(action)}>
                         {action.label}
                     </Button>
                 )}

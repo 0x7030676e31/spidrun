@@ -23,9 +23,10 @@ import {
 import type { Account } from "./account/account";
 import { isDesign } from "./dev/designs";
 import { type Dare, dareFor, rememberDare } from "./lib/dare";
+import { type IntroId, introFor, meet } from "./lib/intros";
 import { openedChallenge, putChallengeAway } from "./lib/links";
 import { log } from "./lib/log";
-import { goAway, isCalm, wait } from "./lib/motion";
+import { goAway, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
 import { isNative } from "./lib/platform";
 import { pressSeen } from "./lib/press";
@@ -42,13 +43,13 @@ import { DareScreen } from "./screens/dare/DareScreen";
 import { Digits } from "./screens/digits/Digits";
 import { Hello } from "./screens/Hello";
 import { Home, isPage, type Place, type Tab } from "./screens/home/Home";
+import { Intro } from "./screens/intro/Intro";
 import { Prep } from "./screens/Prep";
 import { Free } from "./screens/practice/Free";
 import { Review } from "./screens/practice/Review";
 import { Sequence } from "./screens/practice/Sequence";
 import { Keyboard } from "./screens/profile/Keyboard";
-import { actionsOf, type Ending, endingOf, pagesOf, type ResultPage } from "./screens/result/endings";
-import { type Spot, spotsOnScreen } from "./screens/result/gather";
+import { actionsOf, endingOf, pagesOf, type ResultPage } from "./screens/result/endings";
 import { Result } from "./screens/result/Result";
 import { Room } from "./screens/room/Room";
 import { LessonScreen } from "./screens/run/LessonScreen";
@@ -74,6 +75,15 @@ export interface Where {
     place: Place | "invite" | null;
     /** For a scene in the dev build: chests to open right away. */
     chests?: "first" | "all";
+    /** The same, for a kind of run to explain. */
+    intro?: IntroId;
+}
+
+/** A kind of run being explained. */
+interface Explained {
+    id: IntroId;
+    /** What comes after it. Null when it is only looked at again. */
+    begins: (() => void) | null;
 }
 
 interface AppProps {
@@ -103,15 +113,15 @@ export function App(props: AppProps) {
     const [news, setNews] = createSignal<News | null>(null);
     const [visit, setVisit] = createSignal<number | null>(null);
     const [leaving, setLeaving] = createSignal(false);
-    const [spots, setSpots] = createSignal<Spot[]>([]);
-    const [lit, setLit] = createSignal(false);
     const [invited, setInvited] = remember("invited", false);
     const [dare, setDare] = rememberDare();
     /** Its link was only just opened. */
     const [isDareNew, setDareNew] = createSignal(false);
     const [clashing, setClashing] = createSignal<Activity | null>(null);
+    const [intro, setIntro] = createSignal<Explained | null>(null);
     const [deleted, setDeleted] = createSignal(props.deleted);
     const [chests, setChests] = createSignal<readonly Chest[] | null>(null);
+    const [isOpening, setOpening] = createSignal(false);
     const wantsInvite = () =>
         member.canSignIn && member.person === null && !invited() && !account.overview().fresh;
     const inviteAs = () =>
@@ -138,18 +148,12 @@ export function App(props: AppProps) {
     const ending = createMemo(() => {
         const outcome = account.outcome();
 
-        return outcome && endingOf(outcome, account.plans(), faced());
+        return outcome && endingOf(outcome, account.plans(), props.pi, faced());
     });
     const pages = createMemo((): ResultPage[] => {
         const [outcome, end] = [account.outcome(), ending()];
 
-        if (outcome === null || end === null) {
-            return [];
-        }
-
-        const own = pagesOf(outcome, end);
-
-        return __DEV_UI__ && end.kind === "stay" && isDesign("slip", "page") ? [end, ...own] : own;
+        return outcome && end ? pagesOf(outcome, end) : [];
     });
     const [showing, setShowing] = createSignal(ending() !== null);
 
@@ -186,6 +190,7 @@ export function App(props: AppProps) {
 
         batch(() => {
             setGreeted(true);
+            setIntro(null);
             setPlace(null);
             setNews(null);
             account.begin(activity, input());
@@ -196,13 +201,36 @@ export function App(props: AppProps) {
         });
     };
 
+    /** The first of its kind is explained before it begins. */
+    const enter = (activity: Activity, takesDare = false): void => {
+        const id = introFor(activity, account.everything().runs);
+        const begins = (): void => begin(activity, takesDare);
+
+        void leave(() => (id ? setIntro({ id, begins }) : begins()));
+    };
+
     const start = (activity: Activity): void => {
         if ("chunk" in activity && activity.chunk in account.clashes()) {
             setClashing(activity);
         } else {
-            void leave(() => begin(activity));
+            enter(activity);
         }
     };
+
+    const startExplained = ({ id, begins }: Explained): void => {
+        meet(id);
+        void leave(() => (begins ?? (() => setIntro(null)))());
+    };
+
+    /** Not now. A result it was started from has been seen, so that goes too. */
+    const leaveIntro = (): void =>
+        void leave(() => {
+            setIntro(null);
+
+            if (showing() && account.outcome()) {
+                putAway();
+            }
+        });
 
     const settleClash = async (chunk: number, plan: Plan): Promise<void> => {
         const activity = clashing();
@@ -216,7 +244,7 @@ export function App(props: AppProps) {
         setClashing(null);
 
         if (activity) {
-            void leave(() => begin(activity));
+            enter(activity);
         }
     };
 
@@ -301,29 +329,6 @@ export function App(props: AppProps) {
         }
     };
 
-    /** Whether a slip in a perfect pass is told on the run's own screen. */
-    const staysOn = (kind: Ending["kind"] | undefined): boolean =>
-        kind === "stay" && !(__DEV_UI__ && isDesign("slip", "page"));
-
-    /** A slip was told on the run's own screen, and a new level or a lit flame may still follow. */
-    const closeRun = (): void => (pages().length > 0 ? void leave(() => setShowing(true)) : close());
-
-    /** The run goes and what follows comes. The digits of a learned chunk leave their lines themselves. */
-    const moveOn = async (digits: Spot[]): Promise<void> => {
-        setSpots(digits);
-
-        if (digits.length === 0) {
-            setLeaving(true);
-            await wait(FADE);
-        }
-
-        if (pages().length === 0) {
-            putAway();
-        } else {
-            setShowing(true);
-        }
-    };
-
     const settle = async (): Promise<void> => {
         const now = ending();
 
@@ -335,20 +340,18 @@ export function App(props: AppProps) {
             return;
         }
 
-        if (staysOn(now.kind)) {
-            return;
-        }
-
         if (pages().length > 0) {
             await wait(LAST_LOOK);
         }
 
-        if (__DEV_UI__ && now.kind === "medal" && isDesign("medal", "light")) {
-            setLit(true);
-            return;
-        }
+        setLeaving(true);
+        await wait(FADE);
 
-        await moveOn(now.kind === "medal" && !isCalm() ? spotsOnScreen() : []);
+        if (pages().length === 0) {
+            putAway();
+        } else {
+            setShowing(true);
+        }
     };
 
     const isRoom = () => place() === "room" || place() === "mercy";
@@ -357,7 +360,7 @@ export function App(props: AppProps) {
         const picked = place() === "dare" ? dare()?.mode : isRoom() && isHot() ? "mercy" : null;
         const mode = account.session()?.mode ?? picked;
 
-        return !showing() && mode === "mercy";
+        return intro() ? intro()?.id === "mercy" : !showing() && mode === "mercy";
     });
 
     // Behind every screen, so red fades to red.
@@ -366,6 +369,10 @@ export function App(props: AppProps) {
     const shown = createMemo((): string => {
         const kinds = pages().map(({ kind }) => kind);
         const session = account.session();
+
+        if (intro()) {
+            return `intro: ${intro()?.id}`;
+        }
 
         if (showing() && account.outcome()) {
             return `result: ${kinds.join(", ")}`;
@@ -457,6 +464,10 @@ export function App(props: AppProps) {
             setChests(account.overview().chests.slice(0, where.chests === "first" ? 1 : undefined));
         }
 
+        if (__DEV_UI__ && where.intro) {
+            setIntro({ id: where.intro, begins: null });
+        }
+
         look();
         document.addEventListener("visibilitychange", comeBack);
         window.addEventListener("online", look);
@@ -466,18 +477,6 @@ export function App(props: AppProps) {
             window.removeEventListener("online", look);
         });
     });
-
-    const slipped = () => (staysOn(ending()?.kind) ? account.outcome() : null);
-
-    const onLit = async (): Promise<void> => {
-        const now = ending();
-
-        if (now) {
-            await moveOn([]);
-        }
-
-        setLit(false);
-    };
 
     return (
         <Wearing.Provider value={account.worn}>
@@ -518,6 +517,7 @@ export function App(props: AppProps) {
                         }}
                         onStart={start}
                         onOpen={open}
+                        onIntro={(id) => void leave(() => setIntro({ id, begins: null }))}
                         onRegroup={account.regroup}
                         prefs={account.prefs()}
                         onPrefer={account.prefer}
@@ -526,6 +526,7 @@ export function App(props: AppProps) {
                         swapFor={account.swapFor}
                         onSwap={account.swap}
                         halfOpen={halfOpen()}
+                        opening={isOpening()}
                         onChests={setChests}
                         onCollect={account.collect}
                         onBoost={account.boost}
@@ -535,15 +536,25 @@ export function App(props: AppProps) {
                     />
                 }
             >
+                <Match when={intro()} keyed>
+                    {(explained) => (
+                        <Intro
+                            id={explained.id}
+                            pi={props.pi}
+                            again={explained.begins === null}
+                            onStart={() => startExplained(explained)}
+                            onBack={leaveIntro}
+                        />
+                    )}
+                </Match>
                 <Match when={showing() && account.outcome()} keyed>
                     {(outcome) => (
                         <Result
                             outcome={outcome}
                             pages={pages()}
-                            actions={actionsOf(endingOf(outcome, account.plans(), faced()))}
+                            actions={actionsOf(endingOf(outcome, account.plans(), props.pi, faced()))}
                             plans={account.plans()}
                             pi={props.pi}
-                            spots={spots()}
                             overview={account.overview()}
                             onClaim={(quest) => void claim([quest])}
                             unsaved={account.unsaved()}
@@ -579,10 +590,8 @@ export function App(props: AppProps) {
                             goal={aimOf(account.prefs(), 0).at}
                             dare={dareIn(session())}
                             furthest={account.overview().learning.furthest}
-                            slipped={slipped()}
                             leaving={leaving()}
                             plans={account.plans()}
-                            lit={lit()}
                             onDigit={account.type}
                             onCheck={account.check}
                             onTakeBack={account.takeBack}
@@ -590,10 +599,6 @@ export function App(props: AppProps) {
                             onPeek={account.peek}
                             // At once, so no digit typed right after it is lost. The panel shows the press as it goes.
                             onCarryOn={account.carryOn}
-                            // Trying again winds the same lines back.
-                            onStart={(next) => (next.mode === "pass" ? stay(() => begin(next)) : start(next))}
-                            onClose={closeRun}
-                            onLit={() => void onLit()}
                         />
                     )}
                 </Match>
@@ -601,7 +606,7 @@ export function App(props: AppProps) {
                     {(challenge) => (
                         <DareScreen
                             challenge={challenge()}
-                            onTake={() => void leave(() => begin({ mode: challenge().mode }, true))}
+                            onTake={() => enter({ mode: challenge().mode }, true)}
                             onClose={() => closeDare(true)}
                             onDrop={isDareNew() ? undefined : () => closeDare(false)}
                         />
@@ -694,7 +699,13 @@ export function App(props: AppProps) {
                 onPick={(chunk, plan) => void settleClash(chunk, plan)}
                 onClose={() => setClashing(null)}
             />
-            <Chests account={account} pi={props.pi} chests={chests()} onDone={() => setChests(null)} />
+            <Chests
+                account={account}
+                pi={props.pi}
+                chests={chests()}
+                onBusy={setOpening}
+                onDone={() => setChests(null)}
+            />
             <Sheet open={deleted()} title="Your account was deleted" onClose={() => setDeleted(false)}>
                 <p>That was done on another device, so this one starts over.</p>
                 <Button kind="main" onClick={() => setDeleted(false)}>

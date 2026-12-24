@@ -75,7 +75,7 @@ export function Hello(props: HelloProps) {
                 <Button kind="main" onClick={() => props.onStart()}>
                     Start from the beginning
                 </Button>
-                <Button kind="quiet" onClick={() => props.onShowKnown()}>
+                <Button kind={props.onSignIn ? "second" : "quiet"} onClick={() => props.onShowKnown()}>
                     I already know some
                 </Button>
                 <Show when={props.onSignIn}>

@@ -1,9 +1,10 @@
 import { TIERS, tierAfter } from "@spidrun/core";
-import { For, Show } from "solid-js";
+import { For, onMount, Show } from "solid-js";
 
 import type { Opened, Reply } from "../../account/account";
 import { count } from "../../lib/format";
 import { linger } from "../../lib/linger";
+import { comeIn } from "../../lib/motion";
 import { chestCount, TIER_NAMES } from "../../lib/rewardWords";
 import { Button } from "../../ui/Button";
 import { ChestArt } from "../../ui/chestArt";
@@ -16,6 +17,22 @@ interface OpenedSheetProps {
     result: { opened: Opened[]; reply: Reply } | null;
     freezes: number;
     onClose: () => void;
+}
+
+/** What it comes to first, then as many rows as are seen. */
+function arrive(all: HTMLDivElement): void {
+    onMount(() => {
+        const tiles = all.querySelectorAll(`:scope > ul:first-child > li`);
+        const rows = [...all.querySelectorAll(`.${styles.each} > li`)].slice(0, 9);
+
+        for (const [i, tile] of tiles.entries()) {
+            comeIn(tile, 140 + 70 * i, "scale(0.6)", 300);
+        }
+
+        for (const [i, row] of rows.entries()) {
+            comeIn(row, 220 + 70 * tiles.length + 45 * i, "translateY(12px)", 260);
+        }
+    });
 }
 
 /** Several chests at once, without a show: what it comes to, then what was in each. */
@@ -37,7 +54,7 @@ export function OpenedSheet(props: OpenedSheetProps) {
             title={rows().length > 0 ? `${chestCount(rows().length)} opened` : "Nothing was opened"}
             onClose={props.onClose}
         >
-            <div class={styles.opened}>
+            <div ref={arrive} class={styles.opened}>
                 <Show when={rows().length > 0}>
                     <LootTiles loot={pooled(rows().flatMap(({ loot }) => loot))} freezes={props.freezes} />
                     <ul class={styles.each}>

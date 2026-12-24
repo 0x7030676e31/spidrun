@@ -1,0 +1,16 @@
+// Like the icon of a quest.
+.tile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--tile) 16%, transparent);
+    color: var(--tile);
+
+    svg {
+        width: 23px;
+        height: 23px;
+    }
+}

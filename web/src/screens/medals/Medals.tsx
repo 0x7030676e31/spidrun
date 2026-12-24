@@ -13,6 +13,7 @@ import styles from "./Medals.module.scss";
 
 /** On the profile, the best ones the player has. */
 const SHOWN = 3;
+const BEST_FIRST = [...MEDALS].reverse();
 
 interface MedalsProps {
     medals: readonly ChunkMedal[];
@@ -27,9 +28,7 @@ export function Medals(props: MedalsProps) {
     const look = linger(looking, 200);
     const chunksWith = (id: MedalId) => props.medals.filter(({ medal }) => medal === id);
     const best = () =>
-        [...MEDALS]
-            .reverse()
-            .map(({ id }) => ({ id, many: chunksWith(id).length }))
+        BEST_FIRST.map(({ id }) => ({ id, many: chunksWith(id).length }))
             .filter(({ many }) => many > 0)
             .slice(0, SHOWN);
 
@@ -59,7 +58,7 @@ export function Medals(props: MedalsProps) {
             <Sheet open={isAll()} title="Medals" cross onClose={() => setAll(false)}>
                 <p>Once a chunk is learned, every digit you get right in it earns it XP.</p>
                 <ul class={styles.all}>
-                    <For each={MEDALS}>
+                    <For each={BEST_FIRST}>
                         {({ id, at }) => {
                             const many = () => chunksWith(id).length;
 

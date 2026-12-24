@@ -47,6 +47,8 @@ test("a friend's link asks for a run, waits until it is beaten and can be sent b
 
     await follow("/beat/12?by=Maya");
     await button(page, "Take it on").click();
+    // The first run of its kind is explained, and it is still about the challenge after that.
+    await button(page, "Skip").click();
     await page.getByLabel("3 of 3 lives left").waitFor();
     await type(page, 1, 10);
     await page.getByText("to go").waitFor();

@@ -1,4 +1,10 @@
+@use "../styles/mixins" as *;
+
 .sheet {
+    :global(:root[data-heat]) & {
+        @include heat;
+    }
+
     width: 100%;
     max-width: 480px;
     max-height: 94dvh;

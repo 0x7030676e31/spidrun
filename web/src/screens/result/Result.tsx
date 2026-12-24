@@ -2,14 +2,12 @@ import type { Activity, Overview, PiDigits, Plans, Quest } from "@spidrun/core";
 import { createSignal, Show } from "solid-js";
 
 import type { Outcome } from "../../account/account";
-import { slipWords } from "../../dev/designs/slipWords";
 import { goAway } from "../../lib/motion";
 import { Rho } from "../../ui/Rho";
 import { ChunkFace, partsOf } from "../learn/Node";
 import { type Action, NEXT, type ResultPage, type ResultProps } from "./endings";
-import type { Spot } from "./gather";
+import { LearnedPage } from "./LearnedPage";
 import { LevelPage } from "./LevelPage";
-import { MedalPage } from "./MedalPage";
 import { Page } from "./Page";
 import { QuestPage } from "./QuestPage";
 import { RaisesPage } from "./RaisesPage";
@@ -23,8 +21,6 @@ interface Props {
     actions: readonly Action[];
     plans: Plans;
     pi: PiDigits;
-    /** Where the digits of a learned chunk were on the run's own screen. */
-    spots: readonly Spot[];
     /** As it is by now; `outcome` stays as it was when the session ended. */
     overview: Overview;
     onClaim: (quest: Quest) => void;
@@ -98,9 +94,17 @@ export function Result(props: Props) {
                                     }
                                 />
                             );
-                        case "medal":
+                        case "slip":
+                            return <Page {...own} words={page} art={<Rho mood="thinking" />} />;
+                        case "learned":
                             return (
-                                <MedalPage {...own} text={page.text} spots={at() === 0 ? props.spots : []} />
+                                <LearnedPage
+                                    {...own}
+                                    chunk={page.chunk}
+                                    text={page.text}
+                                    parts={partsOf(plans, page.chunk, () => 1)}
+                                    pi={props.pi}
+                                />
                             );
                         case "level":
                             return (
@@ -116,15 +120,6 @@ export function Result(props: Props) {
                             return <StreakPage {...own} pi={props.pi} />;
                         case "quests":
                             return <QuestPage {...own} overview={props.overview} onClaim={props.onClaim} />;
-                        default:
-                            return __DEV_UI__ ? (
-                                <Page
-                                    {...own}
-                                    actions={slipWords(outcome, props.pi).actions}
-                                    words={slipWords(outcome, props.pi)}
-                                    art={<Rho mood="thinking" />}
-                                />
-                            ) : null;
                     }
                 }}
             </Show>

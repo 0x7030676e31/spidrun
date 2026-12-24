@@ -1,14 +1,16 @@
 import { QUEST_PAY, type Quest } from "@spidrun/core";
-import { Show } from "solid-js";
+import { onMount, Show } from "solid-js";
 
 import { counting } from "../../lib/counting";
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
 import { comeIn, isCalm } from "../../lib/motion";
 import { QUEST_LOOK, questName, questPlace } from "../../lib/questLook";
+import { payOf } from "../../lib/questWords";
 import { whenChanged } from "../../lib/whenChanged";
 import { burst } from "../../ui/burst";
-import { TickIcon } from "../../ui/icons";
+import { ChestArt } from "../../ui/chestArt";
+import { CoinIcon, TickIcon } from "../../ui/icons";
 import { Unfold } from "../../ui/Unfold";
 import styles from "./Quests.module.scss";
 
@@ -47,6 +49,22 @@ export function QuestBar(props: { quest: Quest }) {
             <em data-full={questPlace({ ...props.quest, now: props.quest.target })}>
                 <span>{place()}</span>
             </em>
+        </span>
+    );
+}
+
+/** What it brings, in the place its bar had. */
+function QuestPay(props: { quest: Quest }) {
+    let line!: HTMLSpanElement;
+
+    onMount(() => comeIn(line, 0, "translateY(6px)", 260));
+
+    return (
+        <span ref={line} class={styles.pay}>
+            <Show when={QUEST_PAY[props.quest.level].chest} fallback={<CoinIcon />}>
+                {(tier) => <ChestArt tier={tier()} />}
+            </Show>
+            {payOf(props.quest)}
         </span>
     );
 }
@@ -95,13 +113,18 @@ export function QuestRow(props: QuestRowProps) {
                             <span class={styles.name}>
                                 <span>
                                     <b>{questName(quest())}</b>
-                                    <Unfold when={quest().done ? null : quest()}>
-                                        {(open) => <QuestBar quest={open()} />}
+                                    <Unfold when={quest().claimed ? null : quest()}>
+                                        {(open) => (
+                                            <Show when={open().done} fallback={<QuestBar quest={open()} />}>
+                                                <QuestPay quest={open()} />
+                                            </Show>
+                                        )}
                                     </Unfold>
                                 </span>
                                 <Show when={isReady()}>
                                     <button
                                         type="button"
+                                        aria-label={`${pay().chest ? "Open" : "Claim"} ${payOf(quest())}`}
                                         onClick={(event) => {
                                             const { chest, coins } = pay();
                                             feedback("claim");
@@ -113,7 +136,7 @@ export function QuestRow(props: QuestRowProps) {
                                             props.onClaim(quest());
                                         }}
                                     >
-                                        {pay().chest ? "Open" : `Claim ${count(pay().coins)}`}
+                                        {pay().chest ? "Open" : "Claim"}
                                     </button>
                                 </Show>
                                 <Show when={quest().claimed}>

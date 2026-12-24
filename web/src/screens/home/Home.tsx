@@ -17,6 +17,7 @@ import type {
 import { createEffect, createMemo, For, Match, on, Switch } from "solid-js";
 
 import type { Reply } from "../../account/account";
+import type { IntroId } from "../../lib/intros";
 import { comeIn } from "../../lib/motion";
 import type { News } from "../../lib/news";
 import type { SyncWords } from "../../lib/syncWords";
@@ -27,6 +28,7 @@ import { SyncLine } from "../account/SyncLine";
 import { Achievements } from "../achievements/Achievements";
 import { type HalfOpen, Inventory } from "../chests/Inventory";
 import { Learn } from "../learn/Learn";
+import { HowTo } from "../profile/HowTo";
 import { Levels } from "../profile/Levels";
 import { Profile } from "../profile/Profile";
 import { Settings } from "../profile/Settings";
@@ -41,7 +43,16 @@ import { Today } from "./Today";
 export type Tab = "today" | "learn" | "ranked" | "stats";
 
 /** Opened from the flame and the portrait, in the same frame as the tabs. */
-const PAGES = ["streak", "profile", "levels", "achievements", "inventory", "wardrobe", "settings"] as const;
+const PAGES = [
+    "streak",
+    "profile",
+    "levels",
+    "achievements",
+    "inventory",
+    "wardrobe",
+    "settings",
+    "howto",
+] as const;
 export type Page = (typeof PAGES)[number];
 
 /** A screen in front of the tabs. */
@@ -95,12 +106,16 @@ interface HomeProps extends QuestActions {
     onInvited: () => void;
     onTab: (tab: Tab) => void;
     onStart: (activity: Activity) => void;
+    /** Explains a kind of run once more. */
+    onIntro: (id: IntroId) => void;
     onOpen: (place: Place | null) => void;
     prefs: Prefs;
     onPrefer: (change: Partial<Prefs>) => void;
     person: Person | null;
     onRegroup: (chunk: number, plan: Plan) => Promise<void>;
     halfOpen: readonly HalfOpen[];
+    /** Several chests are being opened at once. */
+    opening: boolean;
     onBoost: (booster: Booster) => Promise<Reply>;
     worn: Worn;
     onBuy: (item: ItemId) => Promise<Reply>;
@@ -204,6 +219,7 @@ export function Home(props: HomeProps) {
                             <Inventory
                                 chests={props.overview.chests}
                                 half={props.halfOpen}
+                                opening={props.opening}
                                 onOpen={props.onChests}
                                 boosters={props.overview.boosters}
                                 onBoost={props.onBoost}
@@ -225,8 +241,12 @@ export function Home(props: HomeProps) {
                                 prefs={props.prefs}
                                 onPrefer={props.onPrefer}
                                 onKeyboard={() => props.onOpen("keyboard")}
+                                onHowTo={() => props.onOpen("howto")}
                                 onBack={() => props.onOpen("profile")}
                             />
+                        </Match>
+                        <Match when={props.page === "howto"}>
+                            <HowTo onOpen={props.onIntro} onBack={() => props.onOpen("settings")} />
                         </Match>
                         <Match when={props.tab === "today"}>
                             <Today

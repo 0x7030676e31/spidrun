@@ -3,7 +3,10 @@ import { type JSX, splitProps } from "solid-js";
 import styles from "./Button.module.scss";
 
 interface ButtonProps extends JSX.ButtonHTMLAttributes<HTMLButtonElement> {
-    /** The one thing to do next is `main`. Beside it something can be `second`, and what is only there if needed is `quiet`. */
+    /**
+     * The one thing to do next is `main`. Something else worth doing is `second`, and the way out is `quiet`. There is
+     * never more than one quiet button together.
+     */
     kind: "main" | "second" | "quiet";
 }
 

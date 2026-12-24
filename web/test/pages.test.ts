@@ -1,8 +1,8 @@
-import { levelAt, overview, type Run, startSession } from "@spidrun/core";
+import { levelAt, overview, type PiDigits, type Run, startSession } from "@spidrun/core";
 import { describe, expect, test } from "vitest";
 
 import type { Outcome } from "../src/account/account";
-import { type Ending, pagesOf } from "../src/screens/result/endings";
+import { type Ending, endingOf, pagesOf } from "../src/screens/result/endings";
 import { factsOf } from "../src/screens/result/Facts";
 
 const TALLY: Ending = {
@@ -15,6 +15,7 @@ const TALLY: Ending = {
     actions: [],
 };
 const OFFER: Ending = { kind: "offer", chunk: 2, title: "", text: "", actions: [] };
+const SLIP: Ending = { kind: "slip", title: "", text: "", actions: [] };
 
 interface Change {
     /** XP before and after. */
@@ -79,7 +80,34 @@ describe("the pages of a result", () => {
     test("something left halfway only shows what doesn't happen every time", () => {
         expect(kinds({ xp: [0, 12] }, { kind: "back" })).toEqual([]);
         expect(kinds({ xp: [390, 402], lit: true }, { kind: "back" })).toEqual(["level", "streak"]);
-        expect(kinds({ xp: [390, 402] }, { kind: "stay" })).toEqual(["level"]);
+    });
+
+    test("a perfect pass that slipped says so first", () => {
+        expect(kinds({ xp: [0, 12] }, SLIP)).toEqual(["slip"]);
+        expect(kinds({ xp: [390, 402] }, SLIP)).toEqual(["slip", "level"]);
+    });
+});
+
+describe("a perfect pass that slipped", () => {
+    const slipAt = (reached: number, furthest = 0) => {
+        const { session, before, ...rest } = outcome({ mode: "pass" });
+
+        return endingOf(
+            {
+                ...rest,
+                session: { ...session, from: 1701, reached, lives: 0 },
+                before: { ...before, learning: { ...before.learning, furthest } },
+            },
+            {},
+            { at: () => 9 } as unknown as PiDigits,
+        );
+    };
+
+    test("says how far it came and what the digit was", () => {
+        expect(slipAt(1762)).toMatchObject({ title: "62 of 100", text: "Digit 1,763 is 9." });
+        expect(slipAt(1762, 40)).toMatchObject({ text: "Your furthest yet. Digit 1,763 is 9." });
+        expect(slipAt(1762, 80)).toMatchObject({ text: "Digit 1,763 is 9." });
+        expect(slipAt(1700)).toMatchObject({ title: "Right at the start" });
     });
 });
 

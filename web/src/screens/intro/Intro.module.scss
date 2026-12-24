@@ -1,0 +1,206 @@
+@use "../../styles/mixins" as *;
+
+@mixin short {
+    @media (max-height: 640px) and (orientation: portrait) {
+        @content;
+    }
+}
+
+.page {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-top: env(safe-area-inset-top);
+
+    > header {
+        position: relative;
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 100%;
+        max-width: calc(var(--page-width) + 32px);
+        min-height: 56px;
+        margin: 0 auto;
+        padding: 0 60px;
+
+        button {
+            position: absolute;
+            left: 6px;
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            color: var(--dim);
+        }
+
+        svg {
+            width: 26px;
+        }
+
+        h1 {
+            color: var(--dim);
+            font-size: min(1rem, 5vw);
+            font-weight: 900;
+            text-align: center;
+        }
+    }
+
+    > footer {
+        flex: none;
+        width: 100%;
+        max-width: var(--page-width);
+        margin: 0 auto;
+        padding: 0 var(--s4) calc(14px + env(safe-area-inset-bottom));
+    }
+
+    &[data-mercy] {
+        @include heat;
+
+        background: linear-gradient(#4a0f0c, #210909 46%);
+        color: var(--text);
+    }
+}
+
+.track {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+
+    > section {
+        display: flex;
+        flex: 0 0 100%;
+        flex-direction: column;
+        align-items: center;
+        justify-content: safe center;
+        gap: min(44px, 5dvh);
+        padding: 8px 24px;
+        overflow: hidden auto;
+        scroll-snap-align: center;
+        scroll-snap-stop: always;
+
+        @include low {
+            flex-direction: row;
+            justify-content: center;
+            gap: 48px;
+        }
+
+        @include short {
+            gap: 14px;
+            padding: 0 20px;
+        }
+    }
+}
+
+// As high on every slide, so the words don't jump from one to the next.
+.art {
+    display: grid;
+    flex: none;
+    align-content: center;
+    justify-items: center;
+    gap: 22px;
+    height: min(270px, 38dvh);
+
+    @include low {
+        width: 280px;
+        height: auto;
+    }
+
+    @include short {
+        gap: 8px;
+        height: 25dvh;
+    }
+}
+
+.words {
+    width: 100%;
+    max-width: 24rem;
+    min-height: 9.5rem;
+    text-align: center;
+
+    h2 {
+        font-size: min(1.75rem, 8vw);
+        font-weight: 1000;
+        line-height: 1.2;
+        text-wrap: balance;
+    }
+
+    p {
+        margin-top: 10px;
+        color: var(--dim);
+        font-size: min(1.125rem, 5.4vw);
+        font-weight: 700;
+        line-height: 1.4;
+        text-wrap: balance;
+    }
+
+    @include low {
+        min-height: 0;
+        text-align: left;
+    }
+
+    @include short {
+        min-height: min(9.5rem, 28dvh);
+
+        p {
+            margin-top: 6px;
+        }
+    }
+}
+
+.dots {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 0 18px;
+
+    i {
+        width: 9px;
+        height: 9px;
+        border-radius: 99px;
+        background: var(--lock);
+        transition:
+            width 220ms var(--ease-settle),
+            background-color 220ms;
+    }
+
+    [data-on] {
+        width: 24px;
+        background: var(--go);
+    }
+
+    @include low {
+        padding: 4px 0 8px;
+    }
+
+    @include short {
+        padding: 6px 0 12px;
+    }
+}
+
+// Keeps its room on the last slide, so the button above it stays where it is.
+.skip {
+    transition: opacity 160ms;
+
+    &[data-off] {
+        opacity: 0;
+        visibility: hidden;
+        transition:
+            opacity 160ms,
+            visibility 0s 160ms;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dots i,
+    .skip,
+    .skip[data-off] {
+        transition: none;
+    }
+}

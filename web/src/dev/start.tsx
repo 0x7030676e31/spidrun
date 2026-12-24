@@ -30,6 +30,7 @@ const PLAYING = "spidrun:dev:player";
 const NEXT = "spidrun:dev:next";
 const INVITED = "spidrun:invited";
 const DARE = "spidrun:dare";
+const INTROS = "spidrun:intros";
 /** Until the first screen has come in. */
 const SETTLE = 450;
 
@@ -105,6 +106,7 @@ async function writeRecord(
     localStorage.removeItem(NAMES.person);
     localStorage.removeItem(INVITED);
     localStorage.removeItem(DARE);
+    localStorage.removeItem(INTROS);
 
     const store = openStore(account.signedIn ? NAMES.account + UID : NAMES.guest);
     const runs = PLAYERS[player].runs(dayKeyFor(new Date(now), 0), now);
@@ -173,7 +175,12 @@ export async function startDev(now: number): Promise<Dev> {
     }
 
     return {
-        where: scene && { tab: scene.tab ?? "today", place: scene.place ?? null, chests: scene.chests },
+        where: scene && {
+            tab: scene.tab ?? "today",
+            place: scene.place ?? null,
+            chests: scene.chests,
+            intro: scene.intro,
+        },
         identity: pretend,
         names: player === null ? undefined : NAMES,
         show(account, pi) {

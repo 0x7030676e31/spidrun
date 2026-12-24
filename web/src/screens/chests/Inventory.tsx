@@ -1,5 +1,5 @@
 import { type Booster, type Boosters, type Chest, type Doubles, TAPS, TIERS, type Tier } from "@spidrun/core";
-import { createSignal, Index, onMount, Show } from "solid-js";
+import { createMemo, createSignal, Index, onMount, Show } from "solid-js";
 
 import type { Reply } from "../../account/account";
 import { comeIn } from "../../lib/motion";
@@ -23,6 +23,8 @@ interface InventoryProps {
     /** All that wait, the half-open ones too. */
     chests: readonly Chest[];
     half: readonly HalfOpen[];
+    /** Several are being opened. The shelf stays as it was until what was in them is shown. */
+    opening: boolean;
     onOpen: (chests: readonly Chest[]) => void;
     boosters: Boosters;
     onBoost: (booster: Booster) => Promise<Reply>;
@@ -35,13 +37,18 @@ export function Inventory(props: InventoryProps) {
     const running = useRunning(() => props.boosters);
     /** One that was just started, before its time is there. */
     const [coming, setComing] = createSignal<Doubles | null>(null);
-    const shut = () => props.chests.filter(({ id }) => props.half.every(({ chest }) => chest.id !== id));
+    const shelf = createMemo(
+        (before: Pick<InventoryProps, "chests" | "half" | "boosters">) =>
+            props.opening ? before : { chests: props.chests, half: props.half, boosters: props.boosters },
+        { chests: props.chests, half: props.half, boosters: props.boosters },
+    );
+    const shut = () => shelf().chests.filter(({ id }) => shelf().half.every(({ chest }) => chest.id !== id));
     const piles = () =>
         TIERS.map((tier) => ({ tier, chests: shut().filter((chest) => chest.tier === tier) })).filter(
             ({ chests }) => chests.length > 0,
         );
     /** A Crown chest is always opened by itself. */
-    const pile = () => props.chests.filter(({ tier }) => tier !== "crown");
+    const pile = () => shelf().chests.filter(({ tier }) => tier !== "crown");
 
     onMount(() => {
         for (const [i, part] of [...page.children].entries()) {
@@ -59,13 +66,13 @@ export function Inventory(props: InventoryProps) {
                 <div class={scroll.title}>
                     <h2>Chests</h2>
                     <Show when={pile().length > 1}>
-                        <button type="button" onClick={() => props.onOpen(pile())}>
-                            Open all {pile().length}
+                        <button type="button" disabled={props.opening} onClick={() => props.onOpen(pile())}>
+                            {props.opening ? "Opening" : "Open all"} {pile().length}
                         </button>
                     </Show>
                 </div>
                 <Show
-                    when={props.chests.length > 0}
+                    when={shelf().chests.length > 0}
                     fallback={
                         <div class={styles.none}>
                             <Rho mood="sleepy" />
@@ -77,7 +84,7 @@ export function Inventory(props: InventoryProps) {
                     }
                 >
                     <div class={styles.shelf}>
-                        <Index each={props.half}>
+                        <Index each={shelf().half}>
                             {(half) => (
                                 <button
                                     type="button"
@@ -108,7 +115,7 @@ export function Inventory(props: InventoryProps) {
                 </Show>
                 <div>
                     <BoosterRows
-                        boosters={props.boosters}
+                        boosters={shelf().boosters}
                         ones={running}
                         onStart={props.onBoost}
                         onComing={(kind) => {

@@ -7,12 +7,16 @@ import { ChestScreen } from "./ChestScreen";
 import { OpenedSheet } from "./OpenedSheet";
 
 const LEAVE = 240;
+/** Until a sheet is all the way up. */
+const COVERED = 320;
 
 interface ChestsProps {
     account: Account;
     pi: PiDigits;
     /** The chest to open, or several to open at once. Null when none is. */
     chests: readonly Chest[] | null;
+    /** Several are being opened, and what was in them doesn't cover the page yet. */
+    onBusy: (isBusy: boolean) => void;
     onDone: () => void;
 }
 
@@ -24,12 +28,19 @@ export function Chests(props: ChestsProps) {
     const screen = linger(at, LEAVE);
 
     const openAll = async (chests: readonly Chest[]): Promise<void> => {
-        const result = await account.openAll(chests);
+        props.onBusy(true);
 
-        batch(() => {
-            setAt(null);
-            setOpened(result);
-        });
+        try {
+            const result = await account.openAll(chests);
+
+            batch(() => {
+                setAt(null);
+                setOpened(result);
+            });
+            await new Promise((done) => setTimeout(done, COVERED));
+        } finally {
+            props.onBusy(false);
+        }
     };
 
     const others = (chest: Chest): Chest[] =>

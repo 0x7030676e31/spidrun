@@ -126,6 +126,24 @@
     margin-top: 5px;
 }
 
+// As tall as the bar's line, so a quest that is done keeps its row's height.
+.pay {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 5px;
+    color: var(--dim);
+    font-size: 0.9375rem;
+    font-weight: 900;
+    line-height: 1.35;
+
+    svg {
+        flex: none;
+        width: auto;
+        height: 1.35em;
+    }
+}
+
 .bar {
     position: relative;
     flex: 1;

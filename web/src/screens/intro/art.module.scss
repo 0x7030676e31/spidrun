@@ -1,0 +1,294 @@
+@use "../../styles/mixins" as *;
+
+.line {
+    @include digits;
+
+    display: flex;
+    font-size: min(2.5rem, 10.4vw);
+    font-weight: 600;
+    line-height: 1;
+
+    i {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 0.74em;
+        height: 1.5em;
+        font-style: normal;
+    }
+
+    [data-look="before"] {
+        color: var(--lock-ink);
+    }
+
+    [data-look="shown"] {
+        color: color-mix(in srgb, var(--text) 72%, transparent);
+    }
+
+    [data-look="typed"] {
+        animation: typed 200ms var(--ease-settle) calc(260ms + 150ms * var(--i)) backwards;
+    }
+
+    [data-look="wrong"] {
+        color: var(--wrong);
+        font-weight: 800;
+        animation:
+            typed 200ms var(--ease-settle) calc(420ms + 150ms * var(--i)) backwards,
+            shake 240ms calc(420ms + 150ms * var(--i));
+    }
+
+    [data-look="slot"]::after {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--lock);
+        content: "";
+    }
+
+    // The next one goes here.
+    :not([data-look="slot"], [data-look="shown"]) + [data-look="slot"]::before,
+    [data-look="slot"]:first-child::before {
+        position: absolute;
+        right: 2px;
+        bottom: 0;
+        left: 2px;
+        height: 4px;
+        border-radius: 4px;
+        background: var(--go);
+        content: "";
+    }
+}
+
+.keys {
+    display: block;
+    width: min(190px, 24dvh);
+
+    @media (max-height: 640px) and (orientation: portrait) {
+        width: 15dvh;
+    }
+
+    rect {
+        fill: var(--key-edge);
+    }
+
+    rect + rect {
+        fill: var(--key);
+    }
+
+    [data-on] rect + rect {
+        fill: color-mix(in srgb, var(--go) 26%, var(--key));
+    }
+
+    text {
+        @include digits;
+
+        fill: var(--text);
+        font-size: 20px;
+        font-weight: 800;
+        text-anchor: middle;
+    }
+
+    path {
+        fill: none;
+        stroke: var(--go);
+        stroke-dasharray: 1 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 7;
+        animation: draw 1300ms ease-in-out 350ms backwards;
+    }
+}
+
+.node {
+    display: grid;
+    place-items: center;
+    width: 180px;
+    height: 180px;
+
+    > span {
+        scale: 1.75;
+    }
+
+    @media (max-height: 640px) {
+        width: 120px;
+        height: 120px;
+
+        > span {
+            scale: 1.15;
+        }
+    }
+}
+
+.mixed {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+
+    > span {
+        zoom: 0.8;
+        animation: rise 340ms var(--ease-settle) calc(140ms + 90ms * var(--i)) backwards;
+    }
+
+    > :nth-child(even) {
+        margin-top: 26px;
+    }
+
+    @media (max-width: 400px) {
+        > span {
+            zoom: 0.66;
+        }
+    }
+}
+
+.lives {
+    scale: 2;
+}
+
+.time,
+.parts {
+    width: min(270px, 70vw);
+}
+
+.time {
+    height: 20px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--track);
+
+    i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: #ff9a2e;
+        transform: translateX(-34%);
+        animation: drain 3400ms linear 300ms backwards;
+    }
+}
+
+.parts {
+    display: flex;
+    gap: 7px;
+
+    i {
+        flex: 1 1 0;
+        height: 18px;
+        overflow: hidden;
+        border-radius: 99px;
+        background: var(--key);
+    }
+
+    u {
+        display: block;
+        height: 100%;
+        border-radius: 99px;
+        background: var(--go);
+        transform-origin: 0 50%;
+        animation: fill 260ms ease-out calc(900ms + 300ms * var(--i)) backwards;
+    }
+
+    :first-child > u {
+        animation-duration: 800ms;
+        animation-delay: 300ms;
+    }
+}
+
+.medal {
+    width: min(150px, 22dvh);
+
+    svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
+}
+
+.round {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--track);
+
+    svg {
+        width: 38px;
+    }
+}
+
+@keyframes typed {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@keyframes shake {
+    25% {
+        translate: -5px;
+    }
+
+    60% {
+        translate: 4px;
+    }
+}
+
+@keyframes draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.7);
+    }
+}
+
+@keyframes fill {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+// Down by itself, and a tenth back for each of three digits.
+@keyframes drain {
+    from {
+        transform: translateX(0);
+    }
+
+    45% {
+        transform: translateX(-52%);
+    }
+
+    48% {
+        transform: translateX(-42%);
+    }
+
+    62% {
+        transform: translateX(-48%);
+    }
+
+    65% {
+        transform: translateX(-38%);
+    }
+
+    79% {
+        transform: translateX(-44%);
+    }
+
+    82% {
+        transform: translateX(-34%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .line i,
+    .keys path,
+    .mixed > span,
+    .time i,
+    .parts u,
+    .parts :first-child > u {
+        animation: none;
+    }
+}

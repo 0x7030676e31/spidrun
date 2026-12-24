@@ -1,4 +1,4 @@
-import type { Plans, Session } from "@spidrun/core";
+import type { PiDigits, Plans, Session } from "@spidrun/core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { Outcome } from "../src/account/account";
@@ -7,6 +7,8 @@ import { linkTo, openedChallenge, openLink, putChallengeAway } from "../src/lib/
 import { endingOf } from "../src/screens/result/endings";
 
 const PLANS: Plans = {};
+/** A challenge never asks for a digit. */
+const NO_PI = {} as PiDigits;
 const MAYA: Dare = { digits: 412, mode: "ranked", by: "Maya", run: "one" };
 const session = (reached: number, more: Partial<Session> = {}) =>
     ({ id: "one", mode: "ranked", reached, from: 1, reserve: null, ...more }) as Session;
@@ -18,7 +20,7 @@ function after(reached: number, dare: Dare | null, best = 1000, mode: "ranked" |
         before: overview(best),
         after: overview(Math.max(best, reached)),
     } as unknown as Outcome;
-    const ending = endingOf(outcome, PLANS, dare);
+    const ending = endingOf(outcome, PLANS, NO_PI, dare);
 
     if (ending.kind !== "tally") {
         throw new Error(`got ${ending.kind}`);

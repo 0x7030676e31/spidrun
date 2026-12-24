@@ -1,4 +1,5 @@
 import { type JSX, onMount, Show } from "solid-js";
+import { Portal } from "solid-js/web";
 
 import { linger } from "../lib/linger";
 import { CloseIcon } from "./icons";
@@ -14,15 +15,20 @@ interface SheetProps {
     children: JSX.Element;
 }
 
-/** A question from the bottom of the screen. Escape, Back and a tap beside it all mean `onClose`. */
+/**
+ * A question from the bottom of the screen. Escape, Back and a tap beside it all mean `onClose`. It stands outside the
+ * screen that asks, whose styles for its own buttons and words would reach into it.
+ */
 export function Sheet(props: SheetProps & { open: boolean }) {
     const sheet = linger(() => props.open || null, 170);
 
     return (
         <Show when={sheet.shown()}>
-            <Panel title={props.title} cross={props.cross} going={sheet.going()} onClose={props.onClose}>
-                {props.children}
-            </Panel>
+            <Portal>
+                <Panel title={props.title} cross={props.cross} going={sheet.going()} onClose={props.onClose}>
+                    {props.children}
+                </Panel>
+            </Portal>
         </Show>
     );
 }

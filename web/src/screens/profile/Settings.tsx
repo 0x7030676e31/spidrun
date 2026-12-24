@@ -16,9 +16,10 @@ import {
     THEMES,
     theme,
 } from "../../lib/settings";
-import { KeysIcon, NextIcon } from "../../ui/icons";
+import { BookIcon, KeysIcon, NextIcon } from "../../ui/icons";
 import { Segments } from "../../ui/Segments";
 import { Switch } from "../../ui/Switch";
+import { Tile } from "../../ui/Tile";
 import scroll from "../home/Page.module.scss";
 import { Colors } from "./Colors";
 import { INPUT_NAMES } from "./Keyboard";
@@ -33,6 +34,7 @@ interface SettingsProps {
     prefs: Prefs;
     onPrefer: (change: Partial<Prefs>) => void;
     onKeyboard: () => void;
+    onHowTo: () => void;
     onBack: () => void;
 }
 
@@ -53,7 +55,9 @@ export function Settings(props: SettingsProps) {
                     <h2>Typing</h2>
                     <div class={rows.rows}>
                         <button type="button" onClick={() => props.onKeyboard()}>
-                            <KeysIcon />
+                            <Tile color="#1cb0f6">
+                                <KeysIcon />
+                            </Tile>
                             <span class={rows.two}>
                                 <b>Keyboard</b>
                                 <small>
@@ -105,6 +109,21 @@ export function Settings(props: SettingsProps) {
                         />
                     </section>
                 </Show>
+                <section>
+                    <h2>Help</h2>
+                    <div class={rows.rows}>
+                        <button type="button" onClick={() => props.onHowTo()}>
+                            <Tile color="#58cc02">
+                                <BookIcon />
+                            </Tile>
+                            <span class={rows.two}>
+                                <b>How it works</b>
+                                <small>Every run, explained</small>
+                            </span>
+                            <NextIcon />
+                        </button>
+                    </div>
+                </section>
             </div>
         </main>
     );

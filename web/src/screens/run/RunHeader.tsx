@@ -1,5 +1,5 @@
 import { CHUNK, type Session } from "@spidrun/core";
-import { createMemo, type JSX, Show } from "solid-js";
+import { createMemo, type JSX } from "solid-js";
 
 import { count } from "../../lib/format";
 import { isCalm } from "../../lib/motion";
@@ -17,8 +17,6 @@ interface RunHeaderProps {
     typed: number;
     /** The furthest try at a perfect pass before this one. */
     furthest: number;
-    /** The number is drawn somewhere else. */
-    bare?: boolean;
     onLeave: () => void;
     /** What the mode has on the right: lives or Peek. */
     children: JSX.Element;
@@ -62,14 +60,12 @@ export function RunHeader(props: RunHeaderProps) {
             <button type="button" class={run.close} aria-label="Leave" onClick={() => props.onLeave()}>
                 <CloseIcon />
             </button>
-            <Show when={!props.bare} fallback={<i />}>
-                <output class={styles.count} aria-live="off">
-                    <b ref={number} data-glow={glow()} style={{ "--letters": count(shown()).length }}>
-                        {count(shown())}
-                    </b>
-                    <span>{under()}</span>
-                </output>
-            </Show>
+            <output class={styles.count} aria-live="off">
+                <b ref={number} data-glow={glow()} style={{ "--letters": count(shown()).length }}>
+                    {count(shown())}
+                </b>
+                <span>{under()}</span>
+            </output>
             <div class={styles.right}>{props.children}</div>
         </header>
     );

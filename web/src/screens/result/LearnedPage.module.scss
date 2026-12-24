@@ -1,0 +1,168 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    // The node as on the path, only this many times larger.
+    --times: 2;
+
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+    padding-top: env(safe-area-inset-top);
+
+    > :last-child {
+        position: relative;
+        width: 100%;
+        max-width: var(--page-width);
+        margin: 0 auto;
+    }
+
+    @media (max-height: 760px) {
+        --times: 1.6;
+    }
+
+    @media (max-height: 620px) {
+        --times: 1.15;
+    }
+}
+
+.wash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        circle at 50% 30%,
+        color-mix(in srgb, var(--go) 46%, var(--bg)),
+        color-mix(in srgb, var(--go) 12%, var(--bg)) 75%
+    );
+    opacity: 0.35;
+    transition: opacity 520ms ease-out;
+
+    [data-learned] > & {
+        opacity: 1;
+    }
+}
+
+.middle {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: safe center;
+    gap: calc(22px * var(--times));
+    min-height: 0;
+    padding: 12px 20px;
+
+    @include low {
+        flex-direction: row;
+        align-items: center;
+        gap: 56px;
+    }
+}
+
+.stage {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    height: calc(102px * var(--times));
+
+    @include low {
+        width: calc(102px * var(--times));
+    }
+}
+
+.around {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.face {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: calc(76px * var(--times));
+    height: calc(76px * var(--times));
+
+    > :first-child {
+        scale: var(--times);
+    }
+
+    > :first-child > svg {
+        transform-origin: 50% 50%;
+    }
+}
+
+// Over the whole button, in its shape.
+.light {
+    position: absolute;
+    width: 70px;
+    height: 65px;
+    border-radius: 35px;
+    background: #fff;
+    opacity: 0;
+    scale: var(--times);
+}
+
+.say {
+    --gift: 64px;
+
+    position: relative;
+    text-align: center;
+
+    .page:not([data-learned]) & {
+        visibility: hidden;
+    }
+
+    h1 {
+        font-size: min(2.25rem, 9vw);
+        font-weight: 1000;
+        line-height: 1.15;
+        text-wrap: balance;
+    }
+
+    p {
+        margin: 6px 0 16px;
+        font-size: 1.0625rem;
+        font-weight: 800;
+        text-wrap: balance;
+    }
+
+    > :last-child {
+        margin-top: 22px;
+    }
+
+    @media (max-height: 760px) {
+        --gift: 52px;
+
+        > :last-child {
+            margin-top: 14px;
+        }
+    }
+
+    @media (max-height: 620px) {
+        --gift: 40px;
+
+        h1 {
+            font-size: min(1.75rem, 8vw);
+        }
+
+        p {
+            margin: 4px 0 8px;
+        }
+
+        > :last-child {
+            margin-top: 8px;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wash {
+        transition: none;
+    }
+}

@@ -12,7 +12,9 @@ import {
     xpToReach,
 } from "@spidrun/core";
 
+import { INTROS, type IntroId } from "../lib/intros";
 import type { Place, Tab } from "../screens/home/Home";
+import { INTRO_NAMES } from "../screens/intro/slides";
 import type { SignInProblem } from "../sync/identity";
 import type { Typing } from "./autopilot";
 import type { PlayerId } from "./players";
@@ -48,6 +50,8 @@ export interface Scene {
     ledger?: (today: DayKey) => Entry[];
     /** Chests to open right away. */
     chests?: "first" | "all";
+    /** A kind of run to explain. */
+    intro?: IntroId;
     /** Taps the only chest had before. */
     tapped?: number;
     activity?: Activity;
@@ -163,9 +167,16 @@ export const SCENES: Record<string, readonly Scene[]> = {
             typing: { to: 57, slips: 3 },
         },
     ],
+    "How it works": [
+        ...INTROS.map((intro): Scene => ({ name: `Intro, ${INTRO_NAMES[intro]}`, player: "month", intro })),
+        { name: "All of them", player: "month", place: "howto" },
+        { name: "Before the very first lesson", player: "new" },
+    ],
     Chests: [
         { name: "Chest, Plain", player: "week", ledger: chests("plain", "plain", "plain"), chests: "first" },
+        { name: "Chest, Silver", player: "week", ledger: chests("silver"), chests: "first" },
         { name: "Chest, Gold", player: "week", ledger: chests("gold"), chests: "first" },
+        { name: "Chest, Prism", player: "week", ledger: chests("prism"), chests: "first" },
         { name: "Chest, Crown", player: "week", ledger: chests("crown"), chests: "first" },
         {
             name: "Chest, no connection",

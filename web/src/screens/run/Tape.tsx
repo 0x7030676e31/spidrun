@@ -11,7 +11,6 @@ import {
 } from "@spidrun/core";
 import { batch, createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 
-import { isDesign } from "../../dev/designs";
 import { count } from "../../lib/format";
 import { comeIn, isCalm } from "../../lib/motion";
 import { whenChanged } from "../../lib/whenChanged";
@@ -46,10 +45,10 @@ const within = (pos: number, span: Span | null | undefined): boolean =>
 
 /**
  * - `past`: before what is being typed. `known`: before it, but in the same section.
- * - `fixed`: typed after a slip. `shown`: to be copied. `peeked`: shown as help. `mended`: what the slip should have been.
+ * - `fixed`: typed after a slip. `shown`: to be copied. `peeked`: shown as help.
  * - `slot`: still to come. `ahead`: typed, but not checked yet.
  */
-type Look = "past" | "known" | "typed" | "fixed" | "shown" | "peeked" | "mended" | "slot" | "ahead" | "";
+type Look = "past" | "known" | "typed" | "fixed" | "shown" | "peeked" | "slot" | "ahead" | "";
 
 interface TapeProps {
     session: Session;
@@ -57,8 +56,6 @@ interface TapeProps {
     wrong: number | null;
     /** A group the player peeks at. */
     peeked?: Span | null;
-    /** The digit that broke a perfect pass. */
-    mended?: number | null;
 }
 
 /** Modes whose digits all have their place before they are typed. */
@@ -100,10 +97,9 @@ function Lines(props: TapeProps & { start: number }) {
     const isShort = isPrompt(props.session);
     const origin = isShort ? props.start - PROMPT - 1 : 0;
     const lineAt = (pos: number): number => lineOf(pos - origin);
-    const isPage = () => mode === "pass" && !(__DEV_UI__ && !isDesign("pass", "lines"));
-    const hasSlots = () => isPage() || STEPWISE.has(mode);
+    const hasSlots = STEPWISE.has(mode);
     /** Everything typed can be looked at again; the next key goes back to where it is typed. */
-    const scrolls = !hasSlots();
+    const scrolls = !hasSlots;
     const session = () => props.session;
     const next = () => Math.min(cursorOf(session()), props.pi.length);
     const ahead = (pos: number) => session().pending[pos - session().reached - 1]?.digit;
@@ -113,11 +109,8 @@ function Lines(props: TapeProps & { start: number }) {
     // The same place can be asked for again, and then only this time matters.
     const slips = createMemo(() => new Set(isShort ? session().missed : session().slips));
     const startLine = lineAt(props.start);
-    /** Five lines stay where they are in a perfect pass; in a lesson the line being typed keeps its height. */
-    const rollTo = () =>
-        isPage()
-            ? Math.max(38, (height() - 5 * LINE) / 2 + 12) - topOf(startLine)
-            : height() * 0.52 - LINE / 2 - topOf(current());
+    /** In a lesson the line being typed keeps its height. */
+    const rollTo = () => height() * 0.52 - LINE / 2 - topOf(current());
 
     /** Where the line being typed is seen. */
     const lineTop = () =>
@@ -166,10 +159,6 @@ function Lines(props: TapeProps & { start: number }) {
             return mode !== "learn" && slips().has(pos) ? "fixed" : "typed";
         }
 
-        if (pos === props.mended) {
-            return "mended";
-        }
-
         if ((to !== null && pos > to) || (pos === reached + 1 && props.wrong !== null)) {
             return "";
         }
@@ -182,7 +171,7 @@ function Lines(props: TapeProps & { start: number }) {
             return "shown";
         }
 
-        return within(pos, props.peeked) || within(pos, hint) ? "peeked" : hasSlots() ? "slot" : "";
+        return within(pos, props.peeked) || within(pos, hint) ? "peeked" : hasSlots ? "slot" : "";
     };
 
     /** What a finished line above looks like, if all its digits are alike. Then it needs none of its own for each. */
@@ -271,7 +260,6 @@ function Lines(props: TapeProps & { start: number }) {
         <div
             ref={tape}
             class={styles.tape}
-            data-page={isPage() || undefined}
             data-scrolls={scrolls || undefined}
             data-back={isBack() || undefined}
             style={

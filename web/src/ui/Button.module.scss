@@ -36,6 +36,10 @@
     padding: 0 10px;
     border-radius: var(--r-control);
     background: var(--key);
+
+    .main + & {
+        margin-top: 13px;
+    }
 }
 
 .quiet {

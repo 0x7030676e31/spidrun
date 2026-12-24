@@ -5,6 +5,8 @@ import { type PreviewServer, preview } from "vite";
 
 const BROWSERS = [process.env.CHROME_PATH, "/usr/bin/chromium", "/usr/bin/google-chrome"];
 
+const INTROS = ["learn", "pass", "checkpoint", "ranked", "mercy", "free", "review", "sequence"];
+
 export const DIGITS = readFileSync(
     resolve(import.meta.dirname, "../../core/data/pi-100k.txt"),
     "utf8",
@@ -40,12 +42,24 @@ export async function openSite(): Promise<Site> {
     };
 }
 
-/** Opens the app past the website's welcome. Page errors fail the test through `errors`. */
+/**
+ * Opens the app past the website's welcome. Page errors fail the test through `errors`.
+ * Runs begin right away, unless a test is about what is explained before the first ones.
+ */
 export async function openApp(
     site: Site,
     context: BrowserContext,
+    { explains = false } = {},
 ): Promise<{ page: Page; errors: string[] }> {
     const page = await context.newPage();
+
+    if (!explains) {
+        await page.addInitScript(
+            (ids) => localStorage.setItem("spidrun:intros", JSON.stringify(ids)),
+            INTROS,
+        );
+    }
+
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(site.url);

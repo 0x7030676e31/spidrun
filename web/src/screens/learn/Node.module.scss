@@ -227,10 +227,11 @@ button {
 
 .ring {
     position: absolute;
-    top: -14px;
-    left: -14px;
-    width: 98px;
-    height: 93px;
+    // A circle around the middle of the whole button, its base too.
+    top: calc(50% - 51px);
+    left: calc(50% - 51px);
+    width: 102px;
+    height: 102px;
     pointer-events: none;
 
     path {
@@ -238,7 +239,7 @@ button {
         stroke: var(--lock);
         stroke-linecap: round;
         stroke-linejoin: round;
-        stroke-width: 6.5;
+        stroke-width: 6.4;
     }
 
     .arc,

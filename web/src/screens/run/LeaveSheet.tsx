@@ -5,6 +5,7 @@ import { input } from "../../lib/settings";
 import { Button } from "../../ui/Button";
 import { KeysIcon, NextIcon } from "../../ui/icons";
 import { Sheet } from "../../ui/Sheet";
+import { Tile } from "../../ui/Tile";
 import { INPUT_NAMES, KeyboardOver } from "../profile/Keyboard";
 import rows from "../profile/Rows.module.scss";
 import styles from "./LeaveSheet.module.scss";
@@ -83,7 +84,9 @@ export function LeaveSheet(props: {
                 <Show when={props.mode !== "mercy"}>
                     <div class={`${rows.rows} ${styles.keyboard}`}>
                         <button type="button" onClick={() => setKeyboard(true)}>
-                            <KeysIcon />
+                            <Tile color="#1cb0f6">
+                                <KeysIcon />
+                            </Tile>
                             <span class={rows.two}>
                                 <b>Keyboard</b>
                                 <small>{INPUT_NAMES[input()]}</small>

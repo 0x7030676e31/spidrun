@@ -124,7 +124,7 @@ test("a quest finished by a run is claimed on its result, once", async () => {
     await page.keyboard.type("141592653589");
     await endRun(page);
 
-    const claim = button(page, "Claim 25");
+    const claim = button(page, "Claim 25 decimals");
 
     while (!(await page.getByText("Quest done!").isVisible())) {
         await page.mouse.click(5, 5);

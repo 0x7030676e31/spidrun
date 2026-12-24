@@ -7,6 +7,7 @@ import { heatOf } from "../../lib/heat";
 import { comeIn } from "../../lib/motion";
 import { Button } from "../../ui/Button";
 import { BarsIcon, NextIcon } from "../../ui/icons";
+import { Tile } from "../../ui/Tile";
 import scroll from "../home/Page.module.scss";
 import { PageHead } from "../profile/PageHead";
 import rows from "../profile/Rows.module.scss";
@@ -92,7 +93,9 @@ export function Streak(props: StreakProps) {
                 </section>
                 <div class={rows.rows}>
                     <button type="button" onClick={() => props.onStats()}>
-                        <BarsIcon />
+                        <Tile color="#12aa96">
+                            <BarsIcon />
+                        </Tile>
                         <b class={rows.two}>All your days</b>
                         <NextIcon />
                     </button>

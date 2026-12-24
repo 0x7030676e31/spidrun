@@ -240,6 +240,7 @@ test("what the old app kept is cleared, and its player still skips the website's
 
     expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual([
         "seeded",
+        "spidrun:intros",
         "spidrun:visited",
     ]);
 });
@@ -279,14 +280,12 @@ describe("learning", () => {
         await page.getByText("of 100").waitFor();
         await type(page, 101, 140);
         await miss(page, 141);
-        await page.getByRole("heading", { name: "Digit 141 is" }).waitFor();
-        await button(page, "Try again").click();
-        await page.getByText("Best 40").waitFor();
-        // The wrong digit is gone before the digits go back.
-        await expect.poll(() => page.locator("[data-caret]").textContent()).toBe("");
-        await page.waitForTimeout(450);
+        await page.getByRole("heading", { name: "40 of 100" }).waitFor();
+        await page.getByText("Digit 141 is").waitFor();
+        await pastResult(page, "Try again");
+        await page.getByText("of 100, best 40").waitFor();
         await type(page, 101, 200);
-        await page.getByRole("heading", { name: "Bronze!" }).waitFor();
+        await page.getByRole("heading", { name: "Chunk 2 learned!" }).waitFor();
         await pastResult(page);
         await page.getByText("2 of 10 chunks learned").waitFor();
 
@@ -479,6 +478,16 @@ test("every screen fits small and large windows", async () => {
     await button(page, "Settings").click();
     await page.waitForTimeout(400);
     await check("settings");
+    await page.getByRole("button", { name: /^How it works/ }).click();
+    await page.waitForTimeout(400);
+    await check("how it works");
+    await page.getByRole("button", { name: /^Checkpoints/ }).click();
+    await page.waitForTimeout(500);
+    await check("slides");
+    await button(page, "Close").click();
+    await page.getByRole("button", { name: /^Checkpoints/ }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
     await page.getByRole("button", { name: /^Keyboard/ }).click();
     await page.waitForTimeout(400);
     await page.getByRole("radio", { name: "Large" }).click();
@@ -507,7 +516,7 @@ test("every screen fits small and large windows", async () => {
     await miss(page, 141);
     await page.waitForTimeout(700);
     await check("slip");
-    await page.keyboard.press("Escape");
+    await pastResult(page, "Not now");
     await toRanked(page);
     await button(page, "Start a run").click();
     await page.waitForTimeout(300);
