@@ -78,6 +78,9 @@ const PILE: readonly (readonly [number, number, number])[] = [
     [99, 52, -0.2],
 ];
 
+/** How far it sinks until the front of the chest hides all of it. */
+const PILE_DEEP = 20;
+
 /** The lid is up and the light is out before the first coin flies, in ms. */
 export const COINS_AFTER = 380;
 
@@ -456,9 +459,9 @@ export function chestScene(
         c.fillStyle = glow;
         c.fillRect(14, 36, 92, 26);
 
-        for (const [x, y, turn] of PILE) {
+        for (const [x, y, turn] of pile > 0 ? PILE : []) {
             c.save();
-            c.translate(x, y + (1 - pile) * 12);
+            c.translate(x, y + (1 - pile) * PILE_DEEP);
             c.rotate(turn);
             c.drawImage(coinArt, -8, -8, 16, 16);
             c.restore();
@@ -637,7 +640,7 @@ export function chestScene(
     /** Gold dust keeps drifting up from the whole mouth of an open chest. */
     const shine = (dt: number, now: number): void => {
         light += (0.85 + 0.08 * Math.sin(now / 420) - light) * Math.min(1, dt * 9);
-        pile = Math.max(0.3, pile - dt * 1.1);
+        pile = Math.max(0, pile - dt * 1.1);
         dust += dt;
 
         if (dust > 0.16 && !isLeaving) {
@@ -774,7 +777,7 @@ export function chestScene(
             isOpen = true;
 
             if (calm) {
-                [lid, drop, light, pile] = [LID_OPEN, 11, 0.85, 0.3];
+                [lid, drop, light, pile] = [LID_OPEN, 11, 0.85, 0];
                 paint();
                 return Promise.resolve();
             }

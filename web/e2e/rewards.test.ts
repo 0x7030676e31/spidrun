@@ -144,6 +144,47 @@ test("a quest finished by a run is claimed on its result, once", async () => {
     expect(errors).toEqual([]);
 });
 
+test("quests from the days before are claimed together, and the player stays on the page", async () => {
+    const { page, errors } = await openApp(site, context);
+    await playOnce(page);
+    const yesterday = addDays(await today(page), -1);
+    const run: Run = {
+        id: "yesterday",
+        mode: "ranked",
+        day: yesterday,
+        at: Date.now() - 86_400_000,
+        from: 1,
+        to: 200,
+        ms: 60_000,
+        slips: [],
+        splits: [],
+        goal: null,
+        earned: [[1, 200]],
+        clean: [[1, 200]],
+        aided: [],
+        bonus: [],
+        learned: [],
+        checkpoints: [],
+        xp: 0,
+        coins: 0,
+    };
+    await put(page, "runs", [run]);
+    await earn(page, [
+        { ...(await quests(page, "run:100", "row:200", "digits:20")), id: `quests:${yesterday}` },
+    ]);
+
+    await page.getByText("Finished earlier").waitFor();
+    await button(page, "Claim").first().click();
+    await page.getByText("Finished earlier").waitFor({ state: "detached" });
+    await page.waitForTimeout(600);
+    expect(await page.getByRole("heading", { name: "Quests" }).isVisible()).toBe(true);
+    expect(await page.getByRole("dialog").count()).toBe(0);
+
+    await toInventory(page);
+    await page.getByRole("button", { name: /^Open/ }).first().waitFor();
+    expect(errors).toEqual([]);
+});
+
 test("a quest is swapped for another one, and stays swapped", async () => {
     const { page, errors } = await openApp(site, context);
     await playOnce(page);

@@ -8,6 +8,7 @@ const FRAMES = 30;
 const AIR = 2.6;
 const FALL = 430;
 const LONG = 1400;
+const EDGE = 12;
 
 /** Digits thrown out of the middle of `el`, and words that rise out of it, if any. They live on after it is gone. */
 export function burst(el: Element, words = "", color = "#ffc21a"): void {
@@ -60,5 +61,10 @@ export function burst(el: Element, words = "", color = "#ffc21a"): void {
         { duration: 1200, fill: "forwards", easing: "ease-out" },
     );
     (el.closest("dialog") ?? document.body).append(holder);
+
+    // Long words beside the edge of the screen move in until all of them can be read.
+    const half = label.offsetWidth / 2 + EDGE;
+    const middle = left + width / 2;
+    label.style.marginLeft = `${Math.max(half, Math.min(innerWidth - half, middle)) - middle}px`;
     setTimeout(() => holder.remove(), LONG);
 }

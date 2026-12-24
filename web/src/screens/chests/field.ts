@@ -48,44 +48,33 @@ function circle(far: number, size: number, alpha: number, speed: number): Circle
     return { far, size, alpha, speed, many: Math.floor((FULL * far) / (DIGIT * size)) };
 }
 
-/** Always circles. What tells the chests apart is how many, how close, how large and which way they turn. */
+/**
+ * Always circles, and the better the chest, the more of everything: one circle more each time, brighter, turning faster,
+ * reaching farther out and growing larger on the way.
+ */
 const CIRCLES: Record<Tier, readonly Circle[]> = {
-    // Even, one way and the other.
-    plain: [
-        circle(114, 1, 0.2, 0.035),
-        circle(154, 1, 0.16, -0.035),
-        circle(194, 1, 0.12, 0.035),
-        circle(234, 1, 0.08, -0.035),
-    ],
-    // Two bands of two.
-    silver: [
-        circle(112, 0.95, 0.25, 0.05),
-        circle(133, 0.95, 0.21, 0.05),
-        circle(192, 0.95, 0.17, -0.04),
-        circle(213, 0.95, 0.13, -0.04),
-    ],
-    // Larger and larger, all one way.
+    plain: [circle(122, 0.95, 0.15, 0.02), circle(158, 0.95, 0.1, -0.02)],
+    silver: [circle(116, 0.95, 0.21, 0.035), circle(146, 1, 0.17, -0.032), circle(180, 1.05, 0.12, 0.03)],
     gold: [
-        circle(108, 0.8, 0.28, 0.07),
-        circle(137, 1.1, 0.24, 0.055),
-        circle(178, 1.55, 0.19, 0.04),
-        circle(236, 2.1, 0.13, 0.03),
+        circle(111, 0.95, 0.28, 0.055),
+        circle(137, 1.05, 0.24, -0.05),
+        circle(169, 1.2, 0.2, 0.045),
+        circle(208, 1.4, 0.15, -0.04),
     ],
-    // Fine and close, like the cuts of a gem.
     prism: [
-        circle(106, 0.78, 0.3, 0.09),
-        circle(127, 0.78, 0.26, -0.075),
-        circle(148, 0.78, 0.22, 0.065),
-        circle(169, 0.78, 0.18, -0.055),
-        circle(190, 0.78, 0.14, 0.05),
+        circle(108, 0.9, 0.36, 0.08),
+        circle(132, 1, 0.32, -0.072),
+        circle(161, 1.2, 0.27, 0.064),
+        circle(197, 1.45, 0.22, -0.056),
+        circle(242, 1.75, 0.17, 0.048),
     ],
-    // One large circle between two fine bands.
     crown: [
-        circle(106, 0.78, 0.26, -0.06),
-        circle(125, 0.78, 0.26, -0.06),
-        circle(163, 1.9, 0.32, 0.05),
-        circle(203, 0.78, 0.18, -0.045),
-        circle(222, 0.78, 0.14, -0.045),
+        circle(106, 0.9, 0.46, 0.11),
+        circle(129, 1, 0.42, -0.1),
+        circle(157, 1.25, 0.37, 0.088),
+        circle(193, 1.6, 0.32, -0.076),
+        circle(240, 2.05, 0.26, 0.064),
+        circle(302, 2.6, 0.2, -0.052),
     ],
 };
 
@@ -185,7 +174,7 @@ export function digitField(
         }
 
         // The same for a whole circle, so it stays one on the way.
-        const way = part(now - since, LATER * Math.min(4, line), CHANGE - 4 * LATER);
+        const way = part(now - since, LATER * Math.min(5, line), CHANGE - 5 * LATER);
         const k = smooth(way);
         // Those that go make room before the others close up, and those that come wait until there is some.
         const shown = smooth(

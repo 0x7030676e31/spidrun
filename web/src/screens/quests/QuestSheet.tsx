@@ -33,7 +33,7 @@ const FAILED: Record<Exclude<Reply, "done">, string> = {
     away: "No connection, so nothing was swapped.",
 };
 
-interface QuestSheetProps extends Omit<QuestActions, "onClaim"> {
+interface QuestSheetProps extends Omit<QuestActions, "onClaim" | "onClaimAll"> {
     quest: Quest | null;
     coins: number;
     lesson: Activity;

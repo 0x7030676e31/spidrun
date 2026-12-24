@@ -98,8 +98,9 @@ export function Learn(props: LearnProps) {
     const [open, setOpen] = createSignal<Pressed | null>(null);
     const [listing, setListing] = createSignal(false);
     const [editing, setEditing] = createSignal<number | null>(null);
-    // The ring first shows the sections as they were, and then fills up to what is done now.
-    const [caught, setCaught] = createSignal(news === null);
+    // The ring first shows the sections as they were, and then fills up to what is done now. The page that offered the
+    // perfect pass has already shown the last one, so then it is simply whole.
+    const [caught, setCaught] = createSignal(news === null || untrack(next).kind === "pass");
     const bubble = linger(open, 135);
     const units = () => shownUnits(at());
 
@@ -278,7 +279,7 @@ export function Learn(props: LearnProps) {
                         ref={rho}
                         type="button"
                         class={styles.rho}
-                        style={{ top: `${stopTop(at()) - 6}px`, "--x": `${besideX(at())}px` }}
+                        style={{ top: `${stopTop(at()) - 4}px`, "--x": `${besideX(at())}px` }}
                         aria-label="Rho"
                         aria-expanded={open() === "rho"}
                         onClick={() => {

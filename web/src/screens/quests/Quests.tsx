@@ -14,7 +14,9 @@ import styles from "./Quests.module.scss";
 
 /** What can be done with quests. */
 export interface QuestActions {
-    onClaim: (quests: readonly Quest[]) => void;
+    onClaim: (quest: Quest) => void;
+    /** Takes what several pay. Their chests go to the others that wait. */
+    onClaimAll: (quests: readonly Quest[]) => void;
     swapFor: (quest: Quest) => Swap | null;
     onSwap: (quest: Quest, swap: Swap) => Promise<Reply>;
 }
@@ -36,17 +38,11 @@ export function Quests(props: QuestsProps) {
         <section class={styles.quests}>
             <h2>Quests</h2>
             <Unfold when={quests().earlier.length > 0 ? quests().earlier : null}>
-                {(earlier) => <Earlier quests={earlier()} onClaim={props.onClaim} />}
+                {(earlier) => <Earlier quests={earlier()} onClaim={props.onClaimAll} />}
             </Unfold>
             <ul class={styles.list}>
                 <Index each={quests().today}>
-                    {(quest) => (
-                        <QuestRow
-                            quest={quest()}
-                            onClaim={(one) => props.onClaim([one])}
-                            onOpen={setLooking}
-                        />
-                    )}
+                    {(quest) => <QuestRow quest={quest()} onClaim={props.onClaim} onOpen={setLooking} />}
                 </Index>
             </ul>
             <QuestSheet
@@ -63,7 +59,7 @@ export function Quests(props: QuestsProps) {
     );
 }
 
-function Earlier(props: { quests: readonly Quest[]; onClaim: QuestActions["onClaim"] }) {
+function Earlier(props: { quests: readonly Quest[]; onClaim: QuestActions["onClaimAll"] }) {
     return (
         <div class={styles.earlier} style={{ "--quest": "#ffb000" }}>
             <div>

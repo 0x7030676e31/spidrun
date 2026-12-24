@@ -62,6 +62,43 @@ test("choosing something doesn't bring the whole page in again", async () => {
     expect(errors).toEqual([]);
 });
 
+test("the trail over the keys fades where it is after the last digit, and doesn't run over them again", async () => {
+    const { page, errors } = await openApp(site, context);
+    await button(page, "Start from the beginning").click();
+    await page.locator("div:has(> [data-digit]) > svg line").first().waitFor({ state: "attached" });
+    await type(page, 1, 4);
+
+    /** What the trail looks like in each frame of its fading. */
+    const fading = page.evaluate(
+        () =>
+            new Promise<string[]>((resolve) => {
+                const looks: string[] = [];
+                const start = performance.now();
+
+                const look = (now: number): void => {
+                    const trail = document.querySelector("div:has(> [data-digit]) > svg[data-going]");
+
+                    if (trail) {
+                        looks.push([...trail.querySelectorAll("line")].map((line) => line.outerHTML).join());
+                    }
+
+                    if (now - start < 2000) {
+                        requestAnimationFrame(look);
+                    } else {
+                        resolve(looks);
+                    }
+                };
+
+                requestAnimationFrame(look);
+            }),
+    );
+    await type(page, 5, 5);
+    const looks = await fading;
+    expect(looks.length).toBeGreaterThan(0);
+    expect(new Set(looks).size).toBe(1);
+    expect(errors).toEqual([]);
+});
+
 test("the greeting plays once, not again on the way back to it", async () => {
     const { page, errors } = await openApp(site, context);
     await button(page, "Start from the beginning").waitFor();

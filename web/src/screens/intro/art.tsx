@@ -1,10 +1,14 @@
 import type { PiDigits } from "@spidrun/core";
-import { createSignal, For, type JSX, onCleanup, onMount } from "solid-js";
+import { batch, createSignal, For, type JSX, onCleanup, onMount, Show, useContext } from "solid-js";
 
-import { isCalm } from "../../lib/motion";
+import { ORDERS, PAD, type Pad } from "../../lib/keypadPath";
+import { isCalm, wait } from "../../lib/motion";
 import { padLook } from "../../lib/settings";
 import { Medal } from "../../ui/Medal";
+import { Wearing } from "../../ui/Rho";
+import { keyColors } from "../../ui/wearArt";
 import { CheckpointFace, ChunkFace } from "../learn/Node";
+import { Guide } from "../run/Guide";
 import { Hearts } from "../run/Hearts";
 import styles from "./art.module.scss";
 
@@ -23,6 +27,30 @@ function later(ms = LOOK): () => boolean {
     return isOver;
 }
 
+/** From one typed digit to the next, and how long all places are seen empty before the first, in ms. */
+const KEY_EVERY = 190;
+const FIRST_KEY = 620;
+
+/** How many of `many` digits have been typed by now, one after another. */
+function typing(many: number): () => number {
+    const [typed, setTyped] = createSignal(isCalm() ? many : 0);
+
+    onMount(() => {
+        if (typed() === many) {
+            return;
+        }
+
+        let timer = setTimeout(function type() {
+            if (setTyped(typed() + 1) < many) {
+                timer = setTimeout(type, KEY_EVERY);
+            }
+        }, FIRST_KEY);
+        onCleanup(() => clearTimeout(timer));
+    });
+
+    return typed;
+}
+
 interface LineProps {
     /** Digits that are there already. */
     before?: string;
@@ -30,71 +58,152 @@ interface LineProps {
     typed?: string;
     /** A wrong one at the end. */
     wrong?: string;
-    /** Digits to copy. */
-    shown?: string;
-    /** Places still empty. */
+    /** Places still empty after that. */
     slots?: number;
+    /** Shows the digits to type before they are typed, for copying them. */
+    copied?: boolean;
+    /** How many are typed. Left out, they come by themselves. */
+    at?: number;
 }
 
-/** Digits the way they look while typing. */
+/** Digits the way they look while typing: all places come in first, and then the digits take them. */
 export function Line(props: LineProps) {
-    const typed = () => [...(props.typed ?? "")];
+    const before = [...(props.before ?? "")];
+    const typed = [...(props.typed ?? ""), ...(props.wrong ?? "")];
+    const places = [...typed, ...Array.from({ length: props.slots ?? 0 }, () => null)];
+    const isWrong = (i: number): boolean => props.wrong !== undefined && i === typed.length - 1;
+    const byItself = props.at === undefined ? typing(typed.length) : null;
+    const at = () => byItself?.() ?? props.at ?? 0;
 
     return (
         <p class={styles.line}>
-            <For each={[...(props.before ?? "")]}>{(digit) => <i data-look="before">{digit}</i>}</For>
-            <For each={typed()}>
+            <For each={before}>
                 {(digit, i) => (
-                    <i data-look="typed" style={{ "--i": i() }}>
-                        {digit}
+                    <i style={{ "--i": i() }}>
+                        <b data-look="before">{digit}</b>
                     </i>
                 )}
             </For>
-            {props.wrong && (
-                <i data-look="wrong" style={{ "--i": typed().length }}>
-                    {props.wrong}
-                </i>
-            )}
-            <For each={[...(props.shown ?? "")]}>{(digit) => <i data-look="shown">{digit}</i>}</For>
-            <For each={Array.from({ length: props.slots ?? 0 })}>{() => <i data-look="slot" />}</For>
+            <For each={places}>
+                {(digit, i) => (
+                    <i
+                        style={{ "--i": before.length + i() }}
+                        data-next={(i() === at() && !isWrong(i() - 1)) || undefined}
+                    >
+                        <Show when={digit !== null && (props.copied || i() < at())} fallback={<u />}>
+                            <b
+                                data-look={
+                                    i() >= at()
+                                        ? "shown"
+                                        : isWrong(i())
+                                          ? "wrong"
+                                          : props.copied
+                                            ? "copied"
+                                            : "typed"
+                                }
+                            >
+                                {digit}
+                            </b>
+                        </Show>
+                    </i>
+                )}
+            </For>
         </p>
     );
 }
 
-const KEY = 44;
-const STEP = 54;
+/** The whole way is seen this long before the keys are pressed, then a key every so often, then it starts over. In ms. */
+const WHOLE_FOR = 2600;
+const PRESS_EVERY = 520;
+const DONE_FOR = 1500;
+const HELD_FOR = 130;
 
-/** The keypad with the way `digits` go over it. */
-export function KeyPath(props: { digits: string }) {
-    const rows = padLook().order === "phone" ? ["123", "456", "789"] : ["789", "456", "123"];
-    const keys = rows.flatMap((row, y) =>
-        [...row].map((digit, x) => ({ digit, x: x * STEP + KEY / 2, y: y * STEP + KEY / 2 })),
-    );
-    const way = [...props.digits].flatMap((digit) => keys.filter((key) => key.digit === digit));
+/** A group being copied: the way over the keys, drawn as in a lesson, and the digits as they are typed. */
+export function Copying(props: { digits: string }) {
+    const [at, setAt] = createSignal(0);
+    const [isWhole, setWhole] = createSignal(true);
+    const [held, setHeld] = createSignal<string | null>(null);
+
+    onMount(() => {
+        let isOver = false;
+
+        const show = async (): Promise<void> => {
+            while (!isOver) {
+                await wait(WHOLE_FOR);
+                setWhole(false);
+                await wait(PRESS_EVERY);
+
+                for (const [i, digit] of [...props.digits].entries()) {
+                    batch(() => {
+                        setAt(i + 1);
+                        setHeld(digit);
+                    });
+                    await wait(HELD_FOR);
+                    setHeld(null);
+                    await wait(PRESS_EVERY - HELD_FOR);
+                }
+
+                await wait(DONE_FOR);
+                batch(() => {
+                    setAt(0);
+                    setWhole(true);
+                });
+            }
+        };
+
+        // With less motion there is no waiting either, and the whole way says it all.
+        if (!isCalm()) {
+            void show();
+        }
+
+        onCleanup(() => {
+            isOver = true;
+        });
+    });
 
     return (
-        <svg
-            class={styles.keys}
-            aria-hidden="true"
-            viewBox={`-3 -3 ${2 * STEP + KEY + 6} ${2 * STEP + KEY + 10}`}
-        >
-            <For each={keys}>
-                {({ digit, x, y }) => (
-                    <g data-on={props.digits.includes(digit) || undefined}>
-                        <rect x={x - KEY / 2} y={y - KEY / 2 + 4} width={KEY} height={KEY} rx="11" />
-                        <rect x={x - KEY / 2} y={y - KEY / 2} width={KEY} height={KEY} rx="11" />
-                    </g>
+        <>
+            <Line typed={props.digits} copied at={at()} />
+            <Keys digits={props.digits} at={at()} whole={isWhole()} held={held()} />
+        </>
+    );
+}
+
+/** The three upper rows of the player's keypad. */
+function Keys(props: { digits: string; at: number; whole: boolean; held: string | null }) {
+    const wearing = useContext(Wearing);
+    const pad: Pad = {
+        width: PAD.width,
+        height: PAD.height,
+        pitch: PAD.pitch,
+        order: ORDERS[padLook().order],
+        zero: "middle",
+    };
+    const isOnWay = (digit: string) =>
+        props.whole ? props.digits.includes(digit) : props.digits.charAt(props.at) === digit;
+
+    return (
+        <div class={styles.keys} style={keyColors(wearing().keys)}>
+            <For each={[...pad.order]}>
+                {(digit) => (
+                    <i
+                        data-way={isOnWay(digit) || undefined}
+                        data-whole={props.whole || undefined}
+                        data-held={props.held === digit || undefined}
+                    />
                 )}
             </For>
-            <path d={`M${way.map(({ x, y }) => `${x} ${y}`).join("L")}`} pathLength="1" />
-            <For each={keys}>
-                {({ digit, x, y }) => (
-                    <text x={x} y={y + 7}>
-                        {digit}
-                    </text>
-                )}
-            </For>
-        </svg>
+            <div>
+                <Guide
+                    digits={props.digits}
+                    at={props.at}
+                    whole={props.whole}
+                    walking={false}
+                    pad={pad}
+                    going={false}
+                />
+            </div>
+        </div>
     );
 }
 

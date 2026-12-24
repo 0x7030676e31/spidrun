@@ -57,18 +57,23 @@ function noteOf(loot: Loot, freezes: number): string {
     }
 }
 
+/** What the player has after the reward at `i`: two freezes from one chest are the first and the second. */
+export function freezesAt(all: readonly Loot[], i: number, inTheEnd: number): number {
+    return all.slice(i + 1).reduce((left, loot) => left - (loot.kind === "freeze" ? loot.many : 0), inTheEnd);
+}
+
 /** Rewards, each the same size: a picture, a name and one small line. */
 export function LootTiles(props: { loot: readonly Loot[]; freezes: number }) {
     return (
         <ul class={styles.loot}>
             <For each={props.loot}>
-                {(loot) => (
+                {(loot, i) => (
                     <li>
                         <span class={styles.art} data-art>
                             <LootArt loot={loot} />
                         </span>
                         <b>{lootName(loot)}</b>
-                        <small>{noteOf(loot, props.freezes)}</small>
+                        <small>{noteOf(loot, freezesAt(props.loot, i(), props.freezes))}</small>
                     </li>
                 )}
             </For>

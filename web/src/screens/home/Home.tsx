@@ -255,6 +255,7 @@ export function Home(props: HomeProps) {
                                 invites={props.invites}
                                 onInvited={props.onInvited}
                                 onClaim={props.onClaim}
+                                onClaimAll={props.onClaimAll}
                                 swapFor={props.swapFor}
                                 onSwap={props.onSwap}
                                 onStart={props.onStart}

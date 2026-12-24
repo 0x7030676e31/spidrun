@@ -1,4 +1,5 @@
 import type { PiDigits } from "@spidrun/core";
+import { batch } from "solid-js";
 
 import type { Account } from "../account/account";
 
@@ -37,6 +38,28 @@ function tap(key: string): void {
 
 export function stopTyping(): void {
     turn++;
+}
+
+/** So many at a time that the screen only shows every few hundredth of them. */
+const AT_ONCE = 500;
+
+/** A free practice of this many digits from the first one on, typed as fast as the device can, for the XP. */
+export async function typeALot(account: Account, pi: PiDigits, many: number): Promise<void> {
+    const mine = ++turn;
+    account.begin({ mode: "free", after: 0, aim: null });
+
+    for (let typed = 0; typed < many && mine === turn; typed += AT_ONCE) {
+        batch(() => {
+            for (let i = typed + 1; i <= Math.min(many, typed + AT_ONCE); i++) {
+                account.type(pi.at(i));
+            }
+        });
+        await pause(0);
+    }
+
+    if (mine === turn) {
+        await account.end();
+    }
 }
 
 /** Types into the open session until it is done, over, or something else is asked for. */

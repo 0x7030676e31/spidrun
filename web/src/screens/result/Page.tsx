@@ -14,15 +14,13 @@ const READY = 620;
 interface PageProps extends ResultProps {
     words: PageWords;
     art: JSX.Element;
-    /** It is about what comes next, so it doesn't say how the session went. */
-    isNext?: boolean;
 }
 
 /** A result in a few words under a picture. */
 export function Page(props: PageProps) {
     let art!: HTMLDivElement;
     let words!: HTMLDivElement;
-    let facts: HTMLDivElement | undefined;
+    let facts!: HTMLDivElement;
     const [ready, setReady] = createSignal(isCalm());
 
     onMount(() => {
@@ -39,11 +37,7 @@ export function Page(props: PageProps) {
         }
 
         comeIn(words, 260);
-
-        if (facts) {
-            comeIn(facts, 420);
-        }
-
+        comeIn(facts, 420);
         feedback("score");
         const timer = setTimeout(() => setReady(true), READY);
         onCleanup(() => clearTimeout(timer));
@@ -67,11 +61,9 @@ export function Page(props: PageProps) {
                     <p>{props.words.text}</p>
                     <Show when={props.words.note}>{(note) => <p class={styles.note}>{note()}</p>}</Show>
                 </div>
-                <Show when={!props.isNext}>
-                    <div ref={facts} class={styles.facts}>
-                        <Facts outcome={props.outcome} />
-                    </div>
-                </Show>
+                <div ref={facts} class={styles.facts}>
+                    <Facts outcome={props.outcome} />
+                </div>
             </div>
             <Actions {...props} ready={ready()} />
         </main>

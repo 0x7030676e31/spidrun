@@ -3,6 +3,8 @@ import { createUniqueId, Index, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { isBright, metalStyle } from "../../lib/medalLook";
+import { isCalm } from "../../lib/motion";
+import { whenChanged } from "../../lib/whenChanged";
 import type { StopState } from "./layout";
 import styles from "./Node.module.scss";
 
@@ -23,9 +25,10 @@ export function partsOf(plans: Plans, chunk: number, done: (groups: readonly Spa
     }));
 }
 
+/** Light falling across the face, in two bands. */
 const Shine = () => (
-    <svg class={styles.shine} viewBox="0 0 70 57" aria-hidden="true">
-        <path d="M10 38C2 24 14 5 36 5q8 0 3 5L14 38q-2 3-4 0zM52 10q2-1 4 1l4 6q2 3-1 5L30 49q-3 3-7 2-8-2-4-6z" />
+    <svg class={styles.shine} viewBox="0 0 72 64" aria-hidden="true">
+        <path d="M-6 44L42 -4H62L14 44L-6 64ZM18 64L70 12V24L30 64Z" />
     </svg>
 );
 
@@ -33,6 +36,8 @@ interface FaceProps {
     state: StopState;
     /** Around the chunk being learned. */
     parts?: readonly Part[];
+    /** Keeps the sections apart even when all are done, so they can come together later. */
+    apart?: boolean;
 }
 
 /** A learned chunk has its medal as a rim, and the last medal all over. */
@@ -48,7 +53,7 @@ export function ChunkFace(props: FaceProps & { chunk: number; medal?: MedalId })
             data-bright={isBright(medal() ?? "bronze") || undefined}
             style={medal() && metalStyle(medal() ?? "bronze")}
         >
-            <Show when={props.parts}>{(parts) => <Ring parts={parts()} />}</Show>
+            <Show when={props.parts}>{(parts) => <Ring parts={parts()} apart={props.apart} />}</Show>
             <span class={styles.disc}>
                 <Show when={props.state !== "locked"}>
                     <Shine />
@@ -87,9 +92,11 @@ export function CheckpointFace(props: FaceProps & { index: number }) {
 }
 
 const MIDDLE = 50;
-const RADIUS = 46;
+const RADIUS = 47;
 /** Half of what is between two arcs, with their round ends in it. */
-const HALF_GAP = 0.17;
+const HALF_GAP = 0.15;
+/** Once the last section has filled its arc, the ends of all of them meet. In ms, like the transition of `--arc-gap`. */
+const MEET = 960;
 
 /** From one angle to another, clockwise from the top. */
 function arcPath(from: number, to: number): string {
@@ -101,8 +108,13 @@ function arcPath(from: number, to: number): string {
     return `M${a}A${RADIUS} ${RADIUS} 0 ${to - from > Math.PI ? 1 : 0} 1 ${b}`;
 }
 
-/** An arc for each section, as long as its digits. Once all are done the gaps close. */
-function Ring(props: { parts: readonly Part[] }) {
+/**
+ * An arc for each section, as long as its digits. When the last of them is done they grow into each other. A ring that is
+ * whole from the start is simply there.
+ */
+function Ring(props: { parts: readonly Part[]; apart?: boolean }) {
+    let ring!: SVGSVGElement;
+    const isWhole = () => !props.apart && props.parts.every(({ done }) => done === 1);
     const arcs = () => {
         const whole = props.parts.reduce((sum, { digits }) => sum + digits, 0);
         let at = 0;
@@ -110,22 +122,49 @@ function Ring(props: { parts: readonly Part[] }) {
         return props.parts.map(({ digits, done }) => {
             const from = at;
             at += (2 * Math.PI * digits) / whole;
-            const gap = props.parts.length > 1 ? Math.min(HALF_GAP, 0.3 * (at - from)) : 0.001;
+            const long = at - from;
+            const gap = props.parts.length > 1 ? Math.min(HALF_GAP / long, 0.3) : 0;
 
-            return { done, path: arcPath(from + gap, at - gap), join: arcPath(at - gap, at + gap) };
+            // An arc can't end where it starts, so a section that is all of the ring stops just short of it.
+            return { done, gap, path: arcPath(from, Math.min(at, from + 2 * Math.PI - 0.001)) };
         });
     };
-    const isWhole = () => props.parts.every(({ done }) => done === 1);
+
+    whenChanged(isWhole, (isNow) => {
+        if (isNow && !isCalm()) {
+            ring.animate(
+                [
+                    { transform: "none", easing: "ease-out" },
+                    { transform: "scale(1.09)", offset: 0.36, easing: "ease-in-out" },
+                    { transform: "scale(0.985)", offset: 0.7, easing: "ease-in-out" },
+                    { transform: "none" },
+                ],
+                { duration: 460, delay: MEET - 40 },
+            );
+        }
+    });
 
     return (
-        <svg class={styles.ring} viewBox="0 0 100 100" data-whole={isWhole() || undefined} aria-hidden="true">
-            <Index each={arcs()}>{(arc) => <path d={arc().path} />}</Index>
+        <svg
+            ref={ring}
+            class={styles.ring}
+            viewBox="0 0 100 100"
+            data-whole={isWhole() || undefined}
+            aria-hidden="true"
+        >
+            <Index each={arcs()}>
+                {(arc) => <path d={arc().path} pathLength="1" style={{ "--arc-gap": arc().gap }} />}
+            </Index>
             <Index each={arcs()}>
                 {(arc) => (
-                    <path class={styles.arc} d={arc().path} pathLength="1" style={{ "--done": arc().done }} />
+                    <path
+                        class={styles.arc}
+                        d={arc().path}
+                        pathLength="1"
+                        style={{ "--arc-done": arc().done, "--arc-gap": isWhole() ? 0 : arc().gap }}
+                    />
                 )}
             </Index>
-            <Index each={arcs()}>{(arc) => <path class={styles.join} d={arc().join} pathLength="1" />}</Index>
         </svg>
     );
 }

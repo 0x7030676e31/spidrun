@@ -2,9 +2,10 @@ import type { PiDigits } from "@spidrun/core";
 import { createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js";
 
 import type { Account } from "../account/account";
+import { count } from "../lib/format";
 import { CloseIcon } from "../ui/icons";
 import { openModal } from "../ui/openModal";
-import { stopTyping, type Typing, typeAlong } from "./autopilot";
+import { stopTyping, type Typing, typeALot, typeAlong } from "./autopilot";
 import styles from "./DevTools.module.scss";
 import { DESIGNS, type DesignId, isDesign, pickDesign } from "./designs";
 import { LOOKS, type LookId, lookOf, pickLook } from "./look";
@@ -122,7 +123,25 @@ function Panel(props: DevToolsProps & { onClose: () => void }) {
                 </button>
             </header>
             <div class={styles.body}>
-                <Show when={isTyping()}>
+                <Show
+                    when={isTyping()}
+                    fallback={
+                        <Group name="Type a lot for me, for the XP">
+                            <For each={[1000, 10_000, 50_000]}>
+                                {(many) => (
+                                    <Chip
+                                        onPress={() => {
+                                            props.onClose();
+                                            void typeALot(account, props.pi, many);
+                                        }}
+                                    >
+                                        {count(many)} digits
+                                    </Chip>
+                                )}
+                            </For>
+                        </Group>
+                    }
+                >
                     <Group name="Type for me">
                         <Chip onPress={() => type({ to: 5 })}>5 digits</Chip>
                         <Chip onPress={() => type({ to: 25 })}>25 digits</Chip>

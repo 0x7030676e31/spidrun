@@ -75,6 +75,19 @@ export function Keypad(props: KeypadProps) {
     const guide = () => props.guide ?? null;
     const { at, walking } = useWalk(guide);
     const way = linger(() => guide()?.digits ?? null, 180);
+    /** Once there is nothing to lead to, the marker fades out where it is. After the last digit it is done. */
+    const lead = createMemo(
+        (before: { at: number; of: number }) => {
+            const digits = guide()?.digits;
+
+            if (digits !== undefined) {
+                return { at: at(), of: digits.length };
+            }
+
+            return before.at === before.of - 1 ? { ...before, at: before.of } : before;
+        },
+        { at: 0, of: 0 },
+    );
     const isWhole = () => Boolean(guide()?.whole) && at() === 0;
     const next = () => guide()?.digits.charAt(at()) || null;
     const isOnWay = (digit: number | Tool) => isWhole() && Boolean(guide()?.digits.includes(String(digit)));
@@ -148,7 +161,7 @@ export function Keypad(props: KeypadProps) {
                 {(digits) => (
                     <Guide
                         digits={digits}
-                        at={way.going() ? digits.length : at()}
+                        at={lead().at}
                         whole={isWhole()}
                         walking={walking()}
                         pad={pad()}

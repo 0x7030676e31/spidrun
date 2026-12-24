@@ -4,7 +4,7 @@ import type { JSX } from "solid-js";
 import { count } from "../../lib/format";
 import type { IntroId } from "../../lib/intros";
 import { EyeIcon } from "../../ui/icons";
-import { Bronze, digitsFrom, Gate, KeyPath, Line, Lives, Mixed, Node, Parts, Round, Time } from "./art";
+import { Bronze, Copying, digitsFrom, Gate, Line, Lives, Mixed, Node, Parts, Round, Time } from "./art";
 
 export const INTRO_NAMES: Record<IntroId, string> = {
     learn: "Lessons",
@@ -33,12 +33,7 @@ export function slidesFor(id: IntroId, pi: PiDigits): readonly Slide[] {
                 {
                     title: "A few digits at a time",
                     text: "Copy them first. The path on the keys shows where your fingers go.",
-                    art: () => (
-                        <>
-                            <Line typed={digits(1, 3)} shown={digits(4, 2)} />
-                            <KeyPath digits={digits(1, 5)} />
-                        </>
-                    ),
+                    art: () => <Copying digits={digits(1, 5)} />,
                 },
                 {
                     title: "Then from memory",

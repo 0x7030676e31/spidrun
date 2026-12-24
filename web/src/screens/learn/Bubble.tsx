@@ -39,7 +39,8 @@ interface BubbleProps {
 export function Bubble(props: BubbleProps) {
     let bubble!: HTMLDivElement;
     const { about, at } = props;
-    const [top, x] = about === "rho" ? [stopTop(at) + 104, besideX(at)] : [stopTop(about) + 98, stopX(about)];
+    const [top, x] =
+        about === "rho" ? [stopTop(at) + 108, besideX(at)] : [stopTop(about) + 106, stopX(about)];
 
     onMount(() => {
         // From its place in the path, because it is still growing to its size.

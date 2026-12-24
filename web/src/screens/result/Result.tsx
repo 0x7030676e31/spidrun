@@ -4,10 +4,11 @@ import { createSignal, Show } from "solid-js";
 import type { Outcome } from "../../account/account";
 import { goAway } from "../../lib/motion";
 import { Rho } from "../../ui/Rho";
-import { ChunkFace, partsOf } from "../learn/Node";
+import { partsOf } from "../learn/Node";
 import { type Action, NEXT, type ResultPage, type ResultProps } from "./endings";
 import { LearnedPage } from "./LearnedPage";
 import { LevelPage } from "./LevelPage";
+import { OfferPage } from "./OfferPage";
 import { Page } from "./Page";
 import { QuestPage } from "./QuestPage";
 import { RaisesPage } from "./RaisesPage";
@@ -80,20 +81,7 @@ export function Result(props: Props) {
                         case "page":
                             return <Page {...own} words={page} art={<Rho mood={page.mood} />} />;
                         case "offer":
-                            return (
-                                <Page
-                                    {...own}
-                                    words={page}
-                                    isNext
-                                    art={
-                                        <ChunkFace
-                                            chunk={page.chunk}
-                                            state="now"
-                                            parts={partsOf(plans, page.chunk, () => 1)}
-                                        />
-                                    }
-                                />
-                            );
+                            return <OfferPage {...own} words={page} chunk={page.chunk} plans={plans} />;
                         case "slip":
                             return <Page {...own} words={page} art={<Rho mood="thinking" />} />;
                         case "learned":

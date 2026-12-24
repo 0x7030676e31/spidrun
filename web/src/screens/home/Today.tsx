@@ -123,6 +123,7 @@ export function Today(props: TodayProps) {
                     overview={me()}
                     lesson={step().activity}
                     onClaim={props.onClaim}
+                    onClaimAll={props.onClaimAll}
                     swapFor={props.swapFor}
                     onSwap={props.onSwap}
                     onStart={props.onStart}

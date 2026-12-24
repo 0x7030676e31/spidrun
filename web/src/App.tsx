@@ -268,16 +268,13 @@ export function App(props: AppProps) {
         }, FIRST_LOOK);
     };
 
-    /** A chest from a quest opens right away; several go to the others that wait. */
-    const claim = async (quests: readonly Quest[]): Promise<void> => {
-        await account.claim(quests);
-        const claimed = new Set(quests.map(({ id }) => id));
-        const given = account.overview().chests.filter(({ id }) => claimed.has(id));
+    /** A quest that pays with a chest opens it right away. */
+    const claim = async (quest: Quest): Promise<void> => {
+        await account.claim([quest]);
+        const given = account.overview().chests.filter(({ id }) => id === quest.id);
 
-        if (given.length === 1) {
+        if (given.length > 0) {
             setChests(given);
-        } else if (given.length > 1) {
-            open("inventory");
         }
     };
 
@@ -522,7 +519,8 @@ export function App(props: AppProps) {
                         prefs={account.prefs()}
                         onPrefer={account.prefer}
                         person={member.person}
-                        onClaim={(quests) => void claim(quests)}
+                        onClaim={(quest) => void claim(quest)}
+                        onClaimAll={(quests) => void account.claim(quests)}
                         swapFor={account.swapFor}
                         onSwap={account.swap}
                         halfOpen={halfOpen()}
@@ -556,7 +554,7 @@ export function App(props: AppProps) {
                             plans={account.plans()}
                             pi={props.pi}
                             overview={account.overview()}
-                            onClaim={(quest) => void claim([quest])}
+                            onClaim={(quest) => void claim(quest)}
                             unsaved={account.unsaved()}
                             onSaveAgain={() => void account.saveAgain()}
                             onStart={start}
