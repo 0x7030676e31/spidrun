@@ -67,7 +67,12 @@ export function Freezes(props: FreezesProps) {
             <p>Miss a day and one is used for you, so your streak goes on.</p>
             <Show
                 when={price()}
-                fallback={<p>Three is the most you can buy. Chests and rewards can still add more.</p>}
+                fallback={
+                    <p>
+                        You can buy one again once you have fewer than three. Chests and rewards can still add
+                        more.
+                    </p>
+                }
             >
                 {(cost) => (
                     <>

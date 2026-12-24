@@ -23,7 +23,7 @@ interface Look {
 
 export const QUEST_LOOK: Record<QuestKind, Look> = {
     learn: { name: (n) => `Learn ${count(n)} new digits`, color: "#a560ff", icon: BookIcon },
-    digits: { name: (n) => `Type ${count(n)} digits`, color: "#1cb0f6", icon: KeysIcon },
+    digits: { name: (n) => `Type ${count(n)} digits from memory`, color: "#1cb0f6", icon: KeysIcon },
     run: {
         name: (n) => `Reach ${count(n)} in one run`,
         color: "#ffb000",
@@ -37,8 +37,12 @@ export const QUEST_LOOK: Record<QuestKind, Look> = {
         color: "#58cc02",
         icon: AgainIcon,
     },
-    sequence: { name: (n) => `Complete ${count(n)} sequences`, color: "#ee7d22", icon: BlanksIcon },
-    chunks: { name: (n) => `Type ${n} different chunks`, color: "#7b8f9a", icon: MapIcon },
+    sequence: {
+        name: (n) => `Get ${count(n)} sequences right first try`,
+        color: "#ee7d22",
+        icon: BlanksIcon,
+    },
+    chunks: { name: (n) => `Type ${n} whole chunks`, color: "#7b8f9a", icon: MapIcon },
 };
 
 export const questName = ({ kind, target }: Pick<Quest, "kind" | "target">): string =>

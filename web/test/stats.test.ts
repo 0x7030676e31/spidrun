@@ -60,7 +60,7 @@ describe("words", () => {
     test("compares only when there is something to compare with", () => {
         expect(caption("distance", 30, { now: 412, before: null })).toEqual({ text: "Furthest in 30 days" });
         expect(caption("distance", 30, { now: null, before: 3 })).toEqual({
-            text: "No runs in the last 30 days",
+            text: "No ranked run in the last 30 days",
         });
         expect(caption("distance", 30, { now: 412, before: 312 })).toEqual({
             strong: "100 further",

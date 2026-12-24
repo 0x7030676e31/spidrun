@@ -16,7 +16,7 @@ export function Prep(props: { onStart: () => void; onBack: () => void }) {
             <ul class={styles.rules}>
                 <Rule icon={<TickIcon />}>Every hundred digits you finish counts as learned.</Rule>
                 <Rule icon={<HeartIcon />}>
-                    You have three lives for each hundred. Run out, and your lessons start right there.
+                    You have three lives for each hundred. Run out, and your lessons start with that hundred.
                 </Rule>
                 <Rule icon={<StopIcon />}>Had enough? Stop with the X at the top.</Rule>
             </ul>

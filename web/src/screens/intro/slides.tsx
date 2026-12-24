@@ -117,7 +117,7 @@ export function slidesFor(id: IntroId, pi: PiDigits): readonly Slide[] {
                 },
                 {
                     title: "Nothing to lose",
-                    text: "There are no lives here. When you're stuck, Peek at the top right shows what comes next.",
+                    text: "There are no lives here. When you're stuck, Peek at the top right shows what comes next. Digits you peek at don't earn anything.",
                     art: () => (
                         <Round>
                             <EyeIcon />

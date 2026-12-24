@@ -53,7 +53,7 @@ export function Actions(props: ActionsProps) {
         >
             <Show when={props.unsaved}>
                 <p role="alert">
-                    This run isn't saved yet. The device may be out of space.
+                    This isn't saved yet. The device may be out of space.
                     <button type="button" onClick={() => props.onSaveAgain()}>
                         Save again
                     </button>

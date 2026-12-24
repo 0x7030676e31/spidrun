@@ -101,6 +101,8 @@ export const NEXT: readonly Action[] = [{ label: "Continue" }];
 
 /** Close enough to say so. */
 const CLOSE = 0.8;
+/** Enough known digits to make the first chunk quicker. */
+const HEAD_START = 25;
 
 /** A run against a friend's. */
 function afterDare(dare: Challenge, digits: number, isBest: boolean): Pick<TallyWords, "title" | "text"> {
@@ -217,7 +219,7 @@ function afterSequence(session: Session): Ending {
         missed === 0
             ? `${asked} of ${asked}, first try.`
             : sequence?.weak
-              ? `The ${missed === 1 ? "other one" : `other ${missed}`} will come up more often.`
+              ? `${good === 0 ? "They" : missed === 1 ? "The other one" : `The other ${missed}`} will come up more often.`
               : "";
 
     return {
@@ -288,7 +290,12 @@ function afterRetry(session: Session): Ending {
         kind: "tally",
         ...typedIn(session),
         isGreat: wrong.length === 0,
-        title: wrong.length === 0 ? "All fixed!" : "Better already",
+        title:
+            wrong.length === 0
+                ? "Got them all!"
+                : wrong.length < session.steps.length
+                  ? "Better already"
+                  : "Not yet",
         text:
             wrong.length === 0
                 ? "Not one slip this time."
@@ -328,7 +335,9 @@ function afterShowing({ session, run, after }: Outcome): Ending {
         text:
             session.reached >= CHUNK
                 ? "A good start. You know these already."
-                : "A good start. The first chunk will go quickly.",
+                : session.reached >= HEAD_START
+                  ? "A good start. The first chunk will go quickly."
+                  : "Your lessons start from the first digit.",
         actions: [{ label: after.learning.learned > 0 ? "Continue" : "See your path" }],
     };
 }
@@ -422,11 +431,13 @@ function afterCheckpoint({ session, run }: Outcome): Ending {
     }
 
     const chunk = chunkOf(session.slips.at(-1) ?? session.from);
+    const asked = session.steps.reduce((sum, { from, to }) => sum + (to ?? from) - from + 1, 0);
+    const { digits: typed } = typedIn(session);
 
     return {
         kind: "page",
         mood: "thinking",
-        title: "So close!",
+        title: typed >= asked * CLOSE ? "So close!" : "Not this time",
         text: `Chunk ${count(chunk)} slipped. A little practice and you'll have it.`,
         actions: [
             { label: "Try again", activity: { mode: "checkpoint", index } },

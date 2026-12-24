@@ -143,7 +143,7 @@ export function nextStep(next: NextUp, plans: Plans): NextStep {
     if (next.kind === "checkpoint") {
         return {
             title: "Checkpoint",
-            text: "A review of the last 1,000 digits",
+            text: "25 digits from each of the last ten chunks",
             label: "Start",
             activity: { mode: "checkpoint", index: next.index },
         };

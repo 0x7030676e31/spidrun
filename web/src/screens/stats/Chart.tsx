@@ -17,7 +17,7 @@ import { onKey } from "../../ui/onKey";
 import { Segments } from "../../ui/Segments";
 import styles from "./Chart.module.scss";
 import { heightOf, marksOf, scaleOf } from "./scale";
-import { amountOf, caption, METRIC_NAMES, RANGE_NAMES, RANGE_SHORT, unitOf } from "./words";
+import { amountOf, caption, METRIC_NAMES, nothingIn, RANGE_NAMES, RANGE_SHORT, unitOf } from "./words";
 
 /** A tap this close to the one that is picked lets it go, in px. */
 const NEAR = 14;
@@ -68,7 +68,9 @@ export function Chart(props: ChartProps) {
               ? "Today"
               : `${weekdayName(to)} ${shortDate(to)}`;
     const said = (value: number | null): string =>
-        value === null ? "nothing typed" : `${amountOf(metric(), value)} ${unitOf(metric(), value)}`.trim();
+        value === null
+            ? nothingIn(metric())
+            : `${amountOf(metric(), value)} ${unitOf(metric(), value)}`.trim();
     const words = () => caption(metric(), range(), whole());
     const shown = () => {
         const at = point();
@@ -190,7 +192,7 @@ export function Chart(props: ChartProps) {
                     {(at) => (
                         <p class={styles.caption}>
                             {whenOf(at())}
-                            <Show when={at().value === null}>, nothing typed</Show>
+                            <Show when={at().value === null}>, {nothingIn(metric())}</Show>
                             <Show when={!isWeek() && at().value !== null}>
                                 <button
                                     type="button"

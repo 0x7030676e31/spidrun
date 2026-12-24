@@ -87,6 +87,10 @@ export function amountOf(metric: Metric, value: number): string {
     return metric === "pace" ? value.toFixed(1) : count(Math.round(value));
 }
 
+/** Said for a stretch without a number: some only look at runs from the first digit. */
+export const nothingIn = (metric: Metric): string =>
+    metric === "distance" || metric === "pace" ? "no ranked run" : "nothing typed";
+
 export function unitOf(metric: Metric, value: number): string {
     if (metric === "accuracy") {
         return "";
@@ -104,7 +108,9 @@ export function caption(
     const span = RANGE_NAMES[range];
 
     if (now === null) {
-        return { text: `No runs in the last ${span}` };
+        const nothing = nothingIn(metric);
+
+        return { text: `${nothing.charAt(0).toUpperCase()}${nothing.slice(1)} in the last ${span}` };
     }
 
     if (before === null) {

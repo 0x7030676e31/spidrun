@@ -60,13 +60,13 @@ export const TRACK_LOOK: Record<TrackId, Look> = {
     },
     row: {
         name: "Without a slip",
-        about: "Digits in a row without a mistake, in any mode.",
+        about: "The most digits you've typed in a row, in any mode.",
         color: "#58cc02",
         icon: RowIcon,
     },
     speed: {
         name: "Fastest 100",
-        about: "Your fastest 100 digits in a row, in any mode.",
+        about: "Your fastest 100 digits in a row. Reviews don't count.",
         color: "#ffb000",
         icon: BoltIcon,
     },

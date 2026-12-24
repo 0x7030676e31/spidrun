@@ -232,7 +232,7 @@ describe("review", () => {
         await page.getByText("1 slip. Chunk 2 comes back tomorrow.").waitFor();
         await pastResult(page, "Practice the slips");
         expect(await answerPrompt(page)).toBe(138);
-        await page.getByRole("heading", { name: "All fixed!" }).waitFor();
+        await page.getByRole("heading", { name: "Got them all!" }).waitFor();
         await pastResult(page, "Done");
         await door.waitFor();
         expect(errors).toEqual([]);

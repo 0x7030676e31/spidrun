@@ -46,7 +46,7 @@ test("the first run starts the stats, and its day and the chart say the same", a
     await page.keyboard.press("End");
     expect(await chart.getAttribute("aria-valuetext")).toBe("Today: 12 digits");
     await page.keyboard.press("ArrowLeft");
-    expect(await chart.getAttribute("aria-valuetext")).toContain("nothing typed");
+    expect(await chart.getAttribute("aria-valuetext")).toContain("no ranked run");
     // Escape lets the day go and stays on the page.
     await page.keyboard.press("Escape");
     await page.getByText("Furthest in 30 days").waitFor();
