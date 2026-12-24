@@ -86,6 +86,8 @@ export function startTrial(root: HTMLElement): () => void {
         say.textContent = text;
         root.dataset.cheer = "";
         button.hidden = false;
+        // So Enter goes on for someone who typed the digits.
+        button.focus({ preventScroll: true });
     };
 
     const finish = (): void => {

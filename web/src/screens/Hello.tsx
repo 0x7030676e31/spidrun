@@ -26,6 +26,9 @@ export function Hello(props: HelloProps) {
     let foot!: HTMLDivElement;
 
     onMount(() => {
+        // So Enter begins, without a click first.
+        foot.querySelector("button")?.focus({ preventScroll: true });
+
         if (isKnown) {
             comeIn(page, 0, "translateX(-16px)", 240);
             return;

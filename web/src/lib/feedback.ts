@@ -19,7 +19,9 @@ const BUZZ = {
 } as const;
 export type Feedback = keyof typeof BUZZ;
 
-export const canBuzz = (): boolean => isNative() || typeof navigator.vibrate === "function";
+/** Chrome on a laptop has `vibrate` too, and nothing in it that could. */
+export const canBuzz = (): boolean =>
+    isNative() || (typeof navigator.vibrate === "function" && matchMedia("(pointer: coarse)").matches);
 
 /** Says what happened; how it feels on this device is decided here and nowhere else. */
 export function feedback(what: Feedback): void {

@@ -10,12 +10,20 @@ import { log } from "../lib/log";
  * Changing something they only inherit isn't enough.
  */
 export function openModal(dialog: HTMLDialogElement): void {
+    const before = document.activeElement;
     dialog.showModal();
     log("sheet", () => `"${dialog.ariaLabel}" opens`);
 
     onCleanup(() => {
         log("sheet", () => `"${dialog.ariaLabel}" is gone`);
         // Once the dialog has left the page.
-        queueMicrotask(() => document.documentElement.toggleAttribute("data-recheck"));
+        queueMicrotask(() => {
+            document.documentElement.toggleAttribute("data-recheck");
+
+            // The keys go back to where they were, unless something took them already.
+            if (document.activeElement === document.body && before instanceof HTMLElement) {
+                before.focus({ preventScroll: true });
+            }
+        });
     });
 }

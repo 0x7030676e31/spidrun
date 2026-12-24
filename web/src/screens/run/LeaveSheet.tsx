@@ -114,7 +114,8 @@ export function LeaveSheet(props: {
                     >
                         {words().leave}
                     </Button>
-                    <Button kind="main" onClick={() => props.onStay()}>
+                    {/* Enter stays. */}
+                    <Button kind="main" autofocus onClick={() => props.onStay()}>
                         Keep going
                     </Button>
                 </div>
