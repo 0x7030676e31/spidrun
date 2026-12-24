@@ -165,7 +165,7 @@ export function Room(props: RoomProps) {
                                 <HeartIcon />
                                 <HeartIcon />
                             </span>
-                            Three lives, no clock
+                            Three&nbsp;lives, no&nbsp;time&nbsp;limit
                         </Show>
                     </p>
                 </div>

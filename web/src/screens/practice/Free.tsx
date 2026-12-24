@@ -58,7 +58,7 @@ export function Free(props: FreeProps) {
             <SetupPage
                 title="Free practice"
                 mood="happy"
-                text="No lives, no clock to beat. Peek whenever you're stuck."
+                text="No lives, no time limit. Peek whenever you're stuck."
                 onStart={() => props.onStart({ mode: "free", after: after(), aim: aim() })}
                 onBack={props.onBack}
             >

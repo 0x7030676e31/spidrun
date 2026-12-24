@@ -50,7 +50,7 @@ export function slidesFor(id: IntroId, pi: PiDigits): readonly Slide[] {
             return [
                 {
                     title: "All 100 from memory",
-                    text: "The whole chunk in one go, with nothing shown. There's no clock, so take your time.",
+                    text: "The whole chunk in one go, with nothing shown. There's no time limit.",
                     art: () => <Line typed={digits(1, 7)} slots={3} />,
                 },
                 {
@@ -152,7 +152,7 @@ export function slidesFor(id: IntroId, pi: PiDigits): readonly Slide[] {
                 },
                 {
                     title: "Slips are fine",
-                    text: "There are no lives and no clock. Places that go wrong can come up more often.",
+                    text: "There are no lives and no time limit. Places that go wrong can come up more often.",
                     art: () => <Line typed={digits(31, 3)} wrong={digits(34, 1) === "8" ? "3" : "8"} />,
                 },
             ];
