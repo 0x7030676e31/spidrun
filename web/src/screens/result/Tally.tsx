@@ -94,7 +94,7 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.
-        <main class={styles.page} onClick={() => hurry()}>
+        <main class={styles.page} data-angry={words.mood === "angry" || undefined} onClick={() => hurry()}>
             <Show when={words.sends}>
                 {(run) => (
                     <>
@@ -116,7 +116,7 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
                 <div class={styles.arch} aria-hidden="true">
                     <canvas ref={canvas} />
                     <div ref={rho} class={styles.rho}>
-                        <Rho mood={words.isGreat ? "cheer" : "running"} />
+                        <Rho mood={words.mood ?? (words.isGreat ? "cheer" : "running")} />
                     </div>
                 </div>
                 <output

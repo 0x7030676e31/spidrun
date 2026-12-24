@@ -54,6 +54,8 @@ export interface TallyWords {
     title: string;
     text: string;
     isGreat: boolean;
+    /** How Rho looks. By default he cheers when it is great and runs when it isn't. */
+    mood?: RhoMood;
     /** The digit that would have come next, to tell what it was. */
     next?: number;
     actions: readonly Action[];
@@ -153,6 +155,7 @@ function afterRanked({ session, before, after }: Outcome, dare: Challenge | null
         title: words.title,
         text: `${ranOut(session) ? "Time ran out. " : ""}${words.text}`,
         next: reached + 1,
+        ...(kind === "mercy" && !isBest && !isBeaten ? { mood: "angry" } : {}),
         actions: [
             ...(isBeaten ? [{ label: "Send it back", sends }] : []),
             { label: dare && !isBeaten ? "Try again" : "Play again", activity: { mode: kind } },

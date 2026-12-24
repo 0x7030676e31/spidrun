@@ -8,6 +8,13 @@
     max-width: var(--page-width);
     margin: 0 auto;
     padding-top: env(safe-area-inset-top);
+
+    // Behind Rho.
+    --light: var(--go);
+
+    &[data-angry] {
+        --light: var(--wrong);
+    }
 }
 
 // There from the start, so nothing moves when it comes.

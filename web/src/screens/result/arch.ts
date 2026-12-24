@@ -46,10 +46,10 @@ export function arch(canvas: HTMLCanvasElement, digits: string): (ms: number) =>
     const style = getComputedStyle(canvas);
     const color = (name: string): string => style.getPropertyValue(name).trim();
     const [text, link, dim] = [color("--text"), color("--link"), color("--dim")];
-    const go = color("--go");
+    const light = color("--light");
     const glow = g.createRadialGradient(CENTER.x, CENTER.y, 0, CENTER.x, CENTER.y, 151);
-    glow.addColorStop(0, go);
-    glow.addColorStop(1, `${go}00`);
+    glow.addColorStop(0, light);
+    glow.addColorStop(1, `${light}00`);
 
     /** `isLast` for the row that ends with the last digit reached. Digits fade towards the ends of a row, but never there. */
     const drawRow = (ms: number, shown: string, row: typeof NEAR, start: number, isLast: boolean): void => {
