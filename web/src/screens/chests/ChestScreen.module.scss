@@ -13,11 +13,7 @@
     padding: 0;
     overflow: hidden;
     border: 0;
-    background: radial-gradient(
-        circle at 50% 36%,
-        color-mix(in srgb, var(--light) 70%, var(--night)),
-        color-mix(in srgb, var(--light) 26%, var(--night)) 78%
-    );
+    background: none;
     color: var(--text);
     touch-action: manipulation;
     user-select: none;
@@ -58,17 +54,22 @@
     cursor: pointer;
 }
 
-.flood {
+.sky,
+.sky > i,
+.field {
     position: absolute;
-    width: 200px;
-    height: 200px;
-    border-radius: 50%;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.sky > i {
     background: radial-gradient(
-        closest-side,
+        circle at 50% 36%,
         color-mix(in srgb, var(--light) 70%, var(--night)),
-        color-mix(in srgb, var(--light) 34%, var(--night))
+        color-mix(in srgb, var(--light) 26%, var(--night)) 78%
     );
-    will-change: transform;
 }
 
 .glow {

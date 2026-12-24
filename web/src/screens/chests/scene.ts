@@ -50,6 +50,10 @@ const LID_SIDE: readonly Point[] = [
     [LID_DEEP, 12],
     [LID_DEEP, 0],
 ];
+/** From here on its underside is seen. */
+const LID_TURNED = Math.atan(0.34 / 0.94);
+/** Its highest point when it is shut. */
+const LID_TOP: Point = [22, 28];
 /** The height of a point of that side when the lid is open by `angle`, seen a little from above. */
 const lidAt = (angle: number, [p, q]: Point): number =>
     HINGE -
@@ -363,12 +367,48 @@ export function chestScene(
         c.fill();
     };
 
+    /** The crown stands a little over the edge of the shut lid, and goes down behind it while the lid turns back. */
+    const paintCrown = (): void => {
+        const high = 0.94 * Math.cos(lid) + 0.34 * Math.sin(lid);
+
+        if (kind !== "crown" || high < 0.03) {
+            return;
+        }
+
+        c.save();
+        c.translate(0, lidAt(lid, LID_TOP) + 7 * Math.max(0, 1 - lid / LID_TURNED));
+        c.scale(1, high);
+        c.translate(0, -26);
+        fill(CROWN.gold, shape.crown);
+        round(CROWN.rim, [44, 21], [32, 5], 2);
+        c.restore();
+    };
+
+    /** The lid from its underside: one piece from its highest edge down to the hinge, with its bands over the front. */
+    const paintRaised = (rim: number, highest: number): void => {
+        const wall = Math.max(0, rim - highest);
+        const r = 15 + 8 * Math.min(1, wall / 28);
+        const lidShape = new Path2D();
+        paintCrown();
+        lidShape.roundRect(10, highest, 100, HINGE + 3 - highest, [r, r, 6, 6]);
+        fill(tone("lid"), lidShape);
+
+        if (wall > 0.5) {
+            c.save();
+            c.clip(lidShape);
+            c.translate(0, rim);
+            c.scale(1, wall / 34);
+            c.translate(0, -53);
+            fill(tone("band"), shape.bands);
+            c.restore();
+        }
+    };
+
     /** The inside of the lid, from its rim down to the hinge. */
     const paintLining = (rim: number): void => {
         const high = HINGE + 3 - rim;
         const r = Math.min(15, high * 0.6);
         const corners = [r * 0.7, r * 0.7, 0, 0];
-        round(tone("lid"), [10, rim], [100, high], [r, r, Math.min(6, r), Math.min(6, r)]);
 
         if (high < 10) {
             return;
@@ -396,23 +436,14 @@ export function chestScene(
     const paintLid = (rim: number, highest: number): void => {
         const k = (rim - highest) / (53 - topOf(0));
 
-        if (k < 0.03) {
-            return;
-        }
-
         c.save();
         c.translate(0, rim);
         c.scale(1, k);
         c.translate(0, -53);
         fill(tone("lid"), shape.lid);
         fill(tone("band"), shape.bands);
-
-        if (kind === "crown") {
-            fill(CROWN.gold, shape.crown);
-            round(CROWN.rim, [44, 21], [32, 5], 2);
-        }
-
         c.restore();
+        paintCrown();
     };
 
     const paintGold = (): void => {
@@ -533,7 +564,7 @@ export function chestScene(
         const isBehind = rim < HINGE;
 
         if (isBehind) {
-            paintLid(rim, highest);
+            paintRaised(rim, highest);
             paintLining(rim);
         }
 

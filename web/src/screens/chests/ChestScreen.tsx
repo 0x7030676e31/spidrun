@@ -11,6 +11,7 @@ import { onKey } from "../../ui/onKey";
 import { openModal } from "../../ui/openModal";
 import { type Aura, aura } from "../result/aura";
 import styles from "./ChestScreen.module.scss";
+import { digitField, type Field } from "./field";
 import { LootTiles } from "./LootTiles";
 import { CHEST_LIGHT } from "./looks";
 import { type Loot, lootIn } from "./loot";
@@ -64,7 +65,9 @@ export function ChestScreen(props: ChestScreenProps) {
     const [loot, setLoot] = createSignal<Loot[]>([]);
     const [ready, setReady] = createSignal(false);
     let dialog!: HTMLDialogElement;
-    let stage!: HTMLDivElement;
+    let sky!: HTMLDivElement;
+    let field!: HTMLCanvasElement;
+    let glow!: HTMLElement;
     let around!: HTMLDivElement;
     let prop!: HTMLButtonElement;
     let canvas!: HTMLCanvasElement;
@@ -73,44 +76,35 @@ export function ChestScreen(props: ChestScreenProps) {
     let pips!: HTMLDivElement;
     let foot!: HTMLDivElement;
     let scene: ChestScene | undefined;
-    let back: Aura | undefined;
+    let specks: Aura | undefined;
+    let back: Field | undefined;
     let isTouched = false;
     let isLeaving = false;
 
-    const paint = (of: Tier): void => {
+    /** The light of a chest over the whole screen, on top of the last one's. */
+    const paint = (of: Tier): HTMLElement => {
         const { color, shine, night } = CHEST_LIGHT[of];
-        dialog.style.setProperty("--light", color);
+        const light = document.createElement("i");
+        light.style.setProperty("--light", color);
+        light.style.setProperty("--night", night);
         dialog.style.setProperty("--shine", shine);
-        dialog.style.setProperty("--night", night);
+        sky.append(light);
+
+        return light;
     };
 
-    /** The color of another chest runs out from behind it over the whole screen. */
-    const flood = async (to: Tier): Promise<void> => {
-        if (isCalm()) {
-            paint(to);
-            return;
+    /** Another chest's light and digits come in over what is there. The next change can start before this one ends. */
+    const change = async (to: Tier): Promise<void> => {
+        const light = paint(to);
+        back?.turn(to);
+
+        if (!isCalm()) {
+            await light.animate({ opacity: [0, 1] }, { duration: 640, easing: "ease-in-out" }).finished;
         }
 
-        const box = prop.getBoundingClientRect();
-        const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-        const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / 96;
-        const spread = document.createElement("i");
-        spread.className = styles.flood ?? "";
-        spread.style.cssText = `left:${x - 100}px;top:${y - 100}px;--light:${CHEST_LIGHT[to].color};--night:${CHEST_LIGHT[to].night}`;
-        stage.before(spread);
-        await spread.animate([{ transform: "scale(0.6)" }, { transform: `scale(${far})` }], {
-            duration: 520,
-            easing: "cubic-bezier(0.2, 0.6, 0.3, 1)",
-            fill: "forwards",
-        }).finished;
-
-        // Another one may have started in the meantime.
-        if (tier() === to) {
-            paint(to);
-            await spread.animate({ opacity: [1, 0] }, { duration: 200, fill: "forwards" }).finished;
+        while (light.previousSibling) {
+            light.previousSibling.remove();
         }
-
-        spread.remove();
     };
 
     const fail = (reply: Exclude<Reply, "done">): void => {
@@ -122,7 +116,7 @@ export function ChestScreen(props: ChestScreenProps) {
         if (tier() !== chest.tier) {
             setTier(chest.tier);
             scene?.turn(chest.tier);
-            void flood(chest.tier);
+            void change(chest.tier);
         }
     };
 
@@ -261,7 +255,8 @@ export function ChestScreen(props: ChestScreenProps) {
             }
 
             comeIn(first, COINS_AFTER, "scale(0.7)", 260);
-            back?.burst(CHEST_LIGHT[tier()].shine);
+            specks?.burst(CHEST_LIGHT[tier()].shine);
+            back?.wave(0.8);
             await pour(first, roll.coins);
 
             for (const tile of rest) {
@@ -322,11 +317,12 @@ export function ChestScreen(props: ChestScreenProps) {
             const next = tierAfter(chest.tier, held.roll, before + 1);
             setTier(next);
             scene?.better(next);
-            void flood(next);
+            void change(next);
         }
 
         feedback(turns ? "better" : "knock");
         scene?.tap(before);
+        back?.wave(turns ? 0.7 : 0.22);
 
         if (!isCalm()) {
             pips.children[before]?.animate(
@@ -375,6 +371,7 @@ export function ChestScreen(props: ChestScreenProps) {
             }
         }
 
+        glow.style.opacity = "0";
         await scene?.leave();
         props.onNext(tier());
     };
@@ -383,7 +380,8 @@ export function ChestScreen(props: ChestScreenProps) {
         paint(props.after ?? tier());
         openModal(dialog);
         scene = chestScene(canvas, prop, tier(), props.after !== null);
-        back = aura(around, props.pi.slice(1, 400), AROUND, 3);
+        back = digitField(field, prop, props.pi.slice(1, 400), props.after ?? tier(), props.after !== null);
+        specks = aura(around, props.pi.slice(1, 400), AROUND, 0);
         prop.focus({ preventScroll: true });
 
         if (props.after !== null) {
@@ -392,13 +390,14 @@ export function ChestScreen(props: ChestScreenProps) {
             }
 
             if (props.after !== tier()) {
-                void flood(tier());
+                void change(tier());
             }
         }
 
         onCleanup(() => {
             scene?.stop();
             back?.stop();
+            specks?.stop();
         });
     });
 
@@ -429,8 +428,9 @@ export function ChestScreen(props: ChestScreenProps) {
             aria-label={chestName(chest.tier)}
             onCancel={(event) => event.preventDefault()}
         >
+            <div ref={sky} class={styles.sky} aria-hidden="true" />
+            <canvas ref={field} class={styles.field} />
             <div
-                ref={stage}
                 class={styles.stage}
                 onPointerDown={(event) => {
                     if (event.button === 0) {
@@ -440,7 +440,7 @@ export function ChestScreen(props: ChestScreenProps) {
                     }
                 }}
             >
-                <i class={styles.glow} />
+                <i ref={glow} class={styles.glow} />
                 <div ref={around} class={styles.around} aria-hidden="true" />
                 <button
                     ref={prop}
