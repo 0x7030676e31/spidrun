@@ -10,15 +10,16 @@
     background: var(--plate);
 }
 
-// The button under everything is what opens it. Only the claim button is above it. All bars in a list are as long.
+// Like a quest: what it is, how far, what it brings, and the bar as long as all of it. The button under everything is what
+// opens it, and only the claim button is above it.
 .head {
     position: relative;
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    grid-template-rows: minmax(24px, auto) 30px;
+    grid-template: "icon name side" minmax(24px, auto) "icon count side" minmax(28px, auto) "bar bar bar" auto /
+            44px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 6px 14px;
-    padding: 14px 16px 12px;
+    column-gap: 12px;
+    padding: 14px 16px 16px;
 
     > :not(button) {
         position: relative;
@@ -27,12 +28,11 @@
 
     // Ready to claim.
     &[data-due] {
-        grid-template-rows: minmax(24px, auto) minmax(30px, auto);
         background: color-mix(in srgb, var(--track-color) 9%, transparent);
     }
 
     @media (max-width: 360px) {
-        gap: 6px 10px;
+        column-gap: 10px;
         padding-inline: 12px;
     }
 }
@@ -52,17 +52,28 @@
 
 .icon {
     @include icon-tile(var(--track-color));
-    grid-row: 1 / 3;
+    grid-area: icon;
 }
 
 .name {
+    grid-area: name;
+    align-self: end;
     font-size: 1.0625rem;
     font-weight: 900;
     line-height: 1.15;
 }
 
+.due,
 .count {
-    justify-self: end;
+    grid-area: count;
+}
+
+.bar {
+    grid-area: bar;
+    margin-top: 12px;
+}
+
+.count {
     color: var(--dim);
     font-size: 0.9375rem;
     font-variant-numeric: tabular-nums;
@@ -78,7 +89,7 @@
 .claim {
     @include small-go;
 
-    grid-area: 1 / 3 / 3 / 4;
+    grid-area: side;
     animation: claim-in 320ms var(--ease-spring);
 
     @keyframes claim-in {
@@ -95,8 +106,8 @@
 
 .next {
     display: flex;
+    grid-area: side;
     justify-content: flex-end;
-    min-width: 7.25rem;
     color: var(--dim);
     font-weight: 800;
 }
@@ -139,12 +150,11 @@
     padding: 2px 16px 14px;
 
     p {
-        padding: 4px 0 8px 58px;
+        padding: 4px 0 6px;
         color: var(--dim);
         font-size: 0.9375rem;
         font-weight: 700;
         line-height: 1.4;
-        text-wrap: pretty;
     }
 
     ol {
@@ -162,15 +172,25 @@
         color: var(--dim);
         font-variant-numeric: tabular-nums;
 
-        // From the step before it. It is there or not: how far the next step is shows on its own ring.
-        &:not(:first-child)::before {
-            content: "";
-            position: absolute;
-            top: calc(var(--node) / 2 - 50%);
-            bottom: calc(50% + var(--node) / 2);
-            left: 20px;
-            width: 4px;
-            background: var(--track);
+        // The way here from the step before it, filled as far as the player is.
+        &:not(:first-child) {
+            &::before,
+            &::after {
+                content: "";
+                position: absolute;
+                bottom: calc(50% + var(--node) / 2 - 1px);
+                left: 20px;
+                width: 4px;
+                height: calc(100% - var(--node) + 2px);
+                background: var(--track);
+            }
+
+            &::after {
+                background: var(--track-color);
+                transform: scaleY(var(--filled, 0));
+                transform-origin: top;
+                transition: transform 420ms var(--ease-settle);
+            }
         }
     }
 
@@ -205,9 +225,7 @@
 
     [data-state="reached"],
     [data-state="claimed"] {
-        &:not(:first-child)::before {
-            background: var(--track-color);
-        }
+        --filled: 1;
 
         i {
             border-color: var(--track-color);
@@ -215,17 +233,8 @@
         }
     }
 
-    [data-state="next"] i {
-        position: relative;
-
-        &::before {
-            content: "";
-            position: absolute;
-            inset: -4px;
-            border-radius: 50%;
-            background: conic-gradient(var(--track-color) calc(360deg * var(--share)), transparent 0);
-            mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px));
-        }
+    [data-state="next"] {
+        --filled: var(--share);
     }
 
     [data-state="claimed"] .pay {
@@ -235,12 +244,8 @@
     @media (max-width: 360px) {
         padding-inline: 12px;
 
-        p {
-            padding-left: 54px;
-        }
-
         li {
-            gap: 10px;
+            column-gap: 10px;
         }
     }
 }

@@ -110,6 +110,12 @@ export function AchievementRow(props: {
                         </span>
                     </span>
                 </b>
+                <Bar
+                    share={due().length > 0 ? 1 : stepShare(props.achievement)}
+                    color="var(--track-color)"
+                    delay={props.delay}
+                    class={styles.bar}
+                />
                 <Show
                     when={due().length > 0}
                     fallback={
@@ -118,11 +124,6 @@ export function AchievementRow(props: {
                                 <b>{now()}</b>
                                 <Show when={ahead()}>{(one) => <> / {trackTarget(id(), one().at)}</>}</Show>
                             </span>
-                            <Bar
-                                share={stepShare(props.achievement)}
-                                color="var(--track-color)"
-                                delay={props.delay}
-                            />
                             <span ref={next} class={styles.next}>
                                 <Show when={ahead()} fallback="All done">
                                     {(one) => <Pay steps={[one()]} />}
@@ -131,7 +132,9 @@ export function AchievementRow(props: {
                         </>
                     }
                 >
-                    <Pay steps={due()} />
+                    <span class={styles.due}>
+                        <Pay steps={due()} />
+                    </span>
                     <button
                         type="button"
                         class={styles.claim}
@@ -148,10 +151,10 @@ export function AchievementRow(props: {
                         <p>{look().about}</p>
                         <ol style={{ "--longest": `${longest()}ch` }}>
                             <For each={props.achievement.steps}>
-                                {(one, i) => (
+                                {(one) => (
                                     <li
                                         data-state={stateOf(one)}
-                                        style={{ "--share": stepShare(props.achievement), "--nth": i() }}
+                                        style={{ "--share": stepShare(props.achievement) }}
                                     >
                                         <i class={styles.node}>
                                             <Show when={one.reached}>
