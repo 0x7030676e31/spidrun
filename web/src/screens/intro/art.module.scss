@@ -164,51 +164,29 @@
     display: flex;
     gap: 7px;
 
-    i {
+    > i {
         flex: 1 1 0;
-        height: 18px;
-        overflow: hidden;
-        border-radius: 99px;
-        background: var(--key);
+        min-width: 0;
     }
 
-    u {
-        display: block;
-        height: 100%;
-        border-radius: 99px;
-        background: var(--go);
-        transform: scaleX(0);
-        transform-origin: 0 50%;
-
-        [data-playing] & {
-            transform: none;
-            animation: fill 260ms ease-out calc(1100ms + 300ms * var(--i)) backwards;
-        }
-    }
-
-    [data-playing] & :first-child > u {
-        animation-duration: 800ms;
-        animation-delay: 500ms;
+    i i {
+        transform: translateX(-100%);
     }
 }
 
-.time {
-    height: 20px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: var(--track);
+[data-playing] .time i {
+    transform: translateX(calc(-0.34 * (100% - var(--height))));
+    animation: drain 3400ms linear 500ms backwards;
+}
 
-    i {
-        display: block;
-        height: 100%;
-        border-radius: inherit;
-        background: #ff9a2e;
+[data-playing] .parts i i {
+    transform: none;
+    animation: fill 260ms ease-out calc(1100ms + 300ms * var(--i)) backwards;
+}
 
-        [data-playing] & {
-            transform: translateX(-34%);
-            animation: drain 3400ms linear 500ms backwards;
-        }
-    }
+[data-playing] .parts > :first-child i {
+    animation-duration: 800ms;
+    animation-delay: 500ms;
 }
 
 .medal {
@@ -259,7 +237,7 @@
 
 @keyframes fill {
     from {
-        transform: scaleX(0);
+        transform: translateX(-100%);
     }
 }
 
@@ -270,33 +248,33 @@
     }
 
     45% {
-        transform: translateX(-52%);
+        transform: translateX(calc(-0.52 * (100% - var(--height))));
     }
 
     48% {
-        transform: translateX(-42%);
+        transform: translateX(calc(-0.42 * (100% - var(--height))));
     }
 
     62% {
-        transform: translateX(-48%);
+        transform: translateX(calc(-0.48 * (100% - var(--height))));
     }
 
     65% {
-        transform: translateX(-38%);
+        transform: translateX(calc(-0.38 * (100% - var(--height))));
     }
 
     79% {
-        transform: translateX(-44%);
+        transform: translateX(calc(-0.44 * (100% - var(--height))));
     }
 
     82% {
-        transform: translateX(-34%);
+        transform: translateX(calc(-0.34 * (100% - var(--height))));
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .line b,
-    [data-playing] :is(.mixed > span, .time i, .parts u) {
+    [data-playing] :is(.mixed > span, .time i, .parts i i) {
         animation: none;
     }
 

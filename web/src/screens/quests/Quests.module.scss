@@ -84,19 +84,8 @@
 }
 
 .icon {
-    display: grid;
+    @include icon-tile(var(--quest));
     flex: none;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--quest) 16%, transparent);
-    color: var(--quest);
-
-    svg {
-        width: 24px;
-        height: 24px;
-    }
 }
 
 .tick {

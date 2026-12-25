@@ -89,3 +89,10 @@
         animation: none;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .sheet[data-going],
+    .sheet[data-going]::backdrop {
+        transition: none;
+    }
+}

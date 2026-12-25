@@ -206,10 +206,17 @@ export function ChestScreen(props: ChestScreenProps) {
             part.style.opacity = "0";
         }
 
+        let lastCount = performance.now();
         const counted = new Promise<void>((resolve) => {
             const frame = (): void => {
                 const goal = (coins * landed) / many;
-                value = goal - value < 0.6 ? goal : value + (goal - value) * 0.22;
+                const now = performance.now();
+                const elapsed = now - lastCount;
+                lastCount = now;
+                value =
+                    goal - value < 0.6
+                        ? goal
+                        : value + (goal - value) * (1 - 0.78 ** (elapsed / (1000 / 60)));
                 number.textContent = `+${count(Math.round(value))}`;
 
                 if (value < coins && number.isConnected) {

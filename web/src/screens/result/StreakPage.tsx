@@ -8,13 +8,13 @@ import { isCalm } from "../../lib/motion";
 import { between } from "../../lib/random";
 import { startShow } from "../../lib/show";
 import { TickIcon } from "../../ui/icons";
-import { onPageKey } from "../../ui/onKey";
 import { FreezeArt } from "../../ui/rewardArt";
 import { ease, flame, overshoot } from "../streak/flame";
 import hearth from "../streak/Hearth.module.scss";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
 import { Gifts } from "./Gifts";
+import { onResultKeys } from "./keys";
 import styles from "./StreakPage.module.scss";
 
 const DAYS = [..."MTWTFSS"];
@@ -215,19 +215,11 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
         });
     });
 
-    onPageKey((event) => {
-        if (!["Enter", " ", "Escape"].includes(event.key)) {
-            return;
-        }
-
-        if (!ready()) {
-            event.preventDefault();
-            show.hurry();
-        } else if (event.key === "Escape") {
-            event.preventDefault();
-            props.onDone();
-        }
-    });
+    onResultKeys(
+        ready,
+        () => show.hurry(),
+        () => props.onDone(),
+    );
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.

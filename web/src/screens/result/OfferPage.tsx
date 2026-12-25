@@ -4,12 +4,12 @@ import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { feedback } from "../../lib/feedback";
 import { comeIn } from "../../lib/motion";
 import { startShow } from "../../lib/show";
-import { onPageKey } from "../../ui/onKey";
 import { ChunkFace, partsOf } from "../learn/Node";
 import { Actions } from "./Actions";
 import { type Aura, aura } from "./aura";
 import styles from "./ChunkPage.module.scss";
 import type { PageWords, ResultProps } from "./endings";
+import { onResultKeys } from "./keys";
 
 /** The sections are seen side by side, they slide together, and the chunk says what is left. In ms. */
 const SEEN = 780;
@@ -69,19 +69,11 @@ export function OfferPage(props: OfferPageProps) {
         });
     });
 
-    onPageKey((event) => {
-        if (!["Enter", " ", "Escape"].includes(event.key)) {
-            return;
-        }
-
-        if (!ready()) {
-            event.preventDefault();
-            show.hurry();
-        } else if (event.key === "Escape") {
-            event.preventDefault();
-            props.onDone();
-        }
-    });
+    onResultKeys(
+        ready,
+        () => show.hurry(),
+        () => props.onDone(),
+    );
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.

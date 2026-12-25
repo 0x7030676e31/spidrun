@@ -2,6 +2,7 @@ import { CHUNK, type Challenge, type Session, whoOf } from "@spidrun/core";
 import { type JSX, Show } from "solid-js";
 
 import { count, duration, pace } from "../../lib/format";
+import { Bar } from "../../ui/Bar";
 import { TickIcon } from "../../ui/icons";
 import { Reserve } from "./Reserve";
 import styles from "./RunMeter.module.scss";
@@ -55,9 +56,11 @@ export function RunMeter(props: RunMeterProps) {
                 <Reserve session={props.session} now={props.now} low={props.low} />
             </Show>
             <Show when={isPlace() || props.aim !== undefined}>
-                <div class={styles.bar} data-full={isPlace() || left() <= 0 || undefined}>
-                    <i style={{ transform: `translateX(${100 * (share() - 1)}%)` }} />
-                </div>
+                <Bar
+                    share={share()}
+                    pace="quick"
+                    color={isPlace() || left() <= 0 ? "var(--go)" : "#ffc21a"}
+                />
             </Show>
             <Show when={isPlace() || props.passed !== null || props.aim !== undefined}>
                 <div class={styles.cells}>

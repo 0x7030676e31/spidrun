@@ -9,28 +9,6 @@
     }
 }
 
-.bar {
-    height: 10px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: var(--track);
-
-    // Slid out rather than scaled, so its end stays round.
-    i {
-        display: block;
-        height: 100%;
-        border-radius: 99px;
-        background: #ffc21a;
-        transition:
-            transform 260ms var(--ease-settle),
-            background-color 260ms;
-    }
-
-    &[data-full] i {
-        background: var(--go);
-    }
-}
-
 .cells {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
@@ -85,10 +63,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bar i {
-        transition: none;
-    }
-
     .cells [data-met] {
         animation: none;
     }

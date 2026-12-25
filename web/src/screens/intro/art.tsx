@@ -16,6 +16,7 @@ import {
 import { ORDERS, PAD, type Pad } from "../../lib/keypadPath";
 import { isCalm, wait } from "../../lib/motion";
 import { padLook } from "../../lib/settings";
+import { Bar } from "../../ui/Bar";
 import { Medal } from "../../ui/Medal";
 import { Wearing } from "../../ui/Rho";
 import { keyColors } from "../../ui/wearArt";
@@ -282,11 +283,7 @@ export function Lives() {
 
 /** The time left in No Mercy: it goes by itself, and comes back a little with every digit. */
 export function Time() {
-    return (
-        <div class={styles.time}>
-            <i />
-        </div>
-    );
+    return <Bar class={styles.time} share={1} pace="frame" color="#ff9a2e" />;
 }
 
 export function Bronze() {
@@ -304,7 +301,7 @@ export function Parts() {
             <For each={[10, 1.6, 1.6, 1.6]}>
                 {(size, i) => (
                     <i style={{ "flex-grow": size, "--i": i() }}>
-                        <u />
+                        <Bar share={1} pace="frame" />
                     </i>
                 )}
             </For>

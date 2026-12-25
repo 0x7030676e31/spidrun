@@ -5,11 +5,16 @@ export function isCalm(): boolean {
     return query.matches;
 }
 
+/** Pages whose player didn't want to wait. */
+const hurried = new WeakSet<Element>();
+
 export const EASE_OUT = "cubic-bezier(0.2, 0.7, 0.3, 1)";
 
 /** Brings something in from nearby. Does nothing for a player who asked for less motion. */
 export function comeIn(el: Element, delay = 0, from = "translateY(14px)", ms = 420): void {
-    if (!isCalm()) {
+    const page = el.closest("main");
+
+    if (!isCalm() && !(page && hurried.has(page))) {
         el.animate(
             [
                 { opacity: 0, transform: from },
@@ -39,4 +44,23 @@ export async function goAway(screen: Element): Promise<() => void> {
 
 export function wait(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, isCalm() ? 0 : ms));
+}
+
+/** Everything on the page that is still coming in is there at once, and so is what comes later. */
+export function finishEntrances(): void {
+    const page = document.querySelector("main");
+
+    if (!page) {
+        return;
+    }
+
+    hurried.add(page);
+
+    for (const animation of page.getAnimations({ subtree: true })) {
+        const timing = animation.effect?.getComputedTiming();
+
+        if (timing && timing.iterations !== Infinity && timing.endTime !== Infinity) {
+            animation.finish();
+        }
+    }
 }
