@@ -127,7 +127,7 @@ export function Result(props: Props) {
                         case "reached":
                             return <ReachedPage {...own} steps={page.steps} />;
                         case "raises":
-                            return <RaisesPage {...own} raises={page.raises} />;
+                            return <RaisesPage {...own} raises={page.raises} pi={props.pi} />;
                         case "streak":
                             return <StreakPage {...own} pi={props.pi} />;
                         case "quests":

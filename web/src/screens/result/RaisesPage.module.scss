@@ -1,19 +1,50 @@
 @use "../../styles/mixins" as *;
 
 .page {
-    @include result-shell;
+    @include result-shell(none);
+
+    overflow: clip;
+}
+
+// The light of the best one. It grows with every medal.
+.wash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        circle at 50% 30%,
+        color-mix(in srgb, var(--wash) 44%, var(--bg)),
+        color-mix(in srgb, var(--wash) 12%, var(--bg)) 75%
+    );
+    opacity: calc(0.15 + 0.75 * var(--so-far));
+    transition: opacity 500ms ease-out;
+}
+
+.sky {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    pointer-events: none;
+}
+
+.around {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
 }
 
 .middle {
+    position: relative;
     display: grid;
     flex: 1;
+    // The list scrolls under its title when there is no room for all of it.
+    grid-template-rows: auto minmax(0, auto);
     grid-template-columns: minmax(0, 1fr);
-    align-content: safe center;
+    align-content: center;
     justify-items: center;
     min-height: 0;
-    overflow: hidden auto;
-    padding: 20px var(--s4);
-    mask: linear-gradient(#000 calc(100% - 18px), transparent);
+    padding: 20px var(--s4) 0;
 
     h1 {
         @include result-title;
@@ -25,7 +56,7 @@
     }
 
     @media (max-height: 620px) {
-        padding-block: 8px;
+        padding-top: 8px;
     }
 }
 
@@ -62,6 +93,40 @@
     }
 }
 
+// Light behind the new one, and a ring of it that spreads as it comes.
+.now {
+    &::before,
+    i {
+        content: "";
+        position: absolute;
+        inset: -6%;
+        border-radius: 50%;
+        opacity: 0;
+    }
+
+    &::before {
+        inset: -34%;
+        background: radial-gradient(
+            circle,
+            color-mix(in srgb, var(--metal) 60%, transparent),
+            transparent 66%
+        );
+        transition: opacity 700ms ease-out;
+
+        [data-new] > & {
+            opacity: 0.8;
+        }
+    }
+
+    i {
+        border: 3px solid var(--metal);
+    }
+
+    svg {
+        position: relative;
+    }
+}
+
 .old {
     z-index: 1;
 
@@ -84,11 +149,15 @@
     --old: 42px;
 
     width: 100%;
-    max-width: 380px;
-    margin-top: 24px;
+    max-width: 392px;
+    margin-top: 10px;
+    overflow: hidden auto;
+    padding: 14px 6px 18px;
     list-style: none;
+    mask: linear-gradient(transparent, #000 14px calc(100% - 18px), transparent);
 
     li {
+        position: relative;
         display: grid;
         grid-template-columns: minmax(0, 1fr) var(--old) 20px var(--now);
         align-items: center;
@@ -98,6 +167,20 @@
 
     li + li {
         border-top: 2px solid var(--line);
+    }
+
+    // The light of the new medal falls on its row.
+    li::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            color-mix(in srgb, var(--metal) 34%, transparent) 88%
+        );
+        opacity: 0;
+        pointer-events: none;
     }
 
     // The arrow.
@@ -127,7 +210,13 @@
         --now: min(132px, 32vw);
         --old: min(62px, 15vw);
 
-        margin-top: 30px;
+        margin-top: 16px;
+        overflow: visible;
+        mask: none;
+
+        li::after {
+            display: none;
+        }
 
         li {
             // The new one in the middle of the page.
@@ -155,7 +244,7 @@
         --now: 46px;
         --old: 32px;
 
-        margin-top: 10px;
+        margin-top: 0;
 
         li {
             padding-block: 6px;
@@ -165,7 +254,7 @@
             --now: 96px;
             --old: 48px;
 
-            margin-top: 14px;
+            margin-top: 0;
         }
     }
 
@@ -176,8 +265,16 @@
     }
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .wash,
+    .now::before {
+        transition: none;
+    }
+}
+
 // Always in sight, however long the list. There from the start, so nothing moves when it comes.
 .paid {
+    position: relative;
     --gift: 48px;
 
     flex: none;
