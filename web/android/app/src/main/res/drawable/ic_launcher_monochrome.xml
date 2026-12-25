@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rho's head in one color, for phones that tint icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="180"
+    android:viewportHeight="180">
+    <group
+        android:pivotX="60"
+        android:pivotY="60"
+        android:scaleX="0.66"
+        android:scaleY="0.66"
+        android:translateX="30"
+        android:translateY="30">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M20 4A15 15 0 0 0 9.5 29.500Q13.500 19 23 12.500Q28 9 33.500 6.700A15 15 0 0 0 20 4ZM100 4A15 15 0 0 1 110.500 29.500Q106.500 19 97 12.500Q92 9 86.500 6.700A15 15 0 0 1 100 4Z" />
+        <clip-path android:pathData="M60 6C94 6 112 28 115 60C118 96 98 116 60 116C22 116 2 96 5 60C8 28 26 6 60 6Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M-10 -10H130V37Q60 10 -10 37Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M-10 42.5Q60 15.5 130 42.5V62Q60 37 -10 62ZM50 31.5H70A2.6 2.6 0 0 1 70 36.7H68V44A2.6 2.6 0 0 1 62.8 44V36.700H57.2V44A2.6 2.6 0 0 1 52 44V36.7H50A2.6 2.6 0 0 1 50 31.5Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M-10 67.5Q60 42.5 130 67.5V130H-10ZM28.5 76A8.5 9.5 0 1 0 45.5 76A8.5 9.5 0 1 0 28.5 76ZM74.5 76A8.5 9.5 0 1 0 91.5 76A8.5 9.5 0 1 0 74.5 76ZM47 94A3.2 3.2 0 0 1 51.5 89.5Q60 97 68.5 89.5A3.2 3.2 0 0 1 73 94Q60 107.5 47 94Z" />
+    </group>
+</vector>
