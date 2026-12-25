@@ -79,20 +79,19 @@
     align-self: stretch;
     place-items: center;
     min-height: 0;
-    aspect-ratio: 1;
     margin-bottom: var(--under);
     transform-origin: 50% 90%;
 
     > svg {
         display: block;
-        width: 100%;
+        // As wide as its own shape makes it: Firefox gives a stretched box with a ratio no width.
         height: 100%;
         overflow: visible;
     }
 
     @include low {
         align-self: center;
-        width: var(--art);
+        height: var(--art);
     }
 }
 
