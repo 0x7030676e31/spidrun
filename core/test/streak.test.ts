@@ -222,3 +222,25 @@ describe("the overview", () => {
         });
     });
 });
+
+describe("what counts for a day", () => {
+    const short: Run = { ...run(TODAY), to: 5 };
+    const of = (one: Run) => overview([one], TODAY).today;
+
+    test("the goal alone, or a lesson alone", () => {
+        expect(of(run(TODAY))).toMatchObject({ reached: true, lesson: false, done: true });
+        expect(of({ ...short, mode: "learn", goal: null, bonus: [[1, 25]] })).toMatchObject({
+            reached: false,
+            lesson: true,
+            done: true,
+        });
+        expect(of({ ...short, mode: "pass", goal: null, learned: [1] }).lesson).toBe(true);
+        expect(of({ ...short, mode: "checkpoint", goal: null, checkpoints: [0] }).lesson).toBe(true);
+    });
+
+    test("a section done before, practice and a run that is too short don't", () => {
+        expect(of(short).done).toBe(false);
+        expect(of({ ...short, mode: "learn", goal: null }).done).toBe(false);
+        expect(of({ ...run(TODAY), mode: "practice", goal: null, to: 100 }).done).toBe(false);
+    });
+});

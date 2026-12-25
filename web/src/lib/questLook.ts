@@ -52,3 +52,8 @@ export function questPlace({ kind, now, target }: Quest): string {
             : `Best ${count(now)} s`
         : `${count(now)} / ${count(target)}`;
 }
+
+/** Room for the longest count of a list, so that all its bars end in one line. */
+export const countWidth = (quests: readonly Quest[]): JSX.CSSProperties => ({
+    "--count-width": `${Math.max(...quests.map((quest) => questPlace({ ...quest, now: quest.target }).length))}ch`,
+});

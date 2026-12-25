@@ -107,10 +107,7 @@ function afterDare(dare: Challenge, digits: number, isBest: boolean): Pick<Tally
     const more = digits - dare.digits;
 
     if (more > 0) {
-        return {
-            title: `You beat ${theirs}!`,
-            text: `${count(more)} more${isBest ? ", and your new best" : ""}.`,
-        };
+        return { title: "You won!", text: `${count(more)} more than ${dare.by ? `@${dare.by}` : theirs}.` };
     }
 
     return {
@@ -154,7 +151,8 @@ function afterRanked({ session, before, after }: Outcome, dare: Challenge | null
         isGreat: isBest || isBeaten,
         title: words.title,
         text: `${ranOut(session) ? "Time ran out. " : ""}${words.text}`,
-        next: reached + 1,
+        // Someone who has just won or beaten their best reads one thing, not three.
+        ...(isBest || isBeaten ? {} : { next: reached + 1 }),
         ...(kind === "mercy" && !isBest && !isBeaten ? { mood: "angry" } : {}),
         actions: [
             ...(isBeaten ? [{ label: "Send it back", sends }] : []),
@@ -524,22 +522,18 @@ export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
     const steps = reachedIn(before.achievements, after.achievements);
     const reached: ResultPage[] = steps.length > 0 ? [{ kind: "reached", steps }] : [];
     const isUp = after.level.level > before.level.level;
-    const earned = isUp || after.level.into > before.level.into;
-    const xp: ResultPage[] = earned ? [{ kind: "level" }] : [];
+    // Without a new level the first page shows the XP.
+    const level: ResultPage[] = isUp ? [{ kind: "level" }] : [];
     const raises = raisedIn(before.medals, after.medals);
     const medals: ResultPage[] = raises.length > 0 ? [{ kind: "raises", raises }] : [];
     const streak: ResultPage[] = after.today.done && !before.today.done ? [{ kind: "streak" }] : [];
     const quests: ResultPage[] = hasNewQuest(outcome) ? [{ kind: "quests" }] : [];
-    /** What doesn't happen every time. */
-    const rare = [...reached, ...(isUp ? xp : []), ...medals, ...streak, ...quests];
-    const all = [...reached, ...xp, ...medals, ...streak, ...quests];
+    const all = [...reached, ...level, ...medals, ...streak, ...quests];
 
     switch (ending.kind) {
         // Nothing was finished.
         case "back":
-            return rare;
-        case "slip":
-            return [ending, ...rare];
+            return all;
         case "offer":
             // What it asks is answered last.
             return [...(ending.lesson ? [{ kind: "tally", ...ending.lesson } as const] : []), ...all, ending];

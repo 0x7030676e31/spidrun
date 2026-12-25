@@ -90,7 +90,7 @@ describe("words", () => {
 
         expect(whyNot(undefined, "2026-12-01", "2026-12-23", false)).toBeNull();
         expect(whyNot(played, "2026-12-23", "2026-12-23", false)).toBeNull();
-        expect(whyNot(played, "2026-12-01", "2026-12-23", false)).toContain("digit 1");
+        expect(whyNot(played, "2026-12-01", "2026-12-23", false)).toContain("a lesson");
         expect(whyNot(undefined, "2026-12-01", "2026-12-23", true)).toContain("freeze");
     });
 });

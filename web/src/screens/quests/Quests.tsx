@@ -3,7 +3,7 @@ import { createSignal, Index } from "solid-js";
 
 import type { Reply } from "../../account/account";
 import { feedback } from "../../lib/feedback";
-import { questPlace } from "../../lib/questLook";
+import { countWidth } from "../../lib/questLook";
 import { payOfAll } from "../../lib/questWords";
 import { burst } from "../../ui/burst";
 import { GiftIcon } from "../../ui/icons";
@@ -41,12 +41,7 @@ export function Quests(props: QuestsProps) {
             <Unfold when={quests().earlier.length > 0 ? quests().earlier : null}>
                 {(earlier) => <Earlier quests={earlier()} onClaim={props.onClaimAll} />}
             </Unfold>
-            <ul
-                class={styles.list}
-                style={{
-                    "--count-width": `${Math.max(...quests().today.map((quest) => questPlace({ ...quest, now: quest.target }).length))}ch`,
-                }}
-            >
+            <ul class={styles.list} style={countWidth(quests().today)}>
                 <Index each={quests().today}>
                     {(quest) => <QuestRow quest={quest()} onClaim={props.onClaim} onOpen={setLooking} />}
                 </Index>
@@ -73,23 +68,20 @@ function Earlier(props: { quests: readonly Quest[]; onClaim: QuestActions["onCla
                     <GiftIcon />
                 </span>
                 <span class={styles.words}>
-                    <span class={styles.name}>
-                        <span>
-                            <b>Finished earlier</b>
-                            <small>{payOfAll(props.quests)}</small>
-                        </span>
-                        <button
-                            type="button"
-                            onClick={(event) => {
-                                feedback("claim");
-                                burst(event.currentTarget);
-                                props.onClaim(props.quests);
-                            }}
-                        >
-                            Claim
-                        </button>
-                    </span>
+                    <b>Finished earlier</b>
+                    <small>{payOfAll(props.quests)}</small>
                 </span>
+                <button
+                    type="button"
+                    class={styles.claim}
+                    onClick={(event) => {
+                        feedback("claim");
+                        burst(event.currentTarget);
+                        props.onClaim(props.quests);
+                    }}
+                >
+                    Claim
+                </button>
             </div>
         </div>
     );

@@ -30,3 +30,16 @@ export function without(span: Span, cuts: readonly Span[]): Span[] {
 
     return left;
 }
+
+/** How many digits these cover together, each counted once. */
+export function sizeOfAll(spans: readonly Span[]): number {
+    let size = 0;
+    let end = 0;
+
+    for (const [from, to] of [...spans].sort((a, b) => a[0] - b[0])) {
+        size += Math.max(0, to - Math.max(from - 1, end));
+        end = Math.max(end, to);
+    }
+
+    return size;
+}

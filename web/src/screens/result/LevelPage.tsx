@@ -14,6 +14,7 @@ import { count } from "../../lib/format";
 import { comeIn, EASE_OUT, isCalm } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { part, settle, smooth } from "../../lib/timeline";
+import { Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
 import { gemColor } from "../../ui/gemArt";
 import { onPageKey } from "../../ui/onKey";
@@ -296,12 +297,9 @@ export function LevelPage(
                         Level {count(level())}
                     </h1>
                     <Show when={!props.again}>
-                        <div class={styles.bar} aria-hidden="true">
-                            <i
-                                data-any={bar().into > 0 || undefined}
-                                style={{ "--at": `${100 * (bar().into / bar().needs - 1)}%` }}
-                            />
-                            <i ref={spent} class={styles.spent} />
+                        <div class={styles.bar}>
+                            <Bar share={bar().into / bar().needs} size="tall" pace="frame" />
+                            <i ref={spent} aria-hidden="true" />
                         </div>
                         <p>
                             <b data-stat="xp">

@@ -41,7 +41,7 @@ function aimOf({ best, today }: Overview): string {
         return "How far can you get?";
     }
 
-    return today.done ? "Beat your best" : `Reach ${count(today.goal)} today`;
+    return today.reached ? "Beat your best" : `Reach ${count(today.goal)} today`;
 }
 
 /** Before a run: pick the mode, see how the last ones went, start. */

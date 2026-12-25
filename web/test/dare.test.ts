@@ -34,11 +34,10 @@ describe("what a run against a friend comes to", () => {
     test("more digits beat it, and can be sent back", () => {
         const ending = after(450, MAYA);
 
-        expect(ending).toMatchObject({ title: "You beat @Maya's 412!", text: "38 more." });
+        expect(ending).toMatchObject({ title: "You won!", text: "38 more than @Maya." });
         expect(ending.isGreat).toBe(true);
         expect(ending.actions.map(({ label }) => label)).toEqual(["Send it back", "Play again", "Done"]);
         expect(ending.actions[0]?.sends).toEqual({ digits: 450, mode: "ranked" });
-        expect(after(450, MAYA, 100).text).toBe("38 more, and your new best.");
     });
 
     test("as many or fewer don't, and it can be tried again", () => {
@@ -50,7 +49,7 @@ describe("what a run against a friend comes to", () => {
     });
 
     test("a friend without a name", () => {
-        expect(after(450, { ...MAYA, by: "" }).title).toBe("You beat 412!");
+        expect(after(450, { ...MAYA, by: "" }).text).toBe("38 more than 412.");
     });
 
     test("any other run says what it always did", () => {

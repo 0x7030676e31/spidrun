@@ -1,9 +1,12 @@
 import { type Achievement, claimable, nextStep, stepShare, type Target } from "@spidrun/core";
 import { createSignal, For, Show } from "solid-js";
 
-import { count } from "../../lib/format";
+import { count as written } from "../../lib/format";
+import { comeIn } from "../../lib/motion";
 import { chestName, ITEM_NAMES } from "../../lib/rewardWords";
 import { TRACK_LOOK, trackTarget, trackValue } from "../../lib/trackLook";
+import { whenChanged } from "../../lib/whenChanged";
+import { Bar } from "../../ui/Bar";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon, NextIcon, TickIcon } from "../../ui/icons";
 import { Unfold } from "../../ui/Unfold";
@@ -31,7 +34,7 @@ function Pay(props: { step: Target }) {
                 {(coins) => (
                     <span class={styles.coins}>
                         <CoinIcon />
-                        {count(coins())}
+                        {written(coins())}
                     </span>
                 )}
             </Show>
@@ -40,13 +43,30 @@ function Pay(props: { step: Target }) {
 }
 
 /** One achievement. Its head is always as tall, also with something to claim, and opens to every step. */
-export function AchievementRow(props: { achievement: Achievement; onClaim: () => void }) {
+export function AchievementRow(props: {
+    achievement: Achievement;
+    /** Until its bar fills, in ms. */
+    delay: number;
+    onClaim: () => void;
+}) {
     const [open, setOpen] = createSignal(false);
     const id = () => props.achievement.id;
     const look = () => TRACK_LOOK[id()];
     const due = () => claimable(props.achievement);
     /** The one to claim, or else the one to reach. Null when all is done. */
     const step = () => due()[0] ?? nextStep(props.achievement);
+    let next!: HTMLSpanElement;
+    let count!: HTMLSpanElement;
+
+    // Claimed: the next target takes the place of the one that was reached.
+    whenChanged(
+        () => step()?.at,
+        () => {
+            comeIn(next, 120, "translateY(10px)", 320);
+            comeIn(count, 0, "translateY(10px)", 320);
+        },
+    );
+
     const now = () => {
         const { now } = props.achievement;
 
@@ -67,7 +87,7 @@ export function AchievementRow(props: { achievement: Achievement; onClaim: () =>
                     {look().icon()}
                 </span>
                 <b class={styles.name}>{look().name}</b>
-                <span class={styles.count}>
+                <span ref={count} class={styles.count}>
                     <Show when={step()} fallback={<b>{now()}</b>}>
                         {(target) => (
                             <Show
@@ -86,10 +106,11 @@ export function AchievementRow(props: { achievement: Achievement; onClaim: () =>
                 <Show
                     when={due().length > 0}
                     fallback={
-                        <span class={styles.bar} aria-hidden="true">
-                            <i
-                                data-any={stepShare(props.achievement) > 0 || undefined}
-                                style={{ width: `${100 * stepShare(props.achievement)}%` }}
+                        <span class={styles.bar}>
+                            <Bar
+                                share={stepShare(props.achievement)}
+                                color="var(--track-color)"
+                                delay={props.delay}
                             />
                         </span>
                     }
@@ -103,7 +124,7 @@ export function AchievementRow(props: { achievement: Achievement; onClaim: () =>
                         Claim{due().length > 1 ? ` ${due().length}` : ""}
                     </button>
                 </Show>
-                <span class={styles.next}>
+                <span ref={next} class={styles.next}>
                     <Show when={step()} fallback="All done">
                         {(target) => <Pay step={target()} />}
                     </Show>

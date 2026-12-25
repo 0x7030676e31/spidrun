@@ -134,7 +134,7 @@ describe("the overview", () => {
             fresh: true,
             best: { ranked: 0, mercy: 0 },
             recent: { ranked: [], mercy: [] },
-            today: { day: "2026-12-22", goal: 10, best: 0, done: false },
+            today: { day: "2026-12-22", goal: 10, best: 0, reached: false, lesson: false, done: false },
             streak: 0,
         });
     });
@@ -204,16 +204,16 @@ describe("finishing", () => {
             mode: "ranked",
             from: 1,
             to: 400,
-            ms: 40_000,
+            ms: 39_900,
             goal: 10,
             xp: 50_000,
-            coins: 0,
+            coins: 2000,
         });
         expect(done?.before).toEqual(overview([], when.day));
         expect(done?.after).toEqual(overview(done ? [done.run] : [], when.day));
         expect(done?.after).toMatchObject({
             level: { level: 2, into: 100 },
-            coins: 50,
+            coins: 70,
             best: { ranked: 400 },
             streak: 1,
         });

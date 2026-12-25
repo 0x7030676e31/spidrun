@@ -2,6 +2,7 @@ import { type Challenge, type Overview, whoOf } from "@spidrun/core";
 import { Show } from "solid-js";
 
 import { count } from "../../lib/format";
+import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { NextIcon, TargetIcon, TickIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
@@ -23,7 +24,7 @@ export function Ranked(props: RankedProps) {
 
     return (
         <main class={scroll.page}>
-            <Show when={today().done} fallback={<ToReach overview={props.overview} />}>
+            <Show when={today().reached} fallback={<ToReach overview={props.overview} />}>
                 <section class={styles.goal} data-reached>
                     <Rho mood="cheer" />
                     <div>
@@ -91,8 +92,8 @@ function ToReach(props: { overview: Overview }) {
             >
                 <div>
                     <h1>Reach {count(today().goal)} today</h1>
-                    <div class={styles.track}>
-                        <i style={{ width: `${(100 * today().best) / today().goal}%` }} />
+                    <div class={styles.bar}>
+                        <Bar share={today().best / today().goal} />
                     </div>
                     <p>
                         <span>

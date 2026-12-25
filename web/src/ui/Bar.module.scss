@@ -1,30 +1,72 @@
-@use "../styles/mixins" as *;
-
 .bar {
-    --height: 12px;
+    --height: 14px;
 
+    position: relative;
     display: block;
+    width: 100%;
     height: var(--height);
     overflow: hidden;
     border-radius: 99px;
-    background: var(--track);
+    background: var(--rail, var(--track));
 
-    &[data-tall] {
+    &[data-empty] {
+        --gone: var(--height);
+    }
+
+    &[data-size="thin"] {
+        --height: 8px;
+    }
+
+    &[data-size="tall"] {
         --height: 16px;
     }
 
+    // As long as the whole bar and pushed out to the left, so it comes in as a round end and never jumps to one.
+    // A little is a whole dot.
     i {
         display: block;
+        width: 100%;
         height: 100%;
         border-radius: inherit;
-        background: var(--go);
-        @include settle-in;
-        transition: width 520ms var(--ease-settle);
+        background: var(--color, var(--go));
+        transform: translateX(calc((var(--share) - 1) * (100% - var(--height)) - var(--gone, 0px)));
+        transition: transform 900ms cubic-bezier(0.45, 0, 0.55, 1) var(--delay, 0ms);
+    }
 
-        // A little is seen as a round dot.
-        &[data-any] {
-            min-width: var(--height);
+    // The light on it, always as far from both ends.
+    u {
+        position: absolute;
+        top: 3px;
+        right: 7px;
+        left: 7px;
+        height: 3px;
+        overflow: hidden;
+        border-radius: 3px;
+
+        i {
+            width: calc(100% + 14px);
+            margin-left: -14px;
+            background: rgb(255 255 255 / 28%);
         }
+    }
+
+    &[data-pace="quick"] i {
+        transition: transform 320ms var(--ease-settle);
+    }
+
+    &[data-pace="frame"] i {
+        transition: none;
+    }
+}
+
+.bars {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+
+    > span {
+        flex: 1 1 0;
+        min-width: 4px;
     }
 }
 

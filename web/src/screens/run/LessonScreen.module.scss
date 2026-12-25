@@ -17,19 +17,6 @@
 
 .progress {
     flex: 1;
-    height: 14px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: var(--track);
-
-    i {
-        display: block;
-        height: 100%;
-        border-radius: 99px;
-        background: var(--go);
-        transform-origin: 0 50%;
-        transition: transform 360ms var(--ease-settle);
-    }
 }
 
 .map {
@@ -282,7 +269,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .progress i,
     .map i,
     .words,
     .whole,

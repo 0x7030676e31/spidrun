@@ -66,29 +66,30 @@ const kinds = (change: Change, ending: Ending) => pagesOf(outcome(change), endin
 describe("the pages of a result", () => {
     test("only what happened gets one", () => {
         expect(kinds({}, TALLY)).toEqual(["tally"]);
-        expect(kinds({ xp: [0, 12] }, TALLY)).toEqual(["tally", "level"]);
+        expect(kinds({ xp: [390, 402] }, TALLY)).toEqual(["tally", "level"]);
         expect(kinds({ xp: [0, 900], lit: true }, TALLY)).toEqual(["tally", "level", "streak"]);
     });
 
-    test("landing exactly on a new level counts as earned", () => {
+    test("XP without a new level needs no page of its own, and landing exactly on one does", () => {
+        expect(kinds({ xp: [0, 12] }, TALLY)).toEqual(["tally"]);
         expect(kinds({ xp: [0, 400] }, TALLY)).toEqual(["tally", "level"]);
     });
 
     test("achievements come right after what was done, all on one page", () => {
-        const change: Change = { typed: 1000, xp: [0, 12] };
+        const change: Change = { typed: 1000, xp: [390, 402] };
         const [, reached] = pagesOf(outcome(change), TALLY);
 
         expect(kinds(change, TALLY)).toEqual(["tally", "reached", "level"]);
-        expect(kinds(change, { kind: "back" })).toEqual(["reached"]);
+        expect(kinds(change, { kind: "back" })).toEqual(["reached", "level"]);
         expect(reached?.kind === "reached" && reached.steps.length).toBeGreaterThan(1);
     });
 
     test("what is asked comes last", () => {
-        expect(kinds({ xp: [0, 12], lit: true }, OFFER)).toEqual(["tally", "level", "streak", "offer"]);
+        expect(kinds({ xp: [390, 402], lit: true }, OFFER)).toEqual(["tally", "level", "streak", "offer"]);
     });
 
     test("showing what is known already names its chunks itself", () => {
-        expect(kinds({ xp: [0, 12], learned: [1], mode: "place" }, TALLY)).toEqual(["tally", "level"]);
+        expect(kinds({ xp: [390, 402], learned: [1], mode: "place" }, TALLY)).toEqual(["tally", "level"]);
     });
 
     test("something left halfway only shows what doesn't happen every time", () => {
@@ -131,14 +132,12 @@ describe("the numbers of a session", () => {
         return run ? factsOf({ ...run, ms: 50_000, earned: [[1, 100]], slips }) : [];
     };
 
-    test("there are always at least two, each with what it is", () => {
+    test("there are two, each with what it is", () => {
         expect(played("ranked", [7])).toEqual([
-            ["0:50", "time"],
             ["2.0", "per second"],
             ["99.0%", "correct"],
         ]);
         expect(played("learn")).toEqual([
-            ["0:50", "time"],
             ["100", "from memory"],
             ["100%", "correct"],
         ]);

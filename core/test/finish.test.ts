@@ -6,6 +6,7 @@ import {
     chunkSpan,
     createPiDigits,
     DEFAULT_PLAN,
+    digitCoins,
     endSession,
     type Finish,
     finishSession,
@@ -169,7 +170,7 @@ describe("a section", () => {
         const done = player().lesson(0);
 
         // Groups of five and the growing lines: 5 + (5 + 10) + (5 + 15) + (5 + 20) + (5 + 25), then 25 more.
-        expect(done?.run).toMatchObject({ mode: "learn", bonus: [[1, 25]], xp: 9500 + 2500, coins: 0 });
+        expect(done?.run).toMatchObject({ mode: "learn", bonus: [[1, 25]], xp: 9500 + 2500, coins: 100 });
     });
 
     test("leaving halfway pays what was typed, and coming back starts at the next stage", () => {
@@ -327,4 +328,33 @@ test("changing the groups of a learned chunk never takes it back", () => {
     plans[1] = [[50, 50]];
 
     expect(some.learning.learned).toBe(2);
+});
+
+describe("coins for digits", () => {
+    test("one for every 20, and each place in pi once a day", () => {
+        expect(digitCoins([], [[1, 100]])).toBe(5);
+        expect(digitCoins([[1, 100]], [[1, 100]])).toBe(0);
+        expect(digitCoins([[1, 100]], [[1, 130]])).toBe(1);
+        expect(
+            digitCoins(
+                [],
+                [
+                    [1, 10],
+                    [5, 15],
+                    [1, 10],
+                ],
+            ),
+        ).toBe(0);
+    });
+
+    test("what is too little for a coin counts on with the next session", () => {
+        expect(digitCoins([[1, 15]], [[16, 25]])).toBe(1);
+    });
+
+    test("no more than 50 a day, doubled by a booster", () => {
+        expect(digitCoins([], [[1, 5000]])).toBe(50);
+        expect(digitCoins([[1, 990]], [[1, 5000]])).toBe(1);
+        expect(digitCoins([], [[1, 400]], ["coin"])).toBe(40);
+        expect(digitCoins([], [[1, 400]], ["xp"])).toBe(20);
+    });
 });

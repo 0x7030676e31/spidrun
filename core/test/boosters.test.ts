@@ -49,7 +49,7 @@ function play(entries: readonly Entry[], ms: number, runs: readonly Run[] = [], 
     });
 
     for (let pos = 1; pos <= 100; pos++) {
-        session = press(session, pi, pi.at(pos), 1000 + pos).session;
+        session = press(session, pi, pi.at(pos), pos === 100 ? 1001 + ms : 1000 + pos).session;
     }
 
     const finish = finishSession({ runs, entries }, endSession(session, 1001 + ms), {
@@ -97,7 +97,7 @@ describe("boosters", () => {
         const entries = started(chest("a", "xp15"));
         const { run, after } = play(entries, 4 * MINUTE);
 
-        expect(run).toMatchObject({ xp: 25_000, coins: 0, boosted: { xp: 4 * MINUTE } });
+        expect(run).toMatchObject({ xp: 25_000, coins: 500, boosted: { xp: 4 * MINUTE } });
         expect(after.boosters.left).toEqual({ xp: 11 * MINUTE, coin: 0 });
         expect(overview([run], "2027-02-01", entries).boosters.left.xp).toBe(11 * MINUTE);
     });
@@ -125,10 +125,11 @@ describe("boosters", () => {
         });
     });
 
-    test("chests and levels pay the same with one on", () => {
+    test("the one for coins doubles those of the digits, and nothing else", () => {
         const entries = started(chest("a", "coin30"));
-        const { before, after } = play(entries, MINUTE);
+        const { run, before, after } = play(entries, MINUTE);
 
-        expect([before.coins, after.coins]).toEqual([100, 100]);
+        expect(run.coins).toBe(1000);
+        expect([before.coins, after.coins]).toEqual([100, 110]);
     });
 });

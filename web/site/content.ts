@@ -97,7 +97,7 @@ function welcome(pi: string): string {
     <div>
         <div class="plate">${weekFigure(4)}</div>
         <h2>Keep the streak going</h2>
-        <p>The day's goal is half your best recent run, so it grows as you do. Reach it and your streak goes on.</p>
+        <p>A lesson or the day's goal keeps your streak. The goal is half your best recent run, so it grows as you do.</p>
     </div>
 </section>
 <section class="end" aria-labelledby="end">

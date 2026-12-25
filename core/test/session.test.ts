@@ -81,10 +81,10 @@ describe("typing", () => {
         expect(s.splits).toEqual([990, 1000]);
     });
 
-    test("ending by hand keeps the distance, and ending twice changes nothing", () => {
+    test("ending by hand keeps the distance and stops the clock at the last key; twice changes nothing", () => {
         const ended = endSession(type(ranked(), "1415"), 3000);
 
-        expect(ended).toMatchObject({ reached: 4, endedAt: 3000 });
+        expect(ended).toMatchObject({ reached: 4, endedAt: 1300 });
         expect(endSession(ended, 9000)).toBe(ended);
     });
 

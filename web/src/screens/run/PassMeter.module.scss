@@ -1,29 +1,6 @@
-.bar {
-    display: flex;
+.meter {
+    --rail: var(--key);
+
     grid-area: map;
-    gap: 6px;
     padding: 0 var(--s4);
-
-    i {
-        flex: 1 1 0;
-        height: 10px;
-        overflow: hidden;
-        border-radius: 99px;
-        background: var(--key);
-    }
-
-    u {
-        display: block;
-        height: 100%;
-        border-radius: 99px;
-        background: var(--go);
-        transform-origin: 0 50%;
-        transition: transform 200ms var(--ease-settle);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .bar u {
-        transition: none;
-    }
 }

@@ -517,10 +517,9 @@ export function repeat(session: Session, now: number): Session {
     return session.paused ? { ...session, ...freshTry(session.from, now), stuck: [] } : session;
 }
 
+/** The player ends it. Its clock stops at the last key, so being asked whether to go on costs no time. */
 export function endSession(session: Session, now: number): Session {
-    const at = waits(session) ? (session.lastKeyAt ?? now) : now;
-
-    return session.endedAt === null ? { ...session, endedAt: at } : session;
+    return session.endedAt === null ? { ...session, endedAt: session.lastKeyAt ?? now } : session;
 }
 
 /** Closes a session found after the app was killed. Its digits count; its time doesn't. */

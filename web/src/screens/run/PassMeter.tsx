@@ -1,5 +1,4 @@
-import { Index } from "solid-js";
-
+import { Bars } from "../../ui/Bar";
 import styles from "./PassMeter.module.scss";
 
 interface PassMeterProps {
@@ -22,14 +21,8 @@ export function PassMeter(props: PassMeterProps) {
     };
 
     return (
-        <div class={styles.bar} aria-hidden="true">
-            <Index each={parts()}>
-                {(part) => (
-                    <i style={{ "flex-grow": part().digits }}>
-                        <u style={{ transform: `scaleX(${part().share})` }} />
-                    </i>
-                )}
-            </Index>
+        <div class={styles.meter}>
+            <Bars parts={parts()} size="thin" pace="quick" />
         </div>
     );
 }

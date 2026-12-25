@@ -31,27 +31,6 @@
     ul {
         width: 100%;
         max-width: 480px;
-
-        // They start where they were and fill up when it is their turn.
-        i {
-            animation: none;
-        }
-
-        // The count keeps the room it will need, so the bar next to it doesn't get shorter while it fills.
-        em[data-full] {
-            display: grid;
-            justify-items: end;
-
-            &::before {
-                grid-area: 1 / 1;
-                visibility: hidden;
-                content: attr(data-full);
-            }
-
-            span {
-                grid-area: 1 / 1;
-            }
-        }
     }
 
     @media (max-height: 620px) {

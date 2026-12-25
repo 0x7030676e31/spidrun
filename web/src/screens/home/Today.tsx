@@ -9,11 +9,12 @@ import {
     sectionShare,
     sectionsOf,
 } from "@spidrun/core";
-import { Index, type JSX, Show } from "solid-js";
+import { type JSX, Show } from "solid-js";
 
 import { count } from "../../lib/format";
-import { firstStep, goalWords, nextStep, whyReview } from "../../lib/words";
-import { NextIcon } from "../../ui/icons";
+import { firstStep, nextStep, whyReview } from "../../lib/words";
+import { Bars } from "../../ui/Bar";
+import { NextIcon, TickIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
 import { type QuestActions, Quests } from "../quests/Quests";
 import type { Place } from "./Home";
@@ -27,24 +28,46 @@ interface TodayProps extends QuestActions {
     onOpen: (place: Place) => void;
 }
 
+/** A lesson or the goal keeps the streak. When one of them is done, the other is what's next. */
 function greeting({ fresh, today, streak, forgiven }: Overview): { title: string; text: string } {
     if (fresh) {
         return { title: "Hi, I'm Rho", text: "Let's learn some pi together." };
     }
 
-    if (today.done) {
-        return { title: "Done for today", text: "Your streak is safe. More is a bonus." };
+    if (today.lesson && today.reached) {
+        return { title: "All done for today!", text: "Both your lesson and your goal. The rest is for fun." };
     }
 
-    const goal = `${goalWords(today.goal)} in Ranked or No Mercy`;
+    if (today.lesson) {
+        return {
+            title: "Lesson done!",
+            text: `Your streak is safe. Can you reach ${count(today.goal)} in Ranked too?`,
+        };
+    }
+
+    if (today.reached) {
+        return { title: "Goal reached!", text: "Your streak is safe. A lesson gets you further next time." };
+    }
+
+    const ways = `A lesson or ${count(today.goal)} digits in Ranked`;
     const wasFrozen = forgiven.has(addDays(today.day, -1));
 
     return streak > 0
         ? {
               title: wasFrozen ? "A freeze kept your streak" : "Keep your streak",
-              text: `${goal} for day ${count(streak + 1)}.`,
+              text: `${ways} makes it day ${count(streak + 1)}.`,
           }
-        : { title: "Start a streak", text: `${goal}.` };
+        : { title: "Start a streak", text: `${ways} is enough.` };
+}
+
+function rankedWords({ today }: Overview): string {
+    if (today.reached) {
+        return `Goal reached, best today ${count(today.best)}`;
+    }
+
+    return today.best > 0
+        ? `Goal ${count(today.goal)}, best today ${count(today.best)}`
+        : `Today's goal is ${count(today.goal)}`;
 }
 
 /** Who you are today, one card for the next step, and the rest quiet. */
@@ -57,6 +80,12 @@ export function Today(props: TodayProps) {
 
     const due = () => reviewDue(me().recall, me().today.day);
     const isReviewFirst = () => due()?.isFirst ?? false;
+    /** The green card: a review that is due, or else what today still misses. */
+    const main = (): "review" | "lesson" | "ranked" | "mercy" => {
+        const { lesson, reached } = me().today;
+
+        return isReviewFirst() ? "review" : !lesson ? "lesson" : !reached ? "ranked" : "mercy";
+    };
 
     const shares = (): number[] => {
         const up = next();
@@ -88,20 +117,15 @@ export function Today(props: TodayProps) {
             </section>
             <Show when={isReviewFirst() && due()}>{(review) => reviewCard(review())}</Show>
             <Card
-                main={!isReviewFirst()}
+                main={main() === "lesson"}
+                done={me().today.lesson}
                 title={said().title}
                 text={said().text}
                 onPress={() => props.onStart(step().activity)}
             >
                 <Show when={shares().length > 1}>
-                    <span class={styles.sections} aria-hidden="true">
-                        <Index each={shares()}>
-                            {(share) => (
-                                <i>
-                                    <u style={{ transform: `scaleX(${share()})` }} />
-                                </i>
-                            )}
-                        </Index>
+                    <span class={styles.sections}>
+                        <Bars parts={shares().map((share) => ({ share, digits: 1 }))} size="thin" />
                     </span>
                 </Show>
             </Card>
@@ -115,12 +139,24 @@ export function Today(props: TodayProps) {
                 }
             >
                 <Card
+                    main={main() === "ranked"}
+                    done={me().today.reached}
                     title="Ranked"
-                    text={
-                        me().today.best > 0 ? `Best today ${count(me().today.best)}` : "How far can you get?"
-                    }
+                    text={rankedWords(me())}
                     onPress={() => props.onOpen("room")}
                 />
+                <Show when={main() === "mercy"}>
+                    <Card
+                        main
+                        title="No Mercy"
+                        text={
+                            me().best.mercy > 0
+                                ? `One slip and it's over. Your best is ${count(me().best.mercy)}.`
+                                : "One slip and it's over."
+                        }
+                        onPress={() => props.onOpen("mercy")}
+                    />
+                </Show>
             </Show>
             <Show when={!me().fresh}>
                 <Quests
@@ -140,6 +176,8 @@ export function Today(props: TodayProps) {
 
 function Card(props: {
     main?: boolean;
+    /** Done today, though it can be opened again. */
+    done?: boolean;
     title: string;
     text: string;
     children?: JSX.Element;
@@ -157,7 +195,11 @@ function Card(props: {
                 <small>{props.text}</small>
                 {props.children}
             </span>
-            <NextIcon />
+            <Show when={props.done} fallback={<NextIcon />}>
+                <span class={styles.done} role="img" aria-label="Done today">
+                    <TickIcon />
+                </span>
+            </Show>
         </button>
     );
 }

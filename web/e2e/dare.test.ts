@@ -63,7 +63,7 @@ test("a friend's link asks for a run, waits until it is beaten and can be sent b
     await type(page, 13, 15);
     await page.getByText("past @Maya").waitFor();
     await endRun(page);
-    await page.getByRole("heading", { name: "You beat @Maya's 12!" }).waitFor();
+    await page.getByRole("heading", { name: "You won!" }).waitFor();
 
     await pastResult(page, "Send it back");
     await page.getByLabel("Your name (optional)").fill("@Zoë");

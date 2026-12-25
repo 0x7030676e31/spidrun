@@ -4,7 +4,6 @@ import {
     chunkSpan,
     type DayKey,
     daysBetween,
-    LEAST_GOAL,
     lessonPlace,
     type NextUp,
     type Plans,
@@ -26,9 +25,6 @@ export function digitsOf([from, to]: Span): string {
 }
 
 /** What a day asks for, and why it is that much once it follows the player's runs. */
-export const goalWords = (goal: number): string =>
-    goal > LEAST_GOAL ? `Reach ${count(goal)} digits, half your best,` : `Reach ${count(goal)} digits`;
-
 export const chunkCount = (many: number): string => `${count(many)} ${many === 1 ? "chunk" : "chunks"}`;
 
 const same = (a: Span, step: Pick<Step, "from" | "to">): boolean => a[0] === step.from && a[1] === step.to;

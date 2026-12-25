@@ -85,20 +85,8 @@
     overflow-wrap: anywhere;
 }
 
-.track {
-    height: 14px;
+.bar {
     margin: 9px 0 7px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: var(--track);
-
-    i {
-        display: block;
-        height: 100%;
-        border-radius: 99px;
-        background: var(--go);
-        @include settle-in;
-    }
 }
 
 @keyframes tick {

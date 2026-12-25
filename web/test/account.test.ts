@@ -509,7 +509,14 @@ test("the day moving on changes today and keeps the rest", async () => {
     day = "2026-12-23";
     account.checkDay();
 
-    expect(account.overview().today).toEqual({ day, goal: 10, best: 0, done: false });
+    expect(account.overview().today).toEqual({
+        day,
+        goal: 10,
+        best: 0,
+        reached: false,
+        lesson: false,
+        done: false,
+    });
     expect(account.overview().streak).toBe(1);
     const { runs, entries } = await store.load();
     expect(overview(runs, day, entries)).toEqual(account.overview());

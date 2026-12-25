@@ -3,7 +3,7 @@ import { For, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { MEDAL_NAMES } from "../../lib/medalLook";
-import { chestName } from "../../lib/rewardWords";
+import { chestName, TIER_NAMES } from "../../lib/rewardWords";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon } from "../../ui/icons";
 import { Medal } from "../../ui/Medal";
@@ -22,8 +22,18 @@ interface GiftsProps {
 
 /** What a level or a long streak brings. The things themselves stand next to each other on the page. */
 export function Gifts(props: GiftsProps) {
+    const tiers = () => [...new Set(props.chests)];
+    const things = () =>
+        [props.band, props.medal, props.freezes, props.coins].filter(Boolean).length + tiers().length;
+    /** With many next to each other there is only room for a short name. Its picture says that it is a chest. */
+    const nameOf = (tier: Tier): string => {
+        const many = props.chests.filter((one) => one === tier).length;
+
+        return things() > 3 ? `${many > 1 ? `${many} ` : ""}${TIER_NAMES[tier]}` : chestName(tier, many);
+    };
+
     return (
-        <div ref={props.ref} class={styles.gifts}>
+        <div ref={props.ref} class={styles.gifts} data-many={things() > 3 ? things() : undefined}>
             <Show when={props.band}>
                 {(band) => (
                     <div>
@@ -52,11 +62,11 @@ export function Gifts(props: GiftsProps) {
                     <b>+{count(props.coins)}</b>
                 </div>
             </Show>
-            <For each={[...new Set(props.chests)]}>
+            <For each={tiers()}>
                 {(tier) => (
                     <div>
                         <ChestArt tier={tier} />
-                        <b>{chestName(tier, props.chests.filter((one) => one === tier).length)}</b>
+                        <b>{nameOf(tier)}</b>
                     </div>
                 )}
             </For>

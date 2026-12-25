@@ -85,7 +85,7 @@
     border-radius: 13px;
     background: color-mix(in srgb, var(--track-color) 18%, transparent);
     color: var(--track-color);
-    animation: bump 420ms calc(var(--at) + 800ms);
+    animation: bump 420ms calc(var(--full) - 80ms);
 
     svg {
         width: 58%;
@@ -99,25 +99,13 @@
 
 .bar {
     grid-area: bar;
-    height: 12px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: var(--track);
-
-    i {
-        display: block;
-        height: 100%;
-        border-radius: inherit;
-        background: var(--track-color);
-        animation: fill-up 560ms cubic-bezier(0.5, 0, 0.3, 1) calc(var(--at) + 260ms) backwards;
-    }
 }
 
 .tick {
     display: grid;
     grid-area: tick;
     color: var(--track-color);
-    animation: tick-in 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--at) + 790ms) backwards;
+    animation: tick-in 380ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--full) - 90ms) backwards;
 
     svg {
         width: 100%;
@@ -149,7 +137,6 @@ ul[data-alone] > li {
 
     .bar {
         width: min(240px, 100%);
-        height: 16px;
         margin-top: 12px;
     }
 
@@ -187,7 +174,7 @@ ul[data-alone] > li {
     }
 }
 
-.page[data-over] :is(li, .icon, .tick, i) {
+.page[data-over] :is(li, .icon, .tick) {
     animation-delay: -9s;
 }
 
@@ -195,12 +182,6 @@ ul[data-alone] > li {
     from {
         opacity: 0;
         transform: translateY(16px);
-    }
-}
-
-@keyframes fill-up {
-    from {
-        width: calc(var(--from) * 100%);
     }
 }
 
@@ -220,7 +201,6 @@ ul[data-alone] > li {
 @media (prefers-reduced-motion: reduce) {
     .middle li,
     .icon,
-    .bar i,
     .tick {
         animation: none;
     }

@@ -49,7 +49,7 @@ export function GoalCard(props: GoalCardProps) {
                     </Show>
                 </div>
                 <div class={styles.way}>
-                    <Bar share={aim().share} tall />
+                    <Bar share={aim().share} size="tall" />
                     <p>
                         <Show when={props.best > 0} fallback="Your best ranked run counts towards it">
                             <Show when={aim().left > 0} fallback={<b>Reached!</b>}>

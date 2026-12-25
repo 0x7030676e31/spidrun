@@ -4,10 +4,6 @@
     justify-content: center;
     gap: 6px min(26px, 5vw);
 
-    &:has(> :nth-child(4)) {
-        gap: 6px min(26px, 3vw);
-    }
-
     > div {
         display: grid;
         flex: none;
@@ -29,5 +25,21 @@
         font-weight: 1000;
         line-height: 1.2;
         white-space: nowrap;
+    }
+
+    // Four in a row, or two rows of three.
+    &[data-many] {
+        flex-wrap: wrap;
+        gap: 14px 0;
+        max-width: 340px;
+
+        > div {
+            flex: 0 0 33%;
+            min-width: 0;
+        }
+    }
+
+    &[data-many="4"] > div {
+        flex-basis: 25%;
     }
 }

@@ -5,6 +5,7 @@ import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { type Reached, TRACK_LOOK, trackTarget } from "../../lib/trackLook";
+import { BAR, Bar } from "../../ui/Bar";
 import { TickIcon } from "../../ui/icons";
 import { onPageKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
@@ -13,16 +14,18 @@ import styles from "./ReachedPage.module.scss";
 
 /** More than this don't fit on a small phone. */
 const MOST = 5;
-/** Until the first one comes in, from one to the next, and what each takes, in ms. */
+/** Until the first one comes in, from one to the next, and until its bar fills, in ms. */
 const FIRST = 180;
 const NEXT = 260;
-const EACH = 1050;
+const FILLS = 300;
 
 /** The achievements a session reached. Each comes in, fills up its bar and gets its tick, one after another. */
 export function ReachedPage(props: ResultProps & { steps: readonly Reached[] }) {
     const { steps } = props;
     const shown = steps.slice(0, MOST);
     const show = startShow();
+    /** How many bars have begun to fill. */
+    const [filled, setFilled] = createSignal(show.isFast ? shown.length : 0);
     const [ready, setReady] = createSignal(show.isFast);
     let title!: HTMLHeadingElement;
     let rest!: HTMLParagraphElement;
@@ -30,7 +33,14 @@ export function ReachedPage(props: ResultProps & { steps: readonly Reached[] }) 
     onMount(async () => {
         onCleanup(() => show.stop());
         comeIn(title, 0, "translateY(14px)", 380);
-        await show.rest(FIRST + NEXT * (shown.length - 1) + EACH - 260);
+        await show.rest(FIRST + FILLS - NEXT);
+
+        for (const i of shown.keys()) {
+            await show.rest(NEXT);
+            setFilled(i + 1);
+        }
+
+        await show.rest(BAR);
         feedback("score");
 
         if (!show.isFast) {
@@ -68,7 +78,7 @@ export function ReachedPage(props: ResultProps & { steps: readonly Reached[] }) 
                                 style={{
                                     "--track-color": TRACK_LOOK[step.id].color,
                                     "--at": `${FIRST + NEXT * i()}ms`,
-                                    "--from": step.from,
+                                    "--full": `${FIRST + NEXT * i() + FILLS + BAR}ms`,
                                 }}
                             >
                                 <span class={styles.icon} aria-hidden="true">
@@ -76,8 +86,13 @@ export function ReachedPage(props: ResultProps & { steps: readonly Reached[] }) 
                                 </span>
                                 <b>{TRACK_LOOK[step.id].name}</b>
                                 <b class={styles.target}>{trackTarget(step.id, step.at)}</b>
-                                <span class={styles.bar} aria-hidden="true">
-                                    <i />
+                                <span class={styles.bar}>
+                                    <Bar
+                                        share={i() < filled() ? 1 : step.from}
+                                        size={steps.length === 1 ? "tall" : undefined}
+                                        color="var(--track-color)"
+                                        still
+                                    />
                                 </span>
                                 <span class={styles.tick} aria-hidden="true">
                                     <TickIcon />

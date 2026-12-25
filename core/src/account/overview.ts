@@ -1,4 +1,4 @@
-import { daysDone, goalOn } from "../days/goal";
+import { daysDone, goalOn, isLessonDone, reachesGoal } from "../days/goal";
 import { type Streak, streakChests, streakCoins, streakOf } from "../days/streak";
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
@@ -24,8 +24,17 @@ export interface Overview {
     best: Record<"ranked" | "mercy", number>;
     /** How far the last few went, oldest first. */
     recent: Record<"ranked" | "mercy", number[]>;
-    today: { day: DayKey; goal: number; best: number; done: boolean };
-    /** Every day that reached its goal. */
+    today: {
+        day: DayKey;
+        goal: number;
+        best: number;
+        /** What was done of the two that keep the streak. */
+        reached: boolean;
+        lesson: boolean;
+        /** At least one of them. */
+        done: boolean;
+    };
+    /** Every day that counts for the streak. */
     days: ReadonlySet<DayKey>;
     streak: number;
     /** The most days it ever had. */
@@ -121,7 +130,14 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
         ),
         best,
         recent: { ranked: recent("ranked"), mercy: recent("mercy") },
-        today: { day: today, goal: goalOn(runs, today), best: bestToday, done: done.has(today) },
+        today: {
+            day: today,
+            goal: goalOn(runs, today),
+            best: bestToday,
+            reached: runs.some((run) => run.day === today && reachesGoal(run)),
+            lesson: runs.some((run) => run.day === today && isLessonDone(run)),
+            done: done.has(today),
+        },
         days: done,
         streak: days,
         longest,

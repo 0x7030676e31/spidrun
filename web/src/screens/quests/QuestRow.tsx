@@ -1,28 +1,28 @@
 import type { Quest } from "@spidrun/core";
-import { Show } from "solid-js";
+import { Match, Show, Switch } from "solid-js";
 
 import { counting } from "../../lib/counting";
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
-import { comeIn, isCalm } from "../../lib/motion";
+import { comeIn } from "../../lib/motion";
 import { QUEST_LOOK, questName, questPlace } from "../../lib/questLook";
 import { payOf } from "../../lib/questWords";
 import { smooth } from "../../lib/timeline";
 import { whenChanged } from "../../lib/whenChanged";
+import { BAR, Bar } from "../../ui/Bar";
 import { burst } from "../../ui/burst";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon, TickIcon } from "../../ui/icons";
 import { Unfold } from "../../ui/Unfold";
 import styles from "./Quests.module.scss";
 
-/** How long a bar takes to fill, in ms. The styles have it too, and ease it like `smooth`. */
-export const FILL = 1500;
-
 interface QuestRowProps {
     quest: Quest;
     onClaim: (quest: Quest) => void;
     /** Without it an unfinished one can only be looked at. */
     onOpen?: (quest: Quest) => void;
+    /** Its bar is there from the start, for a page that fills it later. */
+    still?: boolean;
 }
 
 export const QuestIcon = (props: { quest: Pick<Quest, "kind"> }) => (
@@ -31,51 +31,35 @@ export const QuestIcon = (props: { quest: Pick<Quest, "kind"> }) => (
     </span>
 );
 
-/** What it brings, and a tick once that was taken. It stands on the left, but the name is read first. */
-function QuestGift(props: { quest: Quest }) {
-    return (
+/** What it brings. */
+const QuestGift = (props: { quest: Quest }) => (
+    <span class={styles.gift} role="img" aria-label={payOf(props.quest)}>
         <Show
-            when={!props.quest.claimed}
+            when={props.quest.chest}
             fallback={
-                <span class={styles.icon} aria-hidden="true">
-                    <TickIcon />
-                </span>
+                <>
+                    <CoinIcon />
+                    <b>{count(props.quest.coins)}</b>
+                </>
             }
         >
-            <span class={styles.gift} role="img" aria-label={payOf(props.quest)}>
-                <Show
-                    when={props.quest.chest}
-                    fallback={
-                        <>
-                            <CoinIcon />
-                            <b>{count(props.quest.coins)}</b>
-                        </>
-                    }
-                >
-                    {(tier) => <ChestArt tier={tier()} />}
-                </Show>
-            </span>
+            {(tier) => <ChestArt tier={tier()} />}
         </Show>
-    );
-}
+    </span>
+);
 
-/** How far it is. */
-export function QuestBar(props: { quest: Quest }) {
-    const now = counting(() => props.quest.now, FILL, smooth);
+/** How far it is. Once it can be claimed the count has nothing more to say, and what it brings takes its place. */
+export function QuestBar(props: { quest: Quest; still?: boolean }) {
+    const now = counting(() => props.quest.now, BAR, smooth);
     const place = () =>
         questPlace(props.quest.kind === "speed" ? props.quest : { ...props.quest, now: now() });
 
     return (
         <span class={styles.rest}>
-            <span class={styles.bar} aria-hidden="true">
-                <i
-                    data-any={props.quest.share > 0 || undefined}
-                    style={{ width: `${100 * props.quest.share}%` }}
-                />
-            </span>
-            <em data-full={questPlace({ ...props.quest, now: props.quest.target })}>
-                <span>{place()}</span>
-            </em>
+            <Bar share={props.quest.share} color="var(--quest)" still={props.still} />
+            <Show when={props.quest.done} fallback={<em>{place()}</em>}>
+                <QuestGift quest={props.quest} />
+            </Show>
         </span>
     );
 }
@@ -84,27 +68,20 @@ export function QuestBar(props: { quest: Quest }) {
 export function QuestRow(props: QuestRowProps) {
     let row!: HTMLLIElement;
     const quest = () => props.quest;
-    const isReady = () => quest().done && !quest().claimed;
+
+    const claim = (button: HTMLElement): void => {
+        feedback("claim");
+
+        if (!quest().chest) {
+            burst(button);
+        }
+
+        props.onClaim(quest());
+    };
 
     whenChanged(
         () => quest().kind,
         () => comeIn(row, 0, "translateX(18px)", 300),
-    );
-
-    whenChanged(
-        () => quest().claimed,
-        (isClaimed) => {
-            if (isClaimed && !isCalm()) {
-                row.querySelector(`.${styles.icon}`)?.animate(
-                    [
-                        { transform: "scale(0.6)" },
-                        { transform: "scale(1.16)", offset: 0.5 },
-                        { transform: "none" },
-                    ],
-                    { duration: 360, easing: "ease-out" },
-                );
-            }
-        },
     );
 
     return (
@@ -118,42 +95,36 @@ export function QuestRow(props: QuestRowProps) {
                 when={!quest().done && props.onOpen}
                 fallback={
                     <div>
+                        <QuestIcon quest={quest()} />
                         <span class={styles.words}>
-                            <span class={styles.name}>
-                                <span>
-                                    <b>{questName(quest())}</b>
-                                    <Unfold when={quest().claimed ? null : quest()}>
-                                        {(open) => <QuestBar quest={open()} />}
-                                    </Unfold>
-                                </span>
-                                <Show when={isReady()}>
-                                    <button
-                                        type="button"
-                                        aria-label={`${quest().chest ? "Open" : "Claim"} ${payOf(quest())}`}
-                                        onClick={(event) => {
-                                            feedback("claim");
-
-                                            if (!quest().chest) {
-                                                burst(event.currentTarget);
-                                            }
-
-                                            props.onClaim(quest());
-                                        }}
-                                    >
-                                        {quest().chest ? "Open" : "Claim"}
-                                    </button>
-                                </Show>
-                                <Show when={quest().claimed}>
-                                    <em>Done</em>
-                                </Show>
-                            </span>
+                            <b>{questName(quest())}</b>
+                            <Unfold when={quest().claimed ? null : quest()}>
+                                {(open) => <QuestBar quest={open()} still={props.still} />}
+                            </Unfold>
                         </span>
-                        <QuestGift quest={quest()} />
+                        <Switch fallback={<QuestGift quest={quest()} />}>
+                            <Match when={quest().claimed}>
+                                <span class={styles.tick} role="img" aria-label="Done">
+                                    <TickIcon />
+                                </span>
+                            </Match>
+                            <Match when={quest().done}>
+                                <button
+                                    type="button"
+                                    class={styles.claim}
+                                    aria-label={`${quest().chest ? "Open" : "Claim"} ${payOf(quest())}`}
+                                    onClick={(event) => claim(event.currentTarget)}
+                                >
+                                    {quest().chest ? "Open" : "Claim"}
+                                </button>
+                            </Match>
+                        </Switch>
                     </div>
                 }
             >
                 {(onOpen) => (
                     <button type="button" onClick={() => onOpen()(quest())}>
+                        <QuestIcon quest={quest()} />
                         <span class={styles.words}>
                             <b>{questName(quest())}</b>
                             <QuestBar quest={quest()} />

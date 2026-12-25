@@ -1,5 +1,6 @@
 import type { Doubles } from "../rewards/boosters";
 import type { Mode } from "../session/session";
+import { type Span, sizeOfAll } from "../util/span";
 
 /**
  * XP for one digit in hundredths, so 1.25 stays exact however a session is cut up. Medals are worked out from these
@@ -30,4 +31,24 @@ interface Extras {
 /** Hundredths of XP. Only whole ones are shown. */
 export function paid(mode: Mode, digits: number, { bonus = 0, boosts = [] }: Extras = {}): number {
     return (boosts.includes("xp") ? 2 : 1) * (XP_PER_DIGIT[mode] * digits + SECTION_BONUS * bonus);
+}
+
+/** Digits from memory for one coin. */
+export const COIN_EVERY = 20;
+/** Places in pi that can pay on one day. */
+export const COIN_DIGITS = 1000;
+
+/**
+ * Whole coins for the digits of a session. Every place in pi pays once a day, so typing the same ones over again
+ * brings nothing. `today` is everything that was typed from memory earlier that day.
+ */
+export function digitCoins(
+    today: readonly Span[],
+    earned: readonly Span[],
+    boosts: readonly Doubles[] = [],
+): number {
+    const upTo = (spans: readonly Span[]): number =>
+        Math.floor(Math.min(COIN_DIGITS, sizeOfAll(spans)) / COIN_EVERY);
+
+    return (boosts.includes("coin") ? 2 : 1) * (upTo([...today, ...earned]) - upTo(today));
 }

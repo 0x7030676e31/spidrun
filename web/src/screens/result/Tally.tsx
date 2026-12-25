@@ -138,12 +138,16 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
                         )}
                     </For>
                 </output>
-                <h1 ref={title} data-best={words.isGreat || undefined}>
+                <h1
+                    ref={title}
+                    data-best={words.isGreat || undefined}
+                    style={{ "--fit": `${100 / (words.title.length * 0.58)}cqw` }}
+                >
                     {words.title}
                 </h1>
                 <p ref={note}>{text}</p>
                 <div ref={facts} class={styles.facts}>
-                    <Facts outcome={outcome} />
+                    <Facts outcome={outcome} isIn={played()} />
                 </div>
             </div>
             <Actions {...props} ready={played()} />

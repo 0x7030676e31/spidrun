@@ -3,10 +3,12 @@ import { type Accessor, createSignal, For, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { comeIn, isCalm } from "../../lib/motion";
+import { countWidth } from "../../lib/questLook";
 import { startShow } from "../../lib/show";
+import { BAR } from "../../ui/Bar";
 import { onPageKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
-import { FILL, QuestRow } from "../quests/QuestRow";
+import { QuestRow } from "../quests/QuestRow";
 import quests from "../quests/Quests.module.scss";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
@@ -77,7 +79,7 @@ export function QuestPage(
 
         for (const [i, quest] of moved.entries()) {
             setFilled(i + 1);
-            await show.rest(FILL + (quest.done ? FULL_LOOK : 0));
+            await show.rest(BAR + (quest.done ? FULL_LOOK : 0));
             setPaid(i + 1);
 
             if (quest.done) {
@@ -125,9 +127,9 @@ export function QuestPage(
                     <Rho mood="cheer" />
                 </div>
                 <h1 ref={words}>{done === 1 ? "Quest done!" : `${done} quests done!`}</h1>
-                <ul ref={list} class={quests.list}>
+                <ul ref={list} class={quests.list} style={countWidth(moved)}>
                     <For each={moved}>
-                        {(quest, i) => <QuestRow quest={now(quest, i)} onClaim={props.onClaim} />}
+                        {(quest, i) => <QuestRow quest={now(quest, i)} onClaim={props.onClaim} still />}
                     </For>
                 </ul>
             </div>

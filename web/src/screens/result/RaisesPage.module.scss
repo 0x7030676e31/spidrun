@@ -13,6 +13,7 @@
 .middle {
     display: grid;
     flex: 1;
+    grid-template-columns: minmax(0, 1fr);
     align-content: safe center;
     justify-items: center;
     min-height: 0;

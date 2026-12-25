@@ -153,5 +153,5 @@ export function whyNot(
 
     return day.runs.some(({ goal }) => goal !== null)
         ? "Not far enough for your streak"
-        : "Only a run from digit 1 keeps your streak";
+        : "Only a lesson or the day's goal keeps your streak";
 }

@@ -16,6 +16,7 @@ import { linger } from "../../lib/linger";
 import { comeIn } from "../../lib/motion";
 import { setShowsPath, showsPath } from "../../lib/settings";
 import { lessonAsk, lessonLine, stageName } from "../../lib/words";
+import { Bar } from "../../ui/Bar";
 import { CloseIcon, TickIcon } from "../../ui/icons";
 import type { GuideProps } from "./Guide";
 import { Hearts } from "./Hearts";
@@ -124,7 +125,7 @@ export function LessonScreen(props: LessonScreenProps) {
                     aria-valuemax="100"
                     aria-valuenow={Math.round(100 * done())}
                 >
-                    <i style={{ transform: `scaleX(${done()})` }} data-any={done() > 0 || undefined} />
+                    <Bar share={done()} pace="quick" />
                 </div>
                 <Show when={props.session.lives !== null}>
                     <Hearts left={props.session.lives ?? 0} />

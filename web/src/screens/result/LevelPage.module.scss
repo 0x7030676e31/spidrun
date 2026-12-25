@@ -248,32 +248,19 @@
 
 .bar {
     position: relative;
-    height: 18px;
     margin-top: 16px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: var(--track);
+
+    // The light of a full bar, as it goes.
+    > i {
+        position: absolute;
+        inset: 0;
+        border-radius: 99px;
+        background: color-mix(in srgb, var(--go), #fff 55%);
+        opacity: 0;
+    }
 
     @media (max-height: 620px) {
         margin-top: 8px;
-    }
-
-    i {
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        background: var(--go);
-        transform: translateX(var(--at, 0));
-
-        // A little is seen as a round dot.
-        &[data-any] {
-            transform: translateX(max(18px - 100%, var(--at)));
-        }
-    }
-
-    .spent {
-        background: color-mix(in srgb, var(--go), #fff 55%);
-        opacity: 0;
     }
 }
 

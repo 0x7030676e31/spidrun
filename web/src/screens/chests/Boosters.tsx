@@ -7,6 +7,7 @@ import { duration } from "../../lib/format";
 import { EASE_OUT, isCalm } from "../../lib/motion";
 import { boostMinutes, boostName } from "../../lib/rewardWords";
 import { play, settle } from "../../lib/timeline";
+import { Bar } from "../../ui/Bar";
 import { NextIcon } from "../../ui/icons";
 import { BOOST_COLOR, BoostArt } from "../../ui/rewardArt";
 import { Unfold } from "../../ui/Unfold";
@@ -97,13 +98,11 @@ export function Running(props: { ones: RunningOnes; coming: Doubles | null }) {
                                                 <b>{boostName(`${kind}30`)}</b>
                                                 <span>{duration(props.ones.left(kind))} left</span>
                                             </p>
-                                            <i class={styles.bar} aria-hidden="true">
-                                                <i
-                                                    style={{
-                                                        width: `${100 * Math.min(1, props.ones.left(kind) / FULL)}%`,
-                                                    }}
-                                                />
-                                            </i>
+                                            <Bar
+                                                share={props.ones.left(kind) / FULL}
+                                                color="var(--fill)"
+                                                pace="frame"
+                                            />
                                         </div>
                                     </div>
                                 )}

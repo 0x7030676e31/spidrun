@@ -1,7 +1,7 @@
 import { goalOn } from "../days/goal";
 import { chunkOf, chunkSpan, spanOf } from "../learning/plan";
 import { CHECKPOINT_EVERY, checkpointDue, isClean, type Learning, learningOf } from "../learning/progress";
-import { paid } from "../progression/earning";
+import { digitCoins, paid } from "../progression/earning";
 import { boostedBy, boostersOf } from "../rewards/boosters";
 import { type Entry, ledgerOf } from "../rewards/ledger";
 import { type Session, TEACHES, type Try, triesOf } from "../session/session";
@@ -152,7 +152,13 @@ export function finishSession(
         bonus,
         ...proven(before, session, clean),
         xp: paid(session.mode, total(earned), { bonus: total(bonus), boosts }),
-        coins: 0,
+        coins:
+            100 *
+            digitCoins(
+                runs.filter(({ day }) => day === when.day).flatMap((one) => one.earned),
+                earned,
+                boosts,
+            ),
         ...(boosts.length > 0
             ? { boosted: boostedBy(boosts, lasted, boostersOf(runs, ledgerOf(entries ?? []))) }
             : {}),

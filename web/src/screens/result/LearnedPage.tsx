@@ -163,7 +163,7 @@ export function LearnedPage(props: LearnedPageProps) {
                     <h1 ref={title}>Chunk {count(props.chunk)} learned!</h1>
                     <div ref={words}>
                         <p>{props.text}</p>
-                        <Facts outcome={props.outcome} />
+                        <Facts outcome={props.outcome} isIn={ready()} />
                     </div>
                     <Gifts ref={(el) => (gifts = el)} medal="bronze" coins={0} chests={[chest.tier]} />
                 </div>

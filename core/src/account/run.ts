@@ -35,7 +35,7 @@ export interface Run {
     checkpoints: number[];
     /** What it paid, in hundredths. Kept, so a later change of balance never rewrites the past. */
     xp: number;
-    /** The same. Digits don't pay coins any more, so only older runs have some. */
+    /** The same, for places in pi that hadn't paid yet that day. */
     coins: number;
     /** Left out when no booster was on. */
     boosted?: Boosted;

@@ -53,9 +53,11 @@
     text-align: center;
 
     h1 {
-        font-size: clamp(24px, 5.6cqh, 32px);
+        // Always one line.
+        font-size: min(var(--fit), clamp(24px, 5.6cqh, 32px));
         font-weight: 1000;
         line-height: 1.2;
+        white-space: nowrap;
     }
 
     h1[data-best] {
@@ -115,5 +117,6 @@
 }
 
 .facts {
-    margin-top: clamp(24px, 6cqh, 48px);
+    width: 100%;
+    margin-top: clamp(18px, 4.5cqh, 36px);
 }

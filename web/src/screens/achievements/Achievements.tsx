@@ -52,11 +52,11 @@ export function Achievements(props: AchievementsProps) {
             <PageHead title="Achievements" onBack={props.onBack} />
             <main ref={page} class={`${scroll.page} ${styles.achievements}`}>
                 <For each={GROUPS}>
-                    {(group, i) => (
+                    {(group, at) => (
                         <section>
                             <div class={scroll.title}>
                                 <h2>{group.name}</h2>
-                                <Show when={i() === 0 && steps() > 1}>
+                                <Show when={at() === 0 && steps() > 1}>
                                     <button type="button" onClick={() => void collect(ready())}>
                                         Claim all {steps()}
                                     </button>
@@ -64,8 +64,9 @@ export function Achievements(props: AchievementsProps) {
                             </div>
                             <ul class={styles.list}>
                                 <Index each={props.achievements.filter((one) => one.group === group.id)}>
-                                    {(one) => (
+                                    {(one, i) => (
                                         <AchievementRow
+                                            delay={160 + 60 * i}
                                             achievement={one()}
                                             onClaim={() => void collect([one()])}
                                         />

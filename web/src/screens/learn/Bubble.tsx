@@ -6,13 +6,13 @@ import {
     type Learning,
     type NextUp,
 } from "@spidrun/core";
-import { For, type JSX, Match, onMount, Show, Switch } from "solid-js";
+import { type JSX, Match, onMount, Show, Switch } from "solid-js";
 
 import { count } from "../../lib/format";
 import { xpShare, xpWords } from "../../lib/medalLook";
 import { isCalm } from "../../lib/motion";
 import { chunkDigits, digitsOf } from "../../lib/words";
-import { Bar } from "../../ui/Bar";
+import { Bar, Bars } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Medal } from "../../ui/Medal";
 import styles from "./Bubble.module.scss";
@@ -191,13 +191,7 @@ function AboutChunk(props: BubbleProps & { chunk: number }) {
                         role="img"
                         aria-label={`${done()} of ${props.parts.length} sections done`}
                     >
-                        <For each={props.parts}>
-                            {(part) => (
-                                <i style={{ "flex-grow": part.digits }}>
-                                    <u style={{ transform: `scaleX(${part.done})` }} />
-                                </i>
-                            )}
-                        </For>
+                        <Bars parts={props.parts.map(({ digits, done }) => ({ digits, share: done }))} />
                     </div>
                     <Button
                         kind="main"
