@@ -1,8 +1,7 @@
 import { CHUNK, chunkOf, chunkSpan, groupsOf, type PiDigits, type Plans } from "@spidrun/core";
-import { createSignal, For, onCleanup, onMount } from "solid-js";
+import { For } from "solid-js";
 
 import { count } from "../../lib/format";
-import { isCalm } from "../../lib/motion";
 import { Rho } from "../../ui/Rho";
 import { partsOf } from "../learn/Node";
 import { PassMeter } from "../run/PassMeter";
@@ -10,8 +9,8 @@ import type { PageWords, ResultProps } from "./endings";
 import { Page } from "./Page";
 import styles from "./SlipPage.module.scss";
 
-/** The page has come in before the bar fills, in ms. */
-const FILL_AT = 420;
+/** The words have come in before the bar goes on, in ms. */
+const FILL_AT = 340;
 /** At least this many digits are seen before the one that was missed. */
 const LEAD = 4;
 
@@ -33,12 +32,6 @@ export function SlipPage(props: SlipPageProps) {
     const [start, end] = groupsOf(plans, chunk).find(([, to]) => position <= to) ?? [first, position];
     const from = Math.max(first, Math.min(start, position - LEAD));
     const right = position - first;
-    const [typed, setTyped] = createSignal(isCalm() ? right : 0);
-
-    onMount(() => {
-        const timer = setTimeout(() => setTyped(right), FILL_AT);
-        onCleanup(() => clearTimeout(timer));
-    });
 
     return (
         <Page {...props} art={<Rho mood="thinking" />}>
@@ -46,7 +39,8 @@ export function SlipPage(props: SlipPageProps) {
                 <div class={styles.way}>
                     <PassMeter
                         sections={partsOf(plans, chunk, () => 0).map(({ digits }) => digits)}
-                        typed={typed()}
+                        typed={right}
+                        opens={FILL_AT}
                     />
                     {furthest > right && (
                         <i style={{ left: `${(100 * furthest) / CHUNK}%` }} aria-hidden="true" />

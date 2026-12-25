@@ -66,7 +66,7 @@ export function Achievements(props: AchievementsProps) {
                                 <Index each={props.achievements.filter((one) => one.group === group.id)}>
                                     {(one, i) => (
                                         <AchievementRow
-                                            delay={60 * i}
+                                            index={i}
                                             achievement={one()}
                                             onClaim={() => void collect([one()])}
                                         />

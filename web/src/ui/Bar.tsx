@@ -1,4 +1,4 @@
-import { createSignal, Index, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, Index, on, onCleanup, onMount, Show } from "solid-js";
 
 import { isCalm } from "../lib/motion";
 import { part, play, settle } from "../lib/timeline";
@@ -15,6 +15,15 @@ const OPEN = 380;
 const THERE = 0.65;
 /** Their page can be seen by then. */
 const OPEN_AFTER = 80;
+/** Bars of one list begin so much after each other, in ms. */
+const NEXT_BAR = 120;
+/** The ones further down a list begin with this one. */
+const LAST_BAR = 6;
+/** One that measures something new lets go of the old in this time, in ms. */
+const LET_GO = 160;
+
+/** When the bar at `index` of a list begins to fill, for `delay`. */
+export const barDelay = (index: number): number => NEXT_BAR * Math.min(index, LAST_BAR);
 
 interface BarProps {
     /** How far it is, from 0 to 1. */
@@ -23,6 +32,8 @@ interface BarProps {
     fillRef?: (element: HTMLElement) => void;
     /** `thin` in a card or a header, `tall` where it is the main thing. */
     size?: "thin" | "tall";
+    /** What it measures. When that is something else, the bar begins again from empty instead of going back. */
+    of?: string | number;
     /** By default the color of the main buttons. */
     color?: string;
     /** `quick` follows typing, `frame` is moved on every frame by whoever draws it. */
@@ -31,14 +42,40 @@ interface BarProps {
     still?: boolean;
     /** How much later than its page's first bar it fills the first time, in ms. */
     delay?: number;
+    /** A light runs along it once, when this becomes true. */
+    shines?: boolean;
 }
 
 /** How far something is. The only one there is, so that all of them look and move the same. The words next to it say it too. */
 export function Bar(props: BarProps) {
     const [isIn, setIn] = createSignal(props.still === true || props.pace === "frame");
     const [isOpening, setOpening] = createSignal(!isIn());
-    const share = () => (isIn() ? 1 : THERE) * Math.min(1, Math.max(0, props.share));
+    /** On the way to something else to measure: as full as it was until that is out of sight, and then empty. */
+    const [letGo, setLetGo] = createSignal<number | null>(null);
+    const whole = () => Math.min(1, Math.max(0, props.share));
+    const share = () => letGo() ?? (isIn() ? 1 : THERE) * whole();
     let bar!: HTMLSpanElement;
+
+    const beginAgain = async (before: number): Promise<void> => {
+        if (isCalm()) {
+            return;
+        }
+
+        setLetGo(before);
+        const fades = [...bar.querySelectorAll("i")].map((fill) =>
+            fill.animate({ opacity: [1, 0] }, { duration: LET_GO, easing: "ease-in", fill: "forwards" }),
+        );
+        await Promise.all(fades.map(({ finished }) => finished));
+        setLetGo(0);
+        // It has to be seen empty once.
+        bar.getBoundingClientRect();
+
+        for (const fade of fades) {
+            fade.cancel();
+        }
+
+        setLetGo(null);
+    };
 
     onMount(() => {
         // It has to be seen shorter once, or there is nothing to move from.
@@ -48,6 +85,13 @@ export function Bar(props: BarProps) {
     whenChanged(
         () => props.share,
         () => setOpening(false),
+    );
+    createEffect(
+        on([() => props.of, whole], ([now], before) => {
+            if (before && before[0] !== now) {
+                void beginAgain(before[1]);
+            }
+        }),
     );
 
     return (
@@ -64,6 +108,8 @@ export function Bar(props: BarProps) {
                 "--later": `${OPEN_AFTER + (props.delay ?? 0)}ms`,
             }}
             data-empty={share() === 0 || undefined}
+            data-let-go={letGo() !== null || undefined}
+            data-shines={props.shines || undefined}
         >
             <i ref={props.fillRef} />
             <Show when={props.size !== "thin"}>
@@ -75,7 +121,7 @@ export function Bar(props: BarProps) {
     );
 }
 
-interface BarsProps extends Pick<BarProps, "size" | "color" | "pace"> {
+interface BarsProps extends Pick<BarProps, "size" | "color" | "pace" | "delay"> {
     /** How far each part is, and how long it is next to the others. */
     parts: readonly { share: number; digits: number }[];
 }
@@ -86,9 +132,10 @@ export function Bars(props: BarsProps) {
 
     onMount(() => {
         if (open() < 1) {
+            const after = OPEN_AFTER + (props.delay ?? 0);
             const { stop } = play(
-                OPEN_AFTER + OPEN,
-                (ms) => setOpen(THERE + (1 - THERE) * settle(part(ms, OPEN_AFTER, OPEN))),
+                after + OPEN,
+                (ms) => setOpen(THERE + (1 - THERE) * settle(part(ms, after, OPEN))),
                 () => {},
             );
             onCleanup(stop);

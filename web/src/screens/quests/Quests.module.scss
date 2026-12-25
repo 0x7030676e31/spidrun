@@ -74,6 +74,11 @@
         --name: var(--dim);
     }
 
+    // Ready to claim.
+    &[data-due] {
+        background: color-mix(in srgb, var(--quest) 9%, transparent);
+    }
+
     @media (max-width: 350px) {
         > div,
         > button {
@@ -85,6 +90,8 @@
 
 // The name and the count next to what it brings, and the bar as long as all of it.
 .quest {
+    transition: background-color 360ms ease-out;
+
     > div,
     > button {
         grid-template-areas: "icon name side" "icon count side" "bar bar bar";
@@ -155,7 +162,53 @@
     grid-area: side;
     width: 100%;
     padding: 0 4px;
-    animation: come 320ms var(--ease-spring);
+
+    [data-fresh] & {
+        animation: open 560ms ease-out;
+
+        // Light that spreads from it.
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            box-shadow: 0 0 0 4px var(--quest);
+            opacity: 0;
+            animation: spread 620ms 120ms ease-out;
+        }
+    }
+}
+
+@keyframes open {
+    from {
+        opacity: 0;
+        transform: scale(0.3) rotate(-10deg);
+    }
+
+    34% {
+        opacity: 1;
+        transform: scale(1.2) rotate(4deg);
+    }
+
+    62% {
+        transform: scale(0.94);
+    }
+
+    82% {
+        transform: scale(1.03);
+    }
+}
+
+@keyframes spread {
+    from {
+        opacity: 0.9;
+        transform: none;
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(1.35, 1.8);
+    }
 }
 
 @keyframes come {
@@ -166,8 +219,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .claim,
-    .tick {
+    .tick,
+    [data-fresh] .claim,
+    [data-fresh] .claim::before {
         animation: none;
+    }
+
+    .quest {
+        transition: none;
     }
 }

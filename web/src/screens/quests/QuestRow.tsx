@@ -1,19 +1,23 @@
 import type { Quest } from "@spidrun/core";
-import { Match, Show, Switch } from "solid-js";
+import { createSignal, Match, Show, Switch } from "solid-js";
 
 import { counting } from "../../lib/counting";
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
-import { comeIn } from "../../lib/motion";
+import { comeIn, isCalm } from "../../lib/motion";
 import { QUEST_LOOK, questName, questPlace } from "../../lib/questLook";
 import { payOf } from "../../lib/questWords";
 import { smooth } from "../../lib/timeline";
 import { whenChanged } from "../../lib/whenChanged";
-import { BAR, Bar } from "../../ui/Bar";
+import { BAR, Bar, barDelay } from "../../ui/Bar";
 import { burst } from "../../ui/burst";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon, TickIcon } from "../../ui/icons";
+import { sparks } from "../../ui/sparks";
 import styles from "./Quests.module.scss";
+
+/** The button is at its largest this long after the bar is full, in ms. */
+const POP = 170;
 
 interface QuestRowProps {
     quest: Quest;
@@ -22,6 +26,8 @@ interface QuestRowProps {
     onOpen?: (quest: Quest) => void;
     /** Its bar is there from the start, for a page that fills it later. */
     still?: boolean;
+    /** Where it is in the list. */
+    index?: number;
 }
 
 export const QuestIcon = (props: { quest: Pick<Quest, "kind"> }) => (
@@ -48,7 +54,7 @@ const QuestGift = (props: { quest: Quest }) => (
 );
 
 /** How far it is. */
-export function QuestBar(props: { quest: Quest; still?: boolean }) {
+export function QuestBar(props: { quest: Quest; still?: boolean; index?: number; shines?: boolean }) {
     const now = counting(() => props.quest.now, BAR, smooth);
     const place = () =>
         questPlace(props.quest.kind === "speed" ? props.quest : { ...props.quest, now: now() });
@@ -56,7 +62,15 @@ export function QuestBar(props: { quest: Quest; still?: boolean }) {
     return (
         <>
             <em>{place()}</em>
-            <Bar share={props.quest.share} color="var(--quest)" still={props.still} class={styles.bar} />
+            <Bar
+                share={props.quest.share}
+                of={props.quest.kind}
+                color="var(--quest)"
+                still={props.still}
+                delay={barDelay(props.index ?? 0)}
+                shines={props.shines}
+                class={styles.bar}
+            />
         </>
     );
 }
@@ -64,7 +78,12 @@ export function QuestBar(props: { quest: Quest; still?: boolean }) {
 /** One quest. It opens while there is something to do for it, and pays from its own button. */
 export function QuestRow(props: QuestRowProps) {
     let row!: HTMLLIElement;
+    let button: HTMLButtonElement | undefined;
     const quest = () => props.quest;
+    const color = () => QUEST_LOOK[quest().kind].color;
+    const pays = () => quest().done && !quest().claimed;
+    /** It got done in front of the player. */
+    const [isFresh, setFresh] = createSignal(false);
 
     const claim = (button: HTMLElement): void => {
         feedback("claim");
@@ -81,12 +100,35 @@ export function QuestRow(props: QuestRowProps) {
         () => comeIn(row, 0, "translateX(18px)", 300),
     );
 
+    // Full: a light runs along the bar, the icon jumps, and what it brings opens into its button.
+    whenChanged(pays, (isDue) => {
+        setFresh(isDue);
+
+        if (!isDue || isCalm()) {
+            return;
+        }
+
+        row.querySelector("svg")?.animate(
+            [
+                { transform: "none" },
+                { transform: "scale(0.8)", offset: 0.18 },
+                { transform: "scale(1.32) rotate(-9deg)", offset: 0.48 },
+                { transform: "scale(0.95) rotate(3deg)", offset: 0.76 },
+                { transform: "none" },
+            ],
+            { duration: 620, easing: "ease-out" },
+        );
+        setTimeout(() => button && sparks(button, color()), POP);
+    });
+
     return (
         <li
             ref={row}
             class={styles.quest}
             data-claimed={quest().claimed || undefined}
-            style={{ "--quest": QUEST_LOOK[quest().kind].color }}
+            data-due={pays() || undefined}
+            data-fresh={isFresh() || undefined}
+            style={{ "--quest": color() }}
         >
             <Show
                 when={!quest().done && props.onOpen}
@@ -94,7 +136,12 @@ export function QuestRow(props: QuestRowProps) {
                     <div>
                         <QuestIcon quest={quest()} />
                         <b class={styles.name}>{questName(quest())}</b>
-                        <QuestBar quest={quest()} still={props.still} />
+                        <QuestBar
+                            quest={quest()}
+                            still={props.still}
+                            index={props.index}
+                            shines={isFresh()}
+                        />
                         <Switch fallback={<QuestGift quest={quest()} />}>
                             <Match when={quest().claimed}>
                                 <span class={styles.tick} role="img" aria-label="Done">
@@ -103,6 +150,7 @@ export function QuestRow(props: QuestRowProps) {
                             </Match>
                             <Match when={quest().done}>
                                 <button
+                                    ref={(el) => (button = el)}
                                     type="button"
                                     class={styles.claim}
                                     aria-label={`${quest().chest ? "Open" : "Claim"} ${payOf(quest())}`}
@@ -119,7 +167,7 @@ export function QuestRow(props: QuestRowProps) {
                     <button type="button" onClick={() => onOpen()(quest())}>
                         <QuestIcon quest={quest()} />
                         <b class={styles.name}>{questName(quest())}</b>
-                        <QuestBar quest={quest()} />
+                        <QuestBar quest={quest()} index={props.index} />
                         <QuestGift quest={quest()} />
                     </button>
                 )}

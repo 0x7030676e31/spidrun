@@ -13,7 +13,7 @@ import { comeIn } from "../../lib/motion";
 import { chestName, ITEM_NAMES } from "../../lib/rewardWords";
 import { TRACK_LOOK, trackTarget, trackValue } from "../../lib/trackLook";
 import { whenChanged } from "../../lib/whenChanged";
-import { Bar } from "../../ui/Bar";
+import { Bar, barDelay } from "../../ui/Bar";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon, NextIcon, TickIcon } from "../../ui/icons";
 import { Unfold } from "../../ui/Unfold";
@@ -26,12 +26,6 @@ function Pay(props: { steps: readonly Target[] }) {
 
     return (
         <span class={styles.pay}>
-            <Show when={coins()}>
-                <span class={styles.coins}>
-                    <CoinIcon />
-                    {written(coins())}
-                </span>
-            </Show>
             <For each={props.steps.flatMap(({ chest }) => chest ?? [])}>
                 {(tier) => (
                     <span role="img" aria-label={chestName(tier)}>
@@ -46,6 +40,12 @@ function Pay(props: { steps: readonly Target[] }) {
                     </span>
                 )}
             </For>
+            <Show when={coins()}>
+                <span class={styles.coins}>
+                    <CoinIcon />
+                    {written(coins())}
+                </span>
+            </Show>
         </span>
     );
 }
@@ -53,8 +53,8 @@ function Pay(props: { steps: readonly Target[] }) {
 /** One achievement. Its head is always as tall, also with something to claim, and opens to every step. */
 export function AchievementRow(props: {
     achievement: Achievement;
-    /** Until its bar fills, in ms. */
-    delay: number;
+    /** Where it is in the list. */
+    index: number;
     onClaim: () => void;
 }) {
     const [open, setOpen] = createSignal(false);
@@ -113,7 +113,8 @@ export function AchievementRow(props: {
                 <Bar
                     share={due().length > 0 ? 1 : stepShare(props.achievement)}
                     color="var(--track-color)"
-                    delay={props.delay}
+                    of={(due().at(-1) ?? ahead() ?? props.achievement.steps.at(-1))?.at}
+                    delay={barDelay(props.index)}
                     class={styles.bar}
                 />
                 <Show

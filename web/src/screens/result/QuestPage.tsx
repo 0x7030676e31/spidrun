@@ -16,7 +16,9 @@ import styles from "./QuestPage.module.scss";
 /** The page is there and read before the first bar moves. */
 const FIRST_LOOK = 500;
 /** A breath between a full bar and what it brings. */
-const FULL_LOOK = 260;
+const FULL_LOOK = 140;
+/** What it brings opens before the next bar moves. */
+const PAID_LOOK = 520;
 
 /** The quests a session moved, at least one of them to its end. Each fills up, and then it can be claimed right here. */
 export function QuestPage(
@@ -84,6 +86,10 @@ export function QuestPage(
             if (quest.done) {
                 feedback("score");
                 hop();
+
+                if (i < moved.length - 1) {
+                    await show.rest(PAID_LOOK);
+                }
             }
         }
     };

@@ -210,13 +210,14 @@
         font-weight: 900;
     }
 
+    // The coins under each other, and so is what stands before them.
     .pay {
+        justify-content: flex-end;
         transition: opacity 300ms;
     }
 
-    // So the chests are under each other.
     .coins {
-        min-width: 4.75em;
+        min-width: 4.25em;
     }
 
     [data-state] {

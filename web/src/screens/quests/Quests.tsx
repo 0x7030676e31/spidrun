@@ -42,7 +42,9 @@ export function Quests(props: QuestsProps) {
             </Unfold>
             <ul class={styles.list}>
                 <Index each={quests().today}>
-                    {(quest) => <QuestRow quest={quest()} onClaim={props.onClaim} onOpen={setLooking} />}
+                    {(quest, i) => (
+                        <QuestRow quest={quest()} index={i} onClaim={props.onClaim} onOpen={setLooking} />
+                    )}
                 </Index>
             </ul>
             <QuestSheet
