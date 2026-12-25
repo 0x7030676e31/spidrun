@@ -78,7 +78,7 @@ function Nothing(props: { onRun: () => void }) {
     return (
         <section class={styles.nothing}>
             <Rho mood="thinking" />
-            <h1>Your first run starts it</h1>
+            <h1>Nothing here yet</h1>
             <p>How far you get, your days and your totals show up here.</p>
             <Button kind="main" onClick={() => props.onRun()}>
                 Start a run

@@ -26,6 +26,10 @@ export function GoalCard(props: GoalCardProps) {
             return "Type how many digits you want to recite.";
         }
 
+        if (props.best === 0) {
+            return "";
+        }
+
         return typed > props.best
             ? `${count(typed - props.best)} more than your best run`
             : `You've already done ${count(props.best)}`;
@@ -41,7 +45,7 @@ export function GoalCard(props: GoalCardProps) {
             </header>
             <div class={styles.card}>
                 <p class={styles.digits}>
-                    <b data-stat="goal">{count(aim().at)}</b> digits
+                    <b data-stat="goal">{count(aim().at)}</b> {aim().at === 1 ? "digit" : "digits"}
                 </p>
                 <div class={styles.pole}>
                     <Show when={planted()} keyed fallback={<Flag />}>

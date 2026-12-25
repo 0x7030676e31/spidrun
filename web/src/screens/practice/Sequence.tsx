@@ -84,7 +84,7 @@ export function Sequence(props: SequenceProps) {
                     onPick={(count) => setSetup({ ...setup(), count })}
                 />
                 <Switch
-                    name="More where you slip"
+                    name="More of your mistakes"
                     on={setup().weak}
                     onChange={(weak) => setSetup({ ...setup(), weak })}
                 />

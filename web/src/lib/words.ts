@@ -77,7 +77,7 @@ export function lessonAsk(session: Session): string {
 
     if (before && same([before.from, before.to], session)) {
         return before.slips.length > 0
-            ? "One slip. Once more"
+            ? "One mistake. Once more"
             : before.aided.length > 0
               ? "Once more, without help"
               : "Once more";
@@ -183,7 +183,7 @@ export function chunkDigits(chunk: number): string {
 /** Why a chunk could use a review. */
 export function whyReview({ weak, last }: ChunkRecall, today: DayKey): string {
     if (weak) {
-        return `You ${weak.peeked ? "peeked" : "slipped"} at digit ${count(weak.position)}`;
+        return `You ${weak.peeked ? "peeked" : "made a mistake"} at digit ${count(weak.position)}`;
     }
 
     const days = daysBetween(last, today);

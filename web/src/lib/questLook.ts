@@ -30,7 +30,7 @@ export const QUEST_LOOK: Record<QuestKind, Look> = {
         icon: () => TrophyIcon({ plain: true }),
     },
     mercy: { name: (n) => `Reach ${count(n)} in No Mercy`, color: "#ff4b2b", icon: TargetIcon },
-    row: { name: (n) => `${count(n)} in a row, no slips`, color: "#12aa96", icon: RowIcon },
+    row: { name: (n) => `${count(n)} in a row, no mistakes`, color: "#12aa96", icon: RowIcon },
     speed: { name: (n) => `Type 100 digits in ${n} seconds`, color: "#ff6fa8", icon: BoltIcon },
     review: {
         name: (n) => `Finish ${n} ${n === 1 ? "review" : "reviews"}`,

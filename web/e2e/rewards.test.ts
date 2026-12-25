@@ -279,22 +279,22 @@ test("achievements are told after a run, claimed together, and claimed only once
     await endRun(page);
     await nextPage(page);
     await page.getByRole("heading", { name: "Achievement!" }).waitFor();
-    await page.getByText("Without a slip").waitFor();
+    await page.getByText("Without a mistake").waitFor();
     await pastResult(page, "Done");
 
     await page.getByRole("button", { name: /^Profile/ }).click();
     const before = await coins(page);
     await page.getByRole("button", { name: "Achievements 1 to claim" }).click();
-    await page.getByRole("button", { name: "Claim Without a slip" }).click();
+    await page.getByRole("button", { name: "Claim Without a mistake" }).click();
     await page.getByRole("dialog").getByText("+25").waitFor();
     await page.getByRole("dialog").getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Claim Without a slip" }).waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Claim Without a mistake" }).waitFor({ state: "detached" });
     await expect.poll(() => coins(page)).toBe(before + 25);
 
     await page.reload();
     await page.getByRole("button", { name: /^Profile/ }).click();
     await page.getByRole("button", { name: "Achievements", exact: true }).click();
-    await page.getByRole("button", { name: "Without a slip, every step" }).click();
+    await page.getByRole("button", { name: "Without a mistake, every step" }).click();
     await page.getByRole("img", { name: "Claimed" }).waitFor();
     expect(errors).toEqual([]);
 });

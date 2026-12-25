@@ -180,7 +180,7 @@ function afterFree({ from, reached, aim }: Session): Ending {
         digits,
         spans: [[from, reached]],
         isGreat: isThere,
-        title: isThere ? "Goal reached!" : digits === 1 ? "digit" : "digits",
+        title: isThere ? `${count(aim)} reached!` : digits === 1 ? "digit" : "digits",
         text: lines.filter(Boolean).join(" "),
         actions: [
             { label: "Done" },
@@ -237,7 +237,9 @@ function afterSequence(session: Session): Ending {
     };
 }
 
-const slipsIn = ({ slips }: Session): string => `${slips.length} ${slips.length === 1 ? "slip" : "slips"}`;
+const inDigits = (n: number): string => `${count(n)} ${n === 1 ? "digit" : "digits"}`;
+const slipsIn = ({ slips }: Session): string =>
+    `${slips.length} ${slips.length === 1 ? "mistake" : "mistakes"}`;
 
 /** The places that went wrong, as far as they can be asked for on their own. */
 const wrongIn = (session: Session): number[] =>
@@ -273,7 +275,7 @@ function afterReview({ session, after }: Outcome): Ending {
             wrong.length > 0
                 ? [
                       {
-                          label: session.slips.length > 0 ? "Practice the slips" : "Practice those parts",
+                          label: session.slips.length > 0 ? "Practice the mistakes" : "Practice those parts",
                           activity: { mode: "retry", positions: wrong },
                       },
                       another,
@@ -298,7 +300,7 @@ function afterRetry(session: Session): Ending {
                   : "Not yet",
         text:
             wrong.length === 0
-                ? "Not one slip this time."
+                ? "Not one mistake this time."
                 : session.slips.length > 0
                   ? `${slipsIn(session)} left.`
                   : "",
@@ -352,7 +354,7 @@ function offer(chunk: number, furthest: number, lesson: TallyWords | null): Endi
               chunk,
               lesson,
               title: "Now all 100 in one go?",
-              text: `Type chunk ${count(chunk)} from memory without a slip, and it's learned.`,
+              text: `Type chunk ${count(chunk)} from memory without a mistake, and it's learned.`,
               note: "You can try as often as you like.",
               actions: [{ label: "Try it now", activity }, { label: "Later" }],
           }
@@ -361,7 +363,7 @@ function offer(chunk: number, furthest: number, lesson: TallyWords | null): Endi
               chunk,
               lesson,
               title: "Ready for all 100?",
-              text: `You've been over the part that slipped.${furthest > 0 ? ` Your best is ${furthest}.` : ""}`,
+              text: `You've been over the part that went wrong.${furthest > 0 ? ` Your best is ${furthest}.` : ""}`,
               actions: [{ label: "Try again", activity }, { label: "Later" }],
           };
 }
@@ -438,7 +440,7 @@ function afterCheckpoint({ session, run }: Outcome): Ending {
         kind: "page",
         mood: "thinking",
         title: typed >= asked * CLOSE ? "So close!" : "Not this time",
-        text: `Chunk ${count(chunk)} slipped. A little practice and you'll have it.`,
+        text: `The last mistake was in chunk ${count(chunk)}. A little practice and you'll have it.`,
         actions: [
             { label: "Try again", activity: { mode: "checkpoint", index } },
             { label: `Practice chunk ${count(chunk)}`, activity: { mode: "practice", chunk } },
@@ -510,7 +512,7 @@ export function endingOf(outcome: Outcome, plans: Plans, dare: Challenge | null 
                       kind: "page",
                       mood: session.complete ? "cheer" : "happy",
                       title: session.complete ? "Practice done!" : "Good start",
-                      text: `${count(session.reached - session.from + 1)} digits of chunk ${count(chunkOf(session.from))}.`,
+                      text: `${inDigits(session.reached - session.from + 1)} of chunk ${count(chunkOf(session.from))}.`,
                       actions: NEXT,
                   };
     }

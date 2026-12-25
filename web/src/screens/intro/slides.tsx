@@ -37,7 +37,7 @@ export function slidesFor(id: IntroId, pi: PiDigits): readonly Slide[] {
                 },
                 {
                     title: "Then from memory",
-                    text: "The same digits, but hidden. If you slip, they simply come again.",
+                    text: "The same digits, but hidden. If you make a mistake, they simply come again.",
                     art: () => <Line typed={digits(1, 3)} slots={2} />,
                 },
                 {
@@ -54,7 +54,7 @@ export function slidesFor(id: IntroId, pi: PiDigits): readonly Slide[] {
                     art: () => <Line typed={digits(1, 7)} slots={3} />,
                 },
                 {
-                    title: "One slip ends it",
+                    title: "One mistake ends it",
                     text: "You'll see what the digit was, and you can try again right away.",
                     art: () => <Line typed={digits(1, 5)} wrong={digits(6, 1) === "9" ? "8" : "9"} />,
                 },
@@ -78,7 +78,7 @@ export function slidesFor(id: IntroId, pi: PiDigits): readonly Slide[] {
                 },
                 {
                     title: "Three lives",
-                    text: "You can slip twice. The third slip ends it, and you can try again whenever you like.",
+                    text: "You can make two mistakes. The third one ends it, and you can try again whenever you like.",
                     art: () => <Lives />,
                 },
             ];
@@ -91,14 +91,14 @@ export function slidesFor(id: IntroId, pi: PiDigits): readonly Slide[] {
                 },
                 {
                     title: "Three lives",
-                    text: "Every slip takes one. When the last one is gone, the run is over.",
+                    text: "Every mistake takes one. When the last one is gone, the run is over.",
                     art: () => <Lives />,
                 },
             ];
         case "mercy":
             return [
                 {
-                    title: "One slip ends it",
+                    title: "One mistake ends it",
                     text: "From the first digit again, but the first wrong one is the last.",
                     art: () => <Line typed={digits(1, 5)} wrong={digits(6, 1) === "9" ? "8" : "9"} />,
                 },
@@ -151,7 +151,7 @@ export function slidesFor(id: IntroId, pi: PiDigits): readonly Slide[] {
                     ),
                 },
                 {
-                    title: "Slips are fine",
+                    title: "Mistakes are fine",
                     text: "There are no lives and no time limit. Places that go wrong can come up more often.",
                     art: () => <Line typed={digits(31, 3)} wrong={digits(34, 1) === "8" ? "3" : "8"} />,
                 },

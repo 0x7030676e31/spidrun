@@ -173,8 +173,8 @@ export function Today(props: TodayProps) {
                         title="No Mercy"
                         text={
                             me().best.mercy > 0
-                                ? `One slip and it's over. Your best is ${count(me().best.mercy)}.`
-                                : "One slip and it's over."
+                                ? `One mistake and it's over. Your best is ${count(me().best.mercy)}.`
+                                : "One mistake and it's over."
                         }
                         onPress={() => props.onOpen("mercy")}
                     />

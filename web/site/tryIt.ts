@@ -146,7 +146,7 @@ export function startTrial(root: HTMLElement): () => void {
             }
 
             light(undefined);
-            say.textContent = "One slip. Once more";
+            say.textContent = "One mistake. Once more";
             later(() => {
                 waiting = false;
                 draw();

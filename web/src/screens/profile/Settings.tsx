@@ -127,7 +127,7 @@ export function Settings(props: SettingsProps) {
                             </Tile>
                             <span class={rows.two}>
                                 <b>How it works</b>
-                                <small>Every run, explained</small>
+                                <small>Every mode, explained</small>
                             </span>
                             <NextIcon />
                         </button>

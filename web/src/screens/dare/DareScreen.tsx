@@ -82,7 +82,7 @@ export function DareScreen(props: DareScreenProps) {
                     <Rho mood={isHard() ? "angry" : "running"} />
                 </div>
                 <h1
-                    aria-label={`${whoOf(props.challenge)} typed ${count(props.challenge.digits)} digits of pi from memory`}
+                    aria-label={`${whoOf(props.challenge)} typed ${count(props.challenge.digits)} ${props.challenge.digits === 1 ? "digit" : "digits"} of pi from memory`}
                 >
                     <span ref={who} class={styles.who}>
                         {whoOf(props.challenge)} typed
@@ -96,8 +96,8 @@ export function DareScreen(props: DareScreenProps) {
                     </output>
                 </h1>
                 <p ref={words}>
-                    digits of pi from memory{isHard() ? " in No Mercy, where one mistake ends it" : ""}. Can
-                    you beat it?
+                    {props.challenge.digits === 1 ? "digit" : "digits"} of pi from memory
+                    {isHard() ? " in No Mercy, where one mistake ends it" : ""}. Can you beat it?
                 </p>
             </div>
             <div ref={foot} class={styles.foot}>

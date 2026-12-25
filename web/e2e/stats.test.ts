@@ -23,7 +23,7 @@ test("the first run starts the stats, and its day and the chart say the same", a
     const { page, errors } = await openApp(site, context);
     await goHome(page);
     await button(page, "Stats").click();
-    await page.getByRole("heading", { name: "Your first run starts it" }).waitFor();
+    await page.getByRole("heading", { name: "Nothing here yet" }).waitFor();
     await button(page, "Start a run").click();
     await button(page, "Start").click();
     await page.getByLabel("3 of 3 lives left").waitFor();

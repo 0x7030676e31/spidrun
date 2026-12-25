@@ -54,12 +54,12 @@ export const TRACK_LOOK: Record<TrackId, Look> = {
     },
     mercy: {
         name: "No Mercy run",
-        about: "The furthest you've got in No Mercy, where one slip ends it.",
+        about: "The furthest you've got in No Mercy, where one mistake ends it.",
         color: "#ff4b2b",
         icon: HeartIcon,
     },
     row: {
-        name: "Without a slip",
+        name: "Without a mistake",
         about: "The most digits you've typed in a row, in any mode.",
         color: "#58cc02",
         icon: RowIcon,

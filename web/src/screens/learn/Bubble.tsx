@@ -218,13 +218,13 @@ function AboutCheckpoint(props: BubbleProps & { index: number }) {
             <h2>Checkpoint</h2>
             <Show
                 when={props.state !== "locked"}
-                fallback={<p>Learn the ten chunks before it to open it.</p>}
+                fallback={<p>Learn the ten chunks before it to unlock it.</p>}
             >
                 <p>{digits}</p>
                 <p>
                     {props.state === "done"
                         ? "Passed. Run it again whenever you like."
-                        : "25 digits from each chunk. You can miss twice."}
+                        : "25 digits from each chunk. You can make two mistakes."}
                 </p>
                 <Button kind="main" onClick={() => props.onStart({ mode: "checkpoint", index })}>
                     {props.state === "done" ? "Again" : "Start"}

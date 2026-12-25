@@ -42,7 +42,7 @@ const WORDS: Record<Mode, Words> = {
     },
     checkpoint: {
         title: "Leave the checkpoint?",
-        text: "You'll start from the first line next time.",
+        text: "You'll start from the beginning next time.",
         leave: "Leave",
     },
     place: {

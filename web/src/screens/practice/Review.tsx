@@ -37,7 +37,7 @@ export function Review(props: ReviewProps) {
                         <SetupPage
                             title="Review"
                             mood="thinking"
-                            text="One whole chunk, then a few short ones. Slips are fine here."
+                            text="One whole chunk, then a few short ones. Mistakes are fine here."
                             onStart={() => props.onStart({ mode: "review", chunk: main().chunk })}
                             onBack={props.onBack}
                         >

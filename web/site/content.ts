@@ -87,7 +87,7 @@ function welcome(pi: string): string {
     <div>
         <div class="plate">${chunkFigure(8)}</div>
         <h2>Learn a hundred at a time</h2>
-        <p>Each chunk is 100 digits in four sections. A group is learned once you type it from memory without a slip. If fives don't suit you, group the digits your own way.</p>
+        <p>Each chunk is 100 digits in four sections. A group is learned once you type it from memory without a mistake. If fives don't suit you, group the digits your own way.</p>
     </div>
     <div>
         <div class="plate">${runFigure(pi)}</div>
@@ -136,7 +136,7 @@ function guide(pi: string): string {
     )}
     ${step(
         "3. Hide the digits and type them back",
-        "Reading a group again feels like learning, but recalling it is what makes it stick. Cover the digits and type them from memory. If you slip, look at the right digit, then do the whole group again.",
+        "Reading a group again feels like learning, but recalling it is what makes it stick. Cover the digits and type them from memory. If you make a mistake, look at the right digit, then do the whole group again.",
         `<p class="slots" aria-hidden="true">${[...a].map((digit, i) => `<i>${i < 3 ? digit : ""}</i>`).join("")}</p>`,
     )}
     ${step(
@@ -146,7 +146,7 @@ function guide(pi: string): string {
     )}
     ${step(
         "5. Recite from the start",
-        "Once a day, go from 3.14 to the end of what you know. Note where you slip or hesitate, and practise those groups on their own before the next time.",
+        "Once a day, go from 3.14 to the end of what you know. Note where you go wrong or hesitate, and practice those groups on their own before the next time.",
         runFigure(pi),
     )}
     ${step(

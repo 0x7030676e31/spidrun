@@ -66,7 +66,7 @@ describe("free practice", () => {
         await page.keyboard.press("Escape");
         await page.getByRole("dialog").getByRole("button", { name: "Leave" }).click();
 
-        await page.getByRole("heading", { name: "Goal reached!" }).waitFor();
+        await page.getByRole("heading", { name: /reached!$/ }).waitFor();
         await page.getByText("From 41 to 50. 4 past your goal.").waitFor();
         expect((await stats(page)).reached).toBe("10");
         await pastResult(page, "Done");
@@ -205,7 +205,7 @@ describe("complete the sequence", () => {
 });
 
 describe("review", () => {
-    test("a chunk and three short ones, then what slipped once more", async () => {
+    test("a chunk and three short ones, then the mistakes once more", async () => {
         const { page, errors } = await openApp(site, context);
         await toPractice(page, 230);
         const door = page.getByRole("button", { name: /^Review/ });
@@ -229,8 +229,8 @@ describe("review", () => {
         }
 
         await page.getByRole("heading", { name: "Review done!" }).waitFor();
-        await page.getByText("1 slip. Chunk 2 comes back tomorrow.").waitFor();
-        await pastResult(page, "Practice the slips");
+        await page.getByText("1 mistake. Chunk 2 comes back tomorrow.").waitFor();
+        await pastResult(page, "Practice the mistakes");
         expect(await answerPrompt(page)).toBe(138);
         await page.getByRole("heading", { name: "Got them all!" }).waitFor();
         await pastResult(page, "Done");

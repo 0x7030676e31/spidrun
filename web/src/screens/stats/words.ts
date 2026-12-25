@@ -1,6 +1,6 @@
 import type { DayKey, LoggedDay, Metric, Mode, Range } from "@spidrun/core";
 
-import { count } from "../../lib/format";
+import { count, percent } from "../../lib/format";
 
 export const METRIC_NAMES: Record<Metric, string> = {
     distance: "Distance",
@@ -81,7 +81,7 @@ export function digits(n: number): string {
 
 export function amountOf(metric: Metric, value: number): string {
     if (metric === "accuracy") {
-        return `${value.toFixed(1)}%`;
+        return percent(value);
     }
 
     return metric === "pace" ? value.toFixed(1) : count(Math.round(value));
@@ -96,7 +96,7 @@ export function unitOf(metric: Metric, value: number): string {
         return "";
     }
 
-    return metric === "pace" ? "a second" : Math.round(value) === 1 ? "digit" : "digits";
+    return metric === "pace" ? "per second" : Math.round(value) === 1 ? "digit" : "digits";
 }
 
 /** What the big number is, or how it compares with the stretch before. `strong` comes first. */
