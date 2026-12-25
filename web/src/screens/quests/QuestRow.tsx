@@ -13,7 +13,6 @@ import { BAR, Bar } from "../../ui/Bar";
 import { burst } from "../../ui/burst";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon, TickIcon } from "../../ui/icons";
-import { Unfold } from "../../ui/Unfold";
 import styles from "./Quests.module.scss";
 
 interface QuestRowProps {
@@ -48,7 +47,7 @@ const QuestGift = (props: { quest: Quest }) => (
     </span>
 );
 
-/** How far it is. Once it can be claimed the count has nothing more to say, and what it brings takes its place. */
+/** How far it is. */
 export function QuestBar(props: { quest: Quest; still?: boolean }) {
     const now = counting(() => props.quest.now, BAR, smooth);
     const place = () =>
@@ -57,9 +56,7 @@ export function QuestBar(props: { quest: Quest; still?: boolean }) {
     return (
         <span class={styles.rest}>
             <Bar share={props.quest.share} color="var(--quest)" still={props.still} />
-            <Show when={props.quest.done} fallback={<em>{place()}</em>}>
-                <QuestGift quest={props.quest} />
-            </Show>
+            <em>{place()}</em>
         </span>
     );
 }
@@ -98,9 +95,7 @@ export function QuestRow(props: QuestRowProps) {
                         <QuestIcon quest={quest()} />
                         <span class={styles.words}>
                             <b>{questName(quest())}</b>
-                            <Unfold when={quest().claimed ? null : quest()}>
-                                {(open) => <QuestBar quest={open()} still={props.still} />}
-                            </Unfold>
+                            <QuestBar quest={quest()} still={props.still} />
                         </span>
                         <Switch fallback={<QuestGift quest={quest()} />}>
                             <Match when={quest().claimed}>

@@ -70,7 +70,6 @@
     }
 
     &[data-claimed] {
-        --quest: var(--dim);
         --name: var(--dim);
     }
 
@@ -149,29 +148,9 @@
     }
 
     > :last-child {
-        justify-content: flex-end;
         min-width: max(var(--count-width, 0ch), 3.25rem);
         font-size: 0.9375rem;
         text-align: right;
-    }
-
-    // As tall as the count it takes the place of.
-    .gift {
-        height: 1.25rem;
-
-        b {
-            font-size: inherit;
-        }
-
-        svg {
-            width: 32px;
-            height: 32px;
-        }
-
-        svg:not(:last-child) {
-            width: 20px;
-            height: 20px;
-        }
     }
 }
 
