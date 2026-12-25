@@ -1,6 +1,7 @@
 import type { Overview } from "@spidrun/core";
-import { Show } from "solid-js";
+import { createEffect, createSignal, on, onCleanup, onMount, Show } from "solid-js";
 
+import { cameraGap } from "../lib/camera";
 import { counting } from "../lib/counting";
 import { count } from "../lib/format";
 import { heatOf } from "../lib/heat";
@@ -26,58 +27,82 @@ export function TopBar(props: TopBarProps) {
     const coins = counting(() => me().coins);
     const best = () => Math.max(me().best.ranked, me().best.mercy);
 
+    /** Beside the phone's camera, when both sides have the room. Else all of it is under the camera. */
+    const [isBeside, setBeside] = createSignal(cameraGap() !== null);
+    const sides: HTMLElement[] = [];
+
+    const place = (): void => {
+        const isUpright = window.innerHeight > window.innerWidth;
+        setBeside(cameraGap() !== null && isUpright);
+        setBeside(isBeside() && sides.every((side) => side.scrollWidth <= side.clientWidth));
+    };
+
+    onMount(() => {
+        window.addEventListener("resize", place);
+        onCleanup(() => window.removeEventListener("resize", place));
+        createEffect(on([cameraGap, () => me().streak, () => me().coins, best], place));
+    });
+
     return (
-        <header class={styles.bar}>
-            <button
-                type="button"
-                class={styles.stat}
-                data-off={!me().today.done || undefined}
-                aria-label={`Streak: ${days(me().streak)}, ${me().today.done ? "done" : "not done"} today`}
-                onClick={() => props.onStreak()}
-            >
-                <FlameIcon lit={me().today.done ? heatOf(me().streak).icon : null} />
-                <b data-stat="streak">{count(me().streak)}</b>
-            </button>
-            <button
-                type="button"
-                class={styles.stat}
-                aria-label={`${count(me().coins)} decimals to spend`}
-                onClick={() => props.onCoins()}
-            >
-                <CoinIcon />
-                <b data-stat="coins">{count(coins())}</b>
-            </button>
-            <button
-                type="button"
-                class={styles.stat}
-                data-off={best() === 0 || undefined}
-                aria-label={`Best run: ${count(best())} digits`}
-                onClick={() => props.onBest()}
-            >
-                <TrophyIcon won={best() > 0} />
-                <b data-stat="best">{count(best())}</b>
-            </button>
-            <button
-                type="button"
-                class={styles.me}
-                style={{ "--into": `${(100 * me().level.into) / me().level.needs}%` }}
-                aria-label={["Profile", `level ${me().level.level}`, props.sync?.title]
-                    .filter(Boolean)
-                    .join(", ")}
-                onClick={() => props.onProfile()}
-            >
-                <span class={styles.face}>
-                    <Rho mood="happy" />
-                </span>
-                <b data-stat="level">{me().level.level}</b>
-                <Show when={props.sync?.trouble}>
-                    {(trouble) => (
-                        <i class={styles.badge} data-trouble={trouble()}>
-                            {trouble() === "fail" ? <AlertIcon /> : <WaitIcon />}
-                        </i>
-                    )}
-                </Show>
-            </button>
+        <header
+            class={styles.bar}
+            data-beside={isBeside() || undefined}
+            style={{ "--camera": `${cameraGap() ?? 0}px` }}
+        >
+            <div ref={(el) => sides.push(el)} class={styles.side}>
+                <button
+                    type="button"
+                    class={styles.stat}
+                    data-off={!me().today.done || undefined}
+                    aria-label={`Streak: ${days(me().streak)}, ${me().today.done ? "done" : "not done"} today`}
+                    onClick={() => props.onStreak()}
+                >
+                    <FlameIcon lit={me().today.done ? heatOf(me().streak).icon : null} />
+                    <b data-stat="streak">{count(me().streak)}</b>
+                </button>
+                <button
+                    type="button"
+                    class={styles.stat}
+                    aria-label={`${count(me().coins)} decimals to spend`}
+                    onClick={() => props.onCoins()}
+                >
+                    <CoinIcon />
+                    <b data-stat="coins">{count(coins())}</b>
+                </button>
+            </div>
+            <div ref={(el) => sides.push(el)} class={styles.side}>
+                <button
+                    type="button"
+                    class={styles.stat}
+                    data-off={best() === 0 || undefined}
+                    aria-label={`Best run: ${count(best())} digits`}
+                    onClick={() => props.onBest()}
+                >
+                    <TrophyIcon won={best() > 0} />
+                    <b data-stat="best">{count(best())}</b>
+                </button>
+                <button
+                    type="button"
+                    class={styles.me}
+                    style={{ "--into": `${(100 * me().level.into) / me().level.needs}%` }}
+                    aria-label={["Profile", `level ${me().level.level}`, props.sync?.title]
+                        .filter(Boolean)
+                        .join(", ")}
+                    onClick={() => props.onProfile()}
+                >
+                    <span class={styles.face}>
+                        <Rho mood="happy" />
+                    </span>
+                    <b data-stat="level">{me().level.level}</b>
+                    <Show when={props.sync?.trouble}>
+                        {(trouble) => (
+                            <i class={styles.badge} data-trouble={trouble()}>
+                                {trouble() === "fail" ? <AlertIcon /> : <WaitIcon />}
+                            </i>
+                        )}
+                    </Show>
+                </button>
+            </div>
         </header>
     );
 }

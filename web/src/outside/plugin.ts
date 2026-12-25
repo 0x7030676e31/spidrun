@@ -40,6 +40,8 @@ export interface OutsidePlugin {
     canRemind(): Promise<{ can: CanRemind }>;
     askToRemind(): Promise<{ can: CanRemind }>;
     openReminderSettings(): Promise<void>;
+    /** The hole for the camera in the upper edge, in dp from the left. Empty without one. */
+    camera(): Promise<{ left?: number; right?: number }>;
 }
 
 const plugin: OutsidePlugin | null = isNative() ? registerPlugin<OutsidePlugin>("Outside") : null;
