@@ -1,72 +1,47 @@
-import type { PiDigits, Plans } from "@spidrun/core";
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import type { Plans } from "@spidrun/core";
+import { createSignal, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { comeIn } from "../../lib/motion";
 import { startShow } from "../../lib/show";
+import { TickIcon } from "../../ui/icons";
 import { ChunkFace, partsOf } from "../learn/Node";
 import { Actions } from "./Actions";
-import { type Aura, aura } from "./aura";
-import styles from "./ChunkPage.module.scss";
-import type { PageWords, ResultProps } from "./endings";
+import type { ResultProps } from "./endings";
 import { onResultKeys } from "./keys";
+import styles from "./OfferPage.module.scss";
 
-/** The sections are seen side by side, they slide together, and the chunk says what is left. In ms. */
-const SEEN = 780;
-const JOIN = 440;
-const SAID = 480;
+/** What is done is read, it gets its tick, and what is left comes under it. In ms. */
+const READ = 320;
+const TICKED = 380;
+const NEXT = 300;
 
 interface OfferPageProps extends ResultProps {
-    words: PageWords;
     chunk: number;
+    /** Only the part that went wrong was gone over: the pass was tried before. */
+    isAgain: boolean;
     plans: Plans;
-    pi: PiDigits;
 }
 
-/** Every section of a chunk is done: they become one piece, to type in one go. */
+/** Every section of a chunk is done, and the way leads on to typing it in one go. */
 export function OfferPage(props: OfferPageProps) {
     const show = startShow();
-    const [isOne, setOne] = createSignal(show.isFast);
-    const [waits, setWaits] = createSignal(show.isFast);
-    const [ready, setReady] = createSignal(show.isFast);
-    let around!: HTMLDivElement;
-    let face!: HTMLDivElement;
-    let words!: HTMLDivElement;
-    let sections!: HTMLDivElement;
-    let back: Aura | undefined;
+    const [isTicked, setTicked] = createSignal(false);
+    const [isNext, setNext] = createSignal(false);
+    const [ready, setReady] = createSignal(false);
+    const { furthest } = props.outcome.after.learning;
+    let top!: HTMLDivElement;
 
-    const run = async (): Promise<void> => {
-        await show.rest(SEEN);
-        setOne(true);
-        await show.rest(JOIN);
-        setWaits(true);
+    onMount(async () => {
+        onCleanup(() => show.stop());
+        comeIn(top, 0, "translateY(8px)", 260);
+        await show.rest(READ);
+        setTicked(true);
         feedback("score");
-
-        if (!show.isFast) {
-            face.animate(
-                [
-                    { transform: "scale(0.95)", easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
-                    { transform: "scale(1.06)", offset: 0.4, easing: "ease-in-out" },
-                    { transform: "none" },
-                ],
-                { duration: 460 },
-            );
-        }
-
-        await show.rest(SAID);
+        await show.rest(TICKED);
+        setNext(true);
+        await show.rest(NEXT);
         setReady(true);
-    };
-
-    onMount(() => {
-        back = aura(around, props.pi.slice(1, 400), face.clientWidth / 2, 3);
-        comeIn(face, 0, "scale(0.86)", 320);
-        comeIn(words, 60, "translateY(16px)", 380);
-        comeIn(sections, 140, "translateY(16px)", 380);
-        void run();
-        onCleanup(() => {
-            back?.stop();
-            show.stop();
-        });
     });
 
     onResultKeys(
@@ -77,34 +52,45 @@ export function OfferPage(props: OfferPageProps) {
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.
-        <main class={styles.page} data-said onClick={() => show.hurry()}>
-            <div class={styles.wash} />
-            <div class={`${styles.middle} ${styles.offer}`}>
-                <div class={styles.stage}>
-                    <div class={styles.sky} aria-hidden="true">
-                        <div ref={around} class={styles.around} />
+        <main class={styles.page} onClick={() => show.hurry()}>
+            <div class={styles.middle}>
+                <div ref={top} class={styles.top}>
+                    <div class={styles.face} aria-hidden="true">
+                        <ChunkFace chunk={props.chunk} state="now" />
                     </div>
-                    <div ref={face} class={styles.face} aria-hidden="true">
-                        <ChunkFace chunk={props.chunk} state="now" waits={waits()} />
-                    </div>
+                    <h1>Ready for your perfect pass</h1>
                 </div>
-                <div class={styles.say}>
-                    <div
-                        ref={sections}
-                        class={styles.sections}
-                        data-one={isOne() || undefined}
-                        aria-hidden="true"
-                    >
-                        <For each={partsOf(props.plans, props.chunk, () => 1)}>
-                            {({ digits }) => <i style={{ "flex-grow": digits }} />}
-                        </For>
-                    </div>
-                    <div ref={words}>
-                        <h1>{props.words.title}</h1>
-                        <p>{props.words.text}</p>
-                        <Show when={props.words.note}>{(note) => <p class={styles.note}>{note()}</p>}</Show>
-                    </div>
-                </div>
+                <ol
+                    class={styles.steps}
+                    data-ticked={isTicked() || undefined}
+                    data-next={isNext() || undefined}
+                >
+                    <li>
+                        <i>
+                            <TickIcon />
+                        </i>
+                        <span>
+                            <b>
+                                {props.isAgain
+                                    ? "The part that went wrong"
+                                    : `All ${partsOf(props.plans, props.chunk, () => 1).length} sections`}
+                            </b>
+                            <small>{props.isAgain ? "Gone over once more" : "Done, one by one"}</small>
+                        </span>
+                    </li>
+                    <li>
+                        <i />
+                        <span>
+                            <b>All 100 digits</b>
+                            <small>From memory, in one go</small>
+                        </span>
+                    </li>
+                </ol>
+                <p class={styles.hope} data-shown={isNext() || undefined}>
+                    {props.isAgain && furthest > 0
+                        ? `Your best is ${furthest} digits.`
+                        : "You can try as often as you like."}
+                </p>
             </div>
             <Actions {...props} ready={ready()} />
         </main>

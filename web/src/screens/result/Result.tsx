@@ -88,10 +88,9 @@ export function Result(props: Props) {
                             return (
                                 <OfferPage
                                     {...own}
-                                    words={page}
                                     chunk={page.chunk}
+                                    isAgain={page.lesson === null}
                                     plans={plans}
-                                    pi={props.pi}
                                 />
                             );
                         case "slip":

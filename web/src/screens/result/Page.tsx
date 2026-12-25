@@ -1,4 +1,4 @@
-import { createSignal, type JSX, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, type JSX, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { comeIn, isCalm } from "../../lib/motion";
@@ -60,7 +60,6 @@ export function Page(props: PageProps) {
                 <div ref={words} class={styles.words}>
                     <h1>{props.words.title}</h1>
                     <p>{props.words.text}</p>
-                    <Show when={props.words.note}>{(note) => <p class={styles.note}>{note()}</p>}</Show>
                     {props.children}
                 </div>
                 <div ref={facts} class={styles.facts}>

@@ -32,11 +32,6 @@
         @include result-text;
     }
 
-    .note {
-        margin-top: 18px;
-        font-size: 1rem;
-    }
-
     @media (max-height: 700px) {
         --art: 21dvh;
         --under: 10px;
@@ -46,10 +41,6 @@
         --art: 20dvh;
 
         padding-block: 8px;
-
-        .note {
-            margin-top: 10px;
-        }
     }
 
     // The picture beside the words.

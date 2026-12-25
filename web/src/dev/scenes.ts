@@ -447,6 +447,12 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Slip", player: "ready", activity: PASS, typing: { to: 62, slips: 1 } },
         { name: "Passed", player: "ready", activity: PASS, typing: { to: "end" } },
         { name: "Group that slipped", player: "ready", activity: { mode: "mend", position: 1763 } },
+        {
+            name: "Offer, second try",
+            player: "ready",
+            activity: { mode: "mend", position: 1763 },
+            typing: { to: "end" },
+        },
     ],
     Drawings: [{ name: "All drawings", player: "month", drawings: true }],
     "Level and streak": [

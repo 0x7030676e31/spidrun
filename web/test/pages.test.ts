@@ -14,7 +14,7 @@ const TALLY: Ending = {
     isGreat: false,
     actions: [],
 };
-const OFFER: Ending = { kind: "offer", chunk: 2, lesson: TALLY, title: "", text: "", actions: [] };
+const OFFER: Ending = { kind: "offer", chunk: 2, lesson: TALLY, actions: [] };
 const SLIP: Ending = { kind: "slip", position: 1, furthest: 0, title: "", text: "", actions: [] };
 
 interface Change {

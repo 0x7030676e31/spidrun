@@ -66,8 +66,6 @@ export interface TallyWords {
 export interface PageWords {
     title: string;
     text: string;
-    /** Smaller, under the text. */
-    note?: string;
     actions: readonly Action[];
 }
 
@@ -85,7 +83,7 @@ export type Ending =
     | ({ kind: "slip"; position: number; furthest: number } & PageWords)
     | ({ kind: "tally" } & TallyWords)
     | ({ kind: "page"; mood: RhoMood } & PageWords)
-    | ({ kind: "offer"; chunk: number; lesson: TallyWords | null } & PageWords)
+    | { kind: "offer"; chunk: number; lesson: TallyWords | null; actions: readonly Action[] }
     | { kind: "learned"; chunk: number; text: string };
 
 /** One screen of a result. */
@@ -345,28 +343,15 @@ function afterShowing({ session, run, after }: Outcome): Ending {
 }
 
 /** `lesson` is about the last section, or null after going over a part that slipped. */
-function offer(chunk: number, furthest: number, lesson: TallyWords | null): Ending {
-    const activity: Activity = { mode: "pass", chunk };
-
-    return lesson
-        ? {
-              kind: "offer",
-              chunk,
-              lesson,
-              title: "Now all 100 in one go?",
-              text: `Type chunk ${count(chunk)} from memory without a mistake, and it's learned.`,
-              note: "You can try as often as you like.",
-              actions: [{ label: "Try it now", activity }, { label: "Later" }],
-          }
-        : {
-              kind: "offer",
-              chunk,
-              lesson,
-              title: "Ready for all 100?",
-              text: `You've been over the part that went wrong.${furthest > 0 ? ` Your best is ${furthest}.` : ""}`,
-              actions: [{ label: "Try again", activity }, { label: "Later" }],
-          };
-}
+const offer = (chunk: number, lesson: TallyWords | null): Ending => ({
+    kind: "offer",
+    chunk,
+    lesson,
+    actions: [
+        { label: lesson ? "Try it now" : "Try again", activity: { mode: "pass", chunk } },
+        { label: "Later" },
+    ],
+});
 
 function afterLesson(outcome: Outcome, plans: Plans): Ending {
     const { session, after } = outcome;
@@ -381,7 +366,7 @@ function afterLesson(outcome: Outcome, plans: Plans): Ending {
         const isReady = nextUp(after.learning, plans).kind === "pass" && chunk === after.learning.learned + 1;
 
         return isReady
-            ? offer(chunk, after.learning.furthest, null)
+            ? offer(chunk, null)
             : { kind: "page", mood: "cheer", title: "Practice done!", text: "", actions: NEXT };
     }
 
@@ -401,7 +386,7 @@ function afterLesson(outcome: Outcome, plans: Plans): Ending {
         actions: NEXT,
     };
 
-    return isLast ? offer(chunk, 0, words) : { kind: "tally", ...words };
+    return isLast ? offer(chunk, words) : { kind: "tally", ...words };
 }
 
 function afterCheckpoint({ session, run }: Outcome): Ending {
