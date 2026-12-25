@@ -3,7 +3,9 @@
 .keys {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 6%;
+    // Room for the edge below each key, however deep its shape makes it.
+    row-gap: calc(2% + 5% * var(--deep-by, 1));
+    column-gap: 6%;
     width: 100%;
     aspect-ratio: var(--keys-shape, 1.34);
     container-type: size;

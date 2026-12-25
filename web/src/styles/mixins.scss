@@ -26,7 +26,7 @@
 
     &[data-shape="shape-arcade"] {
         --deep-by: 1.6;
-        --gleam: radial-gradient(ellipse 16% 6% at 32% 18%, rgb(255 255 255 / 55%) 95%, transparent 100%);
+        --gleam: linear-gradient(rgb(255 255 255 / 20%), transparent 55%);
         --round: 999px;
     }
 }
