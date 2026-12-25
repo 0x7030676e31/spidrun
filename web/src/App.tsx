@@ -134,6 +134,7 @@ export function App(props: AppProps) {
     const [intro, setIntro] = createSignal<Explained | null>(null);
     const [deleted, setDeleted] = createSignal(props.deleted);
     const [chests, setChests] = createSignal<readonly Chest[] | null>(null);
+    const [kept, setKept] = createSignal<readonly Chest[]>([]);
     const [isOpening, setOpening] = createSignal(false);
     const [lost, setLost] = createSignal<Overview["ended"]>(null);
     /** The day that ended the last streak this device showed the end of. */
@@ -283,6 +284,12 @@ export function App(props: AppProps) {
         if (given.length > 0) {
             setChests(given);
         }
+    };
+
+    /** What is left from days before goes to the other chests, and a line says so for a moment. */
+    const claimAll = async (quests: readonly Quest[]): Promise<void> => {
+        await account.claim(quests);
+        setKept(account.overview().chests.filter(({ id }) => quests.some((quest) => quest.id === id)));
     };
 
     const halfOpen = () =>
@@ -610,11 +617,13 @@ export function App(props: AppProps) {
                             onPrefer={account.prefer}
                             person={member.person}
                             onClaim={(quest) => void claim(quest)}
-                            onClaimAll={(quests) => void account.claim(quests)}
+                            onClaimAll={(quests) => void claimAll(quests)}
                             swapFor={account.swapFor}
                             onSwap={account.swap}
                             halfOpen={halfOpen()}
                             opening={isOpening()}
+                            kept={kept()}
+                            onKeptSeen={() => setKept([])}
                             onChests={setChests}
                             onCollect={account.collect}
                             onBoost={account.boost}

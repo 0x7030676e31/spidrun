@@ -180,6 +180,14 @@ test("quests from the days before are claimed together, and the player stays on 
     expect(await page.getByRole("heading", { name: "Quests" }).isVisible()).toBe(true);
     expect(await page.getByRole("dialog").count()).toBe(0);
 
+    const line = page.getByRole("status").filter({ hasText: "Kept in your inventory" });
+    const { x, y } = (await line.boundingBox()) ?? { x: 0, y: 0 };
+    await page.mouse.move(x + 60, y + 20);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y + 90, { steps: 5 });
+    await page.mouse.up();
+    await line.waitFor({ state: "detached", timeout: 2000 });
+
     await toInventory(page);
     await page.getByRole("button", { name: /^Open/ }).first().waitFor();
     expect(errors).toEqual([]);

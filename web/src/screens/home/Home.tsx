@@ -14,7 +14,7 @@ import type {
     Run,
     Worn,
 } from "@spidrun/core";
-import { createEffect, createMemo, For, Match, on, Switch } from "solid-js";
+import { createEffect, createMemo, For, Match, on, Show, Switch } from "solid-js";
 
 import type { Account, Reply } from "../../account/account";
 import type { IntroId } from "../../lib/intros";
@@ -31,6 +31,7 @@ import { HowTo } from "../profile/HowTo";
 import { Levels } from "../profile/Levels";
 import { Profile } from "../profile/Profile";
 import { Settings } from "../profile/Settings";
+import { ChestLine } from "../quests/ChestLine";
 import type { QuestActions } from "../quests/Quests";
 import { Stats } from "../stats/Stats";
 import { Streak } from "../streak/Streak";
@@ -118,6 +119,9 @@ interface HomeProps extends QuestActions {
     worn: Worn;
     onBuy: (item: ItemId) => Promise<Reply>;
     onBuyFreeze: () => Promise<Reply>;
+    /** Chests that were just put away without being opened. */
+    kept: readonly Chest[];
+    onKeptSeen: () => void;
     onChests: (chests: readonly Chest[]) => void;
     onCollect: (achievements: readonly Achievement[]) => Promise<readonly Entry[]>;
 }
@@ -289,6 +293,16 @@ export function Home(props: HomeProps) {
                         </Match>
                     </Switch>
                 </div>
+                <Show when={props.kept.length > 0}>
+                    <ChestLine
+                        chests={props.kept}
+                        onOpen={(chests) => {
+                            props.onKeptSeen();
+                            props.onChests(chests);
+                        }}
+                        onGone={props.onKeptSeen}
+                    />
+                </Show>
             </div>
         </div>
     );

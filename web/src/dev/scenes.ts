@@ -407,7 +407,6 @@ export const SCENES: Record<string, readonly Scene[]> = {
     ],
     Drawings: [{ name: "All drawings", player: "month", drawings: true }],
     "Level and streak": [
-        { name: "XP, same level", player: "month", page: towards(8, 90) },
         { name: "Level 8", player: "month", page: towards(8, 260) },
         { name: "Level 20", player: "month", page: towards(20, 400) },
         { name: "Level 100", player: "month", page: towards(100, 900) },
