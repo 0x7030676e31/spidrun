@@ -373,6 +373,15 @@ export function App(props: AppProps) {
 
     createEffect(on(account.outcome, () => void settle(), { defer: true }));
 
+    // The offer says all there is to know about it.
+    createEffect(
+        on([showing, ending], ([isShowing, now]) => {
+            if (isShowing && now?.kind === "offer") {
+                meet("pass");
+            }
+        }),
+    );
+
     // Beaten, so it waits no longer.
     createEffect(
         on(account.outcome, (outcome) => {
