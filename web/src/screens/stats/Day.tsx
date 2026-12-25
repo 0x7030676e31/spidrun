@@ -18,6 +18,9 @@ const MODE_ICONS: Partial<Record<Mode, typeof TimerIcon>> = {
     mercy: () => <FlameIcon lit={["#f4664f", "#ffc2b0"]} />,
 };
 
+/** More runs than this scroll. */
+const FIT = 6;
+
 /** Runs from digit 1 say how far they got, the others how much was typed. */
 const sizeOfRun = (run: Run): number => (isRanked(run.mode) ? run.to : digitsIn(run));
 
@@ -42,7 +45,10 @@ export function Day(props: { log: DayLog; key: DayKey; today: DayKey; frozen: bo
             </header>
             <Show when={whyNot(day(), props.key, props.today, props.frozen)}>{(why) => <p>{why()}</p>}</Show>
             <Show when={runs().length > 0}>
-                <ul>
+                <ul
+                    tabIndex={runs().length > FIT ? 0 : undefined}
+                    data-long={runs().length > FIT || undefined}
+                >
                     <For each={runs()}>
                         {(run) => (
                             <li>

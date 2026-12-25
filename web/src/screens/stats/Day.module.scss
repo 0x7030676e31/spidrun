@@ -26,6 +26,18 @@
         margin-top: 8px;
         padding: 0;
         list-style: none;
+
+        // Half of a row shows that there are more.
+        &[data-long] {
+            max-height: calc(5.5 * 44px);
+            overflow-y: auto;
+            padding-bottom: 12px;
+            mask: linear-gradient(#000 calc(100% - 32px), transparent);
+
+            &:focus-visible {
+                border-radius: 8px;
+            }
+        }
     }
 
     li {
