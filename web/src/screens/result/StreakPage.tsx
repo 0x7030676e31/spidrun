@@ -9,6 +9,7 @@ import { between } from "../../lib/random";
 import { startShow } from "../../lib/show";
 import { TickIcon } from "../../ui/icons";
 import { FreezeArt } from "../../ui/rewardArt";
+import { ShareButton } from "../share/ShareButton";
 import { ease, flame, overshoot } from "../streak/flame";
 import hearth from "../streak/Hearth.module.scss";
 import { Actions } from "./Actions";
@@ -235,6 +236,7 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
             }}
             onClick={() => show.hurry()}
         >
+            <ShareButton corner="right" ready={ready()} what={{ kind: "streak", days: streak }} />
             <div class={styles.middle}>
                 <div ref={top} class={styles.top}>
                     <div class={`${hearth.hearth} ${styles.hearth}`} aria-hidden="true">

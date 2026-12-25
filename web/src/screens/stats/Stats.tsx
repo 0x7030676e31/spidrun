@@ -5,6 +5,7 @@ import { monthName, yearOf } from "../../lib/calendar";
 import { Button } from "../../ui/Button";
 import { Rho } from "../../ui/Rho";
 import scroll from "../home/Page.module.scss";
+import { ShareButton } from "../share/ShareButton";
 import { Calendar, type CalendarHandle } from "./Calendar";
 import { Chart } from "./Chart";
 import styles from "./Stats.module.scss";
@@ -47,6 +48,14 @@ export function Stats(props: StatsProps) {
                                     </Show>
                                 </p>
                             </div>
+                            <ShareButton
+                                what={{
+                                    kind: "totals",
+                                    digits: log().digits,
+                                    time: log().ms > 0 ? hours(log().ms) : "",
+                                    since: `${monthName(first())} ${yearOf(first())}`,
+                                }}
+                            />
                         </section>
                         <Calendar
                             log={log()}

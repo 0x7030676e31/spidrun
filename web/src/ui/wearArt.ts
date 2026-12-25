@@ -126,6 +126,19 @@ const BANDS: Record<Exclude<ItemFor<"band">, "band-green">, Band> = {
 const pieces = <T>(drawings: Record<string, T>, make: (drawing: T) => Costume): [string, Costume][] =>
     Object.entries(drawings).map(([id, drawing]) => [id, make(drawing)]);
 
+/** For Pi Day. It isn't something to own. */
+export const PARTY_HAT: Costume = {
+    head:
+        area("M44.5 35L58 3.5Q60 .5 62 3.5L75.5 35C66 32.3 54 32.3 44.5 35Z", "#ff6fa8") +
+        area(
+            "M50.2 21.7L69.9 21.9L72.3 27.5C64 25.3 56 25.3 47.7 27.6ZM55 10.5H65L67.2 15.7H52.8Z",
+            "#ffd23e",
+        ) +
+        area("M44.5 35L45.7 32.2C55 29.6 65 29.6 74.3 32.2L75.5 35C66 32.3 54 32.3 44.5 35Z", "#d8447f") +
+        dot(60, 3.6, 5, "#fff3c4") +
+        dot(60, 2.8, 4.6, "#fff"),
+};
+
 const PIECES: ReadonlyMap<string, Costume> = new Map([
     ...pieces(HEAD, (head) => ({ head })),
     ...pieces(EYES, (eyes) => ({ eyes })),

@@ -11,6 +11,7 @@ import { Tile } from "../../ui/Tile";
 import scroll from "../home/Page.module.scss";
 import { PageHead } from "../profile/PageHead";
 import rows from "../profile/Rows.module.scss";
+import { ShareButton } from "../share/ShareButton";
 import { Freezes } from "./Freezes";
 import { Hearth } from "./Hearth";
 import { Rewards } from "./Rewards";
@@ -55,7 +56,15 @@ export function Streak(props: StreakProps) {
 
     return (
         <>
-            <PageHead title="Streak" onBack={props.onBack} />
+            <PageHead
+                title="Streak"
+                onBack={props.onBack}
+                button={
+                    <Show when={me().streak > 0}>
+                        <ShareButton what={{ kind: "streak", days: me().streak }} />
+                    </Show>
+                }
+            />
             <main ref={page} class={`${scroll.page} ${styles.streak}`}>
                 <section
                     class={styles.now}

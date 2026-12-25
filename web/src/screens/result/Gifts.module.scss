@@ -31,6 +31,7 @@
     &[data-many] {
         flex-wrap: wrap;
         gap: 14px 0;
+        width: 100%;
         max-width: 340px;
 
         > div {
@@ -39,7 +40,11 @@
         }
     }
 
-    &[data-many="4"] > div {
-        flex-basis: 25%;
+    // Columns as wide as the widest name.
+    &[data-many="4"] {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0 8px;
+        width: auto;
     }
 }

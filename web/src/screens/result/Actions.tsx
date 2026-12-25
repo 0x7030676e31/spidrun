@@ -2,7 +2,7 @@ import type { Activity } from "@spidrun/core";
 import { createEffect, createSignal, For, Show } from "solid-js";
 
 import { Button } from "../../ui/Button";
-import { SendSheet } from "../dare/SendSheet";
+import { ShareSheet } from "../share/ShareSheet";
 import styles from "./Actions.module.scss";
 import type { Action } from "./endings";
 
@@ -23,12 +23,12 @@ const kindAt = (i: number, many: number): "main" | "second" | "quiet" =>
 /** What can follow a result, at its foot. */
 export function Actions(props: ActionsProps) {
     let foot!: HTMLDivElement;
-    const [sending, setSending] = createSignal(false);
-    const sends = () => props.actions.find((action) => action.sends)?.sends;
+    const [sharing, setSharing] = createSignal(false);
+    const shares = () => props.actions.find((action) => action.shares)?.shares;
 
-    const press = ({ activity, sends: isSent }: Action): void => {
-        if (isSent) {
-            setSending(true);
+    const press = ({ activity, shares: isShared }: Action): void => {
+        if (isShared) {
+            setSharing(true);
         } else if (activity) {
             props.onStart(activity);
         } else {
@@ -66,8 +66,8 @@ export function Actions(props: ActionsProps) {
                     </Button>
                 )}
             </For>
-            <Show when={sends()}>
-                {(run) => <SendSheet open={sending()} run={run()} onClose={() => setSending(false)} />}
+            <Show when={shares()}>
+                {(what) => <ShareSheet open={sharing()} what={what()} onClose={() => setSharing(false)} />}
             </Show>
         </div>
     );

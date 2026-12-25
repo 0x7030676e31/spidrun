@@ -37,7 +37,12 @@ describe("what a run against a friend comes to", () => {
         expect(ending).toMatchObject({ title: "You won!", text: "38 more than @Maya." });
         expect(ending.isGreat).toBe(true);
         expect(ending.actions.map(({ label }) => label)).toEqual(["Send it back", "Play again", "Done"]);
-        expect(ending.actions[0]?.sends).toEqual({ digits: 450, mode: "ranked" });
+        expect(ending.actions[0]?.shares).toEqual({
+            kind: "run",
+            digits: 450,
+            mode: "ranked",
+            isBest: false,
+        });
     });
 
     test("as many or fewer don't, and it can be tried again", () => {
@@ -54,7 +59,7 @@ describe("what a run against a friend comes to", () => {
 
     test("any other run says what it always did", () => {
         expect(after(450, null)).toMatchObject({ title: "digits", text: "Your best is 1,000." });
-        expect(after(450, null).sends).toEqual({ digits: 450, mode: "ranked" });
+        expect(after(450, null).shares).toEqual({ kind: "run", digits: 450, mode: "ranked", isBest: false });
         expect(after(450, null).next).toBe(451);
     });
 });

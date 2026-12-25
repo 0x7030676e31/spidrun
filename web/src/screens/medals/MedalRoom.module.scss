@@ -134,6 +134,12 @@
     }
 }
 
+.share {
+    position: absolute;
+    top: calc(8px + env(safe-area-inset-top));
+    left: 8px;
+}
+
 .cross {
     position: absolute;
     top: calc(8px + env(safe-area-inset-top));
@@ -293,6 +299,10 @@
     .cross {
         right: auto;
         left: 8px;
+    }
+
+    .share {
+        left: 60px;
     }
 }
 

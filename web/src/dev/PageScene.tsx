@@ -12,6 +12,7 @@ import { createSignal, Show } from "solid-js";
 import type { Account } from "../account/account";
 import { NEXT } from "../screens/result/endings";
 import { Result } from "../screens/result/Result";
+import { Sharing } from "../screens/share/ShareSheet";
 import { Wearing } from "../ui/Rho";
 import type { Scene } from "./scenes";
 
@@ -52,25 +53,27 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
 
     return (
         <Wearing.Provider value={account.worn}>
-            <Show when={open()}>
-                <div style={{ position: "fixed", inset: 0, "z-index": 50, background: "var(--bg)" }}>
-                    <Result
-                        outcome={{ session, run: null, before: at(false), after: at(true) }}
-                        pages={[{ kind: page.kind }]}
-                        actions={NEXT}
-                        plans={account.plans()}
-                        pi={props.pi}
-                        overview={me}
-                        onClaim={nothing}
-                        onChests={nothing}
-                        opening={false}
-                        unsaved={false}
-                        onSaveAgain={nothing}
-                        onStart={nothing}
-                        onDone={() => setOpen(false)}
-                    />
-                </div>
-            </Show>
+            <Sharing.Provider value={{ pi: props.pi, today: () => me.today.day }}>
+                <Show when={open()}>
+                    <div style={{ position: "fixed", inset: 0, "z-index": 50, background: "var(--bg)" }}>
+                        <Result
+                            outcome={{ session, run: null, before: at(false), after: at(true) }}
+                            pages={[{ kind: page.kind }]}
+                            actions={NEXT}
+                            plans={account.plans()}
+                            pi={props.pi}
+                            overview={me}
+                            onClaim={nothing}
+                            onChests={nothing}
+                            opening={false}
+                            unsaved={false}
+                            onSaveAgain={nothing}
+                            onStart={nothing}
+                            onDone={() => setOpen(false)}
+                        />
+                    </div>
+                </Show>
+            </Sharing.Provider>
         </Wearing.Provider>
     );
 }

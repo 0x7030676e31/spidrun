@@ -22,6 +22,7 @@ import { Rho } from "../../ui/Rho";
 import { Tile } from "../../ui/Tile";
 import scroll from "../home/Page.module.scss";
 import { Medals } from "../medals/Medals";
+import { ShareButton } from "../share/ShareButton";
 import { GoalCard } from "./GoalCard";
 import styles from "./Profile.module.scss";
 import rows from "./Rows.module.scss";
@@ -48,6 +49,7 @@ interface ProfileProps {
 export function Profile(props: ProfileProps) {
     let page!: HTMLElement;
     const level = () => props.overview.level;
+    const learned = () => digitsLearned(props.overview.learning, props.plans);
     /** What the inventory is worth opening for. */
     const inside = (): string => {
         const { chests, boosters } = props.overview;
@@ -77,8 +79,19 @@ export function Profile(props: ProfileProps) {
                 </span>
                 <div>
                     <h1>{props.person?.name ?? "Your profile"}</h1>
-                    <p>{count(digitsLearned(props.overview.learning, props.plans))} digits learned</p>
+                    <p>{count(learned())} digits learned</p>
                 </div>
+                <Show when={props.overview.best.ranked + learned() > 0}>
+                    <ShareButton
+                        what={{
+                            kind: "me",
+                            best: props.overview.best.ranked,
+                            learned: learned(),
+                            level: level().level,
+                            streak: props.overview.streak,
+                        }}
+                    />
+                </Show>
                 <button type="button" aria-label="Settings" onClick={() => props.onOpen("settings")}>
                     <GearIcon />
                 </button>

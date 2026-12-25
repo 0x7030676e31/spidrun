@@ -28,12 +28,13 @@ import { count } from "../../lib/format";
 import { type Reached, reachedIn } from "../../lib/trackLook";
 import { digitsOf, whenOf } from "../../lib/words";
 import type { RhoMood } from "../../ui/rhoArt";
+import type { Shareable } from "../share/card";
 
 export interface Action {
     label: string;
     activity?: Activity;
-    /** Asks a friend to beat this. */
-    sends?: Pick<Challenge, "digits" | "mode">;
+    /** Opens a picture of this to send. */
+    shares?: Shareable;
 }
 
 export interface ResultProps {
@@ -58,8 +59,8 @@ export interface TallyWords {
     /** The digit that would have come next, to tell what it was. */
     next?: number;
     actions: readonly Action[];
-    /** What a friend can be asked to beat. */
-    sends?: Action["sends"];
+    /** What a picture of it shows. */
+    shares?: Shareable;
 }
 
 export interface PageWords {
@@ -142,7 +143,7 @@ function afterRanked({ session, before, after }: Outcome, dare: Challenge | null
         ? afterDare(dare, reached, isBest)
         : { title: isBest ? "New best!" : reached === 1 ? "digit" : "digits", text: rest };
     const isBeaten = dare !== null && reached > dare.digits;
-    const sends = { digits: reached, mode: kind } as const;
+    const shares: Shareable = { kind: "run", digits: reached, mode: kind, isBest };
 
     return {
         kind: "tally",
@@ -155,11 +156,11 @@ function afterRanked({ session, before, after }: Outcome, dare: Challenge | null
         ...(isBest || isBeaten ? {} : { next: reached + 1 }),
         ...(kind === "mercy" && !isBest && !isBeaten ? { mood: "angry" } : {}),
         actions: [
-            ...(isBeaten ? [{ label: "Send it back", sends }] : []),
+            ...(isBeaten ? [{ label: "Send it back", shares }] : []),
             { label: dare && !isBeaten ? "Try again" : "Play again", activity: { mode: kind } },
             { label: "Done" },
         ],
-        ...(reached > 0 ? { sends } : {}),
+        ...(reached > 0 ? { shares } : {}),
     };
 }
 

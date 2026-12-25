@@ -2,8 +2,8 @@ import { dueOn, type Overview } from "@spidrun/core";
 import { createSignal, For, type JSX, Show } from "solid-js";
 
 import { count } from "../../lib/format";
-import { AgainIcon, BlanksIcon, EndlessIcon, NextIcon, SearchIcon, SendIcon } from "../../ui/icons";
-import { SendSheet } from "../dare/SendSheet";
+import { AgainIcon, BlanksIcon, EndlessIcon, NextIcon, SearchIcon, ShareIcon } from "../../ui/icons";
+import { ShareSheet } from "../share/ShareSheet";
 import type { Place } from "./Home";
 import styles from "./Practice.module.scss";
 
@@ -31,7 +31,7 @@ function reviewDoor({ recall, today }: Overview): Door[] {
 
 /** Everything to do with digits that isn't a lesson or a run. */
 export function Practice(props: { overview: Overview; onOpen: (place: Place) => void }) {
-    const [sending, setSending] = createSignal(false);
+    const [sharing, setSharing] = createSignal(false);
     const best = () => props.overview.best.ranked;
     const doors = (): readonly Door[] => [
         {
@@ -75,8 +75,8 @@ export function Practice(props: { overview: Overview; onOpen: (place: Place) => 
                 </For>
                 <Show when={best() > 0}>
                     <li>
-                        <button type="button" onClick={() => setSending(true)}>
-                            <SendIcon />
+                        <button type="button" onClick={() => setSharing(true)}>
+                            <ShareIcon />
                             <span>
                                 <b>Challenge a friend</b>
                                 <small>Can they beat your {count(best())}?</small>
@@ -86,10 +86,10 @@ export function Practice(props: { overview: Overview; onOpen: (place: Place) => 
                     </li>
                 </Show>
             </ul>
-            <SendSheet
-                open={sending()}
-                run={{ digits: best(), mode: "ranked" }}
-                onClose={() => setSending(false)}
+            <ShareSheet
+                open={sharing()}
+                what={{ kind: "run", digits: best(), mode: "ranked", isBest: true }}
+                onClose={() => setSharing(false)}
             />
         </section>
     );

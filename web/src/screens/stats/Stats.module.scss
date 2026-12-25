@@ -4,19 +4,28 @@
 
 .soFar {
     display: grid;
+    position: relative;
     grid-template-columns: 84px minmax(0, 1fr);
     align-items: center;
     gap: var(--s4);
     min-height: 84px;
     margin: 8px 0 4px;
 
-    svg {
+    > svg {
         display: block;
         width: 100%;
         overflow: visible;
     }
 
+    // The text under the title has the whole width.
+    > button {
+        position: absolute;
+        top: -8px;
+        right: -10px;
+    }
+
     h1 {
+        padding-right: 40px;
         font-size: 1.5rem;
         font-weight: 1000;
         line-height: 1.2;

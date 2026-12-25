@@ -5,6 +5,7 @@ import type { Where } from "../App";
 import type { Account } from "../account/account";
 import { deleteStore, openStore } from "../account/store";
 import { openLink } from "../lib/links";
+import { pretend as piDay } from "../lib/piDay";
 import { input } from "../lib/settings";
 import type { Person } from "../sync/identity";
 import type { Names } from "../sync/membership";
@@ -165,6 +166,7 @@ export async function startDev(now: number): Promise<Dev> {
     sessionStorage.removeItem(NEXT);
 
     const account = { ...scene?.account };
+    piDay.isOn = scene?.piDay ?? false;
 
     if (player !== null) {
         pretend ??= pretendFor(account);

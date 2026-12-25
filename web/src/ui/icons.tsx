@@ -216,9 +216,18 @@ export const GiftIcon = () => (
     </Stroke>
 );
 
-export const SendIcon = () => (
+export const ShareIcon = () => (
     <Stroke>
         <path d="M12 3.5V15M7.5 7.5 12 3l4.5 4.5M5 12.5v6A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-6" />
+    </Stroke>
+);
+
+export const SlidersIcon = () => (
+    <Stroke>
+        <path d="M21 5H11M5 5H3M21 12h-2M13 12H3M21 19h-9M6 19H3" />
+        <circle cx="8" cy="5" r="3" />
+        <circle cx="16" cy="12" r="3" />
+        <circle cx="9" cy="19" r="3" />
     </Stroke>
 );
 

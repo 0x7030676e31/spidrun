@@ -244,6 +244,7 @@ export function Home(props: HomeProps) {
                             <Today
                                 overview={props.overview}
                                 plans={props.plans}
+                                pi={props.pi}
                                 onClaim={props.onClaim}
                                 onClaimAll={props.onClaimAll}
                                 swapFor={props.swapFor}

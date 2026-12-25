@@ -11,6 +11,7 @@ import { Medal } from "../../ui/Medal";
 import { openModal } from "../../ui/openModal";
 import { ChunkFace } from "../learn/Node";
 import { aura, type Drift } from "../result/aura";
+import { ShareButton } from "../share/ShareButton";
 import styles from "./MedalRoom.module.scss";
 import { pullUp } from "./pullUp";
 
@@ -152,6 +153,9 @@ export function MedalRoom(props: MedalRoomProps) {
                         )}
                     </For>
                 </ul>
+            </div>
+            <div class={styles.share}>
+                <ShareButton bright what={{ kind: "medal", medal, chunks: chunks.length }} />
             </div>
             <button type="button" class={styles.cross} aria-label="Close" onClick={() => props.onClose()}>
                 <CloseIcon />

@@ -66,6 +66,8 @@ export interface Scene {
         | { kind: "streak"; days: number; frozen?: number[] };
     /** A link that opens the app. */
     link?: string;
+    /** On 14 March. */
+    piDay?: boolean;
     /** All drawings instead of the app. */
     drawings?: boolean;
 }
@@ -120,6 +122,8 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "First visit", player: "new" },
         { name: "Today, first week", player: "week" },
         { name: "Today, a month in", player: "month" },
+        { name: "Pi Day", player: "month", piDay: true },
+        { name: "Pi Day, done", player: "played", piDay: true },
         { name: "Path", player: "month", tab: "learn" },
         { name: "Path, ready for the pass", player: "ready", tab: "learn" },
         { name: "Path, checkpoint next", player: "checkpoint", tab: "learn" },

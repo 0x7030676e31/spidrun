@@ -17,6 +17,7 @@ import { part, settle, smooth } from "../../lib/timeline";
 import { BAR, Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
 import { gemColor } from "../../ui/gemArt";
+import { ShareButton } from "../share/ShareButton";
 import { Actions } from "./Actions";
 import { type Aura, aura } from "./aura";
 import type { ResultProps } from "./endings";
@@ -268,6 +269,7 @@ export function LevelPage(
                     onIn={() => setReady(true)}
                 />
             </Show>
+            <ShareButton corner="left" ready={ready()} what={{ kind: "level", level: after.level.level }} />
             <div ref={content} class={styles.content}>
                 <div class={styles.stage}>
                     <div class={styles.halo} />

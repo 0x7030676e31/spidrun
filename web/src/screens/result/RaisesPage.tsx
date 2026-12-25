@@ -9,6 +9,7 @@ import { startShow } from "../../lib/show";
 import { smooth } from "../../lib/timeline";
 import { Medal } from "../../ui/Medal";
 import { sparks } from "../../ui/sparks";
+import { ShareButton } from "../share/ShareButton";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
 import { Gifts } from "./Gifts";
@@ -104,6 +105,7 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.
         <main class={styles.page} onClick={() => show.hurry()}>
+            <ShareButton corner="right" ready={ready()} what={{ kind: "raises", raises }} />
             <div class={styles.middle}>
                 <h1 ref={title}>
                     {raises.length === 1 ? "A better medal!" : `${count(raises.length)} better medals!`}

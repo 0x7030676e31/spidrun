@@ -4,9 +4,8 @@ import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
 import { part, play, settle, smooth } from "../../lib/timeline";
-import { SendIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
-import { SendSheet } from "../dare/SendSheet";
+import { ShareButton } from "../share/ShareButton";
 import { Actions } from "./Actions";
 import { arch, DRAWN } from "./arch";
 import type { ResultProps, TallyWords } from "./endings";
@@ -41,7 +40,6 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
         .join(" ");
     const places = [...count(words.digits)];
     const [played, setPlayed] = createSignal(false);
-    const [sending, setSending] = createSignal(false);
     const reels: HTMLElement[] = [];
     let canvas!: HTMLCanvasElement;
     let rho!: HTMLDivElement;
@@ -87,22 +85,8 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.
         <main class={styles.page} data-angry={words.mood === "angry" || undefined} onClick={() => hurry()}>
-            <Show when={words.sends}>
-                {(run) => (
-                    <>
-                        <button
-                            type="button"
-                            class={styles.send}
-                            data-ready={played() || undefined}
-                            inert={!played()}
-                            aria-label="Challenge a friend"
-                            onClick={() => setSending(true)}
-                        >
-                            <SendIcon />
-                        </button>
-                        <SendSheet open={sending()} run={run()} onClose={() => setSending(false)} />
-                    </>
-                )}
+            <Show when={words.shares}>
+                {(what) => <ShareButton corner="right" ready={played()} what={what()} />}
             </Show>
             <div class={styles.middle}>
                 <div class={styles.arch} aria-hidden="true">

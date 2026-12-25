@@ -3,6 +3,7 @@ import {
     addDays,
     nextUp,
     type Overview,
+    type PiDigits,
     type Plans,
     planFor,
     reviewDue,
@@ -12,6 +13,7 @@ import {
 import { type JSX, Show } from "solid-js";
 
 import { count } from "../../lib/format";
+import { isPiDay } from "../../lib/piDay";
 import { firstStep, nextStep, whyReview } from "../../lib/words";
 import { Bars } from "../../ui/Bar";
 import { NextIcon, TickIcon } from "../../ui/icons";
@@ -19,11 +21,13 @@ import { Rho } from "../../ui/Rho";
 import { type QuestActions, Quests } from "../quests/Quests";
 import type { Place } from "./Home";
 import scroll from "./Page.module.scss";
+import { PiDay } from "./PiDay";
 import styles from "./Today.module.scss";
 
 interface TodayProps extends QuestActions {
     overview: Overview;
     plans: Plans;
+    pi: PiDigits;
     onStart: (activity: Activity) => void;
     onOpen: (place: Place) => void;
 }
@@ -58,6 +62,17 @@ function greeting({ fresh, today, streak, forgiven }: Overview): { title: string
               text: `${ways} makes it day ${count(streak + 1)}.`,
           }
         : { title: "Start a streak", text: `${ways} is enough.` };
+}
+
+function partyGreeting(overview: Overview): { title: string; text: string } {
+    const { text } = greeting(overview);
+
+    return {
+        title: "Happy Pi Day!",
+        text: overview.today.done
+            ? text
+            : `It's 3.14 today. ${overview.fresh ? "A good day to start." : text}`,
+    };
 }
 
 function rankedWords({ today }: Overview): string {
@@ -108,13 +123,20 @@ export function Today(props: TodayProps) {
 
     return (
         <main class={scroll.page}>
-            <section class={styles.hello}>
-                <Rho mood={me().fresh ? "waving" : me().today.done ? "cheer" : "happy"} />
-                <div>
-                    <h1>{greeting(me()).title}</h1>
-                    <p>{greeting(me()).text}</p>
-                </div>
-            </section>
+            <Show
+                when={isPiDay(me().today.day)}
+                fallback={
+                    <section class={styles.hello}>
+                        <Rho mood={me().fresh ? "waving" : me().today.done ? "cheer" : "happy"} />
+                        <div>
+                            <h1>{greeting(me()).title}</h1>
+                            <p>{greeting(me()).text}</p>
+                        </div>
+                    </section>
+                }
+            >
+                <PiDay {...partyGreeting(me())} pi={props.pi} />
+            </Show>
             <Show when={isReviewFirst() && due()}>{(review) => reviewCard(review())}</Show>
             <Card
                 main={main() === "lesson"}

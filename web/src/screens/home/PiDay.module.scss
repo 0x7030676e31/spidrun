@@ -1,0 +1,78 @@
+@use "../../styles/mixins" as *;
+
+.party {
+    --hill: 206px;
+
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    justify-items: center;
+    overflow: hidden;
+    padding: 98px 20px 20px;
+    border-radius: 22px;
+    background: radial-gradient(120% 90% at 50% 62%, #5a2468, #2a1238 70%);
+    color: #fff;
+    text-align: center;
+
+    > svg {
+        width: 116px;
+        margin-bottom: 10px;
+        overflow: visible;
+    }
+
+    h1 {
+        font-size: min(1.75rem, 8.4vw);
+        font-weight: 1000;
+        line-height: 1.2;
+    }
+
+    p {
+        max-width: 22em;
+        margin-top: 4px;
+        color: #dcc3e6;
+        text-wrap: balance;
+    }
+
+    @media (max-width: 350px) {
+        --hill: 180px;
+
+        padding-top: 88px;
+
+        > svg {
+            width: 100px;
+        }
+    }
+}
+
+.arcs {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: calc(var(--hill) + 6px);
+    overflow: hidden;
+    mask-image: linear-gradient(#000 78%, transparent);
+
+    canvas {
+        position: absolute;
+        top: var(--hill);
+        left: 50%;
+    }
+}
+
+.rain {
+    position: fixed;
+    z-index: 24;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+
+    i {
+        @include digits;
+
+        position: absolute;
+        top: 0;
+        font-style: normal;
+        font-weight: 800;
+        opacity: 0;
+    }
+}

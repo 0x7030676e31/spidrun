@@ -17,3 +17,6 @@ export const blend = (a: Rgb, b: Rgb, k: number): Rgb => [
 ];
 
 export const css = (rgb: Rgb, alpha = 1): string => `rgb(${rgb.map(Math.round).join(" ")} / ${alpha})`;
+
+export const hexOf = (rgb: Rgb): string =>
+    `#${rgb.map((part) => Math.round(part).toString(16).padStart(2, "0")).join("")}`;

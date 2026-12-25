@@ -1,4 +1,4 @@
-type Area = "start" | "tap" | "screen" | "sheet" | "game" | "account" | "sync" | "phone";
+type Area = "start" | "tap" | "screen" | "sheet" | "game" | "account" | "sync" | "phone" | "share";
 
 /**
  * One line about what the app's logic just did, for whoever tests the dev build. Any other build has none of it.

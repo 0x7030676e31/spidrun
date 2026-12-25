@@ -4,7 +4,7 @@ import { type Accessor, createContext, onCleanup, onMount, useContext } from "so
 import { isCalm } from "../lib/motion";
 import { between } from "../lib/random";
 import styles from "./Rho.module.scss";
-import { type RhoMood, rhoArt } from "./rhoArt";
+import { type Costume, type RhoMood, rhoArt } from "./rhoArt";
 import { costumeOf } from "./wearArt";
 
 /** What the player picked to wear, for every Rho and every keypad under it. */
@@ -15,6 +15,8 @@ export function Rho(props: {
     mood: RhoMood;
     /** Instead of what he has on. */
     worn?: Worn;
+    /** Over what he has on. */
+    costume?: Costume;
     class?: string;
 }) {
     let rho!: SVGSVGElement;
@@ -46,7 +48,7 @@ export function Rho(props: {
             viewBox="0 0 120 120"
             aria-hidden="true"
             data-mood={props.mood}
-            innerHTML={rhoArt(props.mood, costumeOf(props.worn ?? wearing()))}
+            innerHTML={rhoArt(props.mood, { ...costumeOf(props.worn ?? wearing()), ...props.costume })}
         />
     );
 }
