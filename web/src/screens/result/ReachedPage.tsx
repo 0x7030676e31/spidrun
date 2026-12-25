@@ -7,9 +7,9 @@ import { startShow } from "../../lib/show";
 import { type Reached, TRACK_LOOK, trackTarget } from "../../lib/trackLook";
 import { BAR, Bar } from "../../ui/Bar";
 import { TickIcon } from "../../ui/icons";
-import { onPageKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
+import { onResultKeys } from "./keys";
 import styles from "./ReachedPage.module.scss";
 
 /** More than this don't fit on a small phone. */
@@ -50,19 +50,11 @@ export function ReachedPage(props: ResultProps & { steps: readonly Reached[] }) 
         setReady(true);
     });
 
-    onPageKey((event) => {
-        if (!["Enter", " ", "Escape"].includes(event.key)) {
-            return;
-        }
-
-        if (!ready()) {
-            event.preventDefault();
-            show.hurry();
-        } else if (event.key === "Escape") {
-            event.preventDefault();
-            props.onDone();
-        }
-    });
+    onResultKeys(
+        ready,
+        () => show.hurry(),
+        () => props.onDone(),
+    );
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.

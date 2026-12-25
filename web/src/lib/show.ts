@@ -1,4 +1,4 @@
-import { isCalm } from "./motion";
+import { finishEntrances, isCalm } from "./motion";
 
 /** A run of moments one after another that a tap can hurry. */
 export interface Show {
@@ -31,6 +31,7 @@ export function startShow(): Show {
                 }
 
                 if (isFast) {
+                    finishEntrances();
                     resolve();
                     return;
                 }
@@ -70,6 +71,7 @@ export function startShow(): Show {
 
         hurry() {
             isFast = true;
+            finishEntrances();
 
             for (const end of [...waiting]) {
                 end();

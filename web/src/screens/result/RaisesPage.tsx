@@ -8,11 +8,11 @@ import { comeIn, isCalm } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { smooth } from "../../lib/timeline";
 import { Medal } from "../../ui/Medal";
-import { onPageKey } from "../../ui/onKey";
 import { sparks } from "../../ui/sparks";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
 import { Gifts } from "./Gifts";
+import { onResultKeys } from "./keys";
 import styles from "./RaisesPage.module.scss";
 
 /** More than this don't fit; the best ones are shown. */
@@ -95,19 +95,11 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
         setReady(true);
     });
 
-    onPageKey((event) => {
-        if (!["Enter", " ", "Escape"].includes(event.key)) {
-            return;
-        }
-
-        if (!ready()) {
-            event.preventDefault();
-            show.hurry();
-        } else if (event.key === "Escape") {
-            event.preventDefault();
-            props.onDone();
-        }
-    });
+    onResultKeys(
+        ready,
+        () => show.hurry(),
+        () => props.onDone(),
+    );
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.

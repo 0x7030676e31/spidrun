@@ -1,21 +1,10 @@
 @use "../../styles/mixins" as *;
 
 .page {
+    @include result-shell(none);
     --size: 150px;
 
-    position: fixed;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
     overflow: clip;
-    padding-top: env(safe-area-inset-top);
-
-    > [data-actions] {
-        position: relative;
-        width: 100%;
-        max-width: calc(var(--page-width) + 32px);
-        margin: 0 auto;
-    }
 
     @media (max-height: 700px) {
         --size: 120px;

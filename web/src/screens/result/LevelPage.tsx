@@ -14,14 +14,14 @@ import { count } from "../../lib/format";
 import { comeIn, EASE_OUT, isCalm } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { part, settle, smooth } from "../../lib/timeline";
-import { Bar } from "../../ui/Bar";
+import { BAR, Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
 import { gemColor } from "../../ui/gemArt";
-import { onPageKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import { type Aura, aura } from "./aura";
 import type { ResultProps } from "./endings";
 import { type Flood, flood, type Rank } from "./flood";
+import { onResultKeys } from "./keys";
 import styles from "./LevelPage.module.scss";
 import { Pocket } from "./Pocket";
 
@@ -159,13 +159,12 @@ export function LevelPage(
             const added = fill.to - fill.from;
             const isFull = next <= after.level.level;
             const isBrief = reached.length > FEW && next !== after.level.level && rankOf(next) === 0;
-            const share = added / fill.needs;
-            const isRest = !isFull && reached.length > 0;
+            // Only one that brings a new level takes longer, for its gem to gather light.
             const long = isBrief
-                ? Math.min(900, QUICK / reached.length)
-                : isRest
-                  ? 420 + 700 * share
-                  : 900 + 1100 * share;
+                ? Math.min(BAR, QUICK / reached.length)
+                : isFull
+                  ? BAR + (1100 * added) / fill.needs
+                  : BAR;
             const last = isBrief ? long * 0.6 : Math.min(long * 0.8, 1000 + 120 * rankOf(next));
             let isCharging = false;
 
@@ -240,19 +239,11 @@ export function LevelPage(
         });
     });
 
-    onPageKey((event) => {
-        if (!["Enter", " ", "Escape"].includes(event.key)) {
-            return;
-        }
-
-        if (!ready()) {
-            event.preventDefault();
-            show.hurry();
-        } else if (event.key === "Escape") {
-            event.preventDefault();
-            props.onDone();
-        }
-    });
+    onResultKeys(
+        ready,
+        () => show.hurry(),
+        () => props.onDone(),
+    );
 
     const left = () => bar().needs - Math.round(bar().into);
 

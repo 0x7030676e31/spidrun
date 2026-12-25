@@ -7,7 +7,6 @@ import { metalOf } from "../../lib/medalLook";
 import { comeIn } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { whenChanged } from "../../lib/whenChanged";
-import { onPageKey } from "../../ui/onKey";
 import { ChunkFace } from "../learn/Node";
 import { Actions } from "./Actions";
 import { type Aura, aura } from "./aura";
@@ -15,6 +14,7 @@ import styles from "./ChunkPage.module.scss";
 import type { Action, ResultProps } from "./endings";
 import { Facts } from "./Facts";
 import { Gifts } from "./Gifts";
+import { onResultKeys } from "./keys";
 import { Seating, takeSeat } from "./Seating";
 
 /** It is first seen as it was on the path, in ms. */
@@ -117,23 +117,12 @@ export function LearnedPage(props: LearnedPageProps) {
         },
     );
 
-    onPageKey((event) => {
-        if (props.opening) {
-            return;
-        }
-
-        if (!["Enter", " ", "Escape"].includes(event.key)) {
-            return;
-        }
-
-        if (!ready()) {
-            event.preventDefault();
-            show.hurry();
-        } else if (event.key === "Escape") {
-            event.preventDefault();
-            props.onDone();
-        }
-    });
+    onResultKeys(
+        ready,
+        () => show.hurry(),
+        () => props.onDone(),
+        () => props.opening,
+    );
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.

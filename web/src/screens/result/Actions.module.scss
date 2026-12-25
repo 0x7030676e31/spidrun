@@ -1,6 +1,10 @@
 @use "../../styles/mixins" as *;
 
 .foot {
+    position: relative;
+    width: 100%;
+    max-width: calc(var(--page-width) + 32px);
+    margin: 0 auto;
     padding: var(--s3) 20px calc(20px + env(safe-area-inset-bottom));
     opacity: 0;
     transform: translateY(10px);

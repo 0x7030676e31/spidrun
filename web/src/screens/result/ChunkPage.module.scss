@@ -1,22 +1,11 @@
 @use "../../styles/mixins" as *;
 
 .page {
+    @include result-shell(none);
     // The node as on the path, only this many times larger.
     --times: 2;
 
-    position: fixed;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
     overflow: clip;
-    padding-top: env(safe-area-inset-top);
-
-    > :last-child {
-        position: relative;
-        width: 100%;
-        max-width: var(--page-width);
-        margin: 0 auto;
-    }
 
     @media (max-height: 760px) {
         --times: 1.6;
@@ -181,17 +170,13 @@
     }
 
     h1 {
-        font-size: min(2.25rem, 9vw);
-        font-weight: 1000;
-        line-height: 1.15;
+        @include result-title;
         text-wrap: balance;
     }
 
     p {
-        margin: 6px 0 16px;
-        font-size: 1.0625rem;
+        @include result-text(none, 6px 0 16px, inherit);
         font-weight: 800;
-        text-wrap: balance;
     }
 
     .note {
@@ -216,10 +201,6 @@
 
     @media (max-height: 620px) {
         --gift: 40px;
-
-        h1 {
-            font-size: min(1.75rem, 8vw);
-        }
 
         p {
             margin: 4px 0 8px;

@@ -5,13 +5,13 @@ import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
 import { part, play, settle, smooth } from "../../lib/timeline";
 import { SendIcon } from "../../ui/icons";
-import { onPageKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import { SendSheet } from "../dare/SendSheet";
 import { Actions } from "./Actions";
 import { arch, DRAWN } from "./arch";
 import type { ResultProps, TallyWords } from "./endings";
 import { Facts } from "./Facts";
+import { onResultKeys } from "./keys";
 import styles from "./Tally.module.scss";
 
 /** When the whole number stands, and when everything under it does. */
@@ -78,19 +78,11 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
         onCleanup(show.stop);
     });
 
-    onPageKey((event) => {
-        if (!["Enter", " ", "Escape"].includes(event.key)) {
-            return;
-        }
-
-        if (!played()) {
-            event.preventDefault();
-            hurry();
-        } else if (event.key === "Escape") {
-            event.preventDefault();
-            props.onDone();
-        }
-    });
+    onResultKeys(
+        played,
+        () => hurry(),
+        () => props.onDone(),
+    );
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.

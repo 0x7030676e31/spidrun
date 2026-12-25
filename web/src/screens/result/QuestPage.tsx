@@ -6,12 +6,12 @@ import { comeIn, isCalm } from "../../lib/motion";
 import { countWidth } from "../../lib/questLook";
 import { startShow } from "../../lib/show";
 import { BAR } from "../../ui/Bar";
-import { onPageKey } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import { QuestRow } from "../quests/QuestRow";
 import quests from "../quests/Quests.module.scss";
 import { Actions } from "./Actions";
 import type { ResultProps } from "./endings";
+import { onResultKeys } from "./keys";
 import styles from "./QuestPage.module.scss";
 
 /** The page is there and read before the first bar moves. */
@@ -97,19 +97,11 @@ export function QuestPage(
         onCleanup(() => show.stop());
     });
 
-    onPageKey((event) => {
-        if (!["Enter", " ", "Escape"].includes(event.key)) {
-            return;
-        }
-
-        if (!ready()) {
-            event.preventDefault();
-            show.hurry();
-        } else if (event.key === "Escape") {
-            event.preventDefault();
-            props.onDone();
-        }
-    });
+    onResultKeys(
+        ready,
+        () => show.hurry(),
+        () => props.onDone(),
+    );
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.

@@ -8,6 +8,8 @@ export const BAR = 900;
 interface BarProps {
     /** How far it is, from 0 to 1. */
     share: number;
+    class?: string;
+    fillRef?: (element: HTMLElement) => void;
     /** `thin` in a card or a header, `tall` where it is the main thing. */
     size?: "thin" | "tall";
     /** By default the color of the main buttons. */
@@ -35,7 +37,7 @@ export function Bar(props: BarProps) {
     return (
         <span
             ref={bar}
-            class={styles.bar}
+            class={`${styles.bar} ${props.class ?? ""}`}
             data-size={props.size}
             data-pace={props.pace}
             aria-hidden="true"
@@ -46,10 +48,10 @@ export function Bar(props: BarProps) {
             }}
             data-empty={share() === 0 || undefined}
         >
-            <i />
+            <i ref={props.fillRef} />
             <Show when={props.size !== "thin"}>
                 <u>
-                    <i />
+                    <i ref={props.fillRef} />
                 </u>
             </Show>
         </span>

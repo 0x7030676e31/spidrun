@@ -2,10 +2,10 @@ import { createSignal, type JSX, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { comeIn, isCalm } from "../../lib/motion";
-import { onPageKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import type { PageWords, ResultProps } from "./endings";
 import { Facts } from "./Facts";
+import { onResultKeys } from "./keys";
 import styles from "./Page.module.scss";
 
 /** When the buttons can be pressed, so a digit typed too much never presses one. */
@@ -45,12 +45,11 @@ export function Page(props: PageProps) {
         onCleanup(() => clearTimeout(timer));
     });
 
-    onPageKey((event) => {
-        if (event.key === "Escape" && ready()) {
-            event.preventDefault();
-            props.onDone();
-        }
-    });
+    onResultKeys(
+        ready,
+        () => setReady(true),
+        () => props.onDone(),
+    );
 
     return (
         <main class={styles.page}>

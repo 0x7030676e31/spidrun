@@ -45,19 +45,8 @@
 }
 
 .icon {
-    display: grid;
+    @include icon-tile(var(--track-color));
     grid-row: 1 / 4;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--track-color) 16%, transparent);
-    color: var(--track-color);
-
-    svg {
-        width: 26px;
-        height: 26px;
-    }
 }
 
 .name {

@@ -1,20 +1,9 @@
-.reserve {
-    > div {
-        height: 12px;
-        overflow: hidden;
-        border-radius: 99px;
-        background: var(--track);
-    }
+.reserve[data-pace="frame"] i {
+    transition: background-color 200ms;
+}
 
-    i {
-        display: block;
-        height: 100%;
-        border-radius: 99px;
-        background: #ff9a2e;
-        transition: background-color 200ms;
-    }
-
-    &[data-low] i {
-        background: #ff4d63;
+@media (prefers-reduced-motion: reduce) {
+    .reserve[data-pace="frame"] i {
+        transition: none;
     }
 }

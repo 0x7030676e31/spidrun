@@ -6,7 +6,7 @@ import { heatOf } from "../../lib/heat";
 import { comeIn } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { Button } from "../../ui/Button";
-import { onPageKey } from "../../ui/onKey";
+import { onResultKeys } from "../result/keys";
 import { flame, GONE } from "./flame";
 import hearth from "./Hearth.module.scss";
 import styles from "./LostPage.module.scss";
@@ -61,15 +61,11 @@ export function LostPage(props: LostPageProps) {
         await show.move(1000 * GONE, (k) => shine(die(BURNS / 1000 + k * GONE, k * GONE)));
     });
 
-    onPageKey((event) => {
-        if (["Enter", " ", "Escape"].includes(event.key) && !isOut()) {
-            event.preventDefault();
-            show.hurry();
-        } else if (event.key === "Escape") {
-            event.preventDefault();
-            props.onClose();
-        }
-    });
+    onResultKeys(
+        isOut,
+        () => show.hurry(),
+        () => props.onClose(),
+    );
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.
