@@ -2,7 +2,6 @@ import type { Run } from "@spidrun/core";
 import { createSignal } from "solid-js";
 
 import { clockTime } from "../../lib/format";
-import { heatOf } from "../../lib/heat";
 import { outside } from "../../outside/plugin";
 import {
     canRemind,
@@ -16,9 +15,8 @@ import {
     setRemindsStreak,
 } from "../../outside/reminders";
 import { Button } from "../../ui/Button";
-import { BellIcon, FlameIcon } from "../../ui/icons";
+import { NextIcon } from "../../ui/icons";
 import { Switch } from "../../ui/Switch";
-import { Tile } from "../../ui/Tile";
 import { Unfold } from "../../ui/Unfold";
 import styles from "./Reminders.module.scss";
 import rows from "./Rows.module.scss";
@@ -47,13 +45,8 @@ export function Reminders(props: { runs: readonly Run[] }) {
                 <div>
                     <Switch
                         inRows
-                        tile={
-                            <Tile color="#1cb0f6">
-                                <BellIcon />
-                            </Tile>
-                        }
-                        name="Every day"
-                        text="Unless you have already played"
+                        name="Daily reminder"
+                        text="Not on days you have already played"
                         on={isOn(remindsDaily())}
                         onChange={(on) => void turn(setRemindsDaily, on)}
                     />
@@ -62,6 +55,7 @@ export function Reminders(props: { runs: readonly Run[] }) {
                             <label class={styles.time}>
                                 <b>Time</b>
                                 <span aria-hidden="true">{clockTime(remindAt(props.runs))}</span>
+                                <NextIcon />
                                 <input
                                     type="time"
                                     aria-label="Time"
@@ -76,13 +70,8 @@ export function Reminders(props: { runs: readonly Run[] }) {
                 </div>
                 <Switch
                     inRows
-                    tile={
-                        <Tile color="#ff8a1f">
-                            <FlameIcon lit={heatOf(1).icon} />
-                        </Tile>
-                    }
-                    name="Before a streak ends"
-                    text={`At ${clockTime("22:00")}, if the day isn't done`}
+                    name="Streak reminder"
+                    text={`At ${clockTime("22:00")}, when a streak is about to end`}
                     on={isOn(remindsStreak())}
                     onChange={(on) => void turn(setRemindsStreak, on)}
                 />

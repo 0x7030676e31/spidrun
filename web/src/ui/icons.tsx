@@ -37,12 +37,6 @@ export const WaitIcon = () => (
     </Stroke>
 );
 
-export const BellIcon = () => (
-    <Stroke width={2.5}>
-        <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10ZM10 20.2a2.3 2.3 0 0 0 4 0" />
-    </Stroke>
-);
-
 export const AlertIcon = () => (
     <Stroke width={2.75}>
         <circle cx="12" cy="12" r="9.5" />
@@ -233,6 +227,12 @@ export const GiftIcon = () => (
 export const ShareIcon = () => (
     <Stroke>
         <path d="M12 3.5V15M7.5 7.5 12 3l4.5 4.5M5 12.5v6A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-6" />
+    </Stroke>
+);
+
+export const SaveIcon = () => (
+    <Stroke>
+        <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
     </Stroke>
 );
 

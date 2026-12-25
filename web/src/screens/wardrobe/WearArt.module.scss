@@ -87,48 +87,53 @@
     }
 }
 
-// As the app draws it: what stands on the panel has 62 of 108 parts.
+// As the app draws it: a plate with the words in front of the picture, and Rho on it.
 .share {
+    position: relative;
     display: grid;
-    grid-template-rows: 62fr 46fr;
+    grid-template-rows: 59fr 39fr 10fr;
     height: var(--high, 72px);
     overflow: hidden;
     border-radius: 6px;
+    background:
+        var(--picture, none) top / 100% auto no-repeat,
+        #1f3d14;
     aspect-ratio: 1;
-    background: var(--panel, #0d1512);
     color: var(--ink, #fff);
     line-height: 1.1;
+
+    // The lower half of the picture, without what is between them.
+    &::before {
+        position: absolute;
+        right: 0;
+        bottom: var(--lower, 0%);
+        left: 0;
+        height: 40%;
+        background: var(--picture, none) bottom / 100% auto no-repeat;
+        content: "";
+    }
 }
 
 .stage {
+    position: relative;
     display: grid;
     justify-items: center;
     align-items: end;
     min-height: 0;
-    border-bottom: 1.5px solid var(--edge, #58cc02);
-    // Its upper and its lower half, without what is between them.
-    background:
-        var(--picture, none) top / 100% auto no-repeat,
-        #1f3d14;
-
-    &::after {
-        grid-area: 1 / 1;
-        align-self: end;
-        width: 100%;
-        height: 50%;
-        background: var(--picture, none) bottom / 100% auto no-repeat;
-        content: "";
-    }
 
     > svg {
-        z-index: 1;
-        grid-area: 1 / 1;
         width: 50%;
     }
 }
 
 .words {
+    position: relative;
     display: grid;
+    margin: 0 6%;
+    border: 1.5px solid var(--edge, #58cc02);
+    border-radius: 9% / 20%;
+    background: var(--face, #0d1512);
+    box-shadow: 0 2px 0 var(--low, #2f6a0a);
     place-content: center;
     justify-items: center;
     font-size: calc(var(--high, 72px) * 0.28);

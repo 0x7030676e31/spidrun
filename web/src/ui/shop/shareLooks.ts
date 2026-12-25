@@ -11,8 +11,12 @@ export interface ShareLook {
     soft: string;
     /** For the site's name. */
     link: string;
-    /** Land or sea along the lower edge, for circles of digits to set behind. */
+    /** Land or sea along the lower edge, down to the end of the picture. */
     hasLand?: true;
+    /** What is drawn at the lower edge stands above the plate with the words. */
+    endsAtPlate?: true;
+    /** How much a drawing differs from the ground at least, when that is less than usual. */
+    drawn?: number;
     /** How far in from the edges digits begin, where a frame stands. */
     frame?: number;
 }
@@ -27,6 +31,7 @@ export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
         ink: "#302b25",
         soft: "#595044",
         link: "#2f7300",
+        drawn: 12,
     },
     "share-blueprint": {
         file: new URL("../../assets/shop/share-blueprint.webp", import.meta.url).href,
@@ -56,6 +61,7 @@ export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
         ink: "#302b25",
         soft: "#595044",
         link: "#2f650c",
+        endsAtPlate: true,
     },
     "share-confetti": {
         file: new URL("../../assets/shop/share-confetti.webp", import.meta.url).href,
@@ -94,10 +100,23 @@ const LOOKS: ReadonlyMap<string | null, ShareLook> = new Map(Object.entries(SHAR
 
 export const shareLook = (id: string | null): ShareLook | null => LOOKS.get(id) ?? null;
 
-/** What the words of the picture stand on: darker than what is above it, or lighter under dark words. */
-export function panelBehind({ ink, ground }: ShareLook): { face: string; edge: string } {
-    const words = rgbOf(ink);
-    const face = blend(rgbOf(ground), words[0] + words[1] + words[2] > 380 ? BLACK : WHITE, 0.3);
+/** What the words of a picture stand on. */
+export interface Plate {
+    face: string;
+    edge: string;
+    /** Of its lower side. */
+    low: string;
+}
 
-    return { face: css(face), edge: css(blend(face, words, 0.22)) };
+/** Darker than what is behind it, or lighter under dark words. */
+export function plateOn({ ink, ground }: ShareLook): Plate {
+    const words = rgbOf(ink);
+    const isDark = words[0] + words[1] + words[2] > 380;
+    const face = blend(rgbOf(ground), isDark ? BLACK : WHITE, isDark ? 0.36 : 0.6);
+
+    return {
+        face: css(face),
+        edge: css(blend(face, words, 0.24)),
+        low: css(blend(face, isDark ? BLACK : words, isDark ? 0.45 : 0.42)),
+    };
 }

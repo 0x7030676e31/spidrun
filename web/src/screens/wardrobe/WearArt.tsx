@@ -6,7 +6,7 @@ import { Glyphs } from "../../ui/shop/Glyphs";
 import { keyColors, oneKey } from "../../ui/shop/keyLooks";
 import { pathIcon } from "../../ui/shop/pathIcons";
 import { sceneryOf } from "../../ui/shop/pathLooks";
-import { panelBehind, shareLook } from "../../ui/shop/shareLooks";
+import { plateOn, shareLook } from "../../ui/shop/shareLooks";
 import { ChunkFace } from "../learn/Node";
 import styles from "./WearArt.module.scss";
 
@@ -33,14 +33,16 @@ export function KeysArt(props: { item: ItemId | null; shape: ItemId | null; rows
 export function ShareArt(props: { item: ItemId | null; children?: JSX.Element; words: JSX.Element }) {
     const colors = () => {
         const look = shareLook(props.item);
-        const panel = look && panelBehind(look);
+        const plate = look && plateOn(look);
 
-        return look && panel
+        return look && plate
             ? {
                   "--picture": `url(${look.file})`,
                   "--ink": look.ink,
-                  "--panel": panel.face,
-                  "--edge": panel.edge,
+                  "--face": plate.face,
+                  "--edge": plate.edge,
+                  "--low": plate.low,
+                  "--lower": look.hasLand || look.endsAtPlate ? "42%" : "0%",
               }
             : {};
     };

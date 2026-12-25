@@ -69,6 +69,7 @@ test("a friend's link asks for a run, waits until it is beaten and can be sent b
     await button(page, "Customize").click();
     await button(page, "Name").click();
     await page.getByLabel("Your name", { exact: true }).fill("@Zoë");
+    await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
     await button(page, "Copy the link").click();
     await button(page, "Copied").waitFor();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(

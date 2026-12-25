@@ -2,16 +2,16 @@
 
 .share {
     // Everything in the sheet that isn't the picture.
-    --rest: calc(250px + 2.1rem);
+    --rest: calc(252px + 2.1rem);
 
     text-align: center;
 
     &[data-open] {
-        --rest: calc(418px + 2.1rem);
+        --rest: calc(302px + 2.1rem);
     }
 
     &[data-open][data-named] {
-        --rest: calc(474px + 2.1rem);
+        --rest: calc(360px + 2.1rem);
     }
 }
 
@@ -52,35 +52,30 @@
 
 .choices {
     display: grid;
-    gap: 8px;
-    padding-bottom: 14px;
-}
-
-.shape {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
     gap: 10px;
-    margin-bottom: 14px;
+    padding-bottom: 5px;
 }
 
-.tune {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 48px;
-    padding: 0 10px;
-    border-radius: 13px;
-    color: var(--dim);
-    font-size: min(1rem, 4.4vw);
-    font-weight: 900;
-    transition:
-        background-color 160ms,
-        color 160ms;
+.send {
+    display: grid;
+    gap: 14px;
+}
 
-    &[aria-expanded="true"] {
-        background: var(--track);
-        color: var(--text);
+.more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: -4px;
+
+    button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 48px;
+        color: var(--dim);
+        font-size: min(1rem, 4.4vw);
+        font-weight: 900;
+        line-height: 1.15;
     }
 
     svg {

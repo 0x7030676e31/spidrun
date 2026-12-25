@@ -8,6 +8,7 @@ import {
     on,
     onCleanup,
     onMount,
+    Show,
     useContext,
 } from "solid-js";
 
@@ -17,11 +18,11 @@ import { rememberAs } from "../../lib/remember";
 import { copyPicture, type Handed, hasShareMenu, savePicture, sharePicture } from "../../lib/share";
 import { arrowTo } from "../../ui/arrows";
 import { Button } from "../../ui/Button";
-import { CloseIcon, SlidersIcon, TickIcon } from "../../ui/icons";
+import { CloseIcon, SaveIcon, SlidersIcon, TickIcon } from "../../ui/icons";
 import { Wearing } from "../../ui/Rho";
 import { Segments } from "../../ui/Segments";
 import { Sheet } from "../../ui/Sheet";
-import { Unfold } from "../../ui/Unfold";
+import { Swap, Unfold } from "../../ui/Unfold";
 import {
     type Choices,
     cardOf,
@@ -210,133 +211,143 @@ function Share(props: ShareSheetProps) {
             }}
         >
             <div ref={stage} class={styles.stage} role="img" aria-label={message().text} />
-            <Unfold when={isOpen() || null}>
-                {() => (
-                    <div class={styles.choices}>
-                        <Field
-                            label="Your own text"
-                            hint={cardOf(what, choices(), { ...own(), words: "" }).line}
-                            value={words()}
-                            longest={LONGEST_WORDS}
-                            onType={(next) => {
-                                isTyping = true;
-                                setWords(next);
-                            }}
-                        />
-                        <div
-                            ref={hues}
-                            class={styles.hues}
-                            role="radiogroup"
-                            tabIndex={-1}
-                            aria-label="Color"
-                            onKeyDown={(event) => {
-                                const at = inks.findIndex(({ ink }) => ink === choices().ink);
-                                const next = arrowTo(event, at, inks.length);
-                                const picked = inks[next ?? -1];
-
-                                if (next !== null && picked) {
-                                    choose({ ink: picked.ink });
-                                    hues.querySelectorAll("button")[next]?.focus();
-                                }
-                            }}
-                        >
-                            <For each={inks}>
-                                {({ ink, name: called, shows }) => {
-                                    // One that this card doesn't offer counts as its own.
-                                    const isPicked = () =>
-                                        ink ===
-                                        (inks.some((one) => one.ink === choices().ink)
-                                            ? choices().ink
-                                            : null);
-
-                                    return (
-                                        // biome-ignore lint/a11y/useSemanticElements: a radio input can't be the dot itself.
-                                        <button
-                                            type="button"
-                                            role="radio"
-                                            aria-label={called}
-                                            aria-checked={isPicked()}
-                                            tabIndex={isPicked() ? 0 : -1}
-                                            style={{ "--ink": shows ?? plain }}
-                                            onClick={() => choose({ ink })}
-                                        >
-                                            <i class={styles.dot} />
-                                        </button>
-                                    );
-                                }}
-                            </For>
-                        </div>
-                        <div class={styles.bits}>
-                            <For each={BITS}>
-                                {({ key, name: called }) => (
+            <Swap value={isOpen() ? "looks" : "send"}>
+                {(side) => (
+                    <Show
+                        when={side === "looks"}
+                        fallback={
+                            <div class={styles.send}>
+                                <Segments
+                                    bare
+                                    title="Shape"
+                                    options={SHAPES}
+                                    name={(shape) => (shape === "post" ? "Post" : "Story")}
+                                    picked={choices().isTall ? "story" : "post"}
+                                    onPick={(shape) => choose({ isTall: shape === "story" })}
+                                />
+                                <Button kind="main" type="submit">
+                                    {shareLabel()}
+                                </Button>
+                                <div class={styles.more}>
                                     <button
                                         type="button"
-                                        aria-pressed={choices()[key]}
                                         onClick={() => {
-                                            choose({ [key]: !choices()[key] });
-
-                                            if (key === "hasName" && choices().hasName && !typedName()) {
-                                                requestAnimationFrame(() => nameInput?.focus());
-                                            }
+                                            setOpen(true);
+                                            void lookAhead();
                                         }}
                                     >
-                                        <i class={styles.tick} aria-hidden="true">
-                                            <TickIcon />
-                                        </i>
-                                        {called}
+                                        <SlidersIcon />
+                                        Customize
                                     </button>
+                                    <button type="button" onClick={() => void save()}>
+                                        <SaveIcon />
+                                        {saveLabel()}
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    >
+                        <div class={styles.choices}>
+                            <div
+                                ref={hues}
+                                class={styles.hues}
+                                role="radiogroup"
+                                tabIndex={-1}
+                                aria-label="Color"
+                                onKeyDown={(event) => {
+                                    const at = inks.findIndex(({ ink }) => ink === choices().ink);
+                                    const next = arrowTo(event, at, inks.length);
+                                    const picked = inks[next ?? -1];
+
+                                    if (next !== null && picked) {
+                                        choose({ ink: picked.ink });
+                                        hues.querySelectorAll("button")[next]?.focus();
+                                    }
+                                }}
+                            >
+                                <For each={inks}>
+                                    {({ ink, name: called, shows }) => {
+                                        // One that this card doesn't offer counts as its own.
+                                        const isPicked = () =>
+                                            ink ===
+                                            (inks.some((one) => one.ink === choices().ink)
+                                                ? choices().ink
+                                                : null);
+
+                                        return (
+                                            // biome-ignore lint/a11y/useSemanticElements: a radio input can't be the dot itself.
+                                            <button
+                                                type="button"
+                                                role="radio"
+                                                aria-label={called}
+                                                aria-checked={isPicked()}
+                                                tabIndex={isPicked() ? 0 : -1}
+                                                style={{ "--ink": shows ?? plain }}
+                                                onClick={() => choose({ ink })}
+                                            >
+                                                <i class={styles.dot} />
+                                            </button>
+                                        );
+                                    }}
+                                </For>
+                            </div>
+                            <div class={styles.bits}>
+                                <For each={BITS}>
+                                    {({ key, name: called }) => (
+                                        <button
+                                            type="button"
+                                            aria-pressed={choices()[key]}
+                                            onClick={() => {
+                                                choose({ [key]: !choices()[key] });
+
+                                                if (key === "hasName" && choices().hasName && !typedName()) {
+                                                    requestAnimationFrame(() => nameInput?.focus());
+                                                }
+                                            }}
+                                        >
+                                            <i class={styles.tick} aria-hidden="true">
+                                                <TickIcon />
+                                            </i>
+                                            {called}
+                                        </button>
+                                    )}
+                                </For>
+                            </div>
+                            <Field
+                                label="Your own text"
+                                hint={cardOf(what, choices(), { ...own(), words: "" }).line}
+                                value={words()}
+                                longest={LONGEST_WORDS}
+                                onType={(next) => {
+                                    isTyping = true;
+                                    setWords(next);
+                                }}
+                            />
+                            <Unfold when={choices().hasName || null}>
+                                {() => (
+                                    <Field
+                                        ref={(input) => {
+                                            nameInput = input;
+                                        }}
+                                        label="Your name"
+                                        hint="Your name"
+                                        value={typedName()}
+                                        longest={LONGEST_NAME}
+                                        isName
+                                        onType={(next) => {
+                                            isTyping = true;
+                                            setTypedName(next);
+                                        }}
+                                    />
                                 )}
-                            </For>
+                            </Unfold>
+                            <Button kind="second" onClick={() => setOpen(false)}>
+                                Done
+                            </Button>
                         </div>
-                        <Unfold when={choices().hasName || null}>
-                            {() => (
-                                <Field
-                                    ref={(input) => {
-                                        nameInput = input;
-                                    }}
-                                    label="Your name"
-                                    hint="Your name"
-                                    value={typedName()}
-                                    longest={LONGEST_NAME}
-                                    isName
-                                    onType={(next) => {
-                                        isTyping = true;
-                                        setTypedName(next);
-                                    }}
-                                />
-                            )}
-                        </Unfold>
-                    </div>
+                    </Show>
                 )}
-            </Unfold>
-            <div class={styles.shape}>
-                <Segments
-                    bare
-                    title="Shape"
-                    options={SHAPES}
-                    name={(shape) => (shape === "post" ? "Post" : "Story")}
-                    picked={choices().isTall ? "story" : "post"}
-                    onPick={(shape) => choose({ isTall: shape === "story" })}
-                />
-                <button
-                    type="button"
-                    class={styles.tune}
-                    aria-expanded={isOpen()}
-                    onClick={() => {
-                        setOpen(!isOpen());
-                        void lookAhead();
-                    }}
-                >
-                    <SlidersIcon />
-                    Customize
-                </button>
-            </div>
-            <Button kind="main" type="submit">
-                {shareLabel()}
-            </Button>
-            <Button kind="quiet" onClick={() => void save()}>
-                {saveLabel()}
-            </Button>
+            </Swap>
             {/* Outside the buttons, which would lose their names to it. */}
             <span class={styles.said} role="status">
                 {said() ? (said()?.by === "share" ? shareLabel() : saveLabel()) : ""}
