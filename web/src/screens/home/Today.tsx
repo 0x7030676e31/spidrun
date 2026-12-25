@@ -5,13 +5,14 @@ import {
     type Overview,
     type Plans,
     planFor,
+    reviewDue,
     sectionShare,
     sectionsOf,
 } from "@spidrun/core";
 import { Index, type JSX, Show } from "solid-js";
 
 import { count } from "../../lib/format";
-import { firstStep, goalWords, nextStep } from "../../lib/words";
+import { firstStep, goalWords, nextStep, whyReview } from "../../lib/words";
 import { NextIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
 import { type QuestActions, Quests } from "../quests/Quests";
@@ -54,6 +55,9 @@ export function Today(props: TodayProps) {
     const isFirst = () => me().learning.learned === 0 && me().learning.clean.length === 0;
     const said = () => (isFirst() ? firstStep(props.plans) : step());
 
+    const due = () => reviewDue(me().recall, me().today.day);
+    const isReviewFirst = () => due()?.isFirst ?? false;
+
     const shares = (): number[] => {
         const up = next();
 
@@ -64,6 +68,15 @@ export function Today(props: TodayProps) {
             : [];
     };
 
+    const reviewCard = ({ chunk, isFirst }: NonNullable<ReturnType<typeof reviewDue>>) => (
+        <Card
+            main={isFirst}
+            title={`Review chunk ${count(chunk.chunk)}`}
+            text={chunk.weak ? whyReview(chunk, me().today.day) : "Due today"}
+            onPress={() => props.onStart({ mode: "review", chunk: chunk.chunk })}
+        />
+    );
+
     return (
         <main class={scroll.page}>
             <section class={styles.hello}>
@@ -73,7 +86,13 @@ export function Today(props: TodayProps) {
                     <p>{greeting(me()).text}</p>
                 </div>
             </section>
-            <Card main title={said().title} text={said().text} onPress={() => props.onStart(step().activity)}>
+            <Show when={isReviewFirst() && due()}>{(review) => reviewCard(review())}</Show>
+            <Card
+                main={!isReviewFirst()}
+                title={said().title}
+                text={said().text}
+                onPress={() => props.onStart(step().activity)}
+            >
                 <Show when={shares().length > 1}>
                     <span class={styles.sections} aria-hidden="true">
                         <Index each={shares()}>
@@ -86,6 +105,7 @@ export function Today(props: TodayProps) {
                     </span>
                 </Show>
             </Card>
+            <Show when={!isReviewFirst() && due()}>{(review) => reviewCard(review())}</Show>
             <Show
                 when={!me().fresh}
                 fallback={

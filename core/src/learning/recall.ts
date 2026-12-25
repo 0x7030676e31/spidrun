@@ -31,6 +31,8 @@ export interface Recall {
     weak: readonly Weak[];
     /** Finished reviews of chunks that were due. */
     reviews: number;
+    /** The day of the latest of those. */
+    reviewed: DayKey | null;
 }
 
 /** Whether a run is a review that got through all of the chunk. */
@@ -44,6 +46,13 @@ export function dueOn({ due }: ChunkRecall, day: DayKey): boolean {
 /** What to review next: the first that is due, or the one that needs it most when nothing is. */
 export function nextReview({ chunks }: Recall, day: DayKey): ChunkRecall | undefined {
     return chunks.find((one) => dueOn(one, day)) ?? chunks[0];
+}
+
+/** What is due, or null. The first one of a day comes before anything new, and the others wait next to it. */
+export function reviewDue(recall: Recall, day: DayKey): { chunk: ChunkRecall; isFirst: boolean } | null {
+    const next = nextReview(recall, day);
+
+    return next && dueOn(next, day) ? { chunk: next, isFirst: recall.reviewed !== day } : null;
 }
 
 const overlaps = ([from, to]: Span, [a, b]: Span): boolean => from <= b && a <= to;
@@ -66,6 +75,7 @@ export function recallOf(runs: readonly Run[]): Recall {
     const weak = new Map<number, Weak>();
     const known = new Map<number, { last: DayKey; due: DayKey; level: number; raised: DayKey | null }>();
     let reviews = 0;
+    let reviewed: DayKey | null = null;
 
     const spoil = (position: number, peeked: boolean): void => {
         weak.delete(position);
@@ -102,7 +112,11 @@ export function recallOf(runs: readonly Run[]): Recall {
                 continue;
             }
 
-            reviews += at.due <= run.day && isReviewOf(run, chunk) ? 1 : 0;
+            if (at.due <= run.day && isReviewOf(run, chunk)) {
+                reviews++;
+                reviewed = run.day;
+            }
+
             at.last = run.day;
 
             if (wrong.some((one) => overlaps(one, span))) {
@@ -137,5 +151,5 @@ export function recallOf(runs: readonly Run[]): Recall {
                 a.chunk - b.chunk,
         );
 
-    return { chunks, weak: latest, reviews };
+    return { chunks, weak: latest, reviews, reviewed };
 }

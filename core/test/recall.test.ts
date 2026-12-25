@@ -9,6 +9,7 @@ import {
     nextReview,
     type Run,
     recallOf,
+    reviewDue,
     type Span,
 } from "../src";
 
@@ -226,4 +227,33 @@ test("days are counted on the calendar, also over the end of a year", () => {
     expect(daysBetween("2026-12-22", "2026-12-22")).toBe(0);
     expect(daysBetween("2026-12-30", "2027-01-02")).toBe(3);
     expect(daysBetween("2026-03-29", "2026-03-28")).toBe(-1);
+});
+
+describe("the review that Today shows", () => {
+    const review = (day: string, n: number): Run => run(day, chunkSpan(n), { mode: "review" });
+    const due = (runs: Run[], day: string) => {
+        const found = reviewDue(recallOf(runs), day);
+
+        return found && { chunk: found.chunk.chunk, isFirst: found.isFirst };
+    };
+    const learned = learn("2026-12-01", 1, 2);
+
+    test("is there from the day after a chunk was learned, before anything new", () => {
+        expect(due([], "2026-12-01")).toBeNull();
+        expect(due(learned, "2026-12-01")).toBeNull();
+        expect(due(learned, "2026-12-02")).toEqual({ chunk: 1, isFirst: true });
+    });
+
+    test("steps back once one was done that day, and leads again the next day", () => {
+        const runs = [...learned, review("2026-12-02", 1)];
+
+        expect(due(runs, "2026-12-02")).toEqual({ chunk: 2, isFirst: false });
+        expect(due(runs, "2026-12-03")).toEqual({ chunk: 2, isFirst: true });
+    });
+
+    test("goes when nothing is due", () => {
+        const runs = [...learned, review("2026-12-02", 1), review("2026-12-02", 2)];
+
+        expect(due(runs, "2026-12-02")).toBeNull();
+    });
 });
