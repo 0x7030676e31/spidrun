@@ -81,7 +81,9 @@ function runsOf(
     now: number,
 ): Run[] {
     const passed = checkpoints ?? Math.floor(learned / CHECKPOINT_EVERY);
-    const old = { day: addDays(today, -1), at: now - 24 * HOUR };
+    // A lesson keeps a streak too, so there was none on a day that is missed.
+    const back = upTo(missed.length + 1).find((day) => !missed.includes(day)) ?? 1;
+    const old = { day: addDays(today, -back), at: now - back * 24 * HOUR };
 
     return [
         ...(learned > 0
