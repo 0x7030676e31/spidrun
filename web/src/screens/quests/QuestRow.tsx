@@ -54,10 +54,10 @@ export function QuestBar(props: { quest: Quest; still?: boolean }) {
         questPlace(props.quest.kind === "speed" ? props.quest : { ...props.quest, now: now() });
 
     return (
-        <span class={styles.rest}>
-            <Bar share={props.quest.share} color="var(--quest)" still={props.still} />
+        <>
             <em>{place()}</em>
-        </span>
+            <Bar share={props.quest.share} color="var(--quest)" still={props.still} class={styles.bar} />
+        </>
     );
 }
 
@@ -93,10 +93,8 @@ export function QuestRow(props: QuestRowProps) {
                 fallback={
                     <div>
                         <QuestIcon quest={quest()} />
-                        <span class={styles.words}>
-                            <b>{questName(quest())}</b>
-                            <QuestBar quest={quest()} still={props.still} />
-                        </span>
+                        <b class={styles.name}>{questName(quest())}</b>
+                        <QuestBar quest={quest()} still={props.still} />
                         <Switch fallback={<QuestGift quest={quest()} />}>
                             <Match when={quest().claimed}>
                                 <span class={styles.tick} role="img" aria-label="Done">
@@ -120,10 +118,8 @@ export function QuestRow(props: QuestRowProps) {
                 {(onOpen) => (
                     <button type="button" onClick={() => onOpen()(quest())}>
                         <QuestIcon quest={quest()} />
-                        <span class={styles.words}>
-                            <b>{questName(quest())}</b>
-                            <QuestBar quest={quest()} />
-                        </span>
+                        <b class={styles.name}>{questName(quest())}</b>
+                        <QuestBar quest={quest()} />
                         <QuestGift quest={quest()} />
                     </button>
                 )}

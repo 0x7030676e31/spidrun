@@ -3,7 +3,6 @@ import { type Accessor, createSignal, For, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { comeIn, isCalm } from "../../lib/motion";
-import { countWidth } from "../../lib/questLook";
 import { startShow } from "../../lib/show";
 import { BAR } from "../../ui/Bar";
 import { Rho } from "../../ui/Rho";
@@ -119,7 +118,7 @@ export function QuestPage(
                     <Rho mood="cheer" />
                 </div>
                 <h1 ref={words}>{done === 1 ? "Quest done!" : `${done} quests done!`}</h1>
-                <ul ref={list} class={quests.list} style={countWidth(moved)}>
+                <ul ref={list} class={quests.list}>
                     <For each={moved}>
                         {(quest, i) => <QuestRow quest={now(quest, i)} onClaim={props.onClaim} still />}
                     </For>

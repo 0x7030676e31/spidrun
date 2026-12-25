@@ -56,11 +56,3 @@ export function questPlace({ kind, now, target }: Quest): string {
             : `Best ${count(now)} s`
         : `${count(now)} / ${count(target)}`;
 }
-
-/** How wide a count is, in digits. The signs between them are about half as wide. */
-const widthOf = (words: string): number => words.replace(/\D/g, "").length * 0.5 + words.length * 0.5;
-
-/** Room for the longest count of a list, so that all its bars end in one line. */
-export const countWidth = (quests: readonly Quest[]): JSX.CSSProperties => ({
-    "--count-width": `${Math.max(...quests.flatMap((quest) => [quest, { ...quest, now: quest.target }].map((one) => widthOf(questPlace(one)))))}ch`,
-});
