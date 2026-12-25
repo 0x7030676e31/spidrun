@@ -2,6 +2,7 @@ import type { ItemFor, Worn } from "@spidrun/core";
 
 import type { Band, Costume } from "./rhoArt";
 import { area, dot, line } from "./shapes";
+import { strap } from "./shop/around";
 import { EYEWEAR, HATS, IN_PAW, NECKWEAR, raised } from "./shop/rhoThings";
 
 const star = (x: number, y: number, size: number, color: string): string =>
@@ -87,9 +88,10 @@ const HEAD: Record<Exclude<ItemFor<"head">, keyof typeof HATS>, string> = {
 };
 
 const EYES: Record<Exclude<ItemFor<"eyes">, keyof typeof EYEWEAR>, string> = {
-    glasses: `<g fill="#fff" fill-opacity="0.16" stroke="#2b3a44" stroke-width="3"><circle cx="45.8" cy="62" r="10.5"/><circle cx="74.2" cy="62" r="10.5"/></g>${line("M56.3 61Q60 58.6 63.7 61M35.3 60L20.5 56.5M84.7 60L99.5 56.5", 2.8, "#2b3a44")}`,
+    glasses: `<g fill="#fff" fill-opacity="0.16" stroke="#2b3a44" stroke-width="3"><circle cx="45.8" cy="62" r="10.5"/><circle cx="74.2" cy="62" r="10.5"/></g>${line("M56.3 61Q60 58.6 63.7 61", 2.8, "#2b3a44")}${strap(35, 60, 56.5, 2.8, "#2b3a44")}${strap(85, 60, 56.5, 2.8, "#2b3a44")}`,
     shades:
-        line("M36 57.5L20 54.5M84 57.5L100 54.5", 3, "#171f24") +
+        strap(36, 57.5, 54.5, 3, "#171f24") +
+        strap(84, 57.5, 54.5, 3, "#171f24") +
         area(
             "M33.5 54.5Q46 52.5 57 55.2Q60 56.2 63 55.2Q74 52.5 86.5 54.5Q88.5 55 88.3 57.2C87.6 67 83 72 75.5 72C68 72 64.5 67.5 62.8 61.5Q60 59.8 57.2 61.5C55.5 67.5 52 72 44.5 72C37 72 32.4 67 31.7 57.2Q31.5 55 33.5 54.5Z",
             "#171f24",
@@ -103,8 +105,8 @@ const BOW =
 /** Hangs from one side of his body to the other, where the links turn away. */
 const LINKS = Array.from({ length: 15 }, (_, i) => {
     const turn = Math.PI * (i / 14);
-    const [x, y] = [60 - 39.2 * Math.cos(turn), 76.5 + 17 * Math.sin(turn)];
-    const lean = (Math.atan2(17 * Math.cos(turn), 39.2 * Math.sin(turn)) * 180) / Math.PI;
+    const [x, y] = [60 - 41.2 * Math.cos(turn), 76.5 + 17 * Math.sin(turn)];
+    const lean = (Math.atan2(17 * Math.cos(turn), 41.2 * Math.sin(turn)) * 180) / Math.PI;
     const link = (color: string, width: number, drop: number) =>
         `<ellipse rx="${(2.2 + 2.2 * Math.sin(turn) ** 0.5).toFixed(2)}" ry="2.8" fill="none" stroke="${color}" stroke-width="${width}" transform="translate(${x.toFixed(2)} ${(y + drop).toFixed(2)}) rotate(${lean.toFixed(1)})"/>`;
 

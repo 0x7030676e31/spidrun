@@ -2,6 +2,7 @@ import type { ItemFor } from "@spidrun/core";
 
 import type { Costume } from "../rhoArt";
 import { area, dot, line } from "../shapes";
+import { around, kerchief, strap } from "./around";
 
 /** One shape with its own edge below it. */
 export const raised = (d: string, face: string, edge: string, drop = 2): string =>
@@ -101,25 +102,37 @@ const heart = (x: number): string =>
 
 export const EYEWEAR: Record<"stars" | "monocle" | "patch" | "hearts" | "goggles", Costume> = {
     stars: {
-        eyes: line("M33 59L23 55M87 59L97 55M58 60Q60 58 62 60", 3, "#c58a16") + starRim(46) + starRim(74),
+        eyes:
+            strap(35, 59, 55, 3, GOLD_EDGE) +
+            strap(85, 59, 55, 3, GOLD_EDGE) +
+            line("M58 60Q60 58 62 60", 3, GOLD_EDGE) +
+            starRim(46) +
+            starRim(74),
     },
     monocle: {
         eyes:
-            line("M85 65C99 89 82 100 79 82", 2, "#ffc62b") +
+            line("M84 66C87 76 94 81 103 79", 2, "#ffc62b") +
             ring(74, 63.5, 11, 11, "#c58a16", 3.5) +
             ring(74, 62, 11, 11, "#ffd34f", 3.5),
     },
     patch: {
         eyes:
-            line("M20 53L64 58M85 65L101 71", 3, "#394956") +
+            strap(66, 57.5, 53, 3, "#394956", false) +
+            strap(84, 64, 71, 3, "#394956") +
             raised("M62 54Q74 50 86 55L85 64Q74 80 63 65Z", "#394956", "#202c36", 1.5),
     },
     hearts: {
-        eyes: line("M31 58L21 55M89 58L99 55M58 60Q60 58 62 60", 3, "#b33260") + heart(46) + heart(74),
+        eyes:
+            strap(34, 58, 55, 3, "#b33260") +
+            strap(86, 58, 55, 3, "#b33260") +
+            line("M58 60Q60 58 62 60", 3, "#b33260") +
+            heart(46) +
+            heart(74),
     },
     goggles: {
         eyes:
-            line("M19 60H33M87 60H101", 6, "#855333") +
+            strap(33, 60, 60, 6, "#855333") +
+            strap(87, 60, 60, 6, "#855333") +
             '<g fill="none" stroke="#855333" stroke-width="5"><rect x="33" y="51" width="25" height="22" rx="8"/><rect x="62" y="51" width="25" height="22" rx="8"/></g>' +
             '<g fill="#d3f6ff" fill-opacity="0.16" stroke="#cce8ed" stroke-width="2.5"><rect x="34" y="50" width="23" height="21" rx="7"/><rect x="63" y="50" width="23" height="21" rx="7"/></g>' +
             line("M58 59Q60 56 62 59", 3, "#855333"),
@@ -137,35 +150,44 @@ const flower = (x: number, y: number, color: string): string =>
 export const NECKWEAR: Record<"scarf" | "cape" | "tie" | "bandana" | "lei", Costume> = {
     scarf: {
         neck:
-            raised("M64 91L77 89L82 110Q76 114 68 111Z", "#ef5960", "#b33246") +
-            raised("M32 86Q60 97 88 86L87 94Q60 105 33 94Z", "#ef5960", "#b33246") +
-            line("M72 105L73 110M77 104L78 109", 2, "#b33246"),
+            raised("M67 92L79 90L82.5 104Q77 107 70.5 105Z", "#ef5960", "#b33246", 1.6) +
+            line("M74.5 101.5L75 104.5M78.5 101L79 104", 1.8, "#b33246") +
+            around(80, 89.5, 9.4, "#b33246") +
+            around(80, 89.5, 7.6, "#ef5960"),
     },
     cape: {
         back: raised("M29 70Q60 61 91 70L112 104Q91 115 60 102Q29 115 8 104Z", "#ef4952", "#b33246"),
-        neck: line("M35 88Q60 98 85 88", 4, "#ef4952") + dot(60, 94, 4.5, "#ffc62b"),
+        neck: around(80, 90, 4, "#ef4952") + dot(60, 93, 4.5, "#c58a16") + dot(60, 92, 4.5, "#ffc62b"),
     },
     tie: {
         neck:
-            raised("M56.5 92H63.5L68.5 107L60 113.5L51.5 107Z", "#49b6ef", "#2677ae") +
-            line("M55.5 101.5L62 95.5M56.5 109L65.5 100.5", 2.4, "#c6ecff") +
+            raised("M56.5 91H63.5L67.5 100.5L60 106L52.5 100.5Z", "#49b6ef", "#2677ae", 1.6) +
+            line("M56 98.5L62 93.5M58.5 102.5L65 97", 2.2, "#c6ecff") +
             raised("M52.5 85.5Q60 88 67.5 85.5L64 94.5H56Z", "#49b6ef", "#2677ae", 1.4),
     },
     bandana: {
         neck:
-            raised("M27 81Q60 95 93 81L83 94L60 107L37 94Z", "#ef5960", "#b33246") +
-            dot(49, 94, 2, WHITE) +
-            dot(62, 99, 2, WHITE) +
-            dot(73, 92, 2, WHITE),
+            kerchief(78, 88.5, 107, "#b33246") +
+            kerchief(78, 88.5, 105, "#ef5960") +
+            [
+                [28, 86],
+                [48, 92.5],
+                [60, 98.5],
+                [72, 92.5],
+                [92, 86],
+            ]
+                .map(([x = 0, y = 0]) => dot(x, y, 1.9, WHITE))
+                .join(""),
     },
     lei: {
         neck: [
-            [27, 82],
-            [38, 91],
-            [52, 97],
-            [68, 97],
-            [82, 91],
-            [93, 82],
+            [21, 79],
+            [32, 89.5],
+            [45, 95.5],
+            [59, 97.5],
+            [73, 95.5],
+            [86, 89.5],
+            [97, 79],
         ]
             .map(([x = 0, y = 0], i) => flower(x, y, i % 2 ? WHITE : "#ff8593"))
             .join(""),

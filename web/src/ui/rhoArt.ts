@@ -23,7 +23,10 @@ const RED: Band = { face: "#ff3d1f", shade: "#b5210c", pi: "#ffe3d6" };
 const BODY =
     "M60 26C82 26 98 37 102 55C107 75 99 92 85 99C73 105 48 105 35 99C20 92 13 74 18 55C22 37 39 26 60 26Z";
 const HEADBAND =
-    "M20.6 47.5C41 36 79 36 99.4 47.5L100.5 50L101.6 53L102.3 56.5C80 46 40 46 17.7 56.5L18.2 54L19.5 50Z";
+    "M20.6 47.5C41 36 79 36 99.4 47.5L100.5 50L101.5 53L102.35 56.5C80 46 40 46 17.6 56.5L18.2 54L19.5 50Z";
+/** The headband with its darker lower edge. Rho gets wider on the way down, so this one ends further out. */
+const BAND_EDGE =
+    "M20.6 47.5C41 36 79 36 99.4 47.5L100.5 50L101.5 53L102.35 56.5L102.85 59.1C80 48.6 40 48.6 17.1 59.1L17.6 56.5L18.2 54L19.5 50Z";
 
 const ear = (x: number): string => dot(x, 34.5, 12.5, SHADE) + dot(x, 32, 12, FUR) + dot(x, 32.5, 6.4, EAR);
 
@@ -58,10 +61,10 @@ function edgeAt(k: number, [end, bend, left, inner]: readonly [number, number, n
 }
 
 const UPPER = [47.5, 36, 20.6, 41] as const;
-const LOWER = [56.5, 46, 17.7, 40] as const;
+const LOWER = [56.5, 46, 17.6, 40] as const;
 
 /** The band's two ends, from its upper edge down, as `HEADBAND` has them. */
-const RIGHT_END = ["100.5 50", "101.6 53"] as const;
+const RIGHT_END = ["100.5 50", "101.5 53"] as const;
 const LEFT_END = ["18.2 54", "19.5 50"] as const;
 
 /** Each goes on under the ones after it, so nothing shows between two of them. */
@@ -101,6 +104,8 @@ interface Mood {
     band?: Band;
     /** Moves what is in his paw to where the paw is. */
     hold?: string;
+    /** That paw once more, when it isn't in front of him already. */
+    grip?: string;
 }
 
 const MOODS: Record<RhoMood, Mood> = {
@@ -158,6 +163,7 @@ const MOODS: Record<RhoMood, Mood> = {
             area("M103 12l1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2Z", "#8f87ee") +
             '<circle cx="34" cy="9" r="2.4" fill="#ff866f"/>',
         hold: "translate(22 -39)",
+        grip: paw(109, 45, 102),
     },
 };
 
@@ -168,7 +174,15 @@ const RUNNING_FEET =
 
 /** What goes inside Rho's `<svg viewBox="0 0 120 120">`, for the app and the public pages alike. */
 export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
-    const { behind = "", face, front = "", around = "", band: own = GREEN, hold = "" } = MOODS[mood];
+    const {
+        behind = "",
+        face,
+        front = "",
+        around = "",
+        band: own = GREEN,
+        hold = "",
+        grip = "",
+    } = MOODS[mood];
     const { head = "", eyes: glasses = "", neck = "", back = "", paw: held = "", band = own } = costume;
     const running = mood === "running";
 
@@ -190,11 +204,17 @@ export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
         ),
         `<g opacity="0.55" fill="${BLUSH}"><ellipse cx="38.5" cy="74.5" rx="4.4" ry="2.5"/><ellipse cx="81.5" cy="74.5" rx="4.4" ry="2.5"/></g>`,
         area("M55.5 69.8Q60 68.5 64.5 69.8L61.3 73.3Q60 74.4 58.7 73.3Z", INK),
-        area(HEADBAND, band.shade, 'transform="translate(0 2.6)"') +
-            (band.stripes ? stripesOf(band.stripes) : area(HEADBAND, band.face)),
+        area(BAND_EDGE, band.shade) + (band.stripes ? stripesOf(band.stripes) : area(HEADBAND, band.face)),
         line("M55 41.5Q60 40.7 66 41.5M57.8 41.2L57.1 45M63.3 41.2V44Q63.3 45 64.5 44.8", 1.7, band.pi),
         `<ellipse cx="99.6" cy="51.6" rx="3.6" ry="4.6" fill="${band.shade}"/>`,
-        face + glasses + neck + front + head + (held && `<g transform="${hold}">${held}</g>`),
+        // The paw closes over what it holds.
+        face +
+            glasses +
+            neck +
+            head +
+            (held && `<g transform="${hold}">${held}</g>`) +
+            front +
+            (held && grip),
         "</g>",
     ].join("");
 }
