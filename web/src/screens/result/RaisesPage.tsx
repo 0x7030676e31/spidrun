@@ -1,12 +1,12 @@
 import { type Raise, raisePay } from "@spidrun/core";
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, For, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
 import { MEDAL_NAMES, metalOf } from "../../lib/medalLook";
-import { comeIn, isCalm } from "../../lib/motion";
+import { comeIn } from "../../lib/motion";
 import { startShow } from "../../lib/show";
-import { smooth } from "../../lib/timeline";
+import { NextIcon } from "../../ui/icons";
 import { Medal } from "../../ui/Medal";
 import { sparks } from "../../ui/sparks";
 import { ShareButton } from "../share/ShareButton";
@@ -16,86 +16,103 @@ import { Gifts } from "./Gifts";
 import { onResultKeys } from "./keys";
 import styles from "./RaisesPage.module.scss";
 
-/** More than this don't fit; the best ones are shown. */
-const MOST = 6;
-/** The old medal turning to light, in ms. */
-const TURN = 420;
+/** Rows that can be seen at once. The ones after them come with the last of these. */
+const SEEN = 8;
+/** Between one row and the next, in ms. All of them are one round. */
+const STEP = 70;
+const ASIDE = 380;
 
-/** The chunks that got a better medal. Each changes in turn, the best one last. */
+/** The chunks that got a better medal. The old medals step aside for the new ones, all in one round. */
 export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
     const { raises } = props;
-    const shown = raises.slice(-MOST);
     const pay = raisePay(props.outcome.before.medals, props.outcome.after.medals);
     const show = startShow();
     /** How many have changed. */
     const [changed, setChanged] = createSignal(0);
-    const [isPaid, setPaid] = createSignal(false);
     const [ready, setReady] = createSignal(false);
-    const arts: HTMLElement[] = [];
-    const lights: HTMLElement[] = [];
+    const olds: HTMLElement[] = [];
+    const news: HTMLElement[] = [];
     let list!: HTMLUListElement;
     let title!: HTMLHeadingElement;
     let paid!: HTMLDivElement;
 
-    const change = async (raise: Raise, i: number): Promise<void> => {
-        const [art, light] = [arts[i], lights[i]];
+    /** Puts each old medal where the new one will be. */
+    const inPlace = (old: HTMLElement, now: HTMLElement): string => {
+        const [from, to] = [old.getBoundingClientRect(), now.getBoundingClientRect()];
+        const [right, down] = [
+            to.left + to.width / 2 - from.left - from.width / 2,
+            to.top + to.height / 2 - from.top - from.height / 2,
+        ];
 
-        if (!art || !light) {
-            return;
-        }
+        return `translate(${right}px, ${down}px) scale(${to.width / from.width})`;
+    };
 
-        await show.move(TURN, (k) => {
-            light.style.opacity = String(0.92 * k ** 2.6);
-            art.style.transform = `scale(${1 - 0.1 * smooth(k)})`;
-        });
+    const change = (raise: Raise, i: number): void => {
+        const [old, now] = [olds[i], news[i]];
+        const start = old?.style.transform;
         setChanged(i + 1);
-        light.style.opacity = "0";
-        art.style.transform = "";
 
-        if (show.isFast) {
+        if (!old || !now) {
             return;
         }
 
-        light.animate({ opacity: [1, 0.6, 0], offset: [0, 0.2, 1] }, { duration: 700, easing: "ease-out" });
-        art.animate(
-            [
-                { transform: "scale(0.9)", easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
-                { transform: "scale(1.12)", offset: 0.38, easing: "ease-in-out" },
-                { transform: "scale(0.99)", offset: 0.74, easing: "ease-in-out" },
-                { transform: "none" },
-            ],
-            { duration: 760 },
+        old.style.transform = "";
+
+        if (show.isFast || i >= SEEN) {
+            return;
+        }
+
+        old.animate(
+            { transform: [start ?? "none", "none"], opacity: [1, 0.6] },
+            { duration: ASIDE, easing: "cubic-bezier(0.3, 0.6, 0.3, 1)" },
         );
-        sparks(art, metalOf(raise.to)[0]);
-        feedback("score");
-        await show.rest(480);
+        now.animate(
+            [
+                { opacity: 0, transform: "scale(0.5)", easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
+                { opacity: 1, transform: "scale(1.14)", offset: 0.5, easing: "ease-in-out" },
+                { opacity: 1, transform: "none" },
+            ],
+            { duration: 480, delay: 130, fill: "backwards" },
+        );
+        sparks(now, metalOf(raise.to)[0]);
     };
 
     onMount(async () => {
         onCleanup(() => show.stop());
+
+        for (const [i, old] of olds.entries()) {
+            const now = news[i];
+
+            if (now) {
+                old.style.transform = inPlace(old, now);
+            }
+        }
+
         comeIn(title, 100, "translateY(14px)", 420);
 
-        for (const [i, tile] of [...list.children].entries()) {
-            comeIn(tile, 210 + 110 * i, "translateY(14px)", 420);
+        for (const [i, row] of [...list.children].entries()) {
+            comeIn(row, 200 + STEP * Math.min(i, SEEN), "translateY(14px)", 380);
         }
 
-        await show.rest(760 + 110 * shown.length);
+        await show.rest(860 + STEP * Math.min(raises.length, SEEN));
+        feedback("score");
 
-        for (const [i, raise] of shown.entries()) {
-            await change(raise, i);
+        for (const [i, raise] of raises.entries()) {
+            change(raise, i);
+
+            if (i < SEEN - 1) {
+                await show.rest(STEP);
+            }
         }
 
-        setPaid(true);
+        await show.rest(420);
+        paid.dataset.shown = "";
 
         if (!show.isFast && pay > 0) {
             comeIn(paid, 0, "translateY(10px) scale(0.9)", 360);
             await show.rest(300);
         }
 
-        (pay > 0 ? paid : list).scrollIntoView({
-            block: "nearest",
-            behavior: isCalm() ? "instant" : "smooth",
-        });
         setReady(true);
     });
 
@@ -113,43 +130,42 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
                 <h1 ref={title}>
                     {raises.length === 1 ? "A better medal!" : `${count(raises.length)} better medals!`}
                 </h1>
-                <ul ref={list} class={styles.list} data-many={Math.min(3, shown.length)}>
-                    <For each={shown}>
+                <ul ref={list} class={styles.list} data-many={Math.min(4, raises.length)}>
+                    <For each={raises}>
                         {({ chunk, from, to }, i) => {
                             const isNew = () => changed() > i();
-                            const medal = () => (isNew() ? to : from);
 
                             return (
                                 <li data-new={isNew() || undefined}>
+                                    <span class={styles.words}>
+                                        <b>Chunk {count(chunk)}</b>
+                                        <small>{MEDAL_NAMES[isNew() ? to : from]}</small>
+                                    </span>
                                     <span
                                         ref={(el) => {
-                                            arts[i()] = el;
+                                            olds[i()] = el;
                                         }}
-                                        class={styles.art}
+                                        class={styles.old}
                                     >
-                                        <Medal medal={medal()} />
-                                        <span
-                                            ref={(el) => {
-                                                lights[i()] = el;
-                                            }}
-                                            class={styles.light}
-                                        >
-                                            <Medal medal={medal()} />
-                                        </span>
+                                        <Medal medal={from} />
                                     </span>
-                                    <b>Chunk {count(chunk)}</b>
-                                    <small>{MEDAL_NAMES[medal()]}</small>
+                                    <NextIcon />
+                                    <span
+                                        ref={(el) => {
+                                            news[i()] = el;
+                                        }}
+                                        class={styles.now}
+                                    >
+                                        <Medal medal={to} />
+                                    </span>
                                 </li>
                             );
                         }}
                     </For>
                 </ul>
-                <Show when={raises.length > shown.length}>
-                    <p class={styles.more}>and {count(raises.length - shown.length)} more</p>
-                </Show>
-                <div ref={paid} class={styles.paid} data-shown={(isPaid() && pay > 0) || undefined}>
-                    <Gifts coins={pay} chests={[]} />
-                </div>
+            </div>
+            <div ref={paid} class={styles.paid} data-none={pay === 0 || undefined}>
+                <Gifts coins={pay} chests={[]} />
             </div>
             <Actions {...props} ready={ready()} />
         </main>
