@@ -532,5 +532,11 @@ export const SCENES: Record<string, readonly Scene[]> = {
             activity: { mode: "ranked" },
             typing: { to: 57, slips: 3 },
         },
+        {
+            name: "No new level",
+            player: "month",
+            activity: { mode: "ranked" },
+            typing: { to: 57, slips: 3 },
+        },
     ],
 };
