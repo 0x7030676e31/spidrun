@@ -1,6 +1,6 @@
 import { EASE_OUT, isCalm } from "../../lib/motion";
 import type { Card } from "./card";
-import { heightOf, PARTS, type Painter, type Part, placesOf, STRIP, saysOf, strip } from "./paint";
+import { heightOf, nameRoom, PARTS, type Painter, type Part, placesOf, STRIP, saysOf, strip } from "./paint";
 import styles from "./ShareSheet.module.scss";
 
 /** How far a line slides when it comes or goes, in percent of its height. The name is at the top, so it goes up. */
@@ -9,12 +9,13 @@ const AWAY: Record<Part, number> = { name: -60, line: 60, facts: 60, address: 60
 interface Shown {
     element: HTMLDivElement;
     isTall: boolean;
-    /** What the ground was drawn from. */
+    /** What the ground was drawn from: its colors, and the room its digits leave for the name. */
     look: string;
+    beside: number;
     says: Partial<Record<Part, string>>;
 }
 
-/** What only a new drawing can change. */
+/** What else only a new drawing can change. */
 const lookOf = ({ ink, ground, bigInk, behind }: Card): string => [ink, ground, bigInk, behind?.file].join();
 
 /**
@@ -24,11 +25,18 @@ const lookOf = ({ ink, ground, bigInk, behind }: Card): string => [ink, ground, 
 export function cardView(host: HTMLElement, painter: Painter) {
     const grounds = new Map<string, Promise<HTMLCanvasElement>>();
     let shown: Shown | null = null;
+    let beside = 0;
     let work: Promise<void> = Promise.resolve();
     let isGone = false;
 
-    /** Each is drawn once while the sheet is open. */
+    /** Each is drawn once while the sheet is open and the name keeps its length. */
     const groundFor = (card: Card, isTall: boolean): Promise<HTMLCanvasElement> => {
+        // Those for a name of another length won't be needed again.
+        if (beside !== nameRoom(card)) {
+            beside = nameRoom(card);
+            grounds.clear();
+        }
+
         const key = `${isTall} ${lookOf(card)}`;
         const ground = grounds.get(key) ?? painter.back(card, isTall);
         grounds.set(key, ground);
@@ -96,11 +104,15 @@ export function cardView(host: HTMLElement, painter: Painter) {
         const old = [...now.element.querySelectorAll<HTMLElement>("[data-ground]")].filter(
             (one) => one !== next,
         );
+        const isRecolored = now.look !== lookOf(card);
         now.look = lookOf(card);
+        now.beside = nameRoom(card);
         next.dataset.ground = "";
         old.at(-1)?.after(next);
 
-        if (!isCalm()) {
+        if (!isCalm() && !isRecolored) {
+            await next.animate({ opacity: [0, 1] }, { duration: 240, easing: EASE_OUT }).finished;
+        } else if (!isCalm()) {
             const y = (100 * placesOf(card, now.isTall).middle) / heightOf(now.isTall);
             await next.animate(
                 {
@@ -138,7 +150,7 @@ export function cardView(host: HTMLElement, painter: Painter) {
         }
 
         host.append(element);
-        shown = { element, isTall, look: lookOf(card), says };
+        shown = { element, isTall, look: lookOf(card), beside: nameRoom(card), says };
 
         if (isCalm()) {
             old?.element.remove();
@@ -170,7 +182,7 @@ export function cardView(host: HTMLElement, painter: Painter) {
 
             if (shown?.isTall !== isTall) {
                 await reshape(card, isTall);
-            } else if (shown.look !== lookOf(card)) {
+            } else if (shown.look !== lookOf(card) || shown.beside !== nameRoom(card)) {
                 setLines(shown, card, isTyping);
                 await recolor(shown, card);
             } else {

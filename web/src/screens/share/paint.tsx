@@ -1,9 +1,10 @@
 import type { PiDigits, Worn } from "@spidrun/core";
 
-import { blend, css, rgbOf, WHITE } from "../../lib/color";
+import { blend, css, type Rgb, rgbOf, WHITE } from "../../lib/color";
 import { heatOf } from "../../lib/heat";
 import { engrave, fontsReady, pictureOf } from "../../lib/picture";
 import { PARTY_INKS } from "../../lib/piDay";
+import { part, smooth } from "../../lib/timeline";
 import { Gem } from "../../ui/Gem";
 import { Medal } from "../../ui/Medal";
 import { rhoArt } from "../../ui/rhoArt";
@@ -20,10 +21,14 @@ const SMALLEST = 26;
 const ROW = 1.62;
 const TURNS_FROM = 1.32;
 const [ROOMY, TIGHT] = [30, 9];
-/** Of the picture's size: how far the circles are whole, and where the last of them has faded. */
-const [WHOLE, FADED] = [1.75, 2.55];
-/** Below the name, in px. */
-const CLEAR = 46;
+/** How far from words digits begin to show, and how much further they are all there, in px. */
+const [CLEAR, SOFT] = [22, 110];
+/** How strong the farthest circle is next to the first one. */
+const FAINTEST = 0.55;
+/** How much a drawing has to stand out from its ground for digits to go behind it, of 441 at most. */
+const DRAWN = 42;
+/** The name at the top. */
+const NAME = { size: 46, weight: 900, room: WIDE - 360 } as const;
 
 export const PARTS = ["name", "line", "facts", "address"] as const;
 export type Part = (typeof PARTS)[number];
@@ -62,6 +67,12 @@ function sheetOf(width: number, height: number): [HTMLCanvasElement, CanvasRende
     return [canvas, g];
 }
 
+interface Fitted {
+    said: string;
+    wide: number;
+    high: number;
+}
+
 interface Words {
     size: number;
     weight: number;
@@ -70,12 +81,11 @@ interface Words {
     room?: number;
 }
 
-/** In the middle, smaller until it fits, and cut only when it still doesn't. Returns how wide it became. */
-function write(g: CanvasRenderingContext2D, text: string, y: number, words: Words): number {
-    const { size, weight, ink, face = "Nunito, sans-serif", room = WIDE - 120 } = words;
+/** Sets the font smaller until the text fits, and cuts the text only when it still doesn't. */
+function fit(g: CanvasRenderingContext2D, text: string, words: Omit<Words, "ink">): Fitted {
+    const { size, weight, face = "Nunito, sans-serif", room = WIDE - 120 } = words;
     const wide = (said: string): number => g.measureText(said).width;
     let now = size;
-    g.fillStyle = ink;
     g.font = `${weight} ${now}px ${face}`;
 
     while (wide(text) > room && now > SMALLEST) {
@@ -91,9 +101,43 @@ function write(g: CanvasRenderingContext2D, text: string, y: number, words: Word
         said = `${letters.join("").trimEnd()}…`;
     }
 
-    g.fillText(said, WIDE / 2, y);
+    return { said, wide: wide(said), high: now };
+}
 
-    return wide(said);
+/** In the middle of the picture. */
+function write(g: CanvasRenderingContext2D, text: string, y: number, words: Words): void {
+    const { said } = fit(g, text, words);
+    g.fillStyle = words.ink;
+    g.fillText(said, WIDE / 2, y);
+}
+
+/** Words that digits make room for, half as wide and as high as they are. */
+interface Room {
+    y: number;
+    wide: number;
+    high: number;
+}
+
+/** How much of a digit is there, from 0 to 1, so close to the words. */
+function besides({ y: at, wide, high }: Room, x: number, y: number): number {
+    const away = Math.hypot(Math.max(0, Math.abs(x - WIDE / 2) - wide), Math.max(0, Math.abs(y - at) - high));
+
+    return smooth(part(away, CLEAR, SOFT));
+}
+
+/** The room for a name grows in steps of so many px to each side, or every typed letter would need new circles. */
+const STEP = 60;
+let ruler: CanvasRenderingContext2D | undefined;
+
+/** How much room the name needs to each side, 0 without one. */
+export function nameRoom({ name }: Pick<Card, "name">): number {
+    if (name === "") {
+        return 0;
+    }
+
+    ruler ??= sheetOf(1, 1)[1];
+
+    return STEP * Math.ceil(fit(ruler, name, NAME).wide / 2 / STEP);
 }
 
 interface Rings {
@@ -112,27 +156,64 @@ function roomIn(pitch: number, first: number, far: number): number {
     return sum;
 }
 
+/** Whether something is drawn here on a background from the shop, for a digit of this size. */
+function drawnOn(
+    ground: CanvasRenderingContext2D,
+    color: Rgb,
+    size: number,
+): (x: number, y: number) => boolean {
+    const { width, height } = ground.canvas;
+    const { data } = ground.getImageData(0, 0, width, height);
+    const isDrawn = (x: number, y: number): boolean => {
+        const column = Math.min(width - 1, Math.max(0, Math.round(x)));
+        const row = Math.min(height - 1, Math.max(0, Math.round(y)));
+        const at = 4 * (row * width + column);
+
+        return Math.hypot(...color.map((one, i) => one - (data[at + i] ?? 0))) > DRAWN;
+    };
+    const corners = [
+        [0, 0],
+        [-size, -size],
+        [size, -size],
+        [-size, size],
+        [size, size],
+    ] as const;
+
+    return (x, y) => corners.some(([right, down]) => isDrawn(x + right, y + down));
+}
+
 /**
- * Circles of pi from the middle out. The ones a run reached are lit, and they get finer so that all of them fit. Turning
- * thousands of digits is the slow part of a card, so it is done once for each shape and only colored after that.
+ * Circles of pi from the middle out to every edge. The ones a run reached are lit, and they get finer so that all of
+ * them fit. Digits are always whole: they get fainter next to words and go behind what is drawn on the ground.
  */
-function ringsOf(card: Card, isTall: boolean, pi: PiDigits): Rings {
-    const { middle, radius, parts } = placesOf(card, isTall);
+function ringsOf(card: Card, isTall: boolean, pi: PiDigits, ground: CanvasRenderingContext2D): Rings {
+    const { middle, radius, big, parts } = placesOf(card, isTall);
     const height = heightOf(isTall);
     const [lit, on] = sheetOf(WIDE, height);
     const [dim, off] = sheetOf(WIDE, height);
     const reached = Math.min(card.lit ?? 0, pi.length);
     const first = radius * TURNS_FROM;
-    const far = radius * FADED;
+    const far = Math.hypot(WIDE / 2, Math.max(middle, height - middle)) + 40;
     let pitch = ROOMY;
 
-    // Some of each circle is under the words.
+    // Some of each circle is off the card.
     while (pitch > TIGHT && roomIn(pitch, first, far) * 0.62 < reached) {
         pitch--;
     }
 
-    on.globalAlpha = 0.82;
-    off.globalAlpha = card.isParty ? (card.lit === null ? 0.6 : 0.3) : card.lit === null ? 0.13 : 0.07;
+    const number = fit(on, card.big, bigWords(card));
+    const rooms: Room[] = [{ y: big, wide: number.wide / 2, high: number.high * 0.36 }];
+    const beside = nameRoom(card);
+
+    if (beside > 0) {
+        rooms.push({ y: parts.name, wide: beside, high: NAME.size * 0.36 });
+    }
+
+    const isDrawn = card.behind && drawnOn(ground, rgbOf(card.behind.ground), pitch * 0.6);
+    /** The smaller words stand on calm ground. */
+    const calm = middle + radius * 1.02 - 40;
+    const strong = 0.82;
+    const weak = card.isParty ? (card.lit === null ? 0.6 : 0.3) : card.lit === null ? 0.13 : 0.07;
 
     for (const g of [on, off]) {
         g.fillStyle = "#fff";
@@ -143,6 +224,7 @@ function ringsOf(card: Card, isTall: boolean, pi: PiDigits): Rings {
 
     for (let ring = first; ring < far; ring += pitch * ROW) {
         const many = Math.floor((FULL * ring) / pitch);
+        const faint = 1 - (1 - FAINTEST) * part(ring, first, far - first);
 
         for (let i = 0; i < many; i++) {
             position++;
@@ -154,43 +236,36 @@ function ringsOf(card: Card, isTall: boolean, pi: PiDigits): Rings {
                 continue;
             }
 
-            const g = position <= reached ? on : off;
+            const there = rooms.reduce(
+                (much, room) => much * besides(room, x, y),
+                faint * (1 - part(y, calm, 210)),
+            );
+
+            if (there < 0.03 || isDrawn?.(x, y)) {
+                continue;
+            }
+
+            const isLit = position <= reached;
+            const g = isLit ? on : off;
 
             if (card.isParty) {
                 g.fillStyle = PARTY_INKS[position % PARTY_INKS.length] ?? "#fff";
             }
 
+            g.globalAlpha = (isLit ? strong : weak) * there;
             g.setTransform(cos, sin, -sin, cos, x, y);
             g.fillText(String(pi.at(((position - 1) % pi.length) + 1)), 0, 0);
         }
     }
 
-    // They fade before the name, the words and the edge, so nothing is ever written over them.
-    const around = on.createRadialGradient(WIDE / 2, middle, 0, WIDE / 2, middle, far);
-    around.addColorStop(WHOLE / FADED, "#000");
-    around.addColorStop(1, "transparent");
-    const top = parts.name + CLEAR;
-    const words = middle + radius * 1.02 - 40;
-    const between = on.createLinearGradient(0, top, 0, words + 210);
-    const at = (y: number): number => (y - top) / (words + 210 - top);
-    between.addColorStop(0, "transparent");
-    between.addColorStop(at(top + 90), "#000");
-    between.addColorStop(at(words), "#000");
-    between.addColorStop(1, "transparent");
-
-    for (const g of [on, off]) {
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.globalAlpha = 1;
-        g.globalCompositeOperation = "destination-in";
-
-        for (const mask of [around, between]) {
-            g.fillStyle = mask;
-            g.fillRect(0, 0, WIDE, height);
-        }
-    }
-
     return { lit, dim };
 }
+
+/** How the big line is written. */
+const bigWords = ({ isNumber, bigInk }: Card): Words =>
+    isNumber
+        ? { size: 190, weight: 800, ink: bigInk, face: "'JetBrains Mono', monospace" }
+        : { size: 132, weight: 1000, ink: bigInk };
 
 /** Makes everything that is drawn on it one color. */
 function tinted(source: HTMLCanvasElement, ink: string): HTMLCanvasElement {
@@ -289,13 +364,20 @@ async function drawBehind(g: CanvasRenderingContext2D, file: string, height: num
     from(high - half / scale, half / scale, height - half, half);
 }
 
-/** Draws the cards of one sheet. What several of them share is drawn once. */
+/** Draws the cards of one sheet. Turning thousands of digits is the slow part, so cards of other colors share them. */
 export function painter(pi: PiDigits, worn: Worn) {
-    const rings = new Map<boolean, Rings>();
+    const rings = new Map<string, Rings>();
+    let beside = 0;
 
-    const ringsFor = (card: Card, isTall: boolean): Rings => {
-        const known = rings.get(isTall) ?? ringsOf(card, isTall, pi);
-        rings.set(isTall, known);
+    const ringsFor = (card: Card, isTall: boolean, ground: CanvasRenderingContext2D): Rings => {
+        if (beside !== nameRoom(card)) {
+            beside = nameRoom(card);
+            rings.clear();
+        }
+
+        const key = `${isTall} ${card.behind?.file}`;
+        const known = rings.get(key) ?? ringsOf(card, isTall, pi, ground);
+        rings.set(key, known);
 
         return known;
     };
@@ -324,7 +406,7 @@ export function painter(pi: PiDigits, worn: Worn) {
             g.fillRect(0, 0, WIDE, height);
         }
 
-        const { lit, dim } = ringsFor(card, isTall);
+        const { lit, dim } = ringsFor(card, isTall, g);
         g.drawImage(behind ? tinted(dim, behind.ink) : dim, 0, 0);
 
         if (card.lit !== null) {
@@ -339,14 +421,7 @@ export function painter(pi: PiDigits, worn: Worn) {
         g.fillRect(x - radius * 1.4, middle - radius * 1.4, radius * 2.8, radius * 2.8);
 
         await drawArt(g, card.art, middle, radius, worn);
-        write(
-            g,
-            card.big,
-            big,
-            card.isNumber
-                ? { size: 190, weight: 800, ink: card.bigInk, face: "'JetBrains Mono', monospace" }
-                : { size: 132, weight: 1000, ink: card.bigInk },
-        );
+        write(g, card.big, big, bigWords(card));
 
         return canvas;
     };
@@ -391,7 +466,7 @@ export function strip(card: Card, part: Part): HTMLCanvasElement {
 
     switch (part) {
         case "name":
-            write(g, card.name, y, { size: 46, weight: 900, ink, room: WIDE - 360 });
+            write(g, card.name, y, { ...NAME, ink });
             break;
         case "line":
             write(g, card.line, y, { size: 52, weight: 900, ink });
