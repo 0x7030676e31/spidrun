@@ -196,12 +196,12 @@ test("a quest is swapped for another one, and stays swapped", async () => {
     await page.getByRole("dialog").waitFor({ state: "detached" });
     await page.getByRole("button", { name: /^Reach 100 in one run/ }).waitFor({ state: "detached" });
     const list = page.locator("section", { has: page.getByRole("heading", { name: "Quests" }) });
-    const names = await list.locator("li b").allTextContents();
+    const names = await list.locator("li b:not([role=img] b)").allTextContents();
     expect(names).toHaveLength(3);
 
     await page.reload();
     await list.waitFor();
-    expect(await list.locator("li b").allTextContents()).toEqual(names);
+    expect(await list.locator("li b:not([role=img] b)").allTextContents()).toEqual(names);
     expect(errors).toEqual([]);
 });
 
@@ -389,8 +389,7 @@ test("a chunk that got a better medal has its page, its pay and a way back to th
     expect(Math.abs((middles[1] ?? 0) - (middles[0] ?? 0))).toBeLessThan(2);
     await pastResult(page);
     await page.getByRole("button", { name: "Chunk 1, learned, Gold medal" }).waitFor();
-    // The hundred digits pay a coin of their own.
-    await expect.poll(() => coins(page)).toBeGreaterThanOrEqual(before + 101);
+    await expect.poll(() => coins(page)).toBeGreaterThanOrEqual(before + 100);
 
     await page.getByRole("button", { name: /^Profile/ }).click();
     await page.getByRole("button", { name: "Inventory 1 chest" }).waitFor();

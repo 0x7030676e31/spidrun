@@ -31,7 +31,7 @@ export const QuestIcon = (props: { quest: Pick<Quest, "kind"> }) => (
     </span>
 );
 
-/** What it brings, and a tick once that was taken. */
+/** What it brings, and a tick once that was taken. It stands on the left, but the name is read first. */
 function QuestGift(props: { quest: Quest }) {
     return (
         <Show
@@ -118,7 +118,6 @@ export function QuestRow(props: QuestRowProps) {
                 when={!quest().done && props.onOpen}
                 fallback={
                     <div>
-                        <QuestGift quest={quest()} />
                         <span class={styles.words}>
                             <span class={styles.name}>
                                 <span>
@@ -149,16 +148,17 @@ export function QuestRow(props: QuestRowProps) {
                                 </Show>
                             </span>
                         </span>
+                        <QuestGift quest={quest()} />
                     </div>
                 }
             >
                 {(onOpen) => (
                     <button type="button" onClick={() => onOpen()(quest())}>
-                        <QuestGift quest={quest()} />
                         <span class={styles.words}>
                             <b>{questName(quest())}</b>
                             <QuestBar quest={quest()} />
                         </span>
+                        <QuestGift quest={quest()} />
                     </button>
                 )}
             </Show>

@@ -108,7 +108,7 @@ describe("No Mercy", () => {
         await page.locator("[data-caret]").waitFor();
     };
 
-    test("one slip ends it, and it keeps a best of its own but is not picked again", async () => {
+    test("one slip ends it, the trophy shows it, and it is not picked again", async () => {
         const { page, errors } = await openApp(site, context);
         await start(page);
         await type(page, 1, 14);
@@ -116,7 +116,7 @@ describe("No Mercy", () => {
         await page.getByRole("heading", { name: "New best!" }).waitFor();
         await pastResult(page, "Done");
         await button(page, "Start a run").waitFor();
-        expect(await stats(page)).toMatchObject({ best: "0", streak: "1" });
+        expect(await stats(page)).toMatchObject({ best: "14", streak: "1" });
 
         await page.reload();
         await toRanked(page);

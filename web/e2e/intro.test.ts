@@ -46,7 +46,7 @@ test("the first lesson is explained once, and closing that is not a start", asyn
     expect(errors).toEqual([]);
 });
 
-test("slides started from a result go back to the tabs, and can be looked at again in Settings", async () => {
+test("the offer needs no slides after it, and all of them can be looked at again in Settings", async () => {
     const { page, errors } = await openApp(site, context, explains);
     await button(page, "I already know some").click();
     await button(page, "Start").click();
@@ -60,7 +60,8 @@ test("slides started from a result go back to the tabs, and can be looked at aga
     await page.getByRole("progressbar").waitFor();
     await finishLesson(page);
     await pastResult(page, "Try it now");
-    await page.getByRole("heading", { name: "All 100 from memory" }).waitFor();
+    await page.locator("[data-caret]").waitFor();
+    expect(await page.getByRole("heading", { name: "All 100 from memory" }).count()).toBe(0);
     await page.keyboard.press("Escape");
     await button(page, "Ranked").waitFor();
     expect(await page.locator("[data-actions]").count()).toBe(0);
