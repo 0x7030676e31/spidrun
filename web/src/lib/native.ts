@@ -4,14 +4,19 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar } from "@capacitor/status-bar";
 import { createEffect, createRoot } from "solid-js";
 
+import { outside } from "../outside/plugin";
 import { openLink } from "./links";
 import { log } from "./log";
 import { theme } from "./settings";
-import { isDark, watchDevice } from "./theme";
+import { groundOf, isDark, watchDevice } from "./theme";
 
-/** Android's own buttons are drawn over the page, so they need the page's theme. */
+/**
+ * Android's own buttons are drawn over the page, so they need the page's theme. An older WebView leaves room for them and
+ * the camera, where the window shows.
+ */
 function colorBars(): void {
     void SystemBars.setStyle({ style: isDark(theme()) ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+    void outside()?.setGround({ color: groundOf(theme()) });
 }
 
 /** Android can bring the bar back while the app is away, so this runs again on return. */

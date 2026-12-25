@@ -40,6 +40,8 @@ export interface OutsidePlugin {
     canRemind(): Promise<{ can: CanRemind }>;
     askToRemind(): Promise<{ can: CanRemind }>;
     openReminderSettings(): Promise<void>;
+    /** The color of the window behind the page. */
+    setGround(ground: { color: string }): Promise<void>;
 }
 
 const plugin: OutsidePlugin | null = isNative() ? registerPlugin<OutsidePlugin>("Outside") : null;

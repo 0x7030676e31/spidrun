@@ -8,6 +8,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -159,6 +161,14 @@ class OutsidePlugin : Plugin() {
 
     @PermissionCallback
     private fun answered(call: PluginCall) = canRemind(call)
+
+    /** The window shows next to the page where an older WebView keeps clear of the camera and the gesture bar. */
+    @PluginMethod
+    fun setGround(call: PluginCall) {
+        val color = Color.parseColor(call.getString("color") ?: return call.reject("no color"))
+        activity.runOnUiThread { activity.window.setBackgroundDrawable(ColorDrawable(color)) }
+        call.resolve()
+    }
 
     /** Android's own page, the only way back after a no. */
     @PluginMethod

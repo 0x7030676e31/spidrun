@@ -1,11 +1,14 @@
 import type { Theme } from "./settings";
 
-const BARS = { dark: "#11171b", light: "#f7f9fa" } as const;
+const GROUND = { dark: "#11171b", light: "#f7f9fa" } as const;
 const dark = window.matchMedia("(prefers-color-scheme: dark)");
 
 export function isDark(theme: Theme): boolean {
     return theme === "system" ? dark.matches : theme === "dark";
 }
+
+/** What every page lies on. */
+export const groundOf = (theme: Theme): string => GROUND[isDark(theme) ? "dark" : "light"];
 
 /** Calls `changed` whenever the device goes over to its other theme. */
 export function watchDevice(changed: () => void): void {
@@ -18,6 +21,6 @@ export function applyTheme(theme: Theme): void {
 
     for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
         const own = meta.media.includes("dark") ? "dark" : "light";
-        meta.content = BARS[theme === "system" ? own : theme];
+        meta.content = GROUND[theme === "system" ? own : theme];
     }
 }
