@@ -84,7 +84,8 @@
 
     > svg {
         display: block;
-        // As wide as its own shape makes it: Firefox gives a stretched box with a ratio no width.
+        // Both sides are set: Firefox can't work out the width of a picture from a row that shrinks.
+        width: var(--art);
         height: 100%;
         overflow: visible;
     }
