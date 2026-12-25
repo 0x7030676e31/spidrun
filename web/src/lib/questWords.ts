@@ -7,13 +7,13 @@ import { chestCount, chestName } from "./rewardWords";
 export const payOf = ({ coins, chest }: Pick<Quest, "coins" | "chest">): string =>
     chest ? chestName(chest) : `${count(coins)} decimals`;
 
-/** What several bring together: "50 decimals and 2 chests". */
+/** What several bring together: "2 chests and 50 decimals". */
 export function payOfAll(quests: readonly Quest[]): string {
     const claims = quests.map(claimOf);
     const coins = claims.reduce((sum, claim) => sum + claim.coins, 0);
     const chests = claimedChests(ledgerOf(claims)).length;
 
-    return [coins > 0 ? `${count(coins)} decimals` : "", chests > 0 ? chestCount(chests) : ""]
+    return [chests > 0 ? chestCount(chests) : "", coins > 0 ? `${count(coins)} decimals` : ""]
         .filter(Boolean)
         .join(" and ");
 }

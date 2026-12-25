@@ -65,15 +65,15 @@ export function pooled(all: readonly Loot[]): Loot[] {
     return [...kinds.values()];
 }
 
-/** What several entries gave together: coins, then chests, then the rest. */
+/** What several entries gave together: chests, then the rest, and the coins last. */
 export function lootOfAll(entries: readonly Entry[]): Loot[] {
     const coins = entries.reduce((sum, entry) => sum + entry.coins, 0);
 
     return pooled([
-        ...(coins > 0 ? [{ kind: "coins", coins } as const] : []),
         ...claimedChests(ledgerOf(entries))
             .sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier))
             .map(({ tier }): Loot => ({ kind: "chest", tier, many: 1 })),
         ...entries.flatMap(({ items }) => items.flatMap((item) => readExtra(item) ?? [])).map(lootOf),
+        ...(coins > 0 ? [{ kind: "coins", coins } as const] : []),
     ]);
 }

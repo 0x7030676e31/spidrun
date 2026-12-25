@@ -30,6 +30,20 @@
         font-weight: 800;
     }
 
+    // One or two have room for a long name on one line.
+    &:not(:has(li:nth-child(3))) {
+        gap: 16px min(20px, 4vw);
+
+        li {
+            width: auto;
+            min-width: min(6.5rem, 30vw);
+        }
+
+        b {
+            white-space: nowrap;
+        }
+    }
+
     @media (max-height: 700px) {
         margin-top: 12px;
     }
@@ -42,7 +56,7 @@
             flex-wrap: nowrap;
         }
 
-        li {
+        &:has(li:nth-child(3)) li {
             width: 5.75rem;
             min-width: 0;
         }

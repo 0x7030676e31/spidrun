@@ -56,12 +56,6 @@ export function Gifts(props: GiftsProps) {
                     <b>Freeze</b>
                 </div>
             </Show>
-            <Show when={props.coins > 0}>
-                <div>
-                    <CoinIcon />
-                    <b>+{count(props.coins)}</b>
-                </div>
-            </Show>
             <For each={tiers()}>
                 {(tier) => (
                     <div>
@@ -70,6 +64,12 @@ export function Gifts(props: GiftsProps) {
                     </div>
                 )}
             </For>
+            <Show when={props.coins > 0}>
+                <div>
+                    <CoinIcon />
+                    <b>+{count(props.coins)}</b>
+                </div>
+            </Show>
         </div>
     );
 }

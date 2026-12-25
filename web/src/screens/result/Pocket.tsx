@@ -3,7 +3,7 @@ import { createSignal, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
-import { comeIn } from "../../lib/motion";
+import { comeIn, isCalm } from "../../lib/motion";
 import { chestName } from "../../lib/rewardWords";
 import type { Show as Moments } from "../../lib/show";
 import { smooth } from "../../lib/timeline";
@@ -17,6 +17,8 @@ import { gulp, type Kind, landing, stream } from "./stream";
 const COINS = { least: 7, most: 12, worth: 12 } as const;
 /** The number comes to rest so long after the last coin, in ms. */
 const RESTS = 180;
+/** How long what came is written under it, in ms. */
+const MORE = 1900;
 /** It is there before the first coin comes. */
 const THERE = 220;
 
@@ -209,11 +211,17 @@ export function Pocket(props: PocketProps) {
     );
 }
 
-/** What came, under what there is. */
+/** What came, under what there is. Once that is read it goes, and the number above stays. */
 function More(props: { many: number }) {
     let line!: HTMLElement;
 
-    onMount(() => comeIn(line, 0, "translateY(-6px)", 300));
+    onMount(() => {
+        comeIn(line, 0, "translateY(-6px)", 300);
+        line.animate(
+            { opacity: [1, 0], transform: ["none", isCalm() ? "none" : "translateY(-8px)"] },
+            { delay: MORE, duration: 320, easing: "ease-in", fill: "forwards" },
+        );
+    });
 
     return <small ref={line}>+{count(props.many)}</small>;
 }
