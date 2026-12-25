@@ -1,6 +1,6 @@
 import type { DayKey } from "@spidrun/core";
 
-/** For the one day a year when everything about pi dresses up, in the order of the rainbow over Rho. */
+/** For the one day a year when everything about pi dresses up. */
 export const PARTY_INKS = ["#ffc21a", "#ff6469", "#49c0f8", "#a560ff", "#58cc02"] as const;
 
 /** For the dev tools, on any other day. */

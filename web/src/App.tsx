@@ -30,6 +30,7 @@ import { openedChallenge, putChallengeAway } from "./lib/links";
 import { log } from "./lib/log";
 import { goAway, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
+import { isPiDay } from "./lib/piDay";
 import { pressSeen } from "./lib/press";
 import { remember, rememberAs } from "./lib/remember";
 import { input, theme } from "./lib/settings";
@@ -66,8 +67,9 @@ import { LostPage } from "./screens/streak/LostPage";
 import type { Membership } from "./sync/membership";
 import type { Sync, SyncState } from "./sync/sync";
 import { Button } from "./ui/Button";
-import { Wearing } from "./ui/Rho";
+import { Party, Wearing } from "./ui/Rho";
 import { Sheet } from "./ui/Sheet";
+import { PARTY_HAT } from "./ui/wearArt";
 
 /** How long the last digit stays before the run makes room for what follows. */
 const LAST_LOOK = 520;
@@ -575,264 +577,272 @@ export function App(props: AppProps) {
 
     return (
         <Wearing.Provider value={account.worn}>
-            <Sharing.Provider
-                value={{
-                    pi: props.pi,
-                    today: () => account.overview().today.day,
-                    owned: () => account.overview().owned,
-                }}
-            >
-                <Switch
-                    fallback={
-                        <Home
-                            account={account}
-                            tab={tab()}
-                            page={pageAt(place())}
-                            dare={dare()}
-                            overview={account.overview()}
-                            runs={account.everything().runs}
-                            plans={account.plans()}
-                            pi={props.pi}
-                            news={news()}
-                            visit={visit()}
-                            onVisit={(chunk) => {
-                                batch(() => {
-                                    setVisit(chunk);
+            <Party.Provider value={() => (isPiDay(account.overview().today.day) ? PARTY_HAT : {})}>
+                <Sharing.Provider
+                    value={{
+                        pi: props.pi,
+                        today: () => account.overview().today.day,
+                        owned: () => account.overview().owned,
+                    }}
+                >
+                    <Switch
+                        fallback={
+                            <Home
+                                account={account}
+                                tab={tab()}
+                                page={pageAt(place())}
+                                dare={dare()}
+                                overview={account.overview()}
+                                runs={account.everything().runs}
+                                plans={account.plans()}
+                                pi={props.pi}
+                                news={news()}
+                                visit={visit()}
+                                onVisit={(chunk) => {
+                                    batch(() => {
+                                        setVisit(chunk);
 
-                                    if (chunk !== null) {
+                                        if (chunk !== null) {
+                                            setNews(null);
+                                            setPlace(null);
+                                            setTab("learn");
+                                        }
+                                    });
+                                }}
+                                sync={syncTrouble()}
+                                canSignIn={member.canSignIn}
+                                onTab={(next) => {
+                                    batch(() => {
                                         setNews(null);
                                         setPlace(null);
-                                        setTab("learn");
-                                    }
-                                });
-                            }}
-                            sync={syncTrouble()}
-                            canSignIn={member.canSignIn}
-                            onTab={(next) => {
-                                batch(() => {
-                                    setNews(null);
-                                    setPlace(null);
-                                    setTab(next);
-                                });
-                            }}
-                            onStart={start}
-                            onOpen={open}
-                            onIntro={(id) => void leave(() => setIntro({ id, begins: null }))}
-                            onRegroup={account.regroup}
-                            prefs={account.prefs()}
-                            onPrefer={account.prefer}
-                            person={member.person}
-                            onClaim={(quest) => void claim(quest)}
-                            onClaimAll={(quests) => void claimAll(quests)}
-                            swapFor={account.swapFor}
-                            onSwap={account.swap}
-                            halfOpen={halfOpen()}
-                            opening={isOpening()}
-                            kept={kept()}
-                            onKeptSeen={() => setKept([])}
-                            onChests={setChests}
-                            onCollect={account.collect}
-                            onBoost={account.boost}
-                            worn={account.worn()}
-                            onBuy={account.buy}
-                            onBuyBooster={account.buyBooster}
-                            onBuyFreeze={account.buyFreeze}
-                        />
-                    }
-                >
-                    <Match when={intro()} keyed>
-                        {(explained) => (
-                            <Intro
-                                id={explained.id}
-                                pi={props.pi}
-                                again={explained.begins === null}
-                                onStart={() => startExplained(explained)}
-                                onBack={leaveIntro}
-                            />
-                        )}
-                    </Match>
-                    <Match when={showing() && account.outcome()} keyed>
-                        {(outcome) => (
-                            <Result
-                                outcome={outcome}
-                                pages={pages()}
-                                actions={actionsOf(endingOf(outcome, account.plans(), faced()))}
-                                plans={account.plans()}
-                                pi={props.pi}
-                                overview={account.overview()}
-                                onClaim={(quest) => void claim(quest)}
-                                onChests={setChests}
-                                opening={chests() !== null}
-                                unsaved={account.unsaved()}
-                                onSaveAgain={() => void account.saveAgain()}
+                                        setTab(next);
+                                    });
+                                }}
                                 onStart={start}
-                                onDone={close}
+                                onOpen={open}
+                                onIntro={(id) => void leave(() => setIntro({ id, begins: null }))}
+                                onRegroup={account.regroup}
+                                prefs={account.prefs()}
+                                onPrefer={account.prefer}
+                                person={member.person}
+                                onClaim={(quest) => void claim(quest)}
+                                onClaimAll={(quests) => void claimAll(quests)}
+                                swapFor={account.swapFor}
+                                onSwap={account.swap}
+                                halfOpen={halfOpen()}
+                                opening={isOpening()}
+                                kept={kept()}
+                                onKeptSeen={() => setKept([])}
+                                onChests={setChests}
+                                onCollect={account.collect}
+                                onBoost={account.boost}
+                                worn={account.worn()}
+                                onBuy={account.buy}
+                                onBuyBooster={account.buyBooster}
+                                onBuyFreeze={account.buyFreeze}
                             />
-                        )}
-                    </Match>
-                    <Match when={isStepwise(account.session()?.mode) && account.session()}>
-                        {(session) => (
-                            <LessonScreen
-                                session={session()}
+                        }
+                    >
+                        <Match when={intro()} keyed>
+                            {(explained) => (
+                                <Intro
+                                    id={explained.id}
+                                    pi={props.pi}
+                                    again={explained.begins === null}
+                                    onStart={() => startExplained(explained)}
+                                    onBack={leaveIntro}
+                                />
+                            )}
+                        </Match>
+                        <Match when={showing() && account.outcome()} keyed>
+                            {(outcome) => (
+                                <Result
+                                    outcome={outcome}
+                                    pages={pages()}
+                                    actions={actionsOf(endingOf(outcome, account.plans(), faced()))}
+                                    plans={account.plans()}
+                                    pi={props.pi}
+                                    overview={account.overview()}
+                                    onClaim={(quest) => void claim(quest)}
+                                    onChests={setChests}
+                                    opening={chests() !== null}
+                                    unsaved={account.unsaved()}
+                                    onSaveAgain={() => void account.saveAgain()}
+                                    onStart={start}
+                                    onDone={close}
+                                />
+                            )}
+                        </Match>
+                        <Match when={isStepwise(account.session()?.mode) && account.session()}>
+                            {(session) => (
+                                <LessonScreen
+                                    session={session()}
+                                    pi={props.pi}
+                                    leaving={leaving()}
+                                    onDigit={account.type}
+                                    onCheck={account.check}
+                                    onTakeBack={account.takeBack}
+                                    onEnd={() => void account.end()}
+                                    onPeek={account.peek}
+                                    onHide={account.hide}
+                                    onCarryOn={() => stay(account.carryOn)}
+                                    onRepeat={() => stay(account.repeat)}
+                                />
+                            )}
+                        </Match>
+                        <Match when={account.session()}>
+                            {(session) => (
+                                <RunScreen
+                                    session={session()}
+                                    pi={props.pi}
+                                    now={props.now}
+                                    goal={aimOf(account.prefs(), 0).at}
+                                    dare={dareIn(session())}
+                                    furthest={account.overview().learning.furthest}
+                                    leaving={leaving()}
+                                    plans={account.plans()}
+                                    onDigit={account.type}
+                                    onCheck={account.check}
+                                    onTakeBack={account.takeBack}
+                                    onEnd={() => void account.end()}
+                                    onPeek={account.peek}
+                                    // At once, so no digit typed right after it is lost. The panel shows the press as it goes.
+                                    onCarryOn={account.carryOn}
+                                />
+                            )}
+                        </Match>
+                        <Match when={place() === "dare" && dare()}>
+                            {(challenge) => (
+                                <DareScreen
+                                    challenge={challenge()}
+                                    onTake={() => enter({ mode: challenge().mode }, true)}
+                                    onClose={() => closeDare(true)}
+                                    onDrop={isDareNew() ? undefined : () => closeDare(false)}
+                                />
+                            )}
+                        </Match>
+                        <Match when={place() === "keyboard"}>
+                            <Keyboard onBack={() => open("settings")} />
+                        </Match>
+                        <Match when={place() === "known"}>
+                            <Prep onStart={() => start({ mode: "place" })} onBack={() => open(null)} />
+                        </Match>
+                        <Match when={isRoom()}>
+                            <Room
+                                hard={place() === "mercy"}
+                                overview={account.overview()}
                                 pi={props.pi}
-                                leaving={leaving()}
-                                onDigit={account.type}
-                                onCheck={account.check}
-                                onTakeBack={account.takeBack}
-                                onEnd={() => void account.end()}
-                                onPeek={account.peek}
-                                onHide={account.hide}
-                                onCarryOn={() => stay(account.carryOn)}
-                                onRepeat={() => stay(account.repeat)}
+                                onHeat={setHot}
+                                onStart={(mode) => start({ mode })}
+                                onBack={() => open(null)}
                             />
-                        )}
-                    </Match>
-                    <Match when={account.session()}>
-                        {(session) => (
-                            <RunScreen
-                                session={session()}
+                        </Match>
+                        <Match when={place() === "free"}>
+                            <Free
+                                overview={account.overview()}
+                                goal={account.prefs().goal}
                                 pi={props.pi}
-                                now={props.now}
-                                goal={aimOf(account.prefs(), 0).at}
-                                dare={dareIn(session())}
-                                furthest={account.overview().learning.furthest}
-                                leaving={leaving()}
+                                onStart={start}
+                                onBack={() => open(null)}
+                            />
+                        </Match>
+                        <Match when={place() === "review"}>
+                            <Review overview={account.overview()} onStart={start} onBack={() => open(null)} />
+                        </Match>
+                        <Match when={place() === "sequence"}>
+                            <Sequence
+                                overview={account.overview()}
+                                pi={props.pi}
+                                onStart={start}
+                                onBack={() => open(null)}
+                            />
+                        </Match>
+                        <Match when={place() === "digits"}>
+                            <Digits
+                                overview={account.overview()}
                                 plans={account.plans()}
-                                onDigit={account.type}
-                                onCheck={account.check}
-                                onTakeBack={account.takeBack}
-                                onEnd={() => void account.end()}
-                                onPeek={account.peek}
-                                // At once, so no digit typed right after it is lost. The panel shows the press as it goes.
-                                onCarryOn={account.carryOn}
+                                pi={props.pi}
+                                onBack={() => open(null)}
                             />
-                        )}
-                    </Match>
-                    <Match when={place() === "dare" && dare()}>
-                        {(challenge) => (
-                            <DareScreen
-                                challenge={challenge()}
-                                onTake={() => enter({ mode: challenge().mode }, true)}
-                                onClose={() => closeDare(true)}
-                                onDrop={isDareNew() ? undefined : () => closeDare(false)}
+                        </Match>
+                        <Match when={place() === "account"}>
+                            <AccountPage
+                                person={member.person}
+                                state={synced()}
+                                unsent={sync?.unsent() ?? 0}
+                                onPrepare={member.prepare}
+                                onSignIn={member.signIn}
+                                onSignOut={member.signOut}
+                                onErase={member.erase}
+                                onTryAgain={() => void sync?.refresh()}
+                                onDownload={download}
+                                onBack={() => open(isNew() ? null : "profile")}
                             />
-                        )}
-                    </Match>
-                    <Match when={place() === "keyboard"}>
-                        <Keyboard onBack={() => open("settings")} />
-                    </Match>
-                    <Match when={place() === "known"}>
-                        <Prep onStart={() => start({ mode: "place" })} onBack={() => open(null)} />
-                    </Match>
-                    <Match when={isRoom()}>
-                        <Room
-                            hard={place() === "mercy"}
-                            overview={account.overview()}
-                            pi={props.pi}
-                            onHeat={setHot}
-                            onStart={(mode) => start({ mode })}
-                            onBack={() => open(null)}
-                        />
-                    </Match>
-                    <Match when={place() === "free"}>
-                        <Free
-                            overview={account.overview()}
-                            goal={account.prefs().goal}
-                            pi={props.pi}
-                            onStart={start}
-                            onBack={() => open(null)}
-                        />
-                    </Match>
-                    <Match when={place() === "review"}>
-                        <Review overview={account.overview()} onStart={start} onBack={() => open(null)} />
-                    </Match>
-                    <Match when={place() === "sequence"}>
-                        <Sequence
-                            overview={account.overview()}
-                            pi={props.pi}
-                            onStart={start}
-                            onBack={() => open(null)}
-                        />
-                    </Match>
-                    <Match when={place() === "digits"}>
-                        <Digits
-                            overview={account.overview()}
-                            plans={account.plans()}
-                            pi={props.pi}
-                            onBack={() => open(null)}
-                        />
-                    </Match>
-                    <Match when={place() === "account"}>
-                        <AccountPage
-                            person={member.person}
-                            state={synced()}
-                            unsent={sync?.unsent() ?? 0}
-                            onPrepare={member.prepare}
-                            onSignIn={member.signIn}
-                            onSignOut={member.signOut}
-                            onErase={member.erase}
-                            onTryAgain={() => void sync?.refresh()}
-                            onDownload={download}
-                            onBack={() => open(isNew() ? null : "profile")}
-                        />
-                    </Match>
-                    <Match when={place() === "invite"}>
-                        <InvitePage
-                            onPrepare={member.prepare}
-                            onSignIn={member.signIn}
-                            onLater={() => open(null)}
-                        />
-                    </Match>
-                    <Match when={place() === "nudge"}>
-                        <NudgePage runs={account.everything().runs} onDone={() => open(null)} />
-                    </Match>
-                    <Match when={lost()} keyed>
-                        {(ended) => (
-                            <LostPage
-                                ended={ended}
-                                longest={account.overview().longest}
-                                onRun={() =>
-                                    void leave(() => {
-                                        batch(() => {
-                                            setLost(null);
-                                            setPlace("room");
-                                        });
-                                    })
+                        </Match>
+                        <Match when={place() === "invite"}>
+                            <InvitePage
+                                onPrepare={member.prepare}
+                                onSignIn={member.signIn}
+                                onLater={() => open(null)}
+                            />
+                        </Match>
+                        <Match when={place() === "nudge"}>
+                            <NudgePage runs={account.everything().runs} onDone={() => open(null)} />
+                        </Match>
+                        <Match when={lost()} keyed>
+                            {(ended) => (
+                                <LostPage
+                                    ended={ended}
+                                    longest={account.overview().longest}
+                                    onRun={() =>
+                                        void leave(() => {
+                                            batch(() => {
+                                                setLost(null);
+                                                setPlace("room");
+                                            });
+                                        })
+                                    }
+                                    onClose={() => void leave(() => setLost(null))}
+                                />
+                            )}
+                        </Match>
+                        <Match when={isNew()}>
+                            <Hello
+                                onStart={() => start({ mode: "learn", chunk: 1, section: 0 })}
+                                onShowKnown={() => open("known")}
+                                onSignIn={
+                                    member.canSignIn && !member.person ? () => open("account") : undefined
                                 }
-                                onClose={() => void leave(() => setLost(null))}
                             />
-                        )}
-                    </Match>
-                    <Match when={isNew()}>
-                        <Hello
-                            onStart={() => start({ mode: "learn", chunk: 1, section: 0 })}
-                            onShowKnown={() => open("known")}
-                            onSignIn={member.canSignIn && !member.person ? () => open("account") : undefined}
-                        />
-                    </Match>
-                </Switch>
-                <ClashSheet
-                    chunk={chunkIn(clashing())}
-                    plans={account.plans()}
-                    clashes={account.clashes()}
-                    pi={props.pi}
-                    onPick={(chunk, plan) => void settleClash(chunk, plan)}
-                    onClose={() => setClashing(null)}
-                />
-                <Chests
-                    account={account}
-                    pi={props.pi}
-                    chests={chests()}
-                    onBusy={setOpening}
-                    onDone={() => setChests(null)}
-                />
-                <Sheet open={deleted()} title="Your account was deleted" onClose={() => setDeleted(false)}>
-                    <p>That was done on another device, so this one starts over.</p>
-                    <Button kind="main" onClick={() => setDeleted(false)}>
-                        OK
-                    </Button>
-                </Sheet>
-            </Sharing.Provider>
+                        </Match>
+                    </Switch>
+                    <ClashSheet
+                        chunk={chunkIn(clashing())}
+                        plans={account.plans()}
+                        clashes={account.clashes()}
+                        pi={props.pi}
+                        onPick={(chunk, plan) => void settleClash(chunk, plan)}
+                        onClose={() => setClashing(null)}
+                    />
+                    <Chests
+                        account={account}
+                        pi={props.pi}
+                        chests={chests()}
+                        onBusy={setOpening}
+                        onDone={() => setChests(null)}
+                    />
+                    <Sheet
+                        open={deleted()}
+                        title="Your account was deleted"
+                        onClose={() => setDeleted(false)}
+                    >
+                        <p>That was done on another device, so this one starts over.</p>
+                        <Button kind="main" onClick={() => setDeleted(false)}>
+                            OK
+                        </Button>
+                    </Sheet>
+                </Sharing.Provider>
+            </Party.Provider>
         </Wearing.Provider>
     );
 }

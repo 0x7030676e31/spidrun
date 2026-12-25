@@ -1,3 +1,4 @@
+import { digitsIn } from "../days/dayLog";
 import { daysDone, goalOn, isLessonDone, reachesGoal } from "../days/goal";
 import { type Streak, streakChests, streakCoins, streakOf } from "../days/streak";
 import { type Learning, learningOf } from "../learning/progress";
@@ -28,6 +29,8 @@ export interface Overview {
         day: DayKey;
         goal: number;
         best: number;
+        /** Typed from memory, once for each time. */
+        digits: number;
         /** What was done of the two that keep the streak. */
         reached: boolean;
         lesson: boolean;
@@ -90,10 +93,12 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
     let xp = 0;
     let coins = 0;
     let bestToday = 0;
+    let digitsToday = 0;
 
     for (const run of runs) {
         xp += run.xp;
         coins += run.coins;
+        digitsToday += run.day === today ? digitsIn(run) : 0;
 
         if (isRanked(run.mode)) {
             best[run.mode] = Math.max(best[run.mode], run.to);
@@ -140,6 +145,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
             day: today,
             goal: goalOn(runs, today),
             best: bestToday,
+            digits: digitsToday,
             reached: runs.some((run) => run.day === today && reachesGoal(run)),
             lesson: runs.some((run) => run.day === today && isLessonDone(run)),
             done: done.has(today),

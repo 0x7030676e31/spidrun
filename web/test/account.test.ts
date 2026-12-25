@@ -526,6 +526,7 @@ test("the day moving on changes today and keeps the rest", async () => {
         day,
         goal: 10,
         best: 0,
+        digits: 0,
         reached: false,
         lesson: false,
         done: false,

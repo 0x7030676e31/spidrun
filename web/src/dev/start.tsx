@@ -34,6 +34,7 @@ const DARE = "spidrun:dare";
 const INTROS = "spidrun:intros";
 /** What was chosen for the last shared picture. */
 const PICTURE = "spidrun:share";
+const PIE = "spidrun:pie";
 /** Until the first screen has come in. */
 const SETTLE = 450;
 
@@ -181,6 +182,7 @@ export async function startDev(now: number): Promise<Dev> {
     if (player !== null && asked !== null) {
         await writeRecord(player, { ...scene, account }, now);
         localStorage.removeItem(PICTURE);
+        localStorage.removeItem(PIE);
 
         if (scene?.picture) {
             localStorage.setItem(PICTURE, JSON.stringify({ look: scene.picture }));

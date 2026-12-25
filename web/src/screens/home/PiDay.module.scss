@@ -1,24 +1,19 @@
 @use "../../styles/mixins" as *;
 
 .party {
-    --hill: 206px;
+    --rho: 124px;
 
     position: relative;
     isolation: isolate;
     display: grid;
     justify-items: center;
     overflow: hidden;
-    padding: 98px 20px 20px;
+    // The bunting is as high as the card is wide.
+    padding: 11.5% 20px 18px;
     border-radius: 22px;
-    background: radial-gradient(120% 90% at 50% 62%, #5a2468, #2a1238 70%);
+    background: radial-gradient(110% 90% at 50% 45%, #64287a, #2f1540 75%);
     color: #fff;
     text-align: center;
-
-    > svg {
-        width: 116px;
-        margin-bottom: 10px;
-        overflow: visible;
-    }
 
     h1 {
         font-size: min(1.75rem, 8.4vw);
@@ -27,35 +22,73 @@
     }
 
     p {
-        max-width: 22em;
+        max-width: 19em;
+        min-height: 2lh;
         margin-top: 4px;
-        color: #dcc3e6;
+        color: #e6d2ee;
         text-wrap: balance;
     }
 
     @media (max-width: 350px) {
-        --hill: 180px;
-
-        padding-top: 88px;
-
-        > svg {
-            width: 100px;
-        }
+        --rho: 108px;
     }
 }
 
-.arcs {
+// Quiet, so that Rho and the words stay in front of it.
+.rings {
     position: absolute;
     z-index: -1;
-    inset: 0 0 auto;
-    height: calc(var(--hill) + 6px);
-    overflow: hidden;
-    mask-image: linear-gradient(#000 78%, transparent);
+    top: calc(var(--rho) * 0.58);
+    left: 50%;
+    opacity: 0.13;
 
     canvas {
         position: absolute;
-        top: var(--hill);
-        left: 50%;
+    }
+}
+
+.bunting {
+    position: absolute;
+    top: -2px;
+    left: 0;
+    width: 100%;
+
+    path[style] {
+        animation: unfurl 380ms var(--ease-settle) backwards;
+    }
+}
+
+@keyframes unfurl {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+// Rho sits behind his pie.
+.scene {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    margin-bottom: 8px;
+
+    > svg {
+        grid-area: 1 / 1;
+        overflow: visible;
+    }
+
+    > [data-mood] {
+        width: var(--rho);
+    }
+
+    > :last-child {
+        position: relative;
+        width: calc(var(--rho) * 1.42);
+        margin-top: calc(var(--rho) * 0.68);
+    }
+
+    [data-slice] {
+        transform-box: fill-box;
+        transform-origin: center;
     }
 }
 
@@ -74,5 +107,15 @@
         font-style: normal;
         font-weight: 800;
         opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bunting path[style] {
+        animation: none;
+    }
+
+    .scene [data-gone] {
+        display: none;
     }
 }

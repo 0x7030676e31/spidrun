@@ -64,17 +64,6 @@ function greeting({ fresh, today, streak, forgiven }: Overview): { title: string
         : { title: "Start a streak", text: `${ways} is enough.` };
 }
 
-function partyGreeting(overview: Overview): { title: string; text: string } {
-    const { text } = greeting(overview);
-
-    return {
-        title: "Happy Pi Day!",
-        text: overview.today.done
-            ? text
-            : `It's 3.14 today. ${overview.fresh ? "A good day to start." : text}`,
-    };
-}
-
 function rankedWords({ today }: Overview): string {
     if (today.reached) {
         return `Goal reached, best today ${count(today.best)}`;
@@ -135,7 +124,7 @@ export function Today(props: TodayProps) {
                     </section>
                 }
             >
-                <PiDay {...partyGreeting(me())} pi={props.pi} />
+                <PiDay day={me().today.day} digits={me().today.digits} isFresh={me().fresh} pi={props.pi} />
             </Show>
             <Show when={isReviewFirst() && due()}>{(review) => reviewCard(review())}</Show>
             <Card

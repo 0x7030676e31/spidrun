@@ -257,6 +257,12 @@ export const PLAYERS = {
         mercy: [88, 141],
         today: 412,
     }),
+    snack: player("A month in, a short run today", {
+        learned: 17,
+        sections: 3,
+        ranked: MONTH,
+        today: 141,
+    }),
     year: { name: "More than a year in", runs: longRuns },
     medals: medalist(
         "Every medal",

@@ -3,12 +3,12 @@ import type { PiDigits, Worn } from "@spidrun/core";
 import { blend, css, rgbOf, WHITE } from "../../lib/color";
 import { heatOf } from "../../lib/heat";
 import { engrave, fontsReady, pictureOf } from "../../lib/picture";
-import { PARTY_INKS } from "../../lib/piDay";
+import { Bunting } from "../../ui/Bunting";
 import { Gem } from "../../ui/Gem";
 import { Medal } from "../../ui/Medal";
-import { rhoArt } from "../../ui/rhoArt";
+import { type Costume, rhoArt } from "../../ui/rhoArt";
 import { type Plate, plateIn, plateOn, type ShareLook, skyOf } from "../../ui/shop/shareLooks";
-import { costumeOf } from "../../ui/wearArt";
+import { costumeOf, PARTY_HAT } from "../../ui/wearArt";
 import { LAYERS } from "../streak/flame";
 import type { Art, Card } from "./card";
 
@@ -16,6 +16,8 @@ export const WIDE = 1080;
 /** Room for one line of text. */
 export const STRIP = 96;
 const SMALLEST = 26;
+/** How high the flags of Pi Day are over the whole width. */
+const BUNTING = 150;
 /** Of each other, so a line of digits is never crowded. */
 const ROW = 1.62;
 const [ROOMY, TIGHT] = [30, 9];
@@ -209,7 +211,7 @@ function ringsOf(card: Card, isTall: boolean, pi: PiDigits): Rings {
         places = placesFor(pitch);
     }
 
-    const weak = card.isParty ? (card.lit === null ? 0.7 : 0.35) : card.lit === null ? 0.2 : 0.13;
+    const weak = card.lit === null ? 0.2 : 0.13;
 
     for (const g of [on, off]) {
         g.fillStyle = "#fff";
@@ -220,10 +222,6 @@ function ringsOf(card: Card, isTall: boolean, pi: PiDigits): Rings {
 
     for (const [i, { sin, cos, x, y }] of places.entries()) {
         const g = i < reached ? on : off;
-
-        if (card.isParty) {
-            g.fillStyle = PARTY_INKS[i % PARTY_INKS.length] ?? "#fff";
-        }
 
         g.setTransform(cos, sin, -sin, cos, x, y);
         g.fillText(String(pi.at((i % pi.length) + 1)), 0, 0);
@@ -274,7 +272,7 @@ async function drawArt(
     art: Art,
     y: number,
     radius: number,
-    worn: Worn,
+    costume: Costume,
 ): Promise<void> {
     const size = radius * 2.24;
     const gem = radius * 1.66;
@@ -314,7 +312,7 @@ async function drawArt(
             // A balloon he holds up needs room above him.
             const unit = size / 120;
             const picture = await pictureOf(
-                () => <svg viewBox="-24 -42 168 168" innerHTML={rhoArt(art.mood, costumeOf(worn))} />,
+                () => <svg viewBox="-24 -42 168 168" innerHTML={rhoArt(art.mood, costume)} />,
                 1100,
             );
             g.drawImage(picture, WIDE / 2 - 84 * unit, y - 102 * unit, 168 * unit, 168 * unit);
@@ -423,8 +421,8 @@ export function painter(pi: PiDigits, worn: Worn) {
 
         if (card.lit !== null) {
             const shade = behind ? rgbOf(behind.ink) : WHITE;
-            g.globalAlpha = card.isParty ? 1 : 0.8;
-            g.drawImage(card.isParty ? lit : tinted(lit, css(blend(ink, shade, 0.35))), 0, 0);
+            g.globalAlpha = 0.8;
+            g.drawImage(tinted(lit, css(blend(ink, shade, 0.35))), 0, 0);
             g.globalAlpha = 1;
         }
 
@@ -436,8 +434,15 @@ export function painter(pi: PiDigits, worn: Worn) {
             g.restore();
         }
 
+        if (card.isParty) {
+            g.drawImage(await pictureOf(() => <Bunting />, WIDE, BUNTING), 0, 0, WIDE, BUNTING);
+        }
+
         drawPlate(g, plateOf(card), floor, end);
-        await drawArt(g, card.art, middle, radius, worn);
+        await drawArt(g, card.art, middle, radius, {
+            ...costumeOf(worn),
+            ...(card.isParty ? PARTY_HAT : {}),
+        });
         write(g, card.big, big, bigWords(card, scale));
 
         return canvas;

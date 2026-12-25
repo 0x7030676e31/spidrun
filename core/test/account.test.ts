@@ -136,7 +136,15 @@ describe("the overview", () => {
             fresh: true,
             best: { ranked: 0, mercy: 0 },
             recent: { ranked: [], mercy: [] },
-            today: { day: "2026-12-22", goal: 10, best: 0, reached: false, lesson: false, done: false },
+            today: {
+                day: "2026-12-22",
+                goal: 10,
+                best: 0,
+                digits: 0,
+                reached: false,
+                lesson: false,
+                done: false,
+            },
             streak: 0,
         });
     });

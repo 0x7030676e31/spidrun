@@ -6,6 +6,7 @@ export * from "./account/run";
 export * from "./days/ahead";
 export * from "./days/dayLog";
 export * from "./days/goal";
+export * from "./days/pie";
 export * from "./days/streak";
 export * from "./learning/plan";
 export * from "./learning/progress";

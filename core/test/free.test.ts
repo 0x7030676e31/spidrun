@@ -45,7 +45,7 @@ test("slips never end it and it sets no record", () => {
     const { run, before, after } = finishSession(HISTORY, endSession(s, 60_000), WHEN) ?? {};
     expect(run).toMatchObject({ mode: "practice", to: 20, goal: null, xp: 2000 });
     expect(after?.best).toEqual(before?.best);
-    expect(after?.today).toEqual(before?.today);
+    expect(after?.today).toEqual({ ...before?.today, digits: 20 });
     expect(after?.streak).toBe(0);
 });
 

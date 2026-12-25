@@ -10,17 +10,19 @@ import { costumeOf } from "./wearArt";
 /** What the player picked to wear, for every Rho and every keypad under it. */
 export const Wearing = createContext<Accessor<Worn>>(() => FIRST_WORN);
 
+/** What everyone has on for a day, over what they picked. */
+export const Party = createContext<Accessor<Costume>>(() => ({}));
+
 /** Rho, the bear. Always decoration: what he feels is also said in words next to him. */
 export function Rho(props: {
     mood: RhoMood;
-    /** Instead of what he has on. */
+    /** Instead of what he has on, to show what it looks like. */
     worn?: Worn;
-    /** Over what he has on. */
-    costume?: Costume;
     class?: string;
 }) {
     let rho!: SVGSVGElement;
     const wearing = useContext(Wearing);
+    const party = useContext(Party);
 
     onMount(() => {
         let next: ReturnType<typeof setTimeout>;
@@ -48,7 +50,10 @@ export function Rho(props: {
             viewBox="0 0 120 120"
             aria-hidden="true"
             data-mood={props.mood}
-            innerHTML={rhoArt(props.mood, { ...costumeOf(props.worn ?? wearing()), ...props.costume })}
+            innerHTML={rhoArt(
+                props.mood,
+                props.worn ? costumeOf(props.worn) : { ...costumeOf(wearing()), ...party() },
+            )}
         />
     );
 }
