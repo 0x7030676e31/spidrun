@@ -17,25 +17,14 @@ export const LAYERS = [
     "M100 227C68 227 47 205 47 174C47 153 59 140 73 129C86 119 94 107 99 93C101 88 105 88 107 93C112 109 124 118 135 129C147 141 153 156 153 174C153 205 132 227 100 227Z",
 ] as const;
 const CORE = 2;
+/** How much each of them sways. */
+const STRENGTH = [1, 0.9, 0.75] as const;
 const POINTS = 120;
 /** By then nothing is left of how it caught, in seconds. */
 const SETTLED = 3;
 
-/** How a flame goes out, from the first gust: how tall and wide it still is at each second. */
-const GOING = [
-    [0, 1, 1],
-    [0.2, 0.76, 1.06],
-    [0.44, 0.95, 0.96],
-    [0.7, 0.52, 0.8],
-    [0.92, 0.62, 0.66],
-    [1.3, 0.2, 0.26],
-    [1.48, 0.27, 0.24],
-    [1.74, 0, 0.08],
-] as const;
-/** When nothing burns any more and it begins to smoke. */
-const OUT = 1.7;
-/** All of it, with the last of the smoke, in seconds. */
-export const GONE = 3.6;
+/** How long it takes to fall asleep, in seconds. */
+export const ASLEEP = 2;
 
 /** From 0 to 1 while `s` goes from `a` to `b`, soft at both ends. */
 export function ease(s: number, a: number, b: number): number {
@@ -49,20 +38,6 @@ export function overshoot(s: number, a: number, b: number): number {
     const k = max(0, min(1, (s - a) / (b - a))) - 1;
 
     return 1 + 2.7 * k ** 3 + 1.7 * k ** 2;
-}
-
-/** Where it is at `s`, soft at every step on the way. */
-function goingAt(s: number): [tall: number, width: number] {
-    const next = GOING.findIndex(([at]) => at > s);
-    const [from, to] = [GOING[next - 1], GOING[next]];
-
-    if (!from || !to) {
-        return [0, 0];
-    }
-
-    const k = ease(s, from[0], to[0]);
-
-    return [from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k];
 }
 
 const spring = (s: number): number => (s <= 0 ? 0 : 1 - exp(-5.2 * s) * cos(9.5 * s));
@@ -113,33 +88,13 @@ function stamp(digit: string, size: number, ink: string, edge?: string): HTMLCan
     return canvas;
 }
 
-/** A round cloud that is thickest in its middle. */
-function cloud(ink: string): HTMLCanvasElement {
-    const canvas = document.createElement("canvas");
-    const g = canvas.getContext("2d");
-    canvas.width = canvas.height = 64;
-
-    if (g) {
-        const shade = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-        shade.addColorStop(0, "#000");
-        shade.addColorStop(1, "#0000");
-        g.fillStyle = shade;
-        g.fillRect(0, 0, 64, 64);
-        g.globalCompositeOperation = "source-in";
-        g.fillStyle = ink;
-        g.fillRect(0, 0, 64, 64);
-    }
-
-    return canvas;
-}
-
 export interface Flame {
     /** Draws it `s` seconds in. */
     draw(s: number): void;
     /** Draws it as it burns long after that, `s` seconds on. */
     burn(s: number): void;
-    /** Draws it as it goes out, `age` seconds from the first gust and `s` seconds into `burn`. Returns how much light it still gives. */
-    die(s: number, age: number): number;
+    /** Draws it as it falls asleep, `age` seconds in and `s` seconds into `burn`. Returns how much light it still gives. */
+    sleep(s: number, age: number): number;
     /** Draws it gray, before anything has come to it. */
     cold(): void;
     /** When it catches, in seconds. */
@@ -162,7 +117,7 @@ export function flame(
     const g = canvas.getContext("2d");
 
     if (!g) {
-        return { draw() {}, burn() {}, die: () => 0, cold() {}, lit: 0, power };
+        return { draw() {}, burn() {}, sleep: () => 0, cold() {}, lit: 0, power };
     }
 
     const sharp = min(2, devicePixelRatio || 1);
@@ -283,14 +238,6 @@ export function flame(
         color: heat.sparks[i % 3 === 0 ? 0 : 1],
     }));
 
-    const puffs = Array.from({ length: 7 }, (_, i) => ({
-        late: i * 0.11,
-        drift: (i % 2 === 1 ? 1 : -1) * between(4, 24),
-        r: between(20, 32),
-        life: between(0.9, 1.2),
-    }));
-    const smoke = cloud(ember);
-
     const gather = (s: number): void => {
         for (const one of digits) {
             const shown = ease(s, one.born, one.born + 0.6);
@@ -367,21 +314,24 @@ export function flame(
         }
     };
 
+    const drawEmbers = (s: number, there: number): void => {
+        for (const [i, { x, r, life, color }] of embers.entries()) {
+            const k = (s / life + i / embers.length) % 1;
+            dot(
+                100 + x * (1 - 0.3 * k) + 9 * sin(k * 6 + i),
+                120 - 150 * k,
+                r * (1 - 0.5 * k),
+                color,
+                there * sin(PI * k),
+            );
+        }
+    };
+
     const drawLit = (s: number, age: number): void => {
         const live = ease(age, 0, 0.5);
 
         if (!isCalm()) {
-            for (const [i, { x, r, life, color }] of embers.entries()) {
-                const k = (s / life + i / embers.length) % 1;
-                dot(
-                    100 + x * (1 - 0.3 * k) + 9 * sin(k * 6 + i),
-                    120 - 150 * k,
-                    r * (1 - 0.5 * k),
-                    color,
-                    live * sin(PI * k),
-                );
-            }
-
+            drawEmbers(s, live);
             drawRing(age);
 
             if (power > 0.5) {
@@ -391,7 +341,7 @@ export function flame(
 
         g.globalAlpha = 1;
 
-        for (const [i, strength] of [1, 0.9, 0.75].entries()) {
+        for (const [i, strength] of STRENGTH.entries()) {
             const t = age - i * 0.05;
             const up = spring(t);
             const tall = 1 + 1.7 * (1 + 0.6 * power) * (up - 1);
@@ -424,59 +374,26 @@ export function flame(
         }
     };
 
-    /** Soft puffs that rise off the tip, drift apart and thin out. */
-    const drawSmoke = (age: number): void => {
-        for (const { late, drift, r, life } of puffs) {
-            const k = (age - OUT - late) / life;
+    /** It moves slower and less while its colors leave, and the gray flame that was behind it is left. */
+    const drawAsleep = (s: number, age: number): number => {
+        const k = min(1, age / ASLEEP);
+        const left = 1 - ease(k, 0, 1);
+        // The time of its waves slows down with it, from exactly where it was.
+        const wave = s - age + ASLEEP * (k - k ** 3 + k ** 4 / 2);
 
-            if (k > 0 && k < 1) {
-                const high = 1 - (1 - k) ** 1.8;
-                const wide = 2 * r * (0.35 + 0.65 * high);
-                g.globalAlpha = 0.6 * ease(k, 0, 0.18) * (1 - k);
-                g.drawImage(
-                    smoke,
-                    118 + drift * high + 5 * sin(5 * k + drift) - wide / 2,
-                    8 - 56 * high - wide / 2,
-                    wide,
-                    wide,
-                );
-            }
-        }
-    };
-
-    /** It shrinks into its foot, and the gray flame that was behind it all along is left. */
-    const drawDying = (s: number, age: number): number => {
-        const [tall, width] = goingAt(age);
-
-        g.globalAlpha = ease(age, 0.15, 0.7);
-        layer(0, ash, {});
+        g.globalAlpha = ease(k, 0, 0.3);
+        layer(0, ash, { s: wave, sway: left });
         g.globalAlpha *= 0.35;
-        layer(CORE, ember, {});
-        g.globalAlpha = 1;
+        layer(CORE, ember, { s: wave - CORE * 0.1, sway: left * (STRENGTH[CORE] ?? 1) });
 
-        for (const [i, strength] of [1, 0.9, 0.75].entries()) {
-            if (tall > 0.02) {
-                layer(i, paint[i] ?? hot, {
-                    s: s - i * 0.1,
-                    sway: strength * (1 + 0.8 * ease(age, 0, 0.2) - 0.8 * ease(age, 0.8, 1.3)),
-                    width,
-                    tall,
-                });
-            }
+        drawEmbers(s, 1 - ease(k, 0, 0.6));
+        g.globalAlpha = left;
+
+        for (const [i, strength] of STRENGTH.entries()) {
+            layer(i, paint[i] ?? hot, { s: wave - i * 0.1, sway: left * strength });
         }
 
-        // The last sparks.
-        for (const [i, { x, r, life, color }] of embers.entries()) {
-            const k = (age - 0.8 - i * 0.07) / (0.4 * life);
-
-            if (k > 0 && k < 1) {
-                dot(100 + 0.7 * x * k + 9 * sin(k * 6 + i), 190 - 130 * k, r * (1 - k), color, 1 - k * k);
-            }
-        }
-
-        drawSmoke(age);
-
-        return min(1, tall * (0.7 + 0.3 * width));
+        return left;
     };
 
     const wipe = (): void => {
@@ -494,10 +411,10 @@ export function flame(
             drawLit(s, SETTLED + s);
         },
 
-        die(s, age) {
+        sleep(s, age) {
             wipe();
 
-            const light = drawDying(SETTLED + s, age);
+            const light = drawAsleep(s, age);
             g.globalAlpha = 1;
 
             return light;

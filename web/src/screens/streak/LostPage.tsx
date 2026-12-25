@@ -7,7 +7,7 @@ import { comeIn } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { Button } from "../../ui/Button";
 import { onResultKeys } from "../result/keys";
-import { flame, GONE } from "./flame";
+import { ASLEEP, flame } from "./flame";
 import hearth from "./Hearth.module.scss";
 import styles from "./LostPage.module.scss";
 
@@ -47,7 +47,7 @@ export function LostPage(props: LostPageProps) {
     };
 
     onMount(async () => {
-        const { burn, die, power } = flame(canvas, heat, days);
+        const { burn, sleep, power } = flame(canvas, heat, days);
         const shine = (light: number): void => {
             glow.style.opacity = String((0.55 + 0.25 * power) * light);
             page.style.setProperty("--light", String(light));
@@ -58,7 +58,7 @@ export function LostPage(props: LostPageProps) {
         comeIn(canvas, 0, "scale(0.94)", 360);
         void say();
         await show.move(BURNS, (k) => burn((k * BURNS) / 1000));
-        await show.move(1000 * GONE, (k) => shine(die(BURNS / 1000 + k * GONE, k * GONE)));
+        await show.move(1000 * ASLEEP, (k) => shine(sleep(BURNS / 1000 + k * ASLEEP, k * ASLEEP)));
     });
 
     onResultKeys(
