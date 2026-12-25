@@ -4,8 +4,9 @@ import { For, type JSX, Match, Show, Switch, useContext } from "solid-js";
 import { Rho, Wearing } from "../../ui/Rho";
 import { Glyphs } from "../../ui/shop/Glyphs";
 import { keyColors, oneKey } from "../../ui/shop/keyLooks";
+import { pathIcon } from "../../ui/shop/pathIcons";
 import { sceneryOf } from "../../ui/shop/pathLooks";
-import { shareLook } from "../../ui/shop/shareLooks";
+import { panelBehind, shareLook } from "../../ui/shop/shareLooks";
 import { ChunkFace } from "../learn/Node";
 import styles from "./WearArt.module.scss";
 
@@ -28,17 +29,26 @@ export function KeysArt(props: { item: ItemId | null; shape: ItemId | null; rows
     );
 }
 
-/** The ground of a shared picture, with whatever stands on it. */
-export function ShareArt(props: { item: ItemId | null; children: JSX.Element }) {
-    const look = () => shareLook(props.item);
+/** A small shared picture: what stands on its panel, and the words on it. */
+export function ShareArt(props: { item: ItemId | null; children?: JSX.Element; words: JSX.Element }) {
+    const colors = () => {
+        const look = shareLook(props.item);
+        const panel = look && panelBehind(look);
+
+        return look && panel
+            ? {
+                  "--picture": `url(${look.file})`,
+                  "--ink": look.ink,
+                  "--panel": panel.face,
+                  "--edge": panel.edge,
+              }
+            : {};
+    };
 
     return (
-        <span
-            class={styles.share}
-            style={{ "--picture": look() ? `url(${look()?.file})` : "none", "--ink": look()?.ink ?? "#fff" }}
-            aria-hidden="true"
-        >
-            {props.children}
+        <span class={styles.share} style={colors()} aria-hidden="true">
+            <span class={styles.stage}>{props.children}</span>
+            <span class={styles.words}>{props.words}</span>
         </span>
     );
 }
@@ -62,10 +72,15 @@ export function WearArt(props: { item: ItemId }) {
                 </span>
             </Match>
             <Match when={slot() === "path"}>
-                <span class={styles.scenery} style={sceneryOf(props.item)} aria-hidden="true" />
+                <svg
+                    class={styles.view}
+                    viewBox="0 0 120 80"
+                    aria-hidden="true"
+                    innerHTML={pathIcon(props.item)}
+                />
             </Match>
             <Match when={slot() === "share"}>
-                <ShareArt item={props.item}>π</ShareArt>
+                <ShareArt item={props.item} words="π" />
             </Match>
         </Switch>
     );
@@ -96,10 +111,16 @@ export function InUse(props: { slot: Slot; worn: Worn }) {
                 </span>
             </Match>
             <Match when={props.slot === "share"}>
-                <ShareArt item={props.worn.share}>
+                <ShareArt
+                    item={props.worn.share}
+                    words={
+                        <>
+                            <b>1,612</b>
+                            <small>digits of pi</small>
+                        </>
+                    }
+                >
                     <Rho mood="proud" worn={props.worn} />
-                    <b>1,612</b>
-                    <small>digits of pi</small>
                 </ShareArt>
             </Match>
         </Switch>

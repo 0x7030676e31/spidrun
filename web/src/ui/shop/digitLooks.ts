@@ -118,6 +118,107 @@ const TUBE_FIT: Readonly<Record<number, string>> = {
     9: "translate(-0.15 0.189) scale(1 1.009)",
 };
 
+/** Rows from top to bottom, in places 0 to 4. */
+const dotted = (rows: string, draw: (x: number, y: number) => string): string =>
+    rows
+        .split("/")
+        .flatMap((row, y) => [...row].map((place, x) => (place === "#" ? draw(x, y) : "")))
+        .join("");
+
+const PIXELS: readonly string[] = [
+    ".###./##.##/##.##/##.##/##.##/##.##/##.##/.###.",
+    "..##./.###./..##./..##./..##./..##./..##./.####",
+    ".###./##.##/...##/..##./.##../##.../##.../#####",
+    "####./...##/...##/.###./...##/...##/...##/####.",
+    "...##/..###/.####/##.##/##.##/#####/...##/...##",
+    "#####/##.../##.../####./...##/...##/##.##/.###.",
+    "..###/.##../##.../####./##.##/##.##/##.##/.###.",
+    "#####/...##/..##./..##./.##../.##../.##../.##..",
+    ".###./##.##/##.##/.###./##.##/##.##/##.##/.###.",
+    ".###./##.##/##.##/##.##/.####/...##/..##./###..",
+];
+
+const STITCHES: readonly string[] = [
+    ".###./##.##/#...#/#...#/#...#/#...#/#...#/##.##/.###.",
+    "..#../.##../#.#../..#../..#../..#../..#../..#../#####",
+    ".###./#...#/....#/....#/..##./.#.../#..../#..../#####",
+    "####./....#/....#/...#./.##../...#./....#/#...#/.###.",
+    "...#./..##./.#.#./#..#./#..#./#####/...#./...#./...#.",
+    "#####/#..../#..../####./....#/....#/....#/#...#/.###.",
+    "..##./.#.../#..../#..../####./#...#/#...#/#...#/.###.",
+    "#####/....#/...#./...#./..#../..#../.#.../.#.../.#...",
+    ".###./#...#/#...#/.#.#./..#../.#.#./#...#/#...#/.###.",
+    ".###./#...#/#...#/#...#/.####/....#/....#/...#./.##..",
+];
+
+/** The way each strip of paper goes. */
+const STRIPS: readonly string[] = [
+    "M18 20H42V68H18Z",
+    "M18 31L31 20V68M18 68H44",
+    "M15 20H45V42L15 60V68H45",
+    "M15 20H45V68H15M28 43H45",
+    "M38 68V20L14 51H48",
+    "M45 20H16V43H43V68H15",
+    "M43 20H18V68H44V44H18",
+    "M14 20H46L25 68",
+    "M16 20H44V68H16ZM16 43H44",
+    "M44 44H16V20H44V68H19",
+];
+
+/** The balloon, the light on it, and how far across its knot is. */
+const BALLOONS: readonly (readonly [body: string, light: string, knot: number])[] = [
+    [
+        "M30 12C13 12 7 26 8 45C7 65 15 73 26 73L30 70L34 73C48 72 53 60 52 43C53 24 46 12 30 12ZM30 27C35 27 36 34 36 44C36 54 35 59 30 59C25 59 24 53 24 44C24 34 25 27 30 27Z",
+        "M17 33Q16 19 29 19",
+        30,
+    ],
+    [
+        "M16 24Q10 30 17 36Q21 39 25 34L25 64Q23 73 31 73L34 70L38 73Q44 72 43 63L43 22Q43 10 32 12Q26 13 16 24Z",
+        "M19 29L33 19V37",
+        34,
+    ],
+    [
+        "M9 27C9 10 38 6 48 18C58 33 45 42 32 52L24 59L44 58Q54 59 52 67L49 70L50 73L17 74Q5 73 8 62C10 51 24 42 34 33Q41 25 33 25Q27 22 24 30Q17 38 9 27Z",
+        "M17 27Q21 16 35 19",
+        48,
+    ],
+    [
+        "M15 14Q39 6 49 21Q56 34 42 42Q58 51 50 65Q39 81 13 70Q5 64 12 58Q16 54 22 58C43 67 43 49 29 50Q18 49 20 42Q20 36 30 36C43 35 41 22 23 27Q10 33 9 23L13 19Z",
+        "M18 21Q34 15 40 24",
+        15,
+    ],
+    [
+        "M30 18Q35 7 44 14Q49 17 47 28L46 46Q56 46 53 55Q52 60 45 60V65Q47 75 37 74L34 71L30 74Q25 72 27 60H15Q4 60 8 48ZM28 45L30 33L21 45Z",
+        "M18 49L35 22",
+        34,
+    ],
+    [
+        "M20 12H45Q54 13 51 22L48 25L42 25H25L24 35C51 28 59 56 47 68Q32 82 12 70Q5 65 11 59Q16 55 23 59C40 68 45 48 27 49Q8 57 8 42L11 21Q11 12 20 12Z",
+        "M20 20H39",
+        18,
+    ],
+    [
+        "M41 12Q55 13 49 24Q46 28 39 26Q25 22 23 39C45 28 58 47 50 63Q44 77 28 74L25 71L21 73Q6 69 8 47C7 25 21 9 41 12ZM29 49Q22 49 24 57Q25 63 31 61Q37 60 36 54Q35 48 29 49Z",
+        "M18 36Q22 20 35 19",
+        25,
+    ],
+    [
+        "M14 12H45Q58 12 52 27L34 65Q34 75 25 74L22 71L19 72Q13 68 18 58L34 27H16Q6 27 7 20L11 17Z",
+        "M17 19H40",
+        23,
+    ],
+    [
+        "M30 12C9 10 3 31 16 42C1 52 7 73 25 74L30 71L35 74C55 72 60 51 44 42C58 30 51 10 30 12ZM30 24Q22 24 24 32Q30 40 36 32Q38 24 30 24ZM30 49Q21 49 23 58Q30 66 37 58Q39 49 30 49Z",
+        "M19 29Q21 18 31 19",
+        30,
+    ],
+    [
+        "M30 12C11 10 3 27 10 42Q16 54 36 47Q35 61 22 60Q9 56 10 66Q11 74 25 74L29 71L33 73C49 67 54 48 51 31Q50 12 30 12ZM30 25Q22 25 23 33Q24 40 31 38Q38 37 36 30Q35 25 30 25Z",
+        "M18 30Q18 18 30 19",
+        29,
+    ],
+];
+
 /** The digits 0 to 9, each inside a 60 by 84 view. All but the tubes take the color of the text around them. */
 export const DIGIT_LOOKS: Record<ItemFor<"digits">, readonly string[]> = {
     "digits-typewriter": printed(TYPEWRITER, INK_CHIPS),
@@ -135,4 +236,30 @@ export const DIGIT_LOOKS: Record<ItemFor<"digits">, readonly string[]> = {
         (d, digit) =>
             `<g transform="${TUBE_FIT[digit] ?? ""}">${tube(d, 10, "#075b72") + tube(d, 7, "#12c5de") + tube(d, 3, "var(--tube)")}</g>`,
     ),
+    "digits-pixel": PIXELS.map(
+        (rows) =>
+            `<path fill="currentColor" d="${dotted(rows, (x, y) => `M${10 + 8 * x} ${12 + 8 * y}h8v8h-8Z`)}"/>`,
+    ),
+    "digits-bubble": BALLOONS.map(([body, light, knot]) => {
+        const shape = `<path d="${body}" fill-rule="evenodd"`;
+
+        return (
+            `${shape} fill="black"/>${shape} fill="currentColor" opacity="0.72"/>` +
+            `${shape} fill="currentColor" transform="translate(0.2 -0.1) scale(0.94 0.96)"/>` +
+            `<path d="${light}" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" opacity="0.65"/>` +
+            `<path d="M${knot - 2} 72l-2 4h8l-2-4Z" fill="currentColor"/>`
+        );
+    }),
+    "digits-stitch": STITCHES.map(
+        (rows) =>
+            `<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="${dotted(
+                rows,
+                (x, y) => `M${11.4 + 8 * x} ${12.4 + 7.25 * y}l5.2 5.2m-5.2 0l5.2-5.2`,
+            )}"/>`,
+    ),
+    "digits-paper": STRIPS.map((d) => {
+        const strip = `<path d="${d}" fill="none" stroke-linejoin="bevel"`;
+
+        return `${strip} stroke="currentColor" stroke-width="16"/>${strip} stroke="black" stroke-width="5" opacity="0.22" transform="translate(0 4)"/>`;
+    }),
 };

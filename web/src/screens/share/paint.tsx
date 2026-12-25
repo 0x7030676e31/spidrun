@@ -1,12 +1,13 @@
 import type { PiDigits, Worn } from "@spidrun/core";
 
-import { blend, css, type Rgb, rgbOf, WHITE } from "../../lib/color";
+import { blend, css, rgbOf, WHITE } from "../../lib/color";
 import { heatOf } from "../../lib/heat";
 import { engrave, fontsReady, pictureOf } from "../../lib/picture";
 import { PARTY_INKS } from "../../lib/piDay";
 import { Gem } from "../../ui/Gem";
 import { Medal } from "../../ui/Medal";
 import { rhoArt } from "../../ui/rhoArt";
+import { panelBehind, type ShareLook } from "../../ui/shop/shareLooks";
 import { costumeOf } from "../../ui/wearArt";
 import { LAYERS } from "../streak/flame";
 import type { Art, Card } from "./card";
@@ -22,6 +23,8 @@ const [ROOMY, TIGHT] = [30, 9];
 const FIRST_RING = 1.27;
 /** How much a drawing has to stand out from its ground for digits to go behind it, of 441 at most. */
 const DRAWN = 80;
+/** The same for land and sea, how thick they are at least, and how far above the panel they can begin, in px. */
+const [LAND, DEEP, HIGHEST] = [24, 10, 240];
 /** Of the panel, in px. */
 const [EDGE, SIDE] = [10, 60];
 
@@ -108,30 +111,47 @@ interface Rings {
     dim: HTMLCanvasElement;
 }
 
-/** Whether something is drawn here on a background from the shop, for a digit of this size. */
+/** Whether a digit of this size would touch something that is drawn on a background from the shop. */
 function drawnOn(
     ground: CanvasRenderingContext2D,
-    color: Rgb,
-    size: number,
-): (x: number, y: number) => boolean {
-    const { width, height } = ground.canvas;
-    const { data } = ground.getImageData(0, 0, width, height);
-    const isDrawn = (x: number, y: number): boolean => {
-        const column = Math.min(width - 1, Math.max(0, Math.round(x)));
-        const row = Math.min(height - 1, Math.max(0, Math.round(y)));
-        const at = 4 * (row * width + column);
+    { ground: hex, hasLand }: ShareLook,
+    floor: number,
+): (x: number, y: number, size: number) => boolean {
+    const { data } = ground.getImageData(0, 0, WIDE, floor);
+    const color = rgbOf(hex);
+    const within = (n: number, end: number): number => Math.min(end - 1, Math.max(0, Math.round(n)));
+    const standsOut = (x: number, y: number): number =>
+        Math.hypot(...color.map((one, i) => one - (data[4 * (y * WIDE + x) + i] ?? 0)));
 
-        return Math.hypot(...color.map((one, i) => one - (data[at + i] ?? 0))) > DRAWN;
-    };
+    /** In each column, where land or sea begins. Digits set behind it. */
+    const horizon = Array.from({ length: WIDE }, (_, x) => {
+        let thick = 0;
+
+        for (let y = floor - HIGHEST; hasLand && y < floor; y++) {
+            thick = standsOut(x, y) > LAND ? thick + 1 : 0;
+
+            if (thick === DEEP) {
+                return y - DEEP;
+            }
+        }
+
+        return floor;
+    });
+
     const corners = [
         [0, 0],
-        [-size, -size],
-        [size, -size],
-        [-size, size],
-        [size, size],
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
     ] as const;
 
-    return (x, y) => corners.some(([right, down]) => isDrawn(x + right, y + down));
+    return (x, y, size) =>
+        corners.some(([right, down]) => {
+            const [column, row] = [within(x + size * right, WIDE), within(y + size * down, floor)];
+
+            return row > (horizon[column] ?? floor) || standsOut(column, row) > DRAWN;
+        });
 }
 
 /**
@@ -164,11 +184,9 @@ function ringsOf(card: Card, isTall: boolean, pi: PiDigits, ground: CanvasRender
     const [dim, off] = sheetOf(WIDE, heightOf(isTall));
     const reached = card.lit ?? 0;
 
-    const placesFor = (pitch: number) => {
-        const isDrawn = card.behind && drawnOn(ground, rgbOf(card.behind.ground), pitch * 0.6);
-
-        return [...ringPlaces(card, isTall, pitch)].filter(({ x, y }) => !isDrawn?.(x, y));
-    };
+    const isDrawn = card.behind && drawnOn(ground, card.behind, placesOf(card, isTall).floor);
+    const placesFor = (pitch: number) =>
+        [...ringPlaces(card, isTall, pitch)].filter(({ x, y }) => !isDrawn?.(x, y, pitch * 0.6));
 
     let pitch = ROOMY;
     let places = placesFor(pitch);
@@ -312,22 +330,8 @@ async function drawBehind(g: CanvasRenderingContext2D, file: string, height: num
     from(high - half / scale, half / scale, height - half, half);
 }
 
-const [BLACK, SNOW]: readonly [Rgb, Rgb] = [
-    [0, 0, 0],
-    [255, 255, 255],
-];
-
-/** Darker than what is above it, or lighter under dark words. */
-function panelOf({ ink, ground, behind }: Card): { face: string; edge: string } {
-    if (behind) {
-        const [paper, words] = [rgbOf(behind.ground), rgbOf(behind.ink)];
-        const face = blend(paper, words[0] + words[1] + words[2] > 380 ? BLACK : SNOW, 0.3);
-
-        return { face: css(face), edge: css(blend(face, words, 0.22)) };
-    }
-
-    return { face: ground, edge: ink };
-}
+const panelOf = ({ ink, ground, behind }: Card): { face: string; edge: string } =>
+    behind ? panelBehind(behind) : { face: ground, edge: ink };
 
 /** Draws the cards of one sheet. Turning thousands of digits is the slow part, so cards of other colors share them. */
 export function painter(pi: PiDigits, worn: Worn) {

@@ -18,6 +18,22 @@ const PATH_LOOKS: Record<ItemFor<"path">, { file: string; color: string }> = {
         file: new URL("../../assets/shop/path-space.webp", import.meta.url).href,
         color: "#191f38",
     },
+    "path-autumn": {
+        file: new URL("../../assets/shop/path-autumn.webp", import.meta.url).href,
+        color: "#322329",
+    },
+    "path-snow": {
+        file: new URL("../../assets/shop/path-snow.webp", import.meta.url).href,
+        color: "#1d3046",
+    },
+    "path-desert": {
+        file: new URL("../../assets/shop/path-desert.webp", import.meta.url).href,
+        color: "#332936",
+    },
+    "path-volcano": {
+        file: new URL("../../assets/shop/path-volcano.webp", import.meta.url).href,
+        color: "#291e25",
+    },
 };
 
 const LOOKS: ReadonlyMap<string | null, { file: string; color: string }> = new Map(

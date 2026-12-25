@@ -52,6 +52,34 @@ const KEYS: Record<Exclude<ItemFor<"keys">, "keys-slate">, KeyLook> = {
         guide: "#44305f",
         guideInk: "#ffffff",
     },
+    "keys-mint": {
+        faces: ["#a9edc8"],
+        edges: ["#52a784"],
+        ink: "#143c31",
+        guide: "#205943",
+        guideInk: "#ffffff",
+    },
+    "keys-lavender": {
+        faces: ["#d5c3f5"],
+        edges: ["#9b7dc4"],
+        ink: "#342448",
+        guide: "#604080",
+        guideInk: "#ffffff",
+    },
+    "keys-ice": {
+        faces: rows("#e1faff", "#bdebf4", "#8dd0e2", "#64b5cf"),
+        edges: rows("#9fcbd5", "#7ab6c6", "#5196af", "#377c99"),
+        ink: "#123343",
+        guide: "#16465d",
+        guideInk: "#ffffff",
+    },
+    "keys-lava": {
+        faces: rows("#8b4b42", "#af4b30", "#cc4c13", "#cf4100"),
+        edges: rows("#532f32", "#713222", "#8a300c", "#993200"),
+        ink: "#ffffff",
+        guide: "#ffcf75",
+        guideInk: "#42220e",
+    },
     "keys-rainbow": {
         faces: [
             "#ff9396",
