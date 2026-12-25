@@ -31,7 +31,7 @@
         background: var(--color, var(--go));
         transform: translateX(calc((var(--share) - 1) * (100% - var(--height)) - var(--gone, 0px)));
         transition:
-            transform 900ms cubic-bezier(0.45, 0, 0.55, 1),
+            transform 600ms cubic-bezier(0.45, 0, 0.55, 1),
             background-color 240ms ease-out;
     }
 
@@ -52,9 +52,9 @@
         }
     }
 
-    // It begins once its page can be seen, and is over soon after.
+    // Only the last bit of it grows, once its page can be seen.
     &[data-opening] i {
-        transition: transform 700ms cubic-bezier(0.33, 1, 0.68, 1) calc(140ms + var(--later, 0ms));
+        transition: transform 380ms cubic-bezier(0.33, 1, 0.68, 1) var(--later);
     }
 
     &[data-pace="quick"] i {
