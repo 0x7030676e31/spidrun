@@ -12,6 +12,16 @@ import styles from "./TopBar.module.scss";
 
 const days = (n: number): string => `${count(n)} ${n === 1 ? "day" : "days"}`;
 
+/** Between two of its things, and between them and the camera, in px at least. */
+const APART = 12;
+
+/** Whether what is on one side of the camera fits there. */
+function hasRoom(side: HTMLElement): boolean {
+    const things = [...side.children].map((one) => one.getBoundingClientRect().width + APART);
+
+    return things.reduce((sum, wide) => sum + wide, 0) <= side.clientWidth;
+}
+
 interface TopBarProps {
     overview: Overview;
     /** What to say on the portrait about the copy in the account, if anything. */
@@ -34,11 +44,12 @@ export function TopBar(props: TopBarProps) {
     const place = (): void => {
         const isUpright = window.innerHeight > window.innerWidth;
         setBeside(cameraGap() !== null && isUpright);
-        setBeside(isBeside() && sides.every((side) => side.scrollWidth <= side.clientWidth));
+        setBeside(isBeside() && sides.every(hasRoom));
     };
 
     onMount(() => {
         window.addEventListener("resize", place);
+        void document.fonts.ready.then(place);
         onCleanup(() => window.removeEventListener("resize", place));
         createEffect(on([cameraGap, () => me().streak, () => me().coins, best], place));
     });

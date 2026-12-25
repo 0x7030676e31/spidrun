@@ -71,7 +71,7 @@ export function Reminders(props: { runs: readonly Run[] }) {
                 <Switch
                     inRows
                     name="Streak reminder"
-                    text={`At ${clockTime("22:00")}, when a streak is about to end`}
+                    text={`At ${clockTime("22:00")}, if it's about to end`}
                     on={isOn(remindsStreak())}
                     onChange={(on) => void turn(setRemindsStreak, on)}
                 />
