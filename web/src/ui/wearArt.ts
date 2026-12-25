@@ -99,11 +99,25 @@ const EYES: Record<Exclude<ItemFor<"eyes">, keyof typeof EYEWEAR>, string> = {
 
 const BOW =
     "M0 0L-13.5-7.5Q-16.5-8.5-16.5-5.5V5.5Q-16.5 8.5-13.5 7.5ZM0 0L13.5-7.5Q16.5-8.5 16.5-5.5V5.5Q16.5 8.5 13.5 7.5Z";
-const CHAIN = "M18 76C27 92 46 94 60 94C74 94 93 92 102 76";
+
+/** Hangs from one side of his body to the other, where the links turn away. */
+const LINKS = Array.from({ length: 15 }, (_, i) => {
+    const turn = Math.PI * (i / 14);
+    const [x, y] = [60 - 39.2 * Math.cos(turn), 76.5 + 17 * Math.sin(turn)];
+    const lean = (Math.atan2(17 * Math.cos(turn), 39.2 * Math.sin(turn)) * 180) / Math.PI;
+    const link = (color: string, width: number, drop: number) =>
+        `<ellipse rx="${(2.2 + 2.2 * Math.sin(turn) ** 0.5).toFixed(2)}" ry="2.8" fill="none" stroke="${color}" stroke-width="${width}" transform="translate(${x.toFixed(2)} ${(y + drop).toFixed(2)}) rotate(${lean.toFixed(1)})"/>`;
+
+    return link("#bb7c12", 2.8, 1) + link("#ffd34f", 1.8, 0);
+}).join("");
 
 const NECK: Record<Exclude<ItemFor<"neck">, keyof typeof NECKWEAR>, string> = {
     bow: `<g transform="translate(60 92.5) scale(0.9)">${raised(BOW, "#e8485c", "#a92c42")}<rect x="-4.4" y="-5" width="8.8" height="10" rx="3" fill="#ff7685"/></g>`,
-    chain: `<g fill="none" stroke-width="4.6"><path d="${CHAIN}" stroke="#c98200"/><path d="${CHAIN}" stroke="#ffd24a" stroke-width="2.8"/></g>${dot(60, 95.4, 8.4, "#c98200")}${dot(60, 94, 8.2, "#ffc62b")}${line("M55.6 91.6Q60 90.8 64.6 91.6M58 91.4L57.4 97.3M62.5 91.4V96.3Q62.6 97.3 63.7 97.1", 1.8, "#a86a00")}`,
+    chain:
+        LINKS +
+        dot(60, 97, 8.5, "#bb7c12") +
+        dot(60, 95, 8.5, "#ffd34f") +
+        line("M55 92H65M57.5 92L57 98M62.5 92V97Q62.5 99 64 98", 1.9, "#8a5600"),
 };
 
 /** The first one is left out: a mood can have a color of its own as long as no other was picked. */
