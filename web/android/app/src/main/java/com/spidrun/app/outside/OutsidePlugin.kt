@@ -15,7 +15,6 @@ import android.util.Base64
 import android.util.SizeF
 import android.widget.RemoteViews
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
@@ -138,24 +137,6 @@ class OutsidePlugin : Plugin() {
     }
 
     /** Whether Android lets the app remind. `ask` is still open to a question. */
-    /** The hole for the camera in the upper edge of an upright screen, in dp. Empty without one. */
-    @PluginMethod
-    fun camera(call: PluginCall) {
-        val found = JSObject()
-
-        // Asked of the screen: the window doesn't know yet while the app starts.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val density = context.resources.displayMetrics.density
-
-            ContextCompat.getDisplayOrDefault(activity).cutout
-                ?.boundingRects
-                ?.firstOrNull { it.top <= 0 && it.width() < it.height() * 3 }
-                ?.let { found.put("left", it.left / density).put("right", it.right / density) }
-        }
-
-        call.resolve(found)
-    }
-
     private fun permission(): String =
         when {
             NotificationManagerCompat.from(context).areNotificationsEnabled() -> "yes"

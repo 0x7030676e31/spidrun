@@ -4,7 +4,6 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar } from "@capacitor/status-bar";
 import { createEffect, createRoot } from "solid-js";
 
-import { findCamera } from "./camera";
 import { openLink } from "./links";
 import { log } from "./log";
 import { theme } from "./settings";
@@ -41,7 +40,6 @@ export function startNative(): void {
     void App.addListener("appUrlOpen", ({ url }) => openLink(url));
     watchDevice(colorBars);
     dressScreen();
-    void findCamera();
     createRoot(() => createEffect(colorBars));
     void SplashScreen.hide();
 }

@@ -4,32 +4,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 64px;
-
-    // The phone's camera is in the middle of it.
-    &[data-beside] {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) var(--camera) minmax(0, 1fr);
-        height: max(64px, env(safe-area-inset-top) + 14px);
-        margin-top: calc(-1 * env(safe-area-inset-top));
-    }
-}
-
-.side {
-    display: contents;
-
-    [data-beside] > & {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        padding-right: 12px;
-    }
-
-    [data-beside] > & + & {
-        grid-column: 3;
-        padding-right: 0;
-        padding-left: 12px;
-    }
+    height: 58px;
 }
 
 .stat {
