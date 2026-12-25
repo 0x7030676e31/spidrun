@@ -24,7 +24,6 @@ import type { SyncWords } from "../../lib/syncWords";
 import type { Person } from "../../sync/identity";
 import { BarsIcon, HomeIcon, MapIcon, TimerIcon } from "../../ui/icons";
 import { TopBar } from "../../ui/TopBar";
-import { SyncLine } from "../account/SyncLine";
 import { Achievements } from "../achievements/Achievements";
 import { type HalfOpen, Inventory } from "../chests/Inventory";
 import { Learn } from "../learn/Learn";
@@ -97,9 +96,8 @@ interface HomeProps extends QuestActions {
     /** A chunk the path goes to and opens, once. */
     visit: number | null;
     onVisit: (chunk: number | null) => void;
-    /** What to tell about the copy in the account, on the portrait or in a line. Null when all is well. */
+    /** What to tell about the copy in the account, on the portrait. Null when all is well. */
     sync: SyncWords | null;
-    syncAt: "face" | "line";
     canSignIn: boolean;
     onTab: (tab: Tab) => void;
     onStart: (activity: Activity) => void;
@@ -161,15 +159,11 @@ export function Home(props: HomeProps) {
             <div class={styles.page}>
                 <TopBar
                     overview={props.overview}
-                    sync={props.syncAt === "face" ? props.sync : null}
+                    sync={props.sync}
                     onStreak={() => props.onOpen("streak")}
                     onCoins={() => props.onOpen("wardrobe")}
                     onBest={() => props.onTab("ranked")}
                     onProfile={() => props.onOpen("profile")}
-                />
-                <SyncLine
-                    words={props.syncAt === "line" ? props.sync : null}
-                    onOpen={() => props.onOpen("account")}
                 />
                 <div ref={content} class={styles.content}>
                     <Switch>

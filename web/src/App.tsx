@@ -22,7 +22,6 @@ import {
 } from "solid-js";
 
 import type { Account } from "./account/account";
-import { isDesign } from "./dev/designs";
 import { type Dare, dareFor, rememberDare } from "./lib/dare";
 import { type IntroId, introFor, meet } from "./lib/intros";
 import { openedChallenge, putChallengeAway } from "./lib/links";
@@ -541,7 +540,6 @@ export function App(props: AppProps) {
                             });
                         }}
                         sync={syncTrouble()}
-                        syncAt={__DEV_UI__ && isDesign("sync", "line") ? "line" : "face"}
                         canSignIn={member.canSignIn}
                         onTab={(next) => {
                             batch(() => {

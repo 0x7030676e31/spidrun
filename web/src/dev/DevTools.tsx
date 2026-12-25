@@ -7,7 +7,7 @@ import { CloseIcon } from "../ui/icons";
 import { openModal } from "../ui/openModal";
 import { stopTyping, type Typing, typeALot, typeAlong } from "./autopilot";
 import styles from "./DevTools.module.scss";
-import { DESIGNS, type DesignId, isDesign, pickDesign } from "./designs";
+import { ALL_DESIGNS, type Design as DesignChoice, designOf, pickDesign } from "./designs";
 import { LOOKS, type LookId, lookOf, pickLook } from "./look";
 import { PLAYERS, type PlayerId } from "./players";
 import { SCENES } from "./scenes";
@@ -23,6 +23,7 @@ interface DevToolsProps {
     player: PlayerId | null;
 }
 
+const designs = Object.entries(ALL_DESIGNS);
 const idsOf = <Id extends string>(all: Readonly<Record<Id, unknown>>): Id[] => Object.keys(all) as Id[];
 
 /** A handle at the edge of the screen and the panel behind it. */
@@ -149,8 +150,10 @@ function Panel(props: DevToolsProps & { onClose: () => void }) {
                         <Chip onPress={() => type({ to: 0, slips: 1 })}>A slip</Chip>
                     </Group>
                 </Show>
-                <h3>Designs</h3>
-                <For each={idsOf(DESIGNS)}>{(id) => <Design id={id} />}</For>
+                <Show when={designs.length > 0}>
+                    <h3>Designs</h3>
+                    <For each={designs}>{([id, design]) => <Design id={id} design={design} />}</For>
+                </Show>
                 <h3>Open a screen</h3>
                 <For each={Object.entries(SCENES)}>
                     {([name, scenes]) => (
@@ -183,15 +186,15 @@ function Panel(props: DevToolsProps & { onClose: () => void }) {
     );
 }
 
-function Design(props: { id: DesignId }) {
+function Design(props: { id: string; design: DesignChoice }) {
     const { id } = props;
-    const { name, options } = DESIGNS[id];
+    const { name, options } = props.design;
 
     return (
         <Group name={name}>
             <For each={Object.entries(options)}>
                 {([option, label]) => (
-                    <Chip on={isDesign(id, option as never)} onPress={() => pickDesign(id, option)}>
+                    <Chip on={designOf(id) === option} onPress={() => pickDesign(id, option)}>
                         {label}
                     </Chip>
                 )}
