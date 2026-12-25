@@ -214,6 +214,8 @@
     max-width: 440px;
     margin: 0 auto;
     padding: 6px 6px 10px 14px;
+    // All three stay in one row, however large the text is.
+    font-size: min(1rem, 4.5vw);
     border: 2px solid var(--line);
     border-radius: 18px;
     background: var(--bg);
@@ -250,6 +252,7 @@
         padding: 0 12px;
         border-radius: 12px;
         color: var(--dim);
+        font-size: inherit;
         font-weight: 900;
     }
 
