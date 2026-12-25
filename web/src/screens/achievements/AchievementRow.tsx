@@ -20,31 +20,32 @@ import { Unfold } from "../../ui/Unfold";
 import { WearArt } from "../wardrobe/WearArt";
 import styles from "./Achievements.module.scss";
 
-function Pay(props: { step: Target }) {
+/** What reaching some steps pays, all of it together. */
+function Pay(props: { steps: readonly Target[] }) {
+    const coins = () => props.steps.reduce((sum, { coins = 0 }) => sum + coins, 0);
+
     return (
         <span class={styles.pay}>
-            <Show when={props.step.coins}>
-                {(coins) => (
-                    <span class={styles.coins}>
-                        <CoinIcon />
-                        {written(coins())}
-                    </span>
-                )}
+            <Show when={coins()}>
+                <span class={styles.coins}>
+                    <CoinIcon />
+                    {written(coins())}
+                </span>
             </Show>
-            <Show when={props.step.chest}>
+            <For each={props.steps.flatMap(({ chest }) => chest ?? [])}>
                 {(tier) => (
-                    <span role="img" aria-label={chestName(tier())}>
-                        <ChestArt tier={tier()} />
+                    <span role="img" aria-label={chestName(tier)}>
+                        <ChestArt tier={tier} />
                     </span>
                 )}
-            </Show>
-            <Show when={props.step.item}>
+            </For>
+            <For each={props.steps.flatMap(({ item }) => item ?? [])}>
                 {(item) => (
-                    <span role="img" aria-label={ITEM_NAMES[item()]}>
-                        <WearArt item={item()} />
+                    <span role="img" aria-label={ITEM_NAMES[item]}>
+                        <WearArt item={item} />
                     </span>
                 )}
-            </Show>
+            </For>
         </span>
     );
 }
@@ -60,23 +61,24 @@ export function AchievementRow(props: {
     const id = () => props.achievement.id;
     const look = () => TRACK_LOOK[id()];
     const due = () => claimable(props.achievement);
-    /** The one to claim, or else the one to reach. Null when all is done. */
-    const step = () => due()[0] ?? nextStep(props.achievement);
+    /** The one to reach. Null when all is done. */
+    const ahead = () => nextStep(props.achievement);
     let next!: HTMLSpanElement;
     let count!: HTMLSpanElement;
 
-    // Claimed: the next target takes the place of the one that was reached.
+    // Claimed: the next target takes the place of what was ready.
     whenChanged(
-        () => step()?.at,
-        () => {
-            comeIn(next, 120, "translateY(10px)", 320);
-            comeIn(count, 0, "translateY(10px)", 320);
+        () => due().length > 0,
+        (isDue) => {
+            if (!isDue) {
+                comeIn(count, 0, "translateY(10px)", 320);
+                comeIn(next, 120, "translateY(10px)", 320);
+            }
         },
     );
 
-    /** How much of the way to a step is behind the player, from 0 to 1. */
-    const wayTo = (one: AchievementStep) =>
-        one.reached ? 1 : one === nextStep(props.achievement) ? stepShare(props.achievement) : 0;
+    const stateOf = (one: AchievementStep) =>
+        one.claimed ? "claimed" : one.reached ? "reached" : one === ahead() ? "next" : undefined;
     const longest = () => Math.max(...props.achievement.steps.map(({ at }) => trackTarget(id(), at).length));
 
     const now = () => {
@@ -98,35 +100,38 @@ export function AchievementRow(props: {
                 <span class={styles.icon} aria-hidden="true">
                     {look().icon()}
                 </span>
-                <b class={styles.name}>{look().name}</b>
-                <span ref={count} class={styles.count}>
-                    <Show when={step()} fallback={<b>{now()}</b>}>
-                        {(target) => (
-                            <Show
-                                when={due().length > 0}
-                                fallback={
-                                    <>
-                                        <b>{now()}</b> / {trackTarget(id(), target().at)}
-                                    </>
-                                }
-                            >
-                                <b>{trackTarget(id(), target().at)}</b> reached
-                            </Show>
-                        )}
-                    </Show>
-                </span>
+                <b class={styles.name}>
+                    {look().name.replace(/\S+$/, "")}
+                    {/* The arrow never goes onto a line of its own. */}
+                    <span class={styles.last}>
+                        {look().name.split(" ").at(-1)}
+                        <span class={styles.more} data-open={open() || undefined} aria-hidden="true">
+                            <NextIcon />
+                        </span>
+                    </span>
+                </b>
                 <Show
                     when={due().length > 0}
                     fallback={
-                        <span class={styles.bar}>
+                        <>
+                            <span ref={count} class={styles.count}>
+                                <b>{now()}</b>
+                                <Show when={ahead()}>{(one) => <> / {trackTarget(id(), one().at)}</>}</Show>
+                            </span>
                             <Bar
                                 share={stepShare(props.achievement)}
                                 color="var(--track-color)"
                                 delay={props.delay}
                             />
-                        </span>
+                            <span ref={next} class={styles.next}>
+                                <Show when={ahead()} fallback="All done">
+                                    {(one) => <Pay steps={[one()]} />}
+                                </Show>
+                            </span>
+                        </>
                     }
                 >
+                    <Pay steps={due()} />
                     <button
                         type="button"
                         class={styles.claim}
@@ -136,14 +141,6 @@ export function AchievementRow(props: {
                         Claim{due().length > 1 ? ` ${due().length}` : ""}
                     </button>
                 </Show>
-                <span ref={next} class={styles.next}>
-                    <Show when={step()} fallback="All done">
-                        {(target) => <Pay step={target()} />}
-                    </Show>
-                </span>
-                <span class={styles.more} data-open={open() || undefined} aria-hidden="true">
-                    <NextIcon />
-                </span>
             </div>
             <Unfold when={open() || null}>
                 {() => (
@@ -153,16 +150,8 @@ export function AchievementRow(props: {
                             <For each={props.achievement.steps}>
                                 {(one, i) => (
                                     <li
-                                        data-state={
-                                            one.claimed
-                                                ? "claimed"
-                                                : one.reached
-                                                  ? "reached"
-                                                  : one === nextStep(props.achievement)
-                                                    ? "next"
-                                                    : undefined
-                                        }
-                                        style={{ "--way": wayTo(one), "--nth": i() }}
+                                        data-state={stateOf(one)}
+                                        style={{ "--share": stepShare(props.achievement), "--nth": i() }}
                                     >
                                         <i class={styles.node}>
                                             <Show when={one.reached}>
@@ -175,7 +164,7 @@ export function AchievementRow(props: {
                                             </Show>
                                         </i>
                                         <b>{trackTarget(id(), one.at)}</b>
-                                        <Pay step={one} />
+                                        <Pay steps={[one]} />
                                     </li>
                                 )}
                             </For>
