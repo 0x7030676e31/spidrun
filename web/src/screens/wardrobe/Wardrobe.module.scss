@@ -12,7 +12,7 @@
 }
 
 .stage {
-    --high: min(200px, 24dvh);
+    --high: min(176px, 21dvh);
 
     display: grid;
     grid-area: stage;
@@ -45,10 +45,9 @@
 }
 
 .kinds {
-    display: grid;
     grid-area: kinds;
-    gap: 6px;
-    padding: 10px var(--side) 12px;
+    min-width: 0;
+    padding: 8px 0 12px;
 }
 
 .rack {
@@ -65,8 +64,8 @@
     display: grid;
     align-content: space-between;
     justify-items: center;
-    min-height: 122px;
-    padding: 10px 4px;
+    min-height: 116px;
+    padding: 9px 4px 7px;
     border: 2px solid var(--line);
     border-radius: 16px;
     background: var(--plate);
@@ -186,7 +185,7 @@
 }
 
 .price {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
@@ -205,8 +204,7 @@
     }
 
     .kinds {
-        gap: 2px;
-        padding-block: 6px 8px;
+        padding-block: 4px 8px;
     }
 
     .deal > div {
@@ -240,7 +238,6 @@
         align-self: center;
     }
 
-    .kinds,
     .rack {
         padding-right: var(--s4);
         padding-left: 0;

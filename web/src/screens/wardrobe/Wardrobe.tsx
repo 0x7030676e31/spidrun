@@ -8,6 +8,7 @@ import {
     type ItemId,
     isReached,
     itemOf,
+    SLOTS,
     type Slot,
     type Worn,
 } from "@spidrun/core";
@@ -25,7 +26,7 @@ import { burst } from "../../ui/burst";
 import { CoinIcon, LockIcon, TickIcon } from "../../ui/icons";
 import { Rho } from "../../ui/Rho";
 import type { RhoMood } from "../../ui/rhoArt";
-import { Segments } from "../../ui/Segments";
+import { Tabs } from "../../ui/Tabs";
 import { PageHead } from "../profile/PageHead";
 import styles from "./Wardrobe.module.scss";
 import { InUse, ON_RHO, WearArt } from "./WearArt";
@@ -33,14 +34,6 @@ import { Wish } from "./Wish";
 
 /** How long Rho is glad about something new, in ms. */
 const GLAD = 1800;
-
-const ROOMS = ["rho", "app"] as const;
-type Room = (typeof ROOMS)[number];
-const ROOM_NAMES: Record<Room, string> = { rho: "Rho", app: "The app" };
-const KINDS: Record<Room, readonly Slot[]> = {
-    rho: ["head", "eyes", "neck", "paw", "band"],
-    app: ["keys", "shape", "digits", "path", "share"],
-};
 
 interface WardrobeProps {
     coins: number;
@@ -296,19 +289,9 @@ export function Wardrobe(props: WardrobeProps) {
                     </Show>
                 </div>
                 <div class={styles.kinds}>
-                    <Segments
-                        title="Whose things"
-                        bare
-                        options={ROOMS}
-                        name={(id) => ROOM_NAMES[id]}
-                        picked={isForRho() ? "rho" : "app"}
-                        onPick={(room) => look(KINDS[room][0] ?? "head")}
-                    />
-                    <Segments
+                    <Tabs
                         title="What to change"
-                        bare
-                        kind="plain"
-                        options={KINDS[isForRho() ? "rho" : "app"]}
+                        options={SLOTS}
                         name={(id) => SLOT_NAMES[id]}
                         picked={slot()}
                         onPick={look}

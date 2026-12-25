@@ -340,7 +340,7 @@ test("something to wear is tried on and bought, stays on, and is still on after 
     await tile(/^Cap, Rho has it on/).waitFor();
     expect(await worn()).not.toBe(bare);
 
-    await page.getByRole("radio", { name: "The app", exact: true }).click();
+    await page.getByRole("radio", { name: "Keys", exact: true }).click();
     await tile(/^Slate keypad, In use/).waitFor();
     await page.getByRole("radio", { name: "Digits", exact: true }).click();
     await tile(/^Neon digits/).click();

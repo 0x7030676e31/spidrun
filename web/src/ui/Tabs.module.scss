@@ -1,0 +1,49 @@
+@use "../styles/mixins" as *;
+
+.tabs {
+    position: relative;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 0 var(--side, 16px);
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    button {
+        flex: none;
+        min-height: 44px;
+        padding: 0 15px;
+        border-radius: 13px;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 900;
+        white-space: nowrap;
+        transition:
+            color 180ms,
+            background-color 180ms,
+            transform var(--t-press) var(--ease);
+
+        @include pressed {
+            opacity: 1;
+            transform: scale(0.94);
+        }
+
+        &:focus-visible {
+            outline-offset: -3px;
+        }
+    }
+
+    [aria-checked="true"] {
+        background: var(--track);
+        color: var(--text);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tabs button {
+        transition: none;
+    }
+}
