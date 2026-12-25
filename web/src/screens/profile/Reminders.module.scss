@@ -1,21 +1,41 @@
+// Under the name of the reminder it belongs to. The field is over all of it and can't be seen: phones draw it in ways of
+// their own.
 .time {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 14px 14px;
+    gap: 14px;
+    padding: 0 14px 12px 70px;
+
+    b {
+        color: var(--dim);
+        font-weight: 800;
+    }
+
+    span {
+        padding: 9px 16px;
+        border-radius: 12px;
+        background: var(--key);
+        box-shadow: 0 3px 0 var(--key-edge);
+        font-size: 1.0625rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
 
     input {
-        height: 48px;
-        padding: 0 14px;
-        border: 2px solid var(--line);
-        border-radius: 13px;
-        background: var(--plate);
-        color: var(--text);
-        color-scheme: inherit;
-        font: inherit;
-        font-size: 1.125rem;
-        font-weight: 900;
-        font-variant-numeric: tabular-nums;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+    }
+
+    &:has(:focus-visible) span {
+        outline: 3px solid var(--link);
+        outline-offset: 2px;
     }
 }
 

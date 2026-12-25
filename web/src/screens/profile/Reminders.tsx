@@ -2,6 +2,7 @@ import type { Run } from "@spidrun/core";
 import { createSignal } from "solid-js";
 
 import { clockTime } from "../../lib/format";
+import { heatOf } from "../../lib/heat";
 import { outside } from "../../outside/plugin";
 import {
     canRemind,
@@ -15,7 +16,9 @@ import {
     setRemindsStreak,
 } from "../../outside/reminders";
 import { Button } from "../../ui/Button";
+import { BellIcon, FlameIcon } from "../../ui/icons";
 import { Switch } from "../../ui/Switch";
+import { Tile } from "../../ui/Tile";
 import { Unfold } from "../../ui/Unfold";
 import styles from "./Reminders.module.scss";
 import rows from "./Rows.module.scss";
@@ -41,29 +44,43 @@ export function Reminders(props: { runs: readonly Run[] }) {
     return (
         <>
             <div class={rows.rows}>
+                <div>
+                    <Switch
+                        inRows
+                        tile={
+                            <Tile color="#1cb0f6">
+                                <BellIcon />
+                            </Tile>
+                        }
+                        name="Every day"
+                        text="Unless you have already played"
+                        on={isOn(remindsDaily())}
+                        onChange={(on) => void turn(setRemindsDaily, on)}
+                    />
+                    <Unfold when={isOn(remindsDaily()) || null}>
+                        {() => (
+                            <label class={styles.time}>
+                                <b>Time</b>
+                                <span aria-hidden="true">{clockTime(remindAt(props.runs))}</span>
+                                <input
+                                    type="time"
+                                    aria-label="Time"
+                                    value={remindAt(props.runs)}
+                                    onChange={({ currentTarget }) =>
+                                        currentTarget.value && setRemindAt(currentTarget.value)
+                                    }
+                                />
+                            </label>
+                        )}
+                    </Unfold>
+                </div>
                 <Switch
                     inRows
-                    name="Every day"
-                    text="Unless you have already played"
-                    on={isOn(remindsDaily())}
-                    onChange={(on) => void turn(setRemindsDaily, on)}
-                />
-                <Unfold when={isOn(remindsDaily()) || null}>
-                    {() => (
-                        <label class={styles.time}>
-                            <b>At</b>
-                            <input
-                                type="time"
-                                value={remindAt(props.runs)}
-                                onChange={({ currentTarget }) =>
-                                    currentTarget.value && setRemindAt(currentTarget.value)
-                                }
-                            />
-                        </label>
-                    )}
-                </Unfold>
-                <Switch
-                    inRows
+                    tile={
+                        <Tile color="#ff8a1f">
+                            <FlameIcon lit={heatOf(1).icon} />
+                        </Tile>
+                    }
                     name="Before a streak ends"
                     text={`At ${clockTime("22:00")}, if the day isn't done`}
                     on={isOn(remindsStreak())}

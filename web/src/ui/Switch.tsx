@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { type JSX, Show } from "solid-js";
 
 import styles from "./Switch.module.scss";
 
@@ -6,6 +6,8 @@ interface SwitchProps {
     name: string;
     /** A line under the name. */
     text?: string;
+    /** In front of the name. */
+    tile?: JSX.Element;
     /** One of several rows that share a frame. */
     inRows?: boolean;
     on: boolean;
@@ -24,7 +26,8 @@ export function Switch(props: SwitchProps) {
             aria-checked={props.on}
             onClick={() => props.onChange(!props.on)}
         >
-            <span>
+            {props.tile}
+            <span class={styles.words}>
                 <b>{props.name}</b>
                 <Show when={props.text}>
                     <small>{props.text}</small>
