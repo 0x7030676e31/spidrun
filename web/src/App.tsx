@@ -3,6 +3,7 @@ import {
     aimOf,
     type Chest,
     type Mode,
+    type Overview,
     type PiDigits,
     type Plan,
     type Quest,
@@ -30,7 +31,7 @@ import { goAway, wait } from "./lib/motion";
 import { type News, newsOf } from "./lib/news";
 import { isNative } from "./lib/platform";
 import { pressSeen } from "./lib/press";
-import { remember } from "./lib/remember";
+import { remember, rememberAs } from "./lib/remember";
 import { saveFile } from "./lib/saveFile";
 import { input, theme } from "./lib/settings";
 import { syncWords } from "./lib/syncWords";
@@ -54,6 +55,7 @@ import { Result } from "./screens/result/Result";
 import { Room } from "./screens/room/Room";
 import { LessonScreen } from "./screens/run/LessonScreen";
 import { RunScreen } from "./screens/run/RunScreen";
+import { LostPage } from "./screens/streak/LostPage";
 import type { Membership } from "./sync/membership";
 import type { Sync, SyncState } from "./sync/sync";
 import { Button } from "./ui/Button";
@@ -65,6 +67,8 @@ const LAST_LOOK = 520;
 const FADE = 130;
 /** Coming back sooner than this doesn't ask the cloud for news again. */
 const FRESH = 60_000;
+/** A streak shorter than this ends without a word. */
+const MISSED_FROM = 3;
 
 /** Which screen the player is on. It outlives the app when signing in starts it again. */
 export interface Where {
@@ -75,6 +79,8 @@ export interface Where {
     chests?: "first" | "all";
     /** The same, for a kind of run to explain. */
     intro?: IntroId;
+    /** And for a streak that ended, however often it was shown. */
+    lost?: boolean;
 }
 
 /** A kind of run being explained. */
@@ -120,6 +126,11 @@ export function App(props: AppProps) {
     const [deleted, setDeleted] = createSignal(props.deleted);
     const [chests, setChests] = createSignal<readonly Chest[] | null>(null);
     const [isOpening, setOpening] = createSignal(false);
+    const [lost, setLost] = createSignal<Overview["ended"]>(null);
+    /** The day that ended the last streak this device showed the end of. */
+    const [mourned, setMourned] = rememberAs("lost", "", (kept) => (typeof kept === "string" ? kept : null));
+    /** Nothing from another device is missing, which could still keep a streak. */
+    const [isCurrent, setCurrent] = createSignal(sync === null);
     const wantsInvite = () =>
         member.canSignIn && member.person === null && !invited() && !account.overview().fresh;
     // Trying again in the background says nothing new.
@@ -306,6 +317,16 @@ export function App(props: AppProps) {
         }
     };
 
+    /** A streak that ended and wasn't shown yet, once the player is on Today with nothing else going on. */
+    const newlyLost = createMemo(() => {
+        const { ended } = account.overview();
+        const isBusy = place() !== null || intro() !== null || showing() || account.session() !== null;
+
+        return ended && ended.days >= MISSED_FROM && ended.day !== mourned() && isCurrent() && !isBusy
+            ? tab() === "today" && ended
+            : null;
+    });
+
     const settle = async (): Promise<void> => {
         const now = ending();
 
@@ -355,7 +376,9 @@ export function App(props: AppProps) {
             return `result: ${kinds.join(", ")}`;
         }
 
-        return session ? `run: ${session.mode}` : (place() ?? (isNew() ? "hello" : tab()));
+        return session
+            ? `run: ${session.mode}`
+            : (place() ?? (lost() ? "lost streak" : isNew() ? "hello" : tab()));
     });
 
     createEffect(() => log("screen", () => `${shown()}${isRed() ? ", red" : ""}`));
@@ -372,6 +395,30 @@ export function App(props: AppProps) {
     });
 
     createEffect(on(account.outcome, () => void settle(), { defer: true }));
+
+    let isFirst = true;
+
+    createEffect(() => {
+        const ended = newlyLost();
+
+        if (ended) {
+            const mourn = (): void => {
+                batch(() => {
+                    setMourned(ended.day);
+                    setLost(ended);
+                });
+            };
+
+            // The app opens with it, or it takes the place of what is there.
+            if (isFirst) {
+                mourn();
+            } else {
+                void leave(mourn);
+            }
+        }
+
+        isFirst = false;
+    });
 
     // The offer says all there is to know about it.
     createEffect(
@@ -430,7 +477,7 @@ export function App(props: AppProps) {
         let looked = props.now();
         const look = (): void => {
             looked = props.now();
-            void sync?.refresh();
+            void sync?.refresh().then(() => setCurrent(sync.state() === "saved"));
         };
         const notice = (): void => {
             if (document.visibilityState === "visible") {
@@ -452,6 +499,10 @@ export function App(props: AppProps) {
 
         if (__DEV_UI__ && where.intro) {
             setIntro({ id: where.intro, begins: null });
+        }
+
+        if (__DEV_UI__ && where.lost) {
+            setLost(account.overview().ended);
         }
 
         look();
@@ -663,6 +714,23 @@ export function App(props: AppProps) {
                         onSignIn={member.signIn}
                         onLater={() => open(null)}
                     />
+                </Match>
+                <Match when={lost()} keyed>
+                    {(ended) => (
+                        <LostPage
+                            ended={ended}
+                            longest={account.overview().longest}
+                            onRun={() =>
+                                void leave(() => {
+                                    batch(() => {
+                                        setLost(null);
+                                        setPlace("room");
+                                    });
+                                })
+                            }
+                            onClose={() => void leave(() => setLost(null))}
+                        />
+                    )}
                 </Match>
                 <Match when={isNew()}>
                     <Hello

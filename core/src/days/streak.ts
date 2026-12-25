@@ -61,6 +61,8 @@ export interface Streak {
     days: number;
     /** The most there ever were. */
     longest: number;
+    /** The last one, if it is over and none began since: how long it was, and the missed day that ended it. */
+    ended: { days: number; day: DayKey } | null;
     /** Missed days that took a freeze. They keep the streak and don't add to it. */
     forgiven: ReadonlySet<DayKey>;
     /** Those that are left. */
@@ -75,6 +77,7 @@ export function streakOf(done: ReadonlySet<DayKey>, got: readonly DayKey[], toda
     const forgiven = new Set<DayKey>();
     let days = 0;
     let longest = 0;
+    let ended: Streak["ended"] = null;
     let won = 0;
     let next = "";
 
@@ -87,6 +90,7 @@ export function streakOf(done: ReadonlySet<DayKey>, got: readonly DayKey[], toda
                 forgiven.add(next);
                 next = addDays(next, 1);
             } else {
+                ended = { days, day: next };
                 days = 0;
             }
         }
@@ -105,5 +109,11 @@ export function streakOf(done: ReadonlySet<DayKey>, got: readonly DayKey[], toda
 
     miss(today);
 
-    return { days, longest, forgiven, freezes: won + got.length - forgiven.size };
+    return {
+        days,
+        longest,
+        ended: days > 0 ? null : ended,
+        forgiven,
+        freezes: won + got.length - forgiven.size,
+    };
 }

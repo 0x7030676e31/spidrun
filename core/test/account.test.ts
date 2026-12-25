@@ -125,6 +125,7 @@ describe("the overview", () => {
             freezes: 0,
             longest: 0,
             days: new Set(),
+            ended: null,
             forgiven: new Set(),
             level: { level: 1, into: 0, needs: 400 },
             coins: 0,

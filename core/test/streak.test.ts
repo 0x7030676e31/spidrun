@@ -57,7 +57,24 @@ describe("the streak", () => {
         expect(streak(days(3, 1))).toMatchObject({ days: 3, longest: 3 });
         expect(streak(days(3, 0))).toMatchObject({ days: 4, longest: 4 });
         expect(streak(days(6, 2))).toMatchObject({ days: 0, longest: 5 });
-        expect(streak([])).toEqual({ days: 0, longest: 0, forgiven: new Set(), freezes: 0 });
+        expect(streak([])).toEqual({
+            days: 0,
+            longest: 0,
+            ended: null,
+            forgiven: new Set(),
+            freezes: 0,
+        });
+    });
+
+    test("the one that ended is known until a new one begins", () => {
+        expect(streak([...days(20, 11), ...days(6, 4)]).ended).toEqual({ days: 3, day: ago(3) });
+        expect(streak([...days(20, 11), ago(0)]).ended).toBeNull();
+        expect(streak(days(6, 1)).ended).toBeNull();
+    });
+
+    test("a freeze puts off its end", () => {
+        expect(streak(days(6, 4), [ago(9)]).ended).toEqual({ days: 3, day: ago(2) });
+        expect(streak(days(6, 2), [ago(9)]).ended).toBeNull();
     });
 
     test("days that aren't here yet on this device wait for their turn", () => {
@@ -70,6 +87,7 @@ describe("freezes", () => {
         expect(streak([...days(5, 3), ago(1)], [ago(9), ago(9)])).toEqual({
             days: 4,
             longest: 4,
+            ended: null,
             forgiven: new Set([ago(2)]),
             freezes: 1,
         });
@@ -79,6 +97,7 @@ describe("freezes", () => {
         expect(streak(days(4, 2), [ago(9)])).toEqual({
             days: 3,
             longest: 3,
+            ended: null,
             forgiven: new Set([ago(1)]),
             freezes: 0,
         });
@@ -88,6 +107,7 @@ describe("freezes", () => {
         expect(streak(days(6, 5), [ago(9), ago(9)])).toEqual({
             days: 0,
             longest: 2,
+            ended: { days: 2, day: ago(2) },
             forgiven: new Set([ago(4), ago(3)]),
             freezes: 0,
         });
@@ -108,7 +128,7 @@ describe("freezes", () => {
         const after = streak([...days(5, 3), ago(2), ago(1)], [ago(9)]);
 
         expect(before).toMatchObject({ days: 4, freezes: 0 });
-        expect(after).toEqual({ days: 5, longest: 5, forgiven: new Set(), freezes: 1 });
+        expect(after).toEqual({ days: 5, longest: 5, ended: null, forgiven: new Set(), freezes: 1 });
     });
 
     test("the seventh and the thirtieth day bring one, once ever", () => {

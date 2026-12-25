@@ -1,5 +1,5 @@
 import { daysDone, goalOn } from "../days/goal";
-import { streakChests, streakCoins, streakOf } from "../days/streak";
+import { type Streak, streakChests, streakCoins, streakOf } from "../days/streak";
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
 import { type Level, levelAt, levelCoins, levelPay } from "../progression/level";
@@ -30,6 +30,8 @@ export interface Overview {
     streak: number;
     /** The most days it ever had. */
     longest: number;
+    /** The last one, if it is over and none began since. */
+    ended: Streak["ended"];
     /** Missed days that took a freeze. */
     forgiven: ReadonlySet<DayKey>;
     /** Those that are left. */
@@ -95,7 +97,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
     const level = levelAt(Math.floor(xp / 100));
     const traded = entries.reduce((sum, entry) => sum + entry.coins, 0);
     const done = daysDone(runs);
-    const { days, longest, forgiven, freezes } = streakOf(done, freezesIn(entries), today);
+    const { days, longest, ended, forgiven, freezes } = streakOf(done, freezesIn(entries), today);
     const learning = learningOf(runs);
     const medals = medalsOf(runs).slice(0, learning.learned);
     const recall = recallOf(runs);
@@ -123,6 +125,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
         days: done,
         streak: days,
         longest,
+        ended,
         forgiven,
         freezes,
         learning,

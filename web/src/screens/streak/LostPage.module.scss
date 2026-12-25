@@ -1,0 +1,76 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    // One unit of the flame, as on the page that lights it.
+    --u: min(0.84px, 0.22vw, 0.11vh);
+    // How much light the flame gives, from 0 to 1.
+    --light: 0;
+
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top);
+
+    // The flame lights up the page, and it goes dark with it.
+    &::before {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+            circle at 50% 38%,
+            rgb(var(--glow) / 22%),
+            rgb(var(--glow) / 5%) 60%,
+            transparent
+        );
+        opacity: var(--light);
+        content: "";
+        pointer-events: none;
+    }
+}
+
+.middle {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    min-height: 0;
+    padding: 12px 24px;
+    text-align: center;
+
+    h1 {
+        margin-top: 26px;
+        color: color-mix(in srgb, var(--hot) calc(var(--light) * 100%), var(--text));
+        font-size: min(3rem, 13vw);
+        font-variant-numeric: tabular-nums;
+        font-weight: 1000;
+        line-height: 1.15;
+        white-space: nowrap;
+    }
+
+    p {
+        max-width: 19em;
+        margin-top: 8px;
+        color: var(--dim);
+        font-size: 1.125rem;
+        font-weight: 700;
+        text-wrap: balance;
+    }
+}
+
+.flame {
+    flex: none;
+}
+
+.foot {
+    position: relative;
+    width: 100%;
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: var(--s3) 20px calc(20px + env(safe-area-inset-bottom));
+}
+
+.page:not([data-out]) :is(p, .foot) {
+    visibility: hidden;
+}
