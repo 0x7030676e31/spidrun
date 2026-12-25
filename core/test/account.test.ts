@@ -118,6 +118,7 @@ describe("the overview", () => {
 
         expect(quests).toMatchObject({ today: [{ now: 0 }, { now: 0 }, { now: 0 }], earlier: [] });
         expect(rest).toEqual({
+            achieved: { learned: 0, best: 0, days: 0, level: 1, rank: 0 },
             medals: [],
             chests: [],
             boosters: { held: [], left: { xp: 0, coin: 0 } },
@@ -213,7 +214,7 @@ describe("finishing", () => {
         expect(done?.after).toEqual(overview(done ? [done.run] : [], when.day));
         expect(done?.after).toMatchObject({
             level: { level: 2, into: 100 },
-            coins: 70,
+            coins: 40,
             best: { ranked: 400 },
             streak: 1,
         });

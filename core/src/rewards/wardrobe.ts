@@ -1,35 +1,66 @@
 import type { Entry, Ledger } from "./ledger";
 
-/** Where something is worn. `keys` is the keypad. */
-export const SLOTS = ["head", "eyes", "neck", "band", "keys"] as const;
+/**
+ * What can be changed, one thing at a time in each: what Rho has on, the color and the shape of the keys, the digits
+ * while typing, what is behind the path, and what is behind a shared picture.
+ */
+export const SLOTS = [
+    "head",
+    "eyes",
+    "neck",
+    "paw",
+    "band",
+    "keys",
+    "shape",
+    "digits",
+    "path",
+    "share",
+] as const;
 export type Slot = (typeof SLOTS)[number];
 
-/** What earns something that can't be bought. */
+/** Something to reach. */
 export type Feat =
     | { kind: "chunks"; count: number }
     | { kind: "run"; digits: number }
-    | { kind: "streak"; days: number };
+    | { kind: "streak"; days: number }
+    | { kind: "level"; level: number }
+    /** A medal of this rank, 0 for the first one. */
+    | { kind: "medal"; rank: number };
 
 interface Listed {
     id: string;
     slot: Slot;
     /** In coins. */
     price?: number;
+    /** What has to be reached before it can be bought. */
+    needs?: Feat;
+    /** What earns it, without a price. */
     from?: Feat;
 }
 
 /** In the order they are shown. Without a price or a feat it is there from the start. */
 export const ITEMS = [
-    { id: "cap", slot: "head", price: 400 },
-    { id: "beanie", slot: "head", price: 600 },
-    { id: "phones", slot: "head", price: 1200 },
+    { id: "cap", slot: "head", price: 150 },
+    { id: "beanie", slot: "head", price: 300 },
+    { id: "flower", slot: "head", price: 400 },
+    { id: "phones", slot: "head", price: 900 },
+    { id: "pirate", slot: "head", price: 1200 },
+    { id: "tophat", slot: "head", price: 1800 },
     { id: "wizard", slot: "head", price: 2500 },
+    { id: "halo", slot: "head", price: 4000, needs: { kind: "chunks", count: 25 } },
     { id: "grad", slot: "head", from: { kind: "chunks", count: 10 } },
     { id: "crown", slot: "head", from: { kind: "run", digits: 5000 } },
-    { id: "glasses", slot: "eyes", price: 400 },
+    { id: "glasses", slot: "eyes", price: 250 },
+    { id: "stars", slot: "eyes", price: 600 },
     { id: "shades", slot: "eyes", price: 800 },
-    { id: "bow", slot: "neck", price: 300 },
+    { id: "monocle", slot: "eyes", price: 1500 },
+    { id: "bow", slot: "neck", price: 100 },
+    { id: "scarf", slot: "neck", price: 300 },
     { id: "chain", slot: "neck", price: 2000 },
+    { id: "cape", slot: "neck", price: 3000 },
+    { id: "pencil", slot: "paw", price: 400 },
+    { id: "balloon", slot: "paw", price: 600 },
+    { id: "pie", slot: "paw", price: 1200 },
     { id: "band-green", slot: "band" },
     { id: "band-red-hot", slot: "band", from: { kind: "streak", days: 7 } },
     { id: "band-pink", slot: "band", from: { kind: "streak", days: 30 } },
@@ -37,9 +68,27 @@ export const ITEMS = [
     { id: "band-blue", slot: "band", from: { kind: "streak", days: 365 } },
     { id: "band-rainbow", slot: "band", from: { kind: "streak", days: 1000 } },
     { id: "keys-slate", slot: "keys" },
-    { id: "keys-ocean", slot: "keys", price: 500 },
-    { id: "keys-berry", slot: "keys", price: 500 },
+    { id: "keys-sunset", slot: "keys", price: 75 },
+    { id: "keys-ocean", slot: "keys", price: 200 },
+    { id: "keys-berry", slot: "keys", price: 200 },
+    { id: "keys-night", slot: "keys", price: 600 },
     { id: "keys-gold", slot: "keys", price: 2000 },
+    { id: "keys-rainbow", slot: "keys", price: 4000, needs: { kind: "medal", rank: 2 } },
+    { id: "shape-round", slot: "shape", price: 500 },
+    { id: "shape-square", slot: "shape", price: 500 },
+    { id: "shape-arcade", slot: "shape", price: 2500 },
+    { id: "digits-typewriter", slot: "digits", price: 500 },
+    { id: "digits-chalk", slot: "digits", price: 900 },
+    { id: "digits-calculator", slot: "digits", price: 1500 },
+    { id: "digits-neon", slot: "digits", price: 2000, needs: { kind: "run", digits: 200 } },
+    { id: "path-meadow", slot: "path", price: 1000 },
+    { id: "path-beach", slot: "path", price: 1500 },
+    { id: "path-city", slot: "path", price: 3000 },
+    { id: "path-space", slot: "path", price: 4000, needs: { kind: "level", level: 50 } },
+    { id: "share-paper", slot: "share", price: 300 },
+    { id: "share-blueprint", slot: "share", price: 700 },
+    { id: "share-aurora", slot: "share", price: 1500 },
+    { id: "share-frame", slot: "share", price: 3000 },
 ] as const satisfies readonly Listed[];
 
 export type ItemId = (typeof ITEMS)[number]["id"];
@@ -53,21 +102,23 @@ export interface Item extends Listed {
 /** What is worn in each place. */
 export type Worn = Readonly<Record<Slot, ItemId | null>>;
 
-export const FIRST_WORN: Worn = {
-    head: null,
-    eyes: null,
-    neck: null,
-    band: "band-green",
-    keys: "keys-slate",
-};
-
 export const bySlot = (make: (slot: Slot) => ItemId | null): Worn => ({
     head: make("head"),
     eyes: make("eyes"),
     neck: make("neck"),
+    paw: make("paw"),
     band: make("band"),
     keys: make("keys"),
+    shape: make("shape"),
+    digits: make("digits"),
+    path: make("path"),
+    share: make("share"),
 });
+
+const ALWAYS: Partial<Record<Slot, ItemId>> = { band: "band-green", keys: "keys-slate" };
+
+/** Nothing, but for the headband and the color of the keys: there is always one of these. */
+export const FIRST_WORN: Worn = bySlot((slot) => ALWAYS[slot] ?? null);
 
 const BY_ID: ReadonlyMap<string, Item> = new Map(ITEMS.map((item) => [item.id, item]));
 
@@ -97,33 +148,52 @@ export const wornIn = (text: string): string | null =>
 export const headbandFor = (days: number): ItemId | null =>
     ITEMS.find((item: Item) => item.from?.kind === "streak" && item.from.days === days)?.id ?? null;
 
-interface Achieved {
-    ledger: Ledger;
+/** How far the player got, for what asks for a feat. */
+export interface Achieved {
     /** Chunks learned. */
     learned: number;
     /** The furthest run from digit 1, in either mode. */
     best: number;
     /** The longest streak there ever was. */
     days: number;
+    level: number;
+    /** The best medal of any chunk, 0 for the first one. */
+    rank: number;
 }
 
 const given = (ledger: Ledger): Set<string> =>
     new Set([...ledger.values()].flatMap(({ items }) => items.flatMap((text) => wornIn(text) ?? [])));
 
-function isReached(feat: Feat, { learned, best, days }: Achieved): boolean {
+/** How far a feat is, never further than all of it. */
+export function featProgress(
+    feat: Feat,
+    { learned, best, days, level, rank }: Achieved,
+): { now: number; of: number } {
+    const upTo = (now: number, of: number) => ({ now: Math.min(now, of), of });
+
     switch (feat.kind) {
         case "chunks":
-            return learned >= feat.count;
+            return upTo(learned, feat.count);
         case "run":
-            return best >= feat.digits;
+            return upTo(best, feat.digits);
         case "streak":
-            return days >= feat.days;
+            return upTo(days, feat.days);
+        case "level":
+            return upTo(level, feat.level);
+        case "medal":
+            return upTo(rank, feat.rank);
     }
 }
 
+export function isReached(feat: Feat, achieved: Achieved): boolean {
+    const { now, of } = featProgress(feat, achieved);
+
+    return now === of;
+}
+
 /** Everything the player has. What was reached once stays. */
-export function ownedOf(achieved: Achieved): ReadonlySet<ItemId> {
-    const had = given(achieved.ledger);
+export function ownedOf(ledger: Ledger, achieved: Achieved): ReadonlySet<ItemId> {
+    const had = given(ledger);
     const all: readonly Item[] = ITEMS;
 
     return new Set(
@@ -141,13 +211,20 @@ export function unownedOf(ledger: Ledger): ItemId[] {
     const had = given(ledger);
     const all: readonly Item[] = ITEMS;
 
-    return all.filter(({ id, price }) => price !== undefined && !had.has(id)).map(({ id }) => id);
+    return all
+        .filter(({ id, price, needs }) => price !== undefined && !needs && !had.has(id))
+        .map(({ id }) => id);
 }
 
-export function canBuy(id: ItemId, owned: ReadonlySet<ItemId>, coins: number): boolean {
-    const { price } = itemOf(id);
+export function canBuy(id: ItemId, owned: ReadonlySet<ItemId>, coins: number, achieved: Achieved): boolean {
+    const { price, needs } = itemOf(id);
 
-    return price !== undefined && price <= coins && !owned.has(id);
+    return (
+        price !== undefined &&
+        price <= coins &&
+        !owned.has(id) &&
+        (needs === undefined || isReached(needs, achieved))
+    );
 }
 
 /** Named after the item, so nothing is paid for twice. */

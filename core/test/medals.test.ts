@@ -2,13 +2,10 @@ import { describe, expect, test } from "vitest";
 
 import {
     chunkSpan,
-    type Entry,
     type Mode,
     medalAfter,
-    medalChests,
     medalCoins,
     medalsOf,
-    openingId,
     openingOf,
     overview,
     passChests,
@@ -124,42 +121,25 @@ describe("medals", () => {
 });
 
 describe("what medals pay", () => {
-    test("every medal on the way pays, also when several come at once", () => {
+    test("each rank pays the first time any chunk gets there, also when several come at once", () => {
         const slow = medalsOf([learn(1), practice(1, 1000), practice(1, 2000), practice(1, 7000)]);
         const quick = medalsOf([learn(1), practice(1, 10_000)]);
 
-        expect(medalCoins(quick)).toBe(350);
+        expect(medalCoins(quick)).toBe(25 + 50 + 75);
         expect(medalCoins(slow)).toBe(medalCoins(quick));
-        expect(medalChests(quick)).toEqual([
-            { id: "medal:1:gold", tier: "plain" },
-            { id: "medal:1:emerald", tier: "silver" },
-        ]);
+        expect(medalCoins(medalsOf([learn(1)]))).toBe(0);
     });
 
-    test("Sapphire brings two chests with names of their own", () => {
-        const chests = medalChests(medalsOf([learn(1), practice(1, 160_000)]));
+    test("a second chunk with the same medal brings nothing more", () => {
+        const one = [learn(1, 2), practice(1, 3000)];
 
-        expect(chests.slice(-2).map(({ id }) => id)).toEqual(["medal:1:sapphire", "medal:1:sapphire:2"]);
+        expect(medalCoins(medalsOf([...one, practice(2, 3000)]))).toBe(medalCoins(medalsOf(one)));
     });
 
-    test("the overview has their coins and chests, and an opened chest is gone", () => {
+    test("the overview has their coins", () => {
         const runs = [learn(1), practice(1, 3000)];
-        const before = overview(runs, TODAY);
-        const [chest] = before.chests;
 
-        expect(before.coins).toBe(overview([learn(1)], TODAY).coins + 150);
-        expect(chest).toEqual({ id: "medal:1:gold", tier: "plain" });
-
-        if (chest) {
-            const opened: Entry = openingOf(
-                chest,
-                { ups: [false, false, false], coins: 15, extras: [] },
-                TODAY,
-            );
-
-            expect(opened.id).toBe(openingId(chest));
-            expect(overview(runs, TODAY, [opened]).chests).not.toContainEqual(chest);
-        }
+        expect(overview(runs, TODAY).coins).toBe(overview([learn(1)], TODAY).coins + 75);
     });
 });
 
@@ -177,17 +157,17 @@ describe("chunks that went up", () => {
             { chunk: 1, from: "bronze", to: "silver" },
             { chunk: 2, from: "bronze", to: "gold" },
         ]);
-        expect(raisePay(raises)).toEqual({ coins: 200, chests: ["plain"] });
+        expect(raisePay(medalsOf(before), medalsOf(after))).toBe(75);
     });
 
     test("are none when nothing changed", () => {
         expect(raisedIn(medalsOf(before), medalsOf(before))).toEqual([]);
-        expect(raisePay([])).toEqual({ coins: 0, chests: [] });
+        expect(raisePay(medalsOf(before), medalsOf(before))).toBe(0);
     });
 });
 
 describe("the chest of a perfect pass", () => {
-    const chest = (chunk: number) => ({ id: `pass:${chunk}`, tier: "silver" });
+    const chest = (chunk: number) => ({ id: `pass:${chunk}`, tier: "plain" });
 
     test("each chunk learned in one go brings one", () => {
         expect(passChests([learn(1), learn(2)])).toEqual([chest(1), chest(2)]);

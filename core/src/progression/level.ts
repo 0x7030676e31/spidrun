@@ -59,34 +59,15 @@ export interface LevelPay {
     chests: readonly Tier[];
 }
 
-const PAY = { level: 50, ten: 75, hundred: 250 } as const;
-const MOST_CHESTS = 3;
+const LEVEL_COINS = 20;
 
-/** Every tenth level brings chests: one more for each hundred levels behind it. */
+/** Every tenth level brings a chest too, and every hundredth a better one. */
 export function levelPay(level: number): LevelPay {
-    const isHundred = level % 100 === 0;
-
-    if (level < 2) {
-        return { coins: 0, chests: [] };
-    }
-
-    if (level % 10 !== 0) {
-        return { coins: PAY.level, chests: [] };
-    }
-
     return {
-        coins: isHundred ? PAY.hundred : PAY.ten,
-        chests: Array.from(
-            { length: Math.min(MOST_CHESTS, isHundred ? level / 100 : 1 + Math.floor(level / 100)) },
-            () => (isHundred ? "prism" : "silver"),
-        ),
+        coins: level < 2 ? 0 : LEVEL_COINS,
+        chests: level % 100 === 0 ? ["prism"] : level % 10 === 0 ? ["silver"] : [],
     };
 }
 
 /** All the coins of the levels up to this one. */
-export function levelCoins(level: number): number {
-    const tens = Math.floor(level / 10);
-    const hundreds = Math.floor(level / 100);
-
-    return PAY.level * (level - 1 - tens) + PAY.ten * (tens - hundreds) + PAY.hundred * hundreds;
-}
+export const levelCoins = (level: number): number => LEVEL_COINS * (level - 1);

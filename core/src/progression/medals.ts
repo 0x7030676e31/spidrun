@@ -1,28 +1,25 @@
 import type { Run } from "../account/run";
 import { chunkOf, chunkSpan } from "../learning/plan";
-import { type Chest, chestsFrom, type Tier } from "../rewards/chests";
+import type { Chest } from "../rewards/chests";
 import { digitXp } from "./earning";
 
 interface Step {
     id: string;
     /** The XP a learned chunk needs for it. */
     at: number;
-    /** Paid once for each chunk that gets there. */
-    coins: number;
-    chests: readonly Tier[];
 }
 
 /** From the first to the best. */
 export const MEDALS = [
-    { id: "bronze", at: 0, coins: 0, chests: [] },
-    { id: "silver", at: 1000, coins: 50, chests: [] },
-    { id: "gold", at: 3000, coins: 100, chests: ["plain"] },
-    { id: "emerald", at: 10_000, coins: 200, chests: ["silver"] },
-    { id: "diamond", at: 30_000, coins: 500, chests: ["gold"] },
-    { id: "amethyst", at: 60_000, coins: 750, chests: ["gold"] },
-    { id: "ruby", at: 100_000, coins: 1000, chests: ["prism"] },
-    { id: "sapphire", at: 160_000, coins: 1500, chests: ["prism", "prism"] },
-    { id: "crown", at: 250_000, coins: 2500, chests: ["crown"] },
+    { id: "bronze", at: 0 },
+    { id: "silver", at: 1000 },
+    { id: "gold", at: 3000 },
+    { id: "emerald", at: 10_000 },
+    { id: "diamond", at: 30_000 },
+    { id: "amethyst", at: 60_000 },
+    { id: "ruby", at: 100_000 },
+    { id: "sapphire", at: 160_000 },
+    { id: "crown", at: 250_000 },
 ] as const satisfies readonly Step[];
 
 export type MedalId = (typeof MEDALS)[number]["id"];
@@ -83,35 +80,21 @@ export function medalsOf(runs: readonly Run[]): ChunkMedal[] {
         .sort((a, b) => a.chunk - b.chunk);
 }
 
-interface MedalPay {
-    coins: number;
-    chests: readonly Tier[];
+/** The best rank any chunk has, 0 for the first medal and for none. */
+export const bestRank = (medals: readonly ChunkMedal[]): number =>
+    Math.max(0, ...medals.map(({ medal }) => medalRank(medal)));
+
+const RANK_COINS = 25;
+
+/** All the coins of medals. Each rank pays once, for the first chunk that gets there. */
+export function medalCoins(medals: readonly ChunkMedal[]): number {
+    const best = bestRank(medals);
+
+    return (RANK_COINS * best * (best + 1)) / 2;
 }
-
-/** What it pays to go from one medal to another, with every one on the way. */
-function payBetween(from: MedalId, to: MedalId): MedalPay {
-    const steps = STEPS.slice(medalRank(from) + 1, medalRank(to) + 1);
-
-    return {
-        coins: steps.reduce((sum, { coins }) => sum + coins, 0),
-        chests: steps.flatMap(({ chests }) => chests),
-    };
-}
-
-/** All the coins these medals have paid. */
-export const medalCoins = (medals: readonly ChunkMedal[]): number =>
-    medals.reduce((sum, { medal }) => sum + payBetween("bronze", medal).coins, 0);
-
-/** All the chests these medals have brought. Each is named after its chunk and medal, so it is only there once. */
-export const medalChests = (medals: readonly ChunkMedal[]): Chest[] =>
-    medals.flatMap(({ chunk, medal }) =>
-        STEPS.slice(0, medalRank(medal) + 1).flatMap(({ id, chests }) =>
-            chestsFrom(`medal:${chunk}:${id}`, chests),
-        ),
-    );
 
 /** The chest for typing a chunk from memory in one go. */
-export const passChest = (chunk: number): Chest => ({ id: `pass:${chunk}`, tier: "silver" });
+export const passChest = (chunk: number): Chest => ({ id: `pass:${chunk}`, tier: "plain" });
 
 /** One for each chunk that was learned by its perfect pass, and none for those known before. */
 export const passChests = (runs: readonly Run[]): Chest[] =>
@@ -137,11 +120,6 @@ export function raisedIn(before: readonly ChunkMedal[], after: readonly ChunkMed
         .sort((a, b) => medalRank(a.to) - medalRank(b.to) || b.chunk - a.chunk);
 }
 
-export function raisePay(raises: readonly Raise[]): MedalPay {
-    const all = raises.map(({ from, to }) => payBetween(from, to));
-
-    return {
-        coins: all.reduce((sum, { coins }) => sum + coins, 0),
-        chests: all.flatMap(({ chests }) => chests),
-    };
-}
+/** The coins that came with better medals between two moments. */
+export const raisePay = (before: readonly ChunkMedal[], after: readonly ChunkMedal[]): number =>
+    medalCoins(after) - medalCoins(before);

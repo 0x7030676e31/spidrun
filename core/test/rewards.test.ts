@@ -1,13 +1,17 @@
 import { describe, expect, test } from "vitest";
 
 import {
+    addDays,
     type Belongings,
     BOOSTS,
+    boosterBuy,
+    boostersOf,
     type Chest,
     claimOf,
     drawOf,
     type Entry,
     type Form,
+    itemOf,
     ledgerOf,
     levelCoins,
     levelPay,
@@ -26,7 +30,9 @@ import {
     type Span,
     swapFor,
     TIERS,
+    type Tier,
     tierAfter,
+    unownedOf,
 } from "../src";
 
 const TODAY = "2026-12-22";
@@ -395,7 +401,7 @@ describe("chests", () => {
         expect(always.ups).toEqual([true, true, false]);
         expect(tierAfter("silver", always, 1)).toBe("gold");
         expect(tierAfter("silver", always)).toBe("prism");
-        expect(always).toMatchObject({ coins: 250, extras: [] });
+        expect(always).toMatchObject({ coins: 180, extras: [] });
         expect(rollChest("crown", having, fixed(0)).ups).toEqual([false, false, false]);
     });
 
@@ -404,10 +410,29 @@ describe("chests", () => {
             const { coins, extras } = rollChest("crown", having, Math.random);
             const worn = extras.flatMap((extra) => (extra.kind === "wear" ? extra.item : []));
 
-            expect(coins).toBe(750);
+            expect(coins).toBe(500);
             expect(extras).toHaveLength(2);
             expect(new Set(worn).size).toBe(worn.length);
         }
+    });
+
+    test("a plain one never holds what someone saves up for", () => {
+        const all = { freezes: 0, unowned: unownedOf(ledgerOf([])) };
+        const dearest = (tier: Tier): number => {
+            const items = Array.from({ length: 4000 }, () => rollChest(tier, all, Math.random)).flatMap(
+                (roll) => (tierAfter(tier, roll) === tier ? roll.extras : []),
+            );
+
+            return Math.max(
+                0,
+                ...items.map((extra) => (extra.kind === "wear" ? (itemOf(extra.item).price ?? 0) : 0)),
+            );
+        };
+
+        expect(dearest("plain")).toBeLessThanOrEqual(300);
+        expect(dearest("silver")).toBeLessThanOrEqual(600);
+        expect(dearest("gold")).toBeLessThanOrEqual(1500);
+        expect(dearest("crown")).toBeGreaterThan(1500);
     });
 
     test("nothing to wear is left when everything is owned", () => {
@@ -437,13 +462,12 @@ describe("chests", () => {
 });
 
 describe("what levels pay", () => {
-    test("coins each time, and chests on every tenth", () => {
+    test("a few coins each time, and a chest on every tenth", () => {
         expect(levelPay(1)).toEqual({ coins: 0, chests: [] });
-        expect(levelPay(7)).toEqual({ coins: 50, chests: [] });
-        expect(levelPay(90)).toEqual({ coins: 75, chests: ["silver"] });
-        expect(levelPay(210).chests).toHaveLength(3);
-        expect(levelPay(200)).toEqual({ coins: 250, chests: ["prism", "prism"] });
-        expect(levelPay(900).chests).toHaveLength(3);
+        expect(levelPay(7)).toEqual({ coins: 20, chests: [] });
+        expect(levelPay(90)).toEqual({ coins: 20, chests: ["silver"] });
+        expect(levelPay(210)).toEqual({ coins: 20, chests: ["silver"] });
+        expect(levelPay(200)).toEqual({ coins: 20, chests: ["prism"] });
     });
 
     test("the coins add up", () => {
@@ -471,6 +495,35 @@ describe("what levels pay", () => {
         const after = overview(rich, TODAY, [opening]);
 
         expect(after).toMatchObject({ chests: [], coins: before.coins + 40, freezes: 1 });
+    });
+});
+
+describe("buying a booster", () => {
+    const again = (...bought: number[]) =>
+        boosterBuy(
+            ledgerOf(bought.map((n) => ({ id: `buy:xp:${TODAY}:${n}`, kind: "buy", coins: 0, items: [] }))),
+            TODAY,
+        );
+
+    test("costs twice as much each time on one day, three times at most", () => {
+        expect(again()).toEqual({ id: `buy:xp:${TODAY}:1`, kind: "buy", coins: -150, items: ["xp15"] });
+        expect(again(1)?.coins).toBe(-300);
+        expect(again(1, 2)?.coins).toBe(-600);
+        expect(again(1, 2, 3)).toBeNull();
+    });
+
+    test("begins again the next day", () => {
+        const first = again();
+
+        expect(first && boosterBuy(ledgerOf([first]), addDays(TODAY, 1))?.coins).toBe(-150);
+    });
+
+    test("is there to be started", () => {
+        const first = again();
+
+        expect(first && boostersOf([], ledgerOf([first])).held).toEqual([
+            { id: `buy:xp:${TODAY}:1`, boost: "xp15" },
+        ]);
     });
 });
 

@@ -1,7 +1,7 @@
 import type { DayKey } from "../util/day";
 import { freezeDay, freezeItem } from "./freezes";
 import type { Entry, Ledger } from "./ledger";
-import { findItem, type ItemId, wearItem, wornIn } from "./wardrobe";
+import { findItem, type ItemId, itemOf, wearItem, wornIn } from "./wardrobe";
 
 /** From the plainest to the best. */
 export const TIERS = ["plain", "silver", "gold", "prism", "crown"] as const;
@@ -30,12 +30,20 @@ export interface Roll {
 
 export const TAPS = 3;
 
-const UP_CHANCE = 0.3;
+const UP_CHANCE = 0.2;
 /** No tap makes a chest better than this one. */
 const TOP = TIERS.indexOf("prism");
-const COINS: Record<Tier, number> = { plain: 15, silver: 40, gold: 100, prism: 250, crown: 750 };
+const COINS: Record<Tier, number> = { plain: 25, silver: 45, gold: 90, prism: 180, crown: 500 };
 /** How often there is something more in it. */
 const EXTRA_CHANCE: Record<Tier, number> = { plain: 0.1, silver: 0.2, gold: 0.35, prism: 0.6, crown: 1 };
+/** The price of the best thing to wear it can hold, or chests would empty the shop. */
+const BEST_ITEM: Record<Tier, number> = {
+    plain: 300,
+    silver: 600,
+    gold: 1500,
+    prism: 2500,
+    crown: Number.POSITIVE_INFINITY,
+};
 const CROWN_EXTRAS = 2;
 const WEIGHT = { freeze: 30, xp: 30, coin: 20, wear: 20 } as const;
 
@@ -58,7 +66,8 @@ function rollExtra(end: Tier, { freezes, unowned }: Belongings, random: () => nu
         [{ kind: "boost", boost: `coin${minutes}` }, WEIGHT.coin],
         [{ kind: "boost", boost: `xp${minutes}` }, WEIGHT.xp],
     ];
-    const item = unowned[Math.floor(random() * unowned.length)];
+    const fitting = unowned.filter((item) => (itemOf(item).price ?? 0) <= BEST_ITEM[end]);
+    const item = fitting[Math.floor(random() * fitting.length)];
 
     if (item !== undefined) {
         choices.push([{ kind: "wear", item }, WEIGHT.wear]);

@@ -1,4 +1,13 @@
-import { bySlot, FIRST_WORN, ITEMS, type ItemId, SLOTS, type Worn, wearable } from "../rewards/wardrobe";
+import {
+    bySlot,
+    FIRST_WORN,
+    findItem,
+    ITEMS,
+    type ItemId,
+    SLOTS,
+    type Worn,
+    wearable,
+} from "../rewards/wardrobe";
 
 /** The app's color. */
 export const COLORS = ["lime", "mint", "ocean", "grape", "rose", "ember"] as const;
@@ -10,6 +19,8 @@ export interface Prefs {
     goal: number | null;
     color: Color;
     worn: Worn;
+    /** The one thing in the shop the player saves up for. */
+    wish: ItemId | null;
 }
 
 /** One device's choices, next to what it last saw of the account's. */
@@ -22,7 +33,7 @@ export const FIRST_GOAL = 100;
 export const MOST_GOAL = 100_000;
 
 const EVERY_ITEM: ReadonlySet<ItemId> = new Set(ITEMS.map(({ id }) => id));
-const FIRST: Prefs = { goal: null, color: "lime", worn: FIRST_WORN };
+const FIRST: Prefs = { goal: null, color: "lime", worn: FIRST_WORN, wish: null };
 export const NO_PREFS: SharedPrefs = { prefs: FIRST, known: FIRST };
 
 const pick = <T>(mine: T, before: T, theirs: T): T => (mine === before ? theirs : mine);
@@ -34,6 +45,7 @@ export function meetPrefs({ prefs, known }: SharedPrefs, theirs: Prefs): SharedP
             goal: pick(prefs.goal, known.goal, theirs.goal),
             color: pick(prefs.color, known.color, theirs.color),
             worn: bySlot((slot) => pick(prefs.worn[slot], known.worn[slot], theirs.worn[slot])),
+            wish: pick(prefs.wish, known.wish, theirs.wish),
         },
         known: theirs,
     };
@@ -44,13 +56,14 @@ export function prefsToSend({ prefs, known }: SharedPrefs): Prefs | null {
     const isSame =
         prefs.goal === known.goal &&
         prefs.color === known.color &&
+        prefs.wish === known.wish &&
         SLOTS.every((slot) => prefs.worn[slot] === known.worn[slot]);
 
     return isSame ? null : prefs;
 }
 
-export function packPrefs({ goal, color, worn }: Prefs): string {
-    return JSON.stringify({ goal, color, worn });
+export function packPrefs({ goal, color, worn, wish }: Prefs): string {
+    return JSON.stringify({ goal, color, worn, wish });
 }
 
 /** What it can't read, such as a color of a newer app, is as if it was never chosen. */
@@ -63,12 +76,13 @@ export function unpackPrefs(value: string): Prefs {
         // Broken, so nothing was chosen.
     }
 
-    const { goal, color, worn } = { ...FIRST, ...(typeof read === "object" ? read : null) };
+    const { goal, color, worn, wish } = { ...FIRST, ...(typeof read === "object" ? read : null) };
 
     return {
         goal: Number.isInteger(goal) && Number(goal) >= 1 && Number(goal) <= MOST_GOAL ? goal : FIRST.goal,
         color: COLORS.includes(color) ? color : FIRST.color,
         worn: wearable({ ...FIRST_WORN, ...worn }, EVERY_ITEM),
+        wish: findItem(wish)?.price === undefined ? null : wish,
     };
 }
 
