@@ -6,14 +6,16 @@ import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
 import { chestName } from "../../lib/rewardWords";
 import type { Show as Moments } from "../../lib/show";
+import { smooth } from "../../lib/timeline";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon } from "../../ui/icons";
-import { Reel } from "../../ui/Reel";
 import styles from "./Pocket.module.scss";
 import { gulp, leaving, stream } from "./stream";
 
 /** As many coins fly as can still be told apart. */
-const COINS = { least: 7, most: 14, worth: 9 } as const;
+const COINS = { least: 5, most: 9, worth: 15 } as const;
+/** The number comes to rest so long after the last coin, in ms. */
+const RESTS = 180;
 /** It is there before the first coin comes. */
 const THERE = 220;
 
@@ -35,6 +37,8 @@ export function Pocket(props: PocketProps) {
     const { pay, owns, show } = props;
     const [coins, setCoins] = createSignal(0);
     const [chests, setChests] = createSignal(0);
+    /** The first coin is in, so it can say how many there are. */
+    const [isComing, setComing] = createSignal(false);
     const isCounting = () => coins() > 0 && coins() < pay.coins;
     let pocket!: HTMLDivElement;
     let purse!: HTMLSpanElement;
@@ -91,19 +95,20 @@ export function Pocket(props: PocketProps) {
                     to: coin,
                     behind,
                     land(nth) {
-                        setCoins(Math.round((pay.coins * nth) / many));
-
-                        if (nth === 1 || nth === many) {
+                        if (nth === 1) {
                             feedback("coin");
+                            setComing(true);
+                            // It runs for as long as coins come in, in one go.
+                            void show.move(leaving("coin", many - 1) + RESTS, (k) =>
+                                setCoins(Math.round(pay.coins * smooth(k))),
+                            );
                         }
 
-                        if (nth < many) {
-                            gulp(coin, 1.12, 120);
-                        } else {
+                        if (nth === many) {
                             takeIn(coin);
 
                             if (left === 0) {
-                                done();
+                                void show.rest(RESTS).then(done);
                             }
                         }
                     },
@@ -144,6 +149,7 @@ export function Pocket(props: PocketProps) {
             takeBack();
         }
 
+        setComing(true);
         setCoins(pay.coins);
         setChests(pay.chests.length);
         props.onIn();
@@ -164,11 +170,11 @@ export function Pocket(props: PocketProps) {
                             <i />
                             <ChestArt tier={tier()} />
                         </span>
-                        <b>
-                            <Reel value={had.chests + chests()} />
+                        <b data-most={count(had.chests + pay.chests.length)}>
+                            {count(had.chests + chests())}
                         </b>
                         <Show when={owns && chests() > 0}>
-                            <More many={chests()} />
+                            <More many={pay.chests.length} />
                         </Show>
                     </span>
                 )}
@@ -185,12 +191,12 @@ export function Pocket(props: PocketProps) {
                     <i />
                     <CoinIcon />
                 </span>
-                <b>
-                    <Show when={!owns}>+</Show>
-                    <Reel value={had.coins + coins()} />
+                <b data-most={`${owns ? "" : "+"}${count(had.coins + pay.coins)}`}>
+                    {owns ? "" : "+"}
+                    {count(had.coins + coins())}
                 </b>
-                <Show when={owns && coins() > 0}>
-                    <More many={coins()} />
+                <Show when={owns && isComing()}>
+                    <More many={pay.coins} />
                 </Show>
             </span>
         </div>
@@ -201,7 +207,7 @@ export function Pocket(props: PocketProps) {
 function More(props: { many: number }) {
     let line!: HTMLElement;
 
-    onMount(() => comeIn(line, 0, "translateY(-10px) scale(0.7)", 260));
+    onMount(() => comeIn(line, 0, "translateY(-6px)", 300));
 
     return <small ref={line}>+{count(props.many)}</small>;
 }

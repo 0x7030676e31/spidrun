@@ -32,6 +32,13 @@
         font-variant-numeric: tabular-nums;
         font-weight: 900;
         line-height: 1.25;
+
+        svg {
+            display: inline-block;
+            width: 0.95em;
+            height: 0.95em;
+            margin: 0 4px -0.12em 0;
+        }
     }
 
     dt {
@@ -45,7 +52,7 @@
 
 .earned {
     width: min(300px, 100%);
-    margin: 22px auto 0;
+    margin: 18px auto 0;
 
     p {
         display: flex;
@@ -54,33 +61,12 @@
         gap: 0 12px;
         max-width: none;
         min-height: 0;
-        margin: 7px 0 0;
+        margin: 0 0 7px;
+        color: var(--text);
         font-size: 1rem;
         font-variant-numeric: tabular-nums;
         font-weight: 900;
         line-height: 1.35;
-    }
-
-    span {
-        display: flex;
-        align-items: center;
-        color: var(--text);
-    }
-
-    &[data-alone] p {
-        justify-content: center;
-    }
-
-    small {
-        color: var(--dim);
-        font-size: 0.9375rem;
-        font-weight: 800;
-    }
-
-    svg {
-        width: 20px;
-        height: 20px;
-        margin-right: 5px;
     }
 
     @media (max-height: 620px) {

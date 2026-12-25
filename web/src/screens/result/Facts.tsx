@@ -52,6 +52,15 @@ export function Facts(props: {
                                 </div>
                             )}
                         </For>
+                        <Show when={coinsOf(run()) > 0}>
+                            <div>
+                                <dt>{run().boosted?.coin === undefined ? "earned" : "doubled"}</dt>
+                                <dd data-stat="coins">
+                                    <CoinIcon />
+                                    {count(coinsOf(run()))}
+                                </dd>
+                            </div>
+                        </Show>
                     </dl>
                     <Earned outcome={props.outcome} isIn={props.isIn} />
                 </>
@@ -60,51 +69,24 @@ export function Facts(props: {
     );
 }
 
-/** The XP going into its bar, and the coins. A new level has a page of its own instead. */
+const coinsOf = (run: Run): number => Math.floor((run.coins ?? 0) / 100);
+
+/** The XP going into the bar of the player's level. A new level has a page of its own instead. */
 function Earned(props: { outcome: Outcome; isIn: boolean }) {
     const { before, after, run } = props.outcome;
-    const isUp = after.level.level > before.level.level;
-    const xp = after.level.into - before.level.into;
-    const coins = Math.floor((run?.coins ?? 0) / 100);
-    const { into, needs } = after.level;
-
-    const Coins = () => (
-        <span data-stat="coins">
-            <CoinIcon />+{count(coins)}
-            {run?.boosted?.coin === undefined ? "" : ", doubled"}
-        </span>
-    );
+    const { into, needs, level } = after.level;
+    const xp = into - before.level.into;
 
     return (
-        <Show
-            when={!isUp && xp > 0}
-            fallback={
-                <Show when={coins > 0}>
-                    <div class={styles.earned} data-alone>
-                        <p>
-                            <Coins />
-                        </p>
-                    </div>
-                </Show>
-            }
-        >
+        <Show when={level === before.level.level && xp > 0}>
             <div class={styles.earned}>
-                <Bar share={(props.isIn ? into : before.level.into) / needs} still />
                 <p>
+                    <span>Level {count(level)}</span>
                     <span data-stat="xp">
                         +{count(xp)} XP{run?.boosted?.xp === undefined ? "" : ", doubled"}
                     </span>
-                    <Show
-                        when={coins > 0}
-                        fallback={
-                            <small>
-                                {count(needs - into)} to level {count(after.level.level + 1)}
-                            </small>
-                        }
-                    >
-                        <Coins />
-                    </Show>
                 </p>
+                <Bar share={(props.isIn ? into : before.level.into) / needs} still />
             </div>
         </Show>
     );

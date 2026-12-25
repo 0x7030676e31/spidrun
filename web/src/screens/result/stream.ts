@@ -1,11 +1,12 @@
 import { isCalm } from "../../lib/motion";
 import { between } from "../../lib/random";
+import { smooth } from "../../lib/timeline";
 
 type Thing = "coin" | "chest";
 
 /** How large it is, how long it is on its way and how soon the next one follows, in px and ms. */
 const FLIGHT = {
-    coin: { size: 30, ms: 640, next: 62 },
+    coin: { size: 28, ms: 820, next: 110 },
     chest: { size: 60, ms: 900, next: 260 },
 } as const;
 const POINTS = 18;
@@ -51,8 +52,7 @@ export function stream({ thing, many, art, from, to, behind, land }: Stream): ()
         const going = copy.animate(
             Array.from({ length: POINTS + 1 }, (_, n): Keyframe => {
                 const k = n / POINTS;
-                // Gently off, and quicker and quicker from there.
-                const t = isChest ? k * k * (2.2 - 1.2 * k) : k ** 1.7;
+                const t = smooth(k);
                 const [a, b, c] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
                 const scale = isChest
                     ? 0.5 + 0.75 * Math.sin(Math.min(1, 1.6 * k) * (Math.PI / 2)) - 0.72 * k ** 3

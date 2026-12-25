@@ -17,10 +17,18 @@
         font-size: 1.25rem;
     }
 
+    // It has room for the most it comes to from the start, so nothing next to it moves.
     b {
-        display: flex;
+        display: grid;
+        font-variant-numeric: tabular-nums;
         line-height: 1.35;
         transition: color 420ms;
+
+        &::before {
+            content: attr(data-most);
+            height: 0;
+            visibility: hidden;
+        }
     }
 
     [data-counting] b {
