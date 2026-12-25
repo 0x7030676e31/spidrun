@@ -3,6 +3,7 @@
     android:description="@string/widget_calendar_about"
     android:initialLayout="@layout/widget"
     android:previewImage="@drawable/widget_calendar_square"
+    android:previewLayout="@layout/widget_preview_calendar_square"
     android:widgetFeatures="hide_from_picker"
     android:minWidth="110dp"
     android:minHeight="110dp"

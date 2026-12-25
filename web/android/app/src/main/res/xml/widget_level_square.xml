@@ -3,6 +3,7 @@
     android:description="@string/widget_level_about"
     android:initialLayout="@layout/widget"
     android:previewImage="@drawable/widget_level_square"
+    android:previewLayout="@layout/widget_preview_level_square"
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

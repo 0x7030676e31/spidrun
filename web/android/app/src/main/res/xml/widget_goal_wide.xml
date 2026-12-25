@@ -3,6 +3,7 @@
     android:description="@string/widget_goal_about"
     android:initialLayout="@layout/widget"
     android:previewImage="@drawable/widget_goal_wide"
+    android:previewLayout="@layout/widget_preview_goal_wide"
     android:minWidth="250dp"
     android:minHeight="40dp"
     android:minResizeWidth="180dp"

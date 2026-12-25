@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.util.Base64
 import android.util.SizeF
+import android.widget.RemoteViews
 import androidx.core.app.NotificationManagerCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -112,8 +113,6 @@ class OutsidePlugin : Plugin() {
         }
 
         val choice = choiceIn(call)
-        val preview = Painter(context, FeedStore(context).readFeed(), LocalDateTime.now())
-            .views(widget.kind, listOf(sizeIn(call)), choice)
         val placed = PendingIntent.getBroadcast(
             context,
             0,
@@ -124,7 +123,13 @@ class OutsidePlugin : Plugin() {
         )
         val asked = manager.requestPinAppWidget(
             ComponentName(context, widget.javaClass),
-            Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, preview) },
+            // Motorola's launcher shows an empty window for a preview that is drawn, and for the one it looks up itself.
+            Bundle().apply {
+                putParcelable(
+                    AppWidgetManager.EXTRA_APPWIDGET_PREVIEW,
+                    RemoteViews(context.packageName, widget.preview),
+                )
+            },
             placed,
         )
         call.resolve(JSObject().put("asked", asked))

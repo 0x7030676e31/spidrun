@@ -22,7 +22,7 @@ import kotlin.math.sqrt
 enum class Kind { STREAK, LEVEL, GOAL, CALENDAR, PROGRESS }
 
 /** Every widget is a picture, drawn for the size it has. The launcher lists one of each kind; the app can add them all. */
-abstract class Widget(val kind: Kind, val size: String) : AppWidgetProvider() {
+abstract class Widget(val kind: Kind, val size: String, val preview: Int) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { redraw(context, manager, kind, it) }
         Clock.arm(context)
@@ -34,17 +34,17 @@ abstract class Widget(val kind: Kind, val size: String) : AppWidgetProvider() {
     override fun onDeleted(context: Context, ids: IntArray) = Choices(context).forget(ids)
 }
 
-class StreakWide : Widget(Kind.STREAK, "wide")
-class StreakSquare : Widget(Kind.STREAK, "square")
-class StreakSmall : Widget(Kind.STREAK, "small")
-class LevelSquare : Widget(Kind.LEVEL, "square")
-class LevelSmall : Widget(Kind.LEVEL, "small")
-class GoalWide : Widget(Kind.GOAL, "wide")
-class GoalSquare : Widget(Kind.GOAL, "square")
-class CalendarWide : Widget(Kind.CALENDAR, "wide")
-class CalendarSquare : Widget(Kind.CALENDAR, "square")
-class ProgressWide : Widget(Kind.PROGRESS, "wide")
-class ProgressSquare : Widget(Kind.PROGRESS, "square")
+class StreakWide : Widget(Kind.STREAK, "wide", R.layout.widget_preview_streak_wide)
+class StreakSquare : Widget(Kind.STREAK, "square", R.layout.widget_preview_streak_square)
+class StreakSmall : Widget(Kind.STREAK, "small", R.layout.widget_preview_streak_small)
+class LevelSquare : Widget(Kind.LEVEL, "square", R.layout.widget_preview_level_square)
+class LevelSmall : Widget(Kind.LEVEL, "small", R.layout.widget_preview_level_small)
+class GoalWide : Widget(Kind.GOAL, "wide", R.layout.widget_preview_goal_wide)
+class GoalSquare : Widget(Kind.GOAL, "square", R.layout.widget_preview_goal_square)
+class CalendarWide : Widget(Kind.CALENDAR, "wide", R.layout.widget_preview_calendar_wide)
+class CalendarSquare : Widget(Kind.CALENDAR, "square", R.layout.widget_preview_calendar_square)
+class ProgressWide : Widget(Kind.PROGRESS, "wide", R.layout.widget_preview_progress_wide)
+class ProgressSquare : Widget(Kind.PROGRESS, "square", R.layout.widget_preview_progress_square)
 
 private val WIDGETS = listOf(
     StreakWide(), StreakSquare(), StreakSmall(), LevelSquare(), LevelSmall(), GoalWide(), GoalSquare(),

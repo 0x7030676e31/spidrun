@@ -3,6 +3,7 @@
     android:description="@string/widget_streak_about"
     android:initialLayout="@layout/widget"
     android:previewImage="@drawable/widget_streak_small"
+    android:previewLayout="@layout/widget_preview_streak_small"
     android:widgetFeatures="hide_from_picker"
     android:minWidth="110dp"
     android:minHeight="40dp"

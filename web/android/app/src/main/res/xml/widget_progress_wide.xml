@@ -3,6 +3,7 @@
     android:description="@string/widget_progress_about"
     android:initialLayout="@layout/widget"
     android:previewImage="@drawable/widget_progress_wide"
+    android:previewLayout="@layout/widget_preview_progress_wide"
     android:configure="com.spidrun.app.outside.ChoiceActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"
     android:minWidth="250dp"
