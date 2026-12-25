@@ -5,7 +5,7 @@ import {
     type Choices,
     cardOf,
     FIRST_CHOICES,
-    inksFor,
+    looksFor,
     messageOf,
     readChoices,
     type Shareable,
@@ -14,22 +14,54 @@ import { saysOf } from "../src/screens/share/paint";
 
 const TODAY = "2026-12-25";
 const RUN: Shareable = { kind: "run", digits: 412, mode: "ranked", isBest: true };
-const own = (change: { words?: string; name?: string; today?: string; share?: ItemId } = {}) => ({
+const NONE: ReadonlySet<ItemId> = new Set();
+const SOME: ReadonlySet<ItemId> = new Set(["ink-mint", "share-paper", "cap"]);
+const own = (
+    change: { words?: string; name?: string; today?: string; owned?: ReadonlySet<ItemId> } = {},
+) => ({
     words: "",
     name: "Maya",
     today: TODAY,
+    owned: NONE,
     ...change,
 });
 const picked = (change: Partial<Choices>): Choices => ({ ...FIRST_CHOICES, ...change });
 
-test("a background from the shop goes with the card's own color and gives way to another one", () => {
-    const paper = own({ share: "share-paper" });
-    const card = cardOf(RUN, FIRST_CHOICES, paper);
+describe("a look for the picture", () => {
+    const names = (owned: ReadonlySet<ItemId>, today = TODAY) =>
+        looksFor(RUN, today, owned).map(({ name }) => name);
 
-    expect(card.behind?.ink).toBe(card.bigInk);
-    expect(cardOf(RUN, picked({ ink: "#1cb0f6" }), paper).behind).toBeNull();
-    expect(cardOf(RUN, FIRST_CHOICES, own({ share: "share-paper", today: "2027-03-14" })).behind).toBeNull();
-    expect(inksFor(RUN, TODAY, "share-paper").map(({ name }) => name)).toContain("Green");
+    test("is one of the free colors, or something the player has", () => {
+        expect(names(NONE)).toEqual(["As it comes", "Blue", "Purple"]);
+        expect(names(SOME)).toEqual(["As it comes", "Blue", "Purple", "Mint picture", "Paper picture"]);
+    });
+
+    test("from the shop is on the card once it is picked, and only then", () => {
+        const mine = own({ owned: SOME });
+        const paper = cardOf(RUN, picked({ look: "share-paper" }), mine);
+
+        expect(paper.behind?.ink).toBe(paper.bigInk);
+        expect(cardOf(RUN, FIRST_CHOICES, mine).behind).toBeNull();
+        expect(cardOf(RUN, picked({ look: "ink-mint" }), mine)).toMatchObject({
+            ink: "#2fd6b0",
+            behind: null,
+        });
+    });
+
+    test("that isn't the player's is as if none was picked", () => {
+        for (const look of ["share-paper", "ink-mint", "cap", "nothing"]) {
+            expect(cardOf(RUN, picked({ look }), own())).toEqual(cardOf(RUN, FIRST_CHOICES, own()));
+        }
+    });
+
+    test("on Pi Day is only a color", () => {
+        const day = "2027-03-14";
+
+        expect(names(SOME, day)).not.toContain("Paper picture");
+        expect(
+            cardOf(RUN, picked({ look: "share-paper" }), own({ owned: SOME, today: day })).behind,
+        ).toBeNull();
+    });
 });
 
 describe("a run", () => {
@@ -113,19 +145,12 @@ test("a profile shows the best run, or what was learned before there is one", ()
 
 describe("colors", () => {
     test("one that looks like the card's own isn't offered twice, and then doesn't change it", () => {
-        expect(inksFor(RUN, TODAY).map(({ name }) => name)).toEqual([
-            "As it comes",
-            "Blue",
-            "Purple",
-            "Pink",
-            "Gold",
-        ]);
-        expect(cardOf(RUN, picked({ ink: "#58cc02" }), own())).toEqual(cardOf(RUN, FIRST_CHOICES, own()));
-        expect(cardOf(RUN, picked({ ink: "#1cb0f6" }), own()).ink).toBe("#1cb0f6");
+        expect(cardOf(RUN, picked({ look: "green" }), own())).toEqual(cardOf(RUN, FIRST_CHOICES, own()));
+        expect(cardOf(RUN, picked({ look: "blue" }), own()).ink).toBe("#1cb0f6");
     });
 
     test("Pi Day dresses every card and says so, whatever the color", () => {
-        const party = cardOf(RUN, picked({ ink: "#1cb0f6" }), own({ today: "2027-03-14" }));
+        const party = cardOf(RUN, picked({ look: "blue" }), own({ today: "2027-03-14" }));
 
         expect(party).toMatchObject({ isParty: true, ink: "#1cb0f6", facts: "Pi Day 2027  ·  New best" });
         expect(cardOf(RUN, FIRST_CHOICES, own()).isParty).toBe(false);
@@ -134,5 +159,5 @@ describe("colors", () => {
 
 test("choices that can't be read are the first ones", () => {
     expect(readChoices("no")).toBeNull();
-    expect(readChoices({ isTall: true, ink: "red", hasLink: 3 })).toEqual({ ...FIRST_CHOICES, isTall: true });
+    expect(readChoices({ isTall: true, look: 7, hasLink: 3 })).toEqual({ ...FIRST_CHOICES, isTall: true });
 });

@@ -53,7 +53,7 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
 
     return (
         <Wearing.Provider value={account.worn}>
-            <Sharing.Provider value={{ pi: props.pi, today: () => me.today.day }}>
+            <Sharing.Provider value={{ pi: props.pi, today: () => me.today.day, owned: () => me.owned }}>
                 <Show when={open()}>
                     <div style={{ position: "fixed", inset: 0, "z-index": 50, background: "var(--bg)" }}>
                         <Result

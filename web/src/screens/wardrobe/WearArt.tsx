@@ -6,7 +6,7 @@ import { Glyphs } from "../../ui/shop/Glyphs";
 import { keyColors, oneKey } from "../../ui/shop/keyLooks";
 import { pathIcon } from "../../ui/shop/pathIcons";
 import { sceneryOf } from "../../ui/shop/pathLooks";
-import { plateOn, shareLook } from "../../ui/shop/shareLooks";
+import { groundOf, plateIn, plateOn, shareInk, shareLook, skyOf } from "../../ui/shop/shareLooks";
 import { ChunkFace } from "../learn/Node";
 import styles from "./WearArt.module.scss";
 
@@ -32,8 +32,16 @@ export function KeysArt(props: { item: ItemId | null; shape: ItemId | null; rows
 /** A small shared picture: what stands on its panel, and the words on it. */
 export function ShareArt(props: { item: ItemId | null; children?: JSX.Element; words: JSX.Element }) {
     const colors = () => {
+        const ink = shareInk(props.item);
         const look = shareLook(props.item);
         const plate = look && plateOn(look);
+
+        if (ink) {
+            const ground = groundOf(ink);
+            const { face, edge, low } = plateIn(ink, ground);
+
+            return { "--sky": skyOf(ink, ground), "--face": face, "--edge": edge, "--low": low };
+        }
 
         return look && plate
             ? {
@@ -89,7 +97,7 @@ export function WearArt(props: { item: ItemId }) {
 }
 
 /** Something of the app with everything that is picked for it. */
-export function InUse(props: { slot: Slot; worn: Worn }) {
+export function InUse(props: { slot: Slot; worn: Worn; picture: ItemId | null }) {
     return (
         <Switch>
             <Match when={props.slot === "keys" || props.slot === "shape"}>
@@ -114,7 +122,7 @@ export function InUse(props: { slot: Slot; worn: Worn }) {
             </Match>
             <Match when={props.slot === "share"}>
                 <ShareArt
-                    item={props.worn.share}
+                    item={props.picture}
                     words={
                         <>
                             <b>1,612</b>

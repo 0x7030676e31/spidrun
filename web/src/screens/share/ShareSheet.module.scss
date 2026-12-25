@@ -7,11 +7,11 @@
     text-align: center;
 
     &[data-open] {
-        --rest: calc(302px + 2.1rem);
+        --rest: calc(308px + 2.1rem);
     }
 
     &[data-open][data-named] {
-        --rest: calc(360px + 2.1rem);
+        --rest: calc(366px + 2.1rem);
     }
 }
 
@@ -140,19 +140,27 @@
     }
 }
 
-.hues {
+// Colors are dots, and backgrounds are small pictures of what is drawn on them. It scrolls when there are many.
+.looks {
+    position: relative;
     display: flex;
-    justify-content: center;
+    justify-content: safe center;
     gap: 2px;
+    padding-inline: 10px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    mask: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent);
 
     button {
         display: grid;
+        flex: none;
         place-items: center;
-        width: 46px;
-        height: 46px;
+        height: 52px;
+        padding: 0 9px;
     }
 
-    .dot {
+    .dot,
+    .view {
         width: 28px;
         height: 28px;
         border-radius: 50%;
@@ -163,7 +171,15 @@
         transition: box-shadow 200ms var(--ease-settle);
     }
 
-    [aria-checked="true"] .dot {
+    .view {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        margin-inline: -2px;
+        background: var(--picture) var(--corner, 0 0) / 430%;
+    }
+
+    [aria-checked="true"] i {
         box-shadow:
             0 0 0 3px var(--bg),
             0 0 0 6px var(--ink);

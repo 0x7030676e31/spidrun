@@ -1,4 +1,4 @@
-import { itemOf } from "@spidrun/core";
+import { itemOf, type Slot } from "@spidrun/core";
 import { For } from "solid-js";
 
 import { count } from "../../lib/format";
@@ -42,6 +42,15 @@ export function lootName(loot: Loot): string {
     }
 }
 
+/** What isn't worn by Rho. */
+const USE: Partial<Record<Slot, string>> = {
+    keys: "to type on",
+    shape: "to type on",
+    digits: "to type with",
+    path: "for the path",
+    share: "to share",
+};
+
 function noteOf(loot: Loot, freezes: number): string {
     switch (loot.kind) {
         case "coins":
@@ -53,7 +62,7 @@ function noteOf(loot: Loot, freezes: number): string {
         case "boost":
             return `${loot.many > 1 ? `${count(loot.many)} × ` : ""}${boostMinutes(loot.boost)} min`;
         case "wear":
-            return itemOf(loot.item).slot === "keys" ? "to type on" : "to wear";
+            return USE[itemOf(loot.item).slot] ?? "to wear";
     }
 }
 

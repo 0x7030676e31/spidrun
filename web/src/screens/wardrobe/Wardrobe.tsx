@@ -7,6 +7,7 @@ import {
     type Item,
     type ItemId,
     isReached,
+    isWornSlot,
     itemOf,
     SLOTS,
     type Slot,
@@ -51,7 +52,7 @@ export function Wardrobe(props: WardrobeProps) {
     let calmDown: ReturnType<typeof setTimeout> | undefined;
     const [slot, setSlot] = createSignal<Slot>("head");
     /** What is tried on in each place, so a whole outfit can be seen together. */
-    const [tries, setTries] = createSignal<Partial<Worn>>({});
+    const [tries, setTries] = createSignal<Partial<Record<Slot, ItemId>>>({});
     const [mood, setMood] = createSignal<RhoMood>("happy");
     const [buying, setBuying] = createSignal<ItemId | null>(null);
     const tried = () => tries()[slot()] ?? null;
@@ -60,8 +61,14 @@ export function Wardrobe(props: WardrobeProps) {
         setTries(id ? { ...others, [slot()]: id } : others);
     };
     const items = (): readonly Item[] => ITEMS.filter((item) => item.slot === slot());
-    const picked = () => tried() ?? props.worn[slot()];
-    const isOn = (id: ItemId) => props.worn[slot()] === id;
+    const outfit = (): Worn => ({ ...props.worn, ...tries() });
+    const inUse = (): ItemId | null => {
+        const at = slot();
+
+        return isWornSlot(at) ? props.worn[at] : null;
+    };
+    const picked = () => tried() ?? inUse();
+    const isOn = (id: ItemId) => inUse() === id;
     const isOwn = (id: ItemId) => props.owned.has(id);
     const isForRho = () => ON_RHO.has(slot());
     /** Nothing has to be done before it can be bought. */
@@ -149,8 +156,12 @@ export function Wardrobe(props: WardrobeProps) {
     /** What was tried on and bought stays on. */
     const bought = (): void => {
         batch(() => {
-            props.onWear({ ...props.worn, [slot()]: buying() });
-            setTried(null);
+            // What a picture looks like is picked when it is shared.
+            if (isWornSlot(slot())) {
+                props.onWear({ ...props.worn, [slot()]: buying() });
+                setTried(null);
+            }
+
             setBuying(null);
         });
         feedback("better");
@@ -188,7 +199,7 @@ export function Wardrobe(props: WardrobeProps) {
         }
 
         if (isOwn(id)) {
-            return "Yours";
+            return isWornSlot(slot()) ? "Yours" : "Yours, to pick when you share";
         }
 
         const feat = from ?? (needs && !isReached(needs, props.achieved) ? needs : null);
@@ -207,9 +218,10 @@ export function Wardrobe(props: WardrobeProps) {
 
     const Deal = (deal: { id: ItemId }) => (
         <Switch>
+            <Match when={!isWornSlot(slot()) && isOwn(deal.id)}>{null}</Match>
             <Match when={isOn(deal.id)}>
                 {/* There is always a headband and a color of the keys. */}
-                <Show when={FIRST_WORN[slot()] === null}>
+                <Show when={!Object.values(FIRST_WORN).includes(deal.id)}>
                     <Button kind="main" onClick={() => wear(null)}>
                         {isForRho() ? "Take off" : "Stop using"}
                     </Button>
@@ -241,12 +253,9 @@ export function Wardrobe(props: WardrobeProps) {
             <PageHead title="Wardrobe" onBack={props.onBack} />
             <main class={styles.wardrobe}>
                 <div ref={stage} class={styles.stage}>
-                    <Show
-                        when={!isForRho()}
-                        fallback={<Rho mood={mood()} worn={{ ...props.worn, ...tries() }} />}
-                    >
+                    <Show when={!isForRho()} fallback={<Rho mood={mood()} worn={outfit()} />}>
                         <div class={styles.inUse} data-kind={slot()}>
-                            <InUse slot={slot()} worn={{ ...props.worn, ...tries() }} />
+                            <InUse slot={slot()} worn={outfit()} picture={picked()} />
                         </div>
                     </Show>
                 </div>

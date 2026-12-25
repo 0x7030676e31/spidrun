@@ -17,6 +17,11 @@ export const SLOTS = [
     "share",
 ] as const;
 export type Slot = (typeof SLOTS)[number];
+/** A shared picture gets its look when it is made, so nothing for it is ever worn. */
+export type WornSlot = Exclude<Slot, "share">;
+
+export const isWornSlot = (slot: Slot): slot is WornSlot => slot !== "share";
+export const WORN_SLOTS: readonly WornSlot[] = SLOTS.filter(isWornSlot);
 
 /** Something to reach. */
 export type Feat =
@@ -111,6 +116,11 @@ export const ITEMS = [
     { id: "path-city", slot: "path", price: 3000 },
     { id: "path-volcano", slot: "path", price: 3500 },
     { id: "path-space", slot: "path", price: 4000, needs: { kind: "level", level: 50 } },
+    { id: "ink-pink", slot: "share", price: 100 },
+    { id: "ink-red", slot: "share", price: 100 },
+    { id: "ink-mint", slot: "share", price: 150 },
+    { id: "ink-gold", slot: "share", price: 200 },
+    { id: "ink-pearl", slot: "share", price: 250 },
     { id: "share-paper", slot: "share", price: 300 },
     { id: "share-notebook", slot: "share", price: 400 },
     { id: "share-confetti", slot: "share", price: 600 },
@@ -131,9 +141,9 @@ export interface Item extends Listed {
 }
 
 /** What is worn in each place. */
-export type Worn = Readonly<Record<Slot, ItemId | null>>;
+export type Worn = Readonly<Record<WornSlot, ItemId | null>>;
 
-export const bySlot = (make: (slot: Slot) => ItemId | null): Worn => ({
+export const bySlot = (make: (slot: WornSlot) => ItemId | null): Worn => ({
     head: make("head"),
     eyes: make("eyes"),
     neck: make("neck"),
@@ -143,10 +153,9 @@ export const bySlot = (make: (slot: Slot) => ItemId | null): Worn => ({
     shape: make("shape"),
     digits: make("digits"),
     path: make("path"),
-    share: make("share"),
 });
 
-const ALWAYS: Partial<Record<Slot, ItemId>> = { band: "band-green", keys: "keys-slate" };
+const ALWAYS: Partial<Record<WornSlot, ItemId>> = { band: "band-green", keys: "keys-slate" };
 
 /** Nothing, but for the headband and the color of the keys: there is always one of these. */
 export const FIRST_WORN: Worn = bySlot((slot) => ALWAYS[slot] ?? null);
@@ -271,7 +280,7 @@ export function buyOf(id: ItemId): Entry {
 
 /** `worn` without what isn't the player's, or belongs somewhere else. */
 export function wearable(worn: Worn, owned: ReadonlySet<ItemId>): Worn {
-    const at = (slot: Slot): ItemId | null => {
+    const at = (slot: WornSlot): ItemId | null => {
         const item = findItem(worn[slot]);
 
         return item?.slot === slot && owned.has(item.id) ? item.id : FIRST_WORN[slot];

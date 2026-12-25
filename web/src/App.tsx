@@ -575,7 +575,13 @@ export function App(props: AppProps) {
 
     return (
         <Wearing.Provider value={account.worn}>
-            <Sharing.Provider value={{ pi: props.pi, today: () => account.overview().today.day }}>
+            <Sharing.Provider
+                value={{
+                    pi: props.pi,
+                    today: () => account.overview().today.day,
+                    owned: () => account.overview().owned,
+                }}
+            >
                 <Switch
                     fallback={
                         <Home

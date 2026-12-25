@@ -7,6 +7,8 @@ import {
     freezeItem,
     type Input,
     ITEMS,
+    type ItemId,
+    isWornSlot,
     type Tier,
     type Worn,
     wearItem,
@@ -47,7 +49,8 @@ export interface Scene {
     goal?: number;
     /** What was picked to wear, if it is the player's. */
     worn?: Partial<Worn>;
-    /** What the player saves up for. */
+    /** The look their last shared picture had. */
+    picture?: ItemId;
     /** What was claimed and bought, and the quests that were given. */
     ledger?: (today: DayKey) => Entry[];
     /** Chests to open right away. */
@@ -301,7 +304,10 @@ export const SCENES: Record<string, readonly Scene[]> = {
             worn: { head: "halo", eyes: "stars", neck: "cape", paw: "pie", shape: "shape-round" },
         },
         ...ITEMS.flatMap(({ id, slot }): Scene[] => {
-            const worn = { ledger: () => EVERYTHING, worn: { [slot]: id } };
+            const worn = {
+                ledger: () => EVERYTHING,
+                ...(isWornSlot(slot) ? { worn: { [slot]: id } } : { picture: id }),
+            };
 
             switch (slot) {
                 case "keys":

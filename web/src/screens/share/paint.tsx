@@ -7,7 +7,7 @@ import { PARTY_INKS } from "../../lib/piDay";
 import { Gem } from "../../ui/Gem";
 import { Medal } from "../../ui/Medal";
 import { rhoArt } from "../../ui/rhoArt";
-import { type Plate, plateOn, type ShareLook } from "../../ui/shop/shareLooks";
+import { type Plate, plateIn, plateOn, type ShareLook, skyOf } from "../../ui/shop/shareLooks";
 import { costumeOf } from "../../ui/wearArt";
 import { LAYERS } from "../streak/flame";
 import type { Art, Card } from "./card";
@@ -363,8 +363,7 @@ async function drawBehind(g: CanvasRenderingContext2D, look: ShareLook, floor: n
     }
 }
 
-const plateOf = ({ ink, ground, behind }: Card): Plate =>
-    behind ? plateOn(behind) : { face: ground, edge: ink, low: css(blend(rgbOf(ink), rgbOf(ground), 0.45)) };
+const plateOf = ({ ink, ground, behind }: Card): Plate => (behind ? plateOn(behind) : plateIn(ink, ground));
 
 function drawPlate(
     g: CanvasRenderingContext2D,
@@ -415,7 +414,7 @@ export function painter(pi: PiDigits, worn: Worn) {
         if (behind) {
             await drawBehind(g, behind, floor);
         } else {
-            g.fillStyle = css(blend(rgbOf(card.ground), ink, 0.2));
+            g.fillStyle = skyOf(card.ink, card.ground);
             g.fillRect(0, 0, WIDE, height);
         }
 

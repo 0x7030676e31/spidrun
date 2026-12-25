@@ -1,4 +1,4 @@
-import { bySlot, FIRST_WORN, ITEMS, type ItemId, SLOTS, type Worn, wearable } from "../rewards/wardrobe";
+import { bySlot, FIRST_WORN, ITEMS, type ItemId, WORN_SLOTS, type Worn, wearable } from "../rewards/wardrobe";
 
 /** The app's color. */
 export const COLORS = ["lime", "mint", "ocean", "grape", "rose", "ember"] as const;
@@ -44,7 +44,7 @@ export function prefsToSend({ prefs, known }: SharedPrefs): Prefs | null {
     const isSame =
         prefs.goal === known.goal &&
         prefs.color === known.color &&
-        SLOTS.every((slot) => prefs.worn[slot] === known.worn[slot]);
+        WORN_SLOTS.every((slot) => prefs.worn[slot] === known.worn[slot]);
 
     return isSame ? null : prefs;
 }

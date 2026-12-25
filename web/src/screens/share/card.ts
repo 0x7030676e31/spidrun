@@ -3,21 +3,23 @@ import {
     cleanName,
     type DayKey,
     gemFor,
+    ITEMS,
     type ItemId,
     type MedalId,
     type Raise,
 } from "@spidrun/core";
 
 import { dateOf, monthName, yearOf } from "../../lib/calendar";
-import { blend, hexOf, type Rgb, rgbOf } from "../../lib/color";
+import { rgbOf } from "../../lib/color";
 import { count } from "../../lib/format";
 import { heatOf } from "../../lib/heat";
 import { linkTo, SITE } from "../../lib/links";
 import { MEDAL_NAMES, metalOf } from "../../lib/medalLook";
 import { isPiDay } from "../../lib/piDay";
+import { ITEM_NAMES } from "../../lib/rewardWords";
 import { gemColor } from "../../ui/gemArt";
 import type { RhoMood } from "../../ui/rhoArt";
-import { type ShareLook, shareLook } from "../../ui/shop/shareLooks";
+import { groundOf, type ShareLook, shareInk, shareLook } from "../../ui/shop/shareLooks";
 
 /** What a share button is about. */
 export type Shareable =
@@ -32,8 +34,8 @@ export type Shareable =
 /** What the player chose for their pictures. It stays for the next one; their own words don't, since they were about this one. */
 export interface Choices {
     isTall: boolean;
-    /** Null for the one that goes with what is shared. */
-    ink: string | null;
+    /** A color or a background, by its id. Null for the color that goes with what is shared. */
+    look: string | null;
     hasName: boolean;
     hasDetails: boolean;
     hasLink: boolean;
@@ -41,18 +43,17 @@ export interface Choices {
 
 export const FIRST_CHOICES: Choices = {
     isTall: false,
-    ink: null,
+    look: null,
     hasName: false,
     hasDetails: true,
     hasLink: true,
 };
 
-export const INKS = [
-    { ink: "#58cc02", name: "Green" },
-    { ink: "#1cb0f6", name: "Blue" },
-    { ink: "#a560ff", name: "Purple" },
-    { ink: "#ff7ab0", name: "Pink" },
-    { ink: "#ffb020", name: "Gold" },
+/** Everyone has these. */
+const FREE = [
+    { id: "green", name: "Green", shows: "#58cc02" },
+    { id: "blue", name: "Blue", shows: "#1cb0f6" },
+    { id: "purple", name: "Purple", shows: "#a560ff" },
 ] as const;
 
 export const LONGEST_WORDS = 48;
@@ -227,44 +228,57 @@ export const isDare = (what: Shareable, { hasLink }: Pick<Choices, "hasLink">): 
 const ownInk = (what: Shareable, today: DayKey): string =>
     isPiDay(today) ? PARTY.ink : lookOf(what, today).ink;
 
-/** Pi Day has a look of its own. */
-const behindOn = (today: DayKey, share: ItemId | null): ShareLook | null =>
-    isPiDay(today) ? null : shareLook(share);
-
-/** The colors to pick from. The card's own is first, as null, and only that one has the background from the shop. */
-export function inksFor(
-    what: Shareable,
-    today: DayKey,
-    share: ItemId | null = null,
-): readonly { ink: string | null; name: string; shows: string }[] {
-    const own = behindOn(today, share)?.ground ?? ownInk(what, today);
-
-    return [
-        { ink: null, name: "As it comes", shows: own },
-        ...INKS.filter(({ ink }) => !isAlike(ink, own)).map(({ ink, name }) => ({ ink, name, shows: ink })),
-    ];
+/** Something to pick for a picture. */
+export interface Backdrop {
+    id: string | null;
+    name: string;
+    /** Its color. */
+    shows: string;
+    behind: ShareLook | null;
 }
 
-const DEEP: Rgb = [10, 15, 20];
+/** The card's own color first, then the free ones, and what the player has: colors, then backgrounds. */
+export function looksFor(what: Shareable, today: DayKey, owned: ReadonlySet<ItemId>): readonly Backdrop[] {
+    const own = ownInk(what, today);
+    const mine = ITEMS.filter(({ id, slot }) => slot === "share" && owned.has(id));
+    const colors = [
+        ...FREE,
+        ...mine.flatMap(({ id }) => {
+            const shows = shareInk(id);
+
+            return shows ? { id, name: ITEM_NAMES[id], shows } : [];
+        }),
+    ];
+
+    return [
+        { id: null, name: "As it comes", shows: own, behind: null },
+        ...colors.filter(({ shows }) => !isAlike(shows, own)).map((color) => ({ ...color, behind: null })),
+        // Pi Day has a look of its own.
+        ...(isPiDay(today) ? [] : mine).flatMap(({ id }) => {
+            const behind = shareLook(id);
+
+            return behind ? { id, name: ITEM_NAMES[id], shows: behind.ground, behind } : [];
+        }),
+    ];
+}
 
 /** Everything on the picture. `words` take the place of the line under the number, which then moves to the details. */
 export function cardOf(
     what: Shareable,
     choices: Choices,
-    own: { words: string; name: string; today: DayKey; share?: ItemId | null },
+    own: { words: string; name: string; today: DayKey; owned: ReadonlySet<ItemId> },
 ): Card {
     const look = lookOf(what, own.today);
     const isParty = isPiDay(own.today);
-    const ink =
-        inksFor(what, own.today, own.share).find((one) => one.ink !== null && one.ink === choices.ink)?.ink ??
-        null;
-    const behind = ink ? null : behindOn(own.today, own.share ?? null);
+    const pick = looksFor(what, own.today, own.owned).find(({ id }) => id !== null && id === choices.look);
+    const behind = pick?.behind ?? null;
+    const ink = pick && !behind ? pick.shows : null;
     const name = cleanName(own.name);
     const facts = [isParty && `Pi Day ${yearOf(own.today)}`, own.words !== "" && look.line, look.facts ?? ""];
 
     return {
         ink: ink ?? ownInk(what, own.today),
-        ground: ink ? hexOf(blend(DEEP, rgbOf(ink), 0.09)) : isParty ? PARTY.ground : look.ground,
+        ground: ink ? groundOf(ink) : isParty ? PARTY.ground : look.ground,
         behind,
         art: look.art,
         lit: look.lit ?? null,
@@ -303,8 +317,6 @@ export function messageOf(
 /** The player's own line, as it can stand on a picture. */
 export const tidyWords = (words: string): string => words.replace(/\s+/g, " ").trim();
 
-const isInk = (value: unknown): value is string => INKS.some(({ ink }) => ink === value);
-
 export function readChoices(kept: unknown): Choices | null {
     if (typeof kept !== "object" || kept === null) {
         return null;
@@ -319,7 +331,8 @@ export function readChoices(kept: unknown): Choices | null {
 
     return {
         isTall: flag("isTall"),
-        ink: isInk(found.ink) ? found.ink : null,
+        // One that isn't there any more counts as the card's own.
+        look: typeof found.look === "string" ? found.look : null,
         hasName: flag("hasName"),
         hasDetails: flag("hasDetails"),
         hasLink: flag("hasLink"),

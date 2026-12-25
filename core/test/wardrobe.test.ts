@@ -11,8 +11,8 @@ import {
     itemOf,
     ledgerOf,
     ownedOf,
-    SLOTS,
     unownedOf,
+    WORN_SLOTS,
     wearable,
 } from "../src";
 
@@ -30,7 +30,7 @@ describe("what there is to wear", () => {
         }
     });
 
-    test("whatever asks for a feat too has a price, and all of the shop comes to 84,175", () => {
+    test("whatever asks for a feat too has a price, and all of the shop comes to 84,975", () => {
         const all: readonly Item[] = ITEMS;
 
         expect(all.filter(({ needs }) => needs).map(({ id }) => id)).toEqual([
@@ -40,12 +40,12 @@ describe("what there is to wear", () => {
             "path-space",
         ]);
         expect(all.every(({ needs, price }) => !needs || price !== undefined)).toBe(true);
-        expect(all.reduce((sum, { price = 0 }) => sum + price, 0)).toBe(84_175);
+        expect(all.reduce((sum, { price = 0 }) => sum + price, 0)).toBe(84_975);
     });
 
     test("a headband and a keypad are always on, and both are there from the start", () => {
         expect([...ownedOf(EMPTY, NOTHING)]).toEqual(["band-green", "keys-slate"]);
-        expect(SLOTS.filter((slot) => FIRST_WORN[slot] !== null)).toEqual(["band", "keys"]);
+        expect(WORN_SLOTS.filter((slot) => FIRST_WORN[slot] !== null)).toEqual(["band", "keys"]);
     });
 
     test("bought or out of a chest, it is the player's, and what this app doesn't know is not", () => {

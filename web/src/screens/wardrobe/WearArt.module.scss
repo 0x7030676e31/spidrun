@@ -97,7 +97,7 @@
     border-radius: 6px;
     background:
         var(--picture, none) top / 100% auto no-repeat,
-        #1f3d14;
+        var(--sky, #1f3d14);
     aspect-ratio: 1;
     color: var(--ink, #fff);
     line-height: 1.1;

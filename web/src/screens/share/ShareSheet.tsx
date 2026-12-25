@@ -1,4 +1,4 @@
-import { type DayKey, LONGEST_NAME, type PiDigits } from "@spidrun/core";
+import { type DayKey, type ItemId, LONGEST_NAME, type PiDigits } from "@spidrun/core";
 import {
     createContext,
     createEffect,
@@ -14,6 +14,7 @@ import {
 
 import { rememberName } from "../../lib/dare";
 import { log } from "../../lib/log";
+import { isCalm } from "../../lib/motion";
 import { rememberAs } from "../../lib/remember";
 import { copyPicture, type Handed, hasShareMenu, savePicture, sharePicture } from "../../lib/share";
 import { arrowTo } from "../../ui/arrows";
@@ -27,9 +28,9 @@ import {
     type Choices,
     cardOf,
     FIRST_CHOICES,
-    inksFor,
     isDare,
     LONGEST_WORDS,
+    looksFor,
     messageOf,
     readChoices,
     type Shareable,
@@ -51,7 +52,11 @@ const BITS = [
 ] as const;
 
 /** What every picture needs, for each share button of the app. */
-export const Sharing = createContext<{ pi: PiDigits; today: () => DayKey }>();
+export const Sharing = createContext<{
+    pi: PiDigits;
+    today: () => DayKey;
+    owned: () => ReadonlySet<ItemId>;
+}>();
 
 interface ShareSheetProps {
     what: Shareable;
@@ -90,19 +95,26 @@ function Share(props: ShareSheetProps) {
     const [words, setWords] = createSignal("");
     const [isOpen, setOpen] = createSignal(false);
     const [said, setSaid] = createSignal<{ by: "share" | "save"; came: Handed } | null>(null);
-    const inks = inksFor(what, today, wearing().share);
+    const owned = sharing.owned();
+    const looks = looksFor(what, today, owned);
+    /** Where the picked one is. One that isn't there counts as the card's own. */
+    const pickedAt = createMemo(() =>
+        Math.max(
+            0,
+            looks.findIndex(({ id }) => id === choices().look),
+        ),
+    );
     const own = createMemo(() => ({
         words: tidyWords(words()),
         name: typedName(),
         today,
-        share: wearing().share,
+        owned,
     }));
     const card = createMemo(() => cardOf(what, choices(), own()));
     const message = createMemo(() => messageOf(what, choices(), own()));
-    const plain = inks[0]?.shows;
     const painted = painter(sharing.pi, wearing());
     let stage!: HTMLDivElement;
-    let hues!: HTMLDivElement;
+    let row!: HTMLDivElement;
     let nameInput: HTMLInputElement | undefined;
     let view: ReturnType<typeof cardView> | undefined;
     let isTyping = false;
@@ -113,13 +125,25 @@ function Share(props: ShareSheetProps) {
         setChoices({ ...choices(), ...change });
     };
 
+    /** In the middle of its row, so it can be seen that there are more on both sides. */
+    const showPicked = (behavior: ScrollBehavior): void => {
+        const one = row.children[pickedAt()];
+
+        if (one instanceof HTMLElement) {
+            row.scrollTo({ left: one.offsetLeft - (row.clientWidth - one.offsetWidth) / 2, behavior });
+        }
+    };
+
+    /** Those next to the picked one. Every one of them would be a lot to keep. */
+    const nearby = () => looks.slice(Math.max(0, pickedAt() - 2), pickedAt() + 4);
+
     /** The pictures one tap away, one after the other and only while nothing else goes on. */
     const lookAhead = async (): Promise<void> => {
         const mine = ++turn;
         const now = choices();
         const next: Choices[] = [
             { ...now, isTall: !now.isTall },
-            ...(isOpen() ? inks.map(({ ink }) => ({ ...now, ink })) : []),
+            ...(isOpen() ? nearby().map(({ id }) => ({ ...now, look: id })) : []),
         ];
 
         for (const one of next) {
@@ -249,46 +273,47 @@ function Share(props: ShareSheetProps) {
                     >
                         <div class={styles.choices}>
                             <div
-                                ref={hues}
-                                class={styles.hues}
+                                ref={(el) => {
+                                    row = el;
+                                    requestAnimationFrame(() => showPicked("instant"));
+                                }}
+                                class={styles.looks}
                                 role="radiogroup"
                                 tabIndex={-1}
-                                aria-label="Color"
+                                aria-label="Look"
                                 onKeyDown={(event) => {
-                                    const at = inks.findIndex(({ ink }) => ink === choices().ink);
-                                    const next = arrowTo(event, at, inks.length);
-                                    const picked = inks[next ?? -1];
+                                    const next = arrowTo(event, pickedAt(), looks.length);
+                                    const picked = looks[next ?? -1];
 
                                     if (next !== null && picked) {
-                                        choose({ ink: picked.ink });
-                                        hues.querySelectorAll("button")[next]?.focus();
+                                        choose({ look: picked.id });
+                                        row.querySelectorAll("button")[next]?.focus({ preventScroll: true });
+                                        showPicked("instant");
                                     }
                                 }}
                             >
-                                <For each={inks}>
-                                    {({ ink, name: called, shows }) => {
-                                        // One that this card doesn't offer counts as its own.
-                                        const isPicked = () =>
-                                            ink ===
-                                            (inks.some((one) => one.ink === choices().ink)
-                                                ? choices().ink
-                                                : null);
-
-                                        return (
-                                            // biome-ignore lint/a11y/useSemanticElements: a radio input can't be the dot itself.
-                                            <button
-                                                type="button"
-                                                role="radio"
-                                                aria-label={called}
-                                                aria-checked={isPicked()}
-                                                tabIndex={isPicked() ? 0 : -1}
-                                                style={{ "--ink": shows ?? plain }}
-                                                onClick={() => choose({ ink })}
-                                            >
-                                                <i class={styles.dot} />
-                                            </button>
-                                        );
-                                    }}
+                                <For each={looks}>
+                                    {({ id, name: called, shows, behind }, i) => (
+                                        // biome-ignore lint/a11y/useSemanticElements: a radio input can't be the dot itself.
+                                        <button
+                                            type="button"
+                                            role="radio"
+                                            aria-label={called}
+                                            aria-checked={pickedAt() === i()}
+                                            tabIndex={pickedAt() === i() ? 0 : -1}
+                                            style={{
+                                                "--ink": behind ? "var(--text)" : shows,
+                                                "--picture": behind ? `url(${behind.file})` : undefined,
+                                                "--corner": behind?.corner,
+                                            }}
+                                            onClick={() => {
+                                                choose({ look: id });
+                                                showPicked(isCalm() ? "instant" : "smooth");
+                                            }}
+                                        >
+                                            <i class={behind ? styles.view : styles.dot} />
+                                        </button>
+                                    )}
                                 </For>
                             </div>
                             <div class={styles.bits}>

@@ -1,6 +1,6 @@
 import type { ItemFor } from "@spidrun/core";
 
-import { blend, css, type Rgb, rgbOf, WHITE } from "../../lib/color";
+import { blend, css, hexOf, type Rgb, rgbOf, WHITE } from "../../lib/color";
 
 /** What is behind a shared picture, and the colors of the words on it. */
 export interface ShareLook {
@@ -17,14 +17,32 @@ export interface ShareLook {
     endsAtPlate?: true;
     /** How much a drawing differs from the ground at least, when that is less than usual. */
     drawn?: number;
+    /** The corner with the drawing that tells it from the others, when that isn't the upper left one. */
+    corner?: "100% 0" | "0 100%" | "100% 100%";
     /** How far in from the edges digits begin, where a frame stands. */
     frame?: number;
 }
 
+/** The other half of the shop's looks for a picture: a color alone. */
+type InkId = Extract<ItemFor<"share">, `ink-${string}`>;
+
+export const SHARE_INKS: Record<InkId, string> = {
+    "ink-pink": "#ff7ab0",
+    "ink-red": "#ff5046",
+    "ink-mint": "#2fd6b0",
+    "ink-gold": "#ffb020",
+    "ink-pearl": "#e6edf3",
+};
+
+const INKS: ReadonlyMap<string | null, string> = new Map(Object.entries(SHARE_INKS));
+
+export const shareInk = (id: string | null): string | null => INKS.get(id) ?? null;
+
+const DEEP: Rgb = [10, 15, 20];
 const BLACK: Rgb = [0, 0, 0];
 const GREEN = "#58cc02";
 
-export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
+export const SHARE_LOOKS: Record<Exclude<ItemFor<"share">, InkId>, ShareLook> = {
     "share-paper": {
         file: new URL("../../assets/shop/share-paper.webp", import.meta.url).href,
         ground: "#f4e6c9",
@@ -62,6 +80,7 @@ export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
         soft: "#595044",
         link: "#2f650c",
         endsAtPlate: true,
+        corner: "100% 0",
     },
     "share-confetti": {
         file: new URL("../../assets/shop/share-confetti.webp", import.meta.url).href,
@@ -77,6 +96,7 @@ export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
         soft: "#e3dce8",
         link: "#ffe09a",
         hasLand: true,
+        corner: "0 100%",
     },
     "share-stars": {
         file: new URL("../../assets/shop/share-stars.webp", import.meta.url).href,
@@ -93,6 +113,7 @@ export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
         soft: "#e3dce8",
         link: "#ffe09a",
         hasLand: true,
+        corner: "100% 100%",
     },
 };
 
@@ -107,6 +128,20 @@ export interface Plate {
     /** Of its lower side. */
     low: string;
 }
+
+/** The dark ground of a picture in one color. */
+export const groundOf = (ink: string): string => hexOf(blend(DEEP, rgbOf(ink), 0.09));
+
+/** What is around the plate: the color itself, only dark. Mixed with a dark blue, gold would turn green. */
+export const skyOf = (ink: string, ground: string): string =>
+    css(blend(blend(BLACK, rgbOf(ink), 0.3), rgbOf(ground), 0.2));
+
+/** The plate with an edge of the color. */
+export const plateIn = (ink: string, ground: string): Plate => ({
+    face: ground,
+    edge: ink,
+    low: css(blend(rgbOf(ink), rgbOf(ground), 0.45)),
+});
 
 /** Darker than what is behind it, or lighter under dark words. */
 export function plateOn({ ink, ground }: ShareLook): Plate {
