@@ -94,32 +94,38 @@ function Inside(props: Omit<QuestSheetProps, "quest"> & { quest: Quest }) {
 
     return (
         <div class={styles.quest} style={{ "--quest": QUEST_LOOK[quest.kind].color }}>
-            <QuestBar quest={quest} />
-            <p class={styles.pay}>
-                {quest.chest ? <ChestArt tier={quest.chest} /> : <CoinIcon />}
-                <span>
-                    Brings {quest.chest ? "a " : ""}
-                    {payOf(quest)}
+            <div class={styles.state}>
+                <QuestIcon quest={quest} />
+                <QuestBar quest={quest} />
+                <span class={styles.pay}>
+                    {quest.chest ? <ChestArt tier={quest.chest} /> : <CoinIcon />}
+                    {quest.chest ? payOf(quest) : count(quest.coins)}
                 </span>
-            </p>
+            </div>
             <Button kind="main" onClick={go}>
                 {quest.kind === "learn" ? "Continue learning" : DOORS[quest.kind].label}
             </Button>
             <Show when={swap()}>
                 {(wanted) => (
                     <div class={styles.swap} style={{ "--quest": QUEST_LOOK[wanted().kind].color }}>
-                        <h3>Or swap it for</h3>
-                        <div>
-                            <QuestIcon quest={wanted()} />
-                            <b>{questName(wanted())}</b>
-                        </div>
-                        <Button
-                            kind="quiet"
+                        <QuestIcon quest={wanted()} />
+                        <b>{questName(wanted())}</b>
+                        <button
+                            type="button"
+                            aria-label={priceOf(wanted(), props.coins)}
                             disabled={busy() || wanted().cost > props.coins}
                             onClick={() => void take(wanted())}
                         >
-                            {priceOf(wanted(), props.coins)}
-                        </Button>
+                            Swap
+                            <Show when={wanted().cost}>
+                                {(cost) => (
+                                    <span>
+                                        <CoinIcon />
+                                        {count(cost())}
+                                    </span>
+                                )}
+                            </Show>
+                        </button>
                     </div>
                 )}
             </Show>

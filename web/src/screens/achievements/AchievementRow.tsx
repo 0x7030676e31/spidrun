@@ -1,4 +1,11 @@
-import { type Achievement, claimable, nextStep, stepShare, type Target } from "@spidrun/core";
+import {
+    type Achievement,
+    type AchievementStep,
+    claimable,
+    nextStep,
+    stepShare,
+    type Target,
+} from "@spidrun/core";
 import { createSignal, For, Show } from "solid-js";
 
 import { count as written } from "../../lib/format";
@@ -16,6 +23,14 @@ import styles from "./Achievements.module.scss";
 function Pay(props: { step: Target }) {
     return (
         <span class={styles.pay}>
+            <Show when={props.step.coins}>
+                {(coins) => (
+                    <span class={styles.coins}>
+                        <CoinIcon />
+                        {written(coins())}
+                    </span>
+                )}
+            </Show>
             <Show when={props.step.chest}>
                 {(tier) => (
                     <span role="img" aria-label={chestName(tier())}>
@@ -27,14 +42,6 @@ function Pay(props: { step: Target }) {
                 {(item) => (
                     <span role="img" aria-label={ITEM_NAMES[item()]}>
                         <WearArt item={item()} />
-                    </span>
-                )}
-            </Show>
-            <Show when={props.step.coins}>
-                {(coins) => (
-                    <span class={styles.coins}>
-                        <CoinIcon />
-                        {written(coins())}
                     </span>
                 )}
             </Show>
@@ -66,6 +73,11 @@ export function AchievementRow(props: {
             comeIn(count, 0, "translateY(10px)", 320);
         },
     );
+
+    /** How much of the way to a step is behind the player, from 0 to 1. */
+    const wayTo = (one: AchievementStep) =>
+        one.reached ? 1 : one === nextStep(props.achievement) ? stepShare(props.achievement) : 0;
+    const longest = () => Math.max(...props.achievement.steps.map(({ at }) => trackTarget(id(), at).length));
 
     const now = () => {
         const { now } = props.achievement;
@@ -137,23 +149,37 @@ export function AchievementRow(props: {
                 {() => (
                     <div class={styles.steps}>
                         <p>{look().about}</p>
-                        <ul>
+                        <ol style={{ "--longest": `${longest()}ch` }}>
                             <For each={props.achievement.steps}>
-                                {(one) => (
-                                    <li data-reached={one.reached || undefined}>
-                                        <span>{trackValue(id(), one.at)}</span>
-                                        <Pay step={one} />
-                                        <em>
-                                            <Show when={one.claimed}>
-                                                <span class={styles.tick} role="img" aria-label="Claimed">
+                                {(one, i) => (
+                                    <li
+                                        data-state={
+                                            one.claimed
+                                                ? "claimed"
+                                                : one.reached
+                                                  ? "reached"
+                                                  : one === nextStep(props.achievement)
+                                                    ? "next"
+                                                    : undefined
+                                        }
+                                        style={{ "--way": wayTo(one), "--nth": i() }}
+                                    >
+                                        <i class={styles.node}>
+                                            <Show when={one.reached}>
+                                                <span
+                                                    role="img"
+                                                    aria-label={one.claimed ? "Claimed" : "Reached"}
+                                                >
                                                     <TickIcon />
                                                 </span>
                                             </Show>
-                                        </em>
+                                        </i>
+                                        <b>{trackTarget(id(), one.at)}</b>
+                                        <Pay step={one} />
                                     </li>
                                 )}
                             </For>
-                        </ul>
+                        </ol>
                     </div>
                 )}
             </Unfold>

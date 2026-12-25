@@ -199,7 +199,7 @@ test("a quest is swapped for another one, and stays swapped", async () => {
     await earn(page, [await quests(page, "digits:400", "run:100", "row:200")]);
 
     await page.getByRole("button", { name: /^Reach 100 in one run/ }).click();
-    await page.getByRole("dialog").getByText("Brings a Plain chest").waitFor();
+    await page.getByRole("dialog").getByText("Plain chest").waitFor();
     await button(page, "Swap for free").click();
     await page.getByRole("dialog").waitFor({ state: "detached" });
     await page.getByRole("button", { name: /^Reach 100 in one run/ }).waitFor({ state: "detached" });
