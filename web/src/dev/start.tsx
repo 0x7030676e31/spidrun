@@ -180,6 +180,7 @@ export async function startDev(now: number): Promise<Dev> {
             place: scene.place ?? null,
             chests: scene.chests,
             intro: scene.intro,
+            lost: scene.lost,
         },
         identity: pretend,
         names: player === null ? undefined : NAMES,

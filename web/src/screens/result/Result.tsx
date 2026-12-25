@@ -4,7 +4,6 @@ import { createSignal, Show } from "solid-js";
 import type { Outcome } from "../../account/account";
 import { goAway } from "../../lib/motion";
 import { Rho } from "../../ui/Rho";
-import { partsOf } from "../learn/Node";
 import { type Action, NEXT, type ResultPage, type ResultProps } from "./endings";
 import { LearnedPage } from "./LearnedPage";
 import { LevelPage } from "./LevelPage";
@@ -12,6 +11,7 @@ import { OfferPage } from "./OfferPage";
 import { Page } from "./Page";
 import { QuestPage } from "./QuestPage";
 import { RaisesPage } from "./RaisesPage";
+import { ReachedPage } from "./ReachedPage";
 import { SlipPage } from "./SlipPage";
 import { StreakPage } from "./StreakPage";
 import { Tally } from "./Tally";
@@ -90,7 +90,6 @@ export function Result(props: Props) {
                                     {...own}
                                     words={page}
                                     chunk={page.chunk}
-                                    section={page.section}
                                     plans={plans}
                                     pi={props.pi}
                                 />
@@ -112,7 +111,6 @@ export function Result(props: Props) {
                                     {...own}
                                     chunk={page.chunk}
                                     text={page.text}
-                                    parts={partsOf(plans, page.chunk, () => 1)}
                                     pi={props.pi}
                                     chests={props.overview.chests}
                                     onChests={props.onChests}
@@ -127,6 +125,8 @@ export function Result(props: Props) {
                                     doubled={own.outcome.run?.boosted?.xp !== undefined}
                                 />
                             );
+                        case "reached":
+                            return <ReachedPage {...own} steps={page.steps} />;
                         case "raises":
                             return <RaisesPage {...own} raises={page.raises} />;
                         case "streak":

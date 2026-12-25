@@ -14,7 +14,7 @@ const TALLY: Ending = {
     isGreat: false,
     actions: [],
 };
-const OFFER: Ending = { kind: "offer", chunk: 2, section: 3, title: "", text: "", actions: [] };
+const OFFER: Ending = { kind: "offer", chunk: 2, lesson: TALLY, title: "", text: "", actions: [] };
 const SLIP: Ending = { kind: "slip", position: 1, furthest: 0, title: "", text: "", actions: [] };
 
 interface Change {
@@ -22,10 +22,12 @@ interface Change {
     xp?: [number, number];
     lit?: boolean;
     learned?: number[];
+    /** Digits typed without a slip, from the first one. */
+    typed?: number;
     mode?: Run["mode"];
 }
 
-function outcome({ xp = [0, 0], lit = false, learned = [], mode = "ranked" }: Change): Outcome {
+function outcome({ xp = [0, 0], lit = false, learned = [], typed = 0, mode = "ranked" }: Change): Outcome {
     const me = overview([], "2026-12-23");
     const run: Run = {
         id: "a",
@@ -48,11 +50,14 @@ function outcome({ xp = [0, 0], lit = false, learned = [], mode = "ranked" }: Ch
         coins: 0,
     };
 
+    const { achievements } =
+        typed > 0 ? overview([{ ...run, to: typed, earned: [[1, typed]] }], run.day) : me;
+
     return {
         session: startSession({ id: "a", mode, lives: 3, steps: [{ kind: "type", from: 1, to: null }] }),
         run,
         before: { ...me, level: levelAt(xp[0]) },
-        after: { ...me, level: levelAt(xp[1]), today: { ...me.today, done: lit } },
+        after: { ...me, level: levelAt(xp[1]), today: { ...me.today, done: lit }, achievements },
     };
 }
 
@@ -69,8 +74,17 @@ describe("the pages of a result", () => {
         expect(kinds({ xp: [0, 400] }, TALLY)).toEqual(["tally", "level"]);
     });
 
+    test("achievements come right after what was done, all on one page", () => {
+        const change: Change = { typed: 1000, xp: [0, 12] };
+        const [, reached] = pagesOf(outcome(change), TALLY);
+
+        expect(kinds(change, TALLY)).toEqual(["tally", "reached", "level"]);
+        expect(kinds(change, { kind: "back" })).toEqual(["reached"]);
+        expect(reached?.kind === "reached" && reached.steps.length).toBeGreaterThan(1);
+    });
+
     test("what is asked comes last", () => {
-        expect(kinds({ xp: [0, 12], lit: true }, OFFER)).toEqual(["level", "streak", "offer"]);
+        expect(kinds({ xp: [0, 12], lit: true }, OFFER)).toEqual(["tally", "level", "streak", "offer"]);
     });
 
     test("showing what is known already names its chunks itself", () => {

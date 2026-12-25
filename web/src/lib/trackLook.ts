@@ -1,4 +1,4 @@
-import { type Achievement, claimable, type TrackId } from "@spidrun/core";
+import { type Achievement, claimable, nextStep, stepShare, type TrackId } from "@spidrun/core";
 import type { JSX } from "solid-js";
 
 import {
@@ -88,14 +88,25 @@ export const trackTarget = (id: TrackId, at: number): string =>
             ? `${at / 1000}K`
             : count(at);
 
-/** Steps that can be claimed now and couldn't before. */
-export function newSteps(
-    before: readonly Achievement[],
-    after: readonly Achievement[],
-): { id: TrackId; at: number }[] {
-    const stepsOf = (all: readonly Achievement[]) =>
-        all.flatMap((one) => claimable(one).map(({ at }) => ({ id: one.id, at })));
-    const were = new Set(stepsOf(before).map(({ id, at }) => `${id}:${at}`));
+/** A step of an achievement that a session reached. */
+export interface Reached {
+    id: TrackId;
+    at: number;
+    /** How far it was before, from 0 to 1. */
+    from: number;
+}
 
-    return stepsOf(after).filter(({ id, at }) => !were.has(`${id}:${at}`));
+/** The best step of every achievement that can be claimed now and couldn't before. */
+export function reachedIn(before: readonly Achievement[], after: readonly Achievement[]): Reached[] {
+    return after.flatMap((one) => {
+        const was = before.find(({ id }) => id === one.id);
+        const were = new Set(was && claimable(was).map(({ at }) => at));
+        const best = claimable(one)
+            .filter(({ at }) => !were.has(at))
+            .at(-1);
+
+        return best
+            ? [{ id: one.id, at: best.at, from: was && nextStep(was)?.at === best.at ? stepShare(was) : 0 }]
+            : [];
+    });
 }

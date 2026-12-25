@@ -60,6 +60,19 @@
     }
 }
 
+// Room for what the chunk says above itself.
+.offer {
+    @media (max-height: 760px) {
+        gap: 16px;
+        padding: 52px 20px 0;
+    }
+
+    @media (max-height: 620px) {
+        gap: 12px;
+        padding-top: 40px;
+    }
+}
+
 .stage {
     position: relative;
     display: grid;
@@ -109,10 +122,6 @@
     > :first-child {
         scale: var(--times);
     }
-
-    > :first-child > svg {
-        transform-origin: 50% 50%;
-    }
 }
 
 // Over the whole button, in its shape.
@@ -124,6 +133,41 @@
     background: #fff;
     opacity: 0;
     scale: var(--times);
+}
+
+// The sections of the chunk, until they are one.
+.sections {
+    display: flex;
+    gap: 8px;
+    max-width: 300px;
+    margin: 0 auto 20px;
+    transition: gap 440ms cubic-bezier(0.6, 0, 0.3, 1.25);
+
+    i {
+        flex: 1 1 0;
+        height: 14px;
+        border-radius: 7px;
+        background: var(--go);
+        transition:
+            border-radius 200ms 180ms,
+            box-shadow 0ms 440ms;
+    }
+
+    &[data-one] {
+        gap: 0;
+
+        i:not(:first-child) {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+
+        // The shadow covers the seam.
+        i:not(:last-child) {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+            box-shadow: 1px 0 var(--go);
+        }
+    }
 }
 
 .say {
@@ -188,7 +232,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .wash {
+    .wash,
+    .sections,
+    .sections i {
         transition: none;
     }
 }

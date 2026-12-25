@@ -3,8 +3,6 @@ import { For, Show } from "solid-js";
 
 import type { Outcome } from "../../account/account";
 import { count, duration, pace, percent } from "../../lib/format";
-import { newSteps } from "../../lib/trackLook";
-import { AwardIcon } from "../../ui/icons";
 import styles from "./Facts.module.scss";
 
 type Fact = readonly [value: string, label: string];
@@ -29,32 +27,21 @@ export function factsOf(run: Run): Fact[] {
     ];
 }
 
-/** The numbers of a session and, under them, how many achievements it reached. */
+/** The numbers of a session. */
 export function Facts(props: { outcome: Outcome }) {
-    const { before, after } = props.outcome;
-    const reached = newSteps(before.achievements, after.achievements).length;
-
     return (
         <Show when={props.outcome.run}>
             {(run) => (
-                <div class={styles.facts}>
-                    <dl>
-                        <For each={factsOf(run())}>
-                            {([value, label]) => (
-                                <div>
-                                    <dt>{label}</dt>
-                                    <dd>{value}</dd>
-                                </div>
-                            )}
-                        </For>
-                    </dl>
-                    <Show when={reached > 0}>
-                        <strong>
-                            <AwardIcon />
-                            {reached === 1 ? "1 achievement" : `${reached} achievements`} reached
-                        </strong>
-                    </Show>
-                </div>
+                <dl class={styles.facts}>
+                    <For each={factsOf(run())}>
+                        {([value, label]) => (
+                            <div>
+                                <dt>{label}</dt>
+                                <dd>{value}</dd>
+                            </div>
+                        )}
+                    </For>
+                </dl>
             )}
         </Show>
     );

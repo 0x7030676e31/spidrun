@@ -98,9 +98,8 @@ export function Learn(props: LearnProps) {
     const [open, setOpen] = createSignal<Pressed | null>(null);
     const [listing, setListing] = createSignal(false);
     const [editing, setEditing] = createSignal<number | null>(null);
-    // The ring first shows the sections as they were, and then fills up to what is done now. The page that offered the
-    // perfect pass has already shown the last one, so then it is simply whole.
-    const [caught, setCaught] = createSignal(news === null || untrack(next).kind === "pass");
+    // The ring first shows the sections as they were, and then fills up to what is done now.
+    const [caught, setCaught] = createSignal(news === null);
     const bubble = linger(open, 135);
     const units = () => shownUnits(at());
 
@@ -418,6 +417,7 @@ function Unit(props: UnitProps) {
                     const state = createMemo(() => stateOf(stop, props.learning, props.at));
                     const medal = () => ("chunk" in stop ? props.medals[stop.chunk - 1]?.medal : undefined);
                     const hasGoal = () => "chunk" in stop && stop.chunk === props.goalIn;
+                    const waits = () => state() === "now" && props.isReady;
 
                     return (
                         <button
@@ -425,7 +425,7 @@ function Unit(props: UnitProps) {
                             ref={(el) => onMount(() => props.onLight(el, stop))}
                             class={styles.stop}
                             style={{ top: `${stopTop(stop)}px`, "--x": `${stopX(stop)}px` }}
-                            aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}${medal() ? `, ${MEDAL_NAMES[medal() ?? "bronze"]} medal` : ""}${hasGoal() ? ", your goal" : ""}`}
+                            aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}${waits() ? ", all 100 in one go" : ""}${medal() ? `, ${MEDAL_NAMES[medal() ?? "bronze"]} medal` : ""}${hasGoal() ? ", your goal" : ""}`}
                             aria-expanded={props.open !== null && sameStop(props.open, stop)}
                             data-state={state()}
                             onClick={() => props.onOpen(stop)}
@@ -436,7 +436,7 @@ function Unit(props: UnitProps) {
                                     state={state()}
                                     medal={medal()}
                                     parts={state() === "now" ? props.parts : undefined}
-                                    ready={state() === "now" && props.isReady ? "waiting" : undefined}
+                                    waits={waits()}
                                     lively
                                 />
                             ) : (

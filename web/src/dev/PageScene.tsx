@@ -1,4 +1,12 @@
-import { addDays, levelAt, type Overview, type PiDigits, startSession } from "@spidrun/core";
+import {
+    addDays,
+    chestsFrom,
+    levelAt,
+    levelPay,
+    type Overview,
+    type PiDigits,
+    startSession,
+} from "@spidrun/core";
 import { createSignal, Show } from "solid-js";
 
 import type { Account } from "../account/account";
@@ -21,9 +29,19 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
         steps: [{ kind: "type", from: 1, to: null }],
     });
 
+    /** This player with so much XP, and the chests of the levels they skipped to. */
+    const withXp = (xp: number): Overview => {
+        const level = levelAt(xp);
+        const given = Array.from({ length: level.level }, (_, i) =>
+            chestsFrom(`dev:${i + 1}`, levelPay(i + 1).chests),
+        );
+
+        return { ...me, level, chests: [...me.chests, ...given.flat()] };
+    };
+
     const at = (isAfter: boolean): Overview =>
         page.kind === "level"
-            ? { ...me, level: levelAt(page.xp[isAfter ? 1 : 0]) }
+            ? withXp(page.xp[isAfter ? 1 : 0])
             : {
                   ...me,
                   streak: isAfter ? page.days : page.days - 1,

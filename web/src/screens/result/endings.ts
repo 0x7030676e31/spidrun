@@ -25,6 +25,7 @@ import {
 
 import type { Outcome } from "../../account/account";
 import { count } from "../../lib/format";
+import { type Reached, reachedIn } from "../../lib/trackLook";
 import { digitsOf, whenOf } from "../../lib/words";
 import type { RhoMood } from "../../ui/rhoArt";
 
@@ -75,7 +76,7 @@ export interface PageWords {
  * - `slip`: a perfect pass that slipped.
  * - `tally`: a count of digits.
  * - `page`: Rho and a few words.
- * - `offer`: the chunk that is ready for its perfect pass.
+ * - `offer`: the chunk that is ready for its perfect pass, and the lesson that got it there if it was one.
  * - `learned`: a chunk was learned.
  */
 export type Ending =
@@ -83,12 +84,13 @@ export type Ending =
     | ({ kind: "slip"; position: number; furthest: number } & PageWords)
     | ({ kind: "tally" } & TallyWords)
     | ({ kind: "page"; mood: RhoMood } & PageWords)
-    | ({ kind: "offer"; chunk: number; section: number | null } & PageWords)
+    | ({ kind: "offer"; chunk: number; lesson: TallyWords | null } & PageWords)
     | { kind: "learned"; chunk: number; text: string };
 
 /** One screen of a result. */
 export type ResultPage =
     | Exclude<Ending, { kind: "back" }>
+    | { kind: "reached"; steps: readonly Reached[] }
     | { kind: "level" }
     | { kind: "raises"; raises: readonly Raise[] }
     | { kind: "streak" }
@@ -332,27 +334,27 @@ function afterShowing({ session, run, after }: Outcome): Ending {
     };
 }
 
-/** `section` is the one that was just finished, or null after going over a part that slipped. */
-function offer(chunk: number, furthest: number, section: number | null): Ending {
+/** `lesson` is about the last section, or null after going over a part that slipped. */
+function offer(chunk: number, furthest: number, lesson: TallyWords | null): Ending {
     const activity: Activity = { mode: "pass", chunk };
 
-    return section === null
+    return lesson
         ? {
               kind: "offer",
               chunk,
-              section,
-              title: "Ready for all 100?",
-              text: `You've been over the part that slipped.${furthest > 0 ? ` Your best is ${furthest}.` : ""}`,
-              actions: [{ label: "Try again", activity }, { label: "Later" }],
+              lesson,
+              title: "Now all 100 in one go?",
+              text: `Type chunk ${count(chunk)} from memory without a slip, and it's learned.`,
+              note: "You can try as often as you like.",
+              actions: [{ label: "Try it now", activity }, { label: "Later" }],
           }
         : {
               kind: "offer",
               chunk,
-              section,
-              title: "The perfect pass",
-              text: `Type all 100 digits of chunk ${count(chunk)} from memory, and it's learned.`,
-              note: "Take your time. One slip ends it, and you can try again right away.",
-              actions: [{ label: "Try it now", activity }, { label: "Later" }],
+              lesson,
+              title: "Ready for all 100?",
+              text: `You've been over the part that slipped.${furthest > 0 ? ` Your best is ${furthest}.` : ""}`,
+              actions: [{ label: "Try again", activity }, { label: "Later" }],
           };
 }
 
@@ -374,24 +376,22 @@ function afterLesson(outcome: Outcome, plans: Plans): Ending {
     }
 
     const { chunk, section } = lesson;
-    const next = nextUp(after.learning, plans);
-
-    if (next.kind === "pass" && next.chunk === chunk) {
-        return offer(chunk, 0, section);
-    }
-
     const [, last] = spanOf(session.groups ?? [[session.from, session.reached]]);
     const left = chunk * CHUNK - digitsLearned(after.learning, plans);
-
-    return {
-        kind: "tally",
+    const next = nextUp(after.learning, plans);
+    const isLast = next.kind === "pass" && next.chunk === chunk;
+    const words: TallyWords = {
         digits: last,
         spans: [[1, last]],
         isGreat: true,
         title: "digits of pi!",
-        text: `Section ${section + 1} done${left > 0 ? `, ${left} digits to go in chunk ${count(chunk)}` : ""}.`,
+        text: isLast
+            ? `That was the last section of chunk ${count(chunk)}.`
+            : `Section ${section + 1} done${left > 0 ? `, ${left} digits to go in chunk ${count(chunk)}` : ""}.`,
         actions: NEXT,
     };
+
+    return isLast ? offer(chunk, 0, words) : { kind: "tally", ...words };
 }
 
 function afterCheckpoint({ session, run }: Outcome): Ending {
@@ -521,6 +521,8 @@ function hasNewQuest({ before, after }: Outcome): boolean {
 /** Everything worth a page, in order. A page with nothing to say is left out, so there may be none. */
 export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
     const { before, after } = outcome;
+    const steps = reachedIn(before.achievements, after.achievements);
+    const reached: ResultPage[] = steps.length > 0 ? [{ kind: "reached", steps }] : [];
     const isUp = after.level.level > before.level.level;
     const earned = isUp || after.level.into > before.level.into;
     const xp: ResultPage[] = earned ? [{ kind: "level" }] : [];
@@ -528,19 +530,20 @@ export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
     const medals: ResultPage[] = raises.length > 0 ? [{ kind: "raises", raises }] : [];
     const streak: ResultPage[] = after.today.done && !before.today.done ? [{ kind: "streak" }] : [];
     const quests: ResultPage[] = hasNewQuest(outcome) ? [{ kind: "quests" }] : [];
+    /** What doesn't happen every time. */
+    const rare = [...reached, ...(isUp ? xp : []), ...medals, ...streak, ...quests];
+    const all = [...reached, ...xp, ...medals, ...streak, ...quests];
 
     switch (ending.kind) {
-        // Nothing was finished, so only what doesn't happen every time gets a page.
+        // Nothing was finished.
         case "back":
-            return [...(isUp ? xp : []), ...medals, ...streak, ...quests];
+            return rare;
         case "slip":
-            return [ending, ...(isUp ? xp : []), ...medals, ...streak, ...quests];
-        case "tally":
-            return [ending, ...xp, ...medals, ...streak, ...quests];
+            return [ending, ...rare];
         case "offer":
             // What it asks is answered last.
-            return [...xp, ...medals, ...streak, ...quests, ending];
+            return [...(ending.lesson ? [{ kind: "tally", ...ending.lesson } as const] : []), ...all, ending];
         default:
-            return [ending, ...xp, ...medals, ...streak, ...quests];
+            return [ending, ...all];
     }
 }

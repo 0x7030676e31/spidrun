@@ -278,7 +278,9 @@ test("achievements are told after a run, claimed together, and claimed only once
     const { page, errors } = await openApp(site, context);
     await firstRun(page, 60);
     await endRun(page);
-    await page.getByText("1 achievement reached").waitFor();
+    await nextPage(page);
+    await page.getByRole("heading", { name: "Achievement!" }).waitFor();
+    await page.getByText("Without a slip").waitFor();
     await pastResult(page, "Done");
 
     await page.getByRole("button", { name: /^Profile/ }).click();
@@ -409,36 +411,42 @@ test("a chunk that got a better medal has its page, its pay and a way back to th
     expect(errors).toEqual([]);
 });
 
+/** A day's goal in Ranked, `back` days before `day`. */
+const rankedOn = (day: string, back: number): Run => ({
+    id: `day${back}`,
+    mode: "ranked",
+    day: addDays(day, -back),
+    at: Date.now() - back * 86_400_000,
+    from: 1,
+    to: 30,
+    ms: 20_000,
+    slips: [],
+    splits: [],
+    goal: 10,
+    earned: [[1, 30]],
+    clean: [],
+    aided: [],
+    bonus: [],
+    learned: [],
+    checkpoints: [],
+    xp: 0,
+    coins: 0,
+});
+
 test("a missed day takes a freeze, the seventh day pays, and the next freeze is bought behind the flame", async () => {
     const { page, errors } = await openApp(site, context);
     await playOnce(page);
     const day = await today(page);
-    const ranked = (back: number): Run => ({
-        id: `day${back}`,
-        mode: "ranked",
-        day: addDays(day, -back),
-        at: Date.now() - back * 86_400_000,
-        from: 1,
-        to: 30,
-        ms: 20_000,
-        slips: [],
-        splits: [],
-        goal: 10,
-        earned: [[1, 30]],
-        clean: [],
-        aided: [],
-        bonus: [],
-        learned: [],
-        checkpoints: [],
-        xp: 0,
-        coins: 0,
-    });
     // Today's run is taken away again: it has to be the one that makes seven.
     await clear(page, "runs");
     await put(page, "entries", [
         { id: "found", kind: "claim", coins: 1000, items: [freezeItem(addDays(day, -8))] },
     ]);
-    await put(page, "runs", [2, 3, 4, 5, 6, 7].map(ranked));
+    await put(
+        page,
+        "runs",
+        [2, 3, 4, 5, 6, 7].map((back) => rankedOn(day, back)),
+    );
 
     await page.getByRole("heading", { name: "A freeze kept your streak" }).waitFor();
     await button(page, "Streak: 6 days, not done today").click();
@@ -472,5 +480,36 @@ test("a missed day takes a freeze, the seventh day pays, and the next freeze is 
     await page.reload();
     await button(page, "Streak: 7 days, done today").click();
     await page.getByRole("img", { name: "2 freezes ready" }).waitFor();
+    expect(errors).toEqual([]);
+});
+
+test("a streak that ended is shown once, and one that still runs isn't", async () => {
+    const { page, errors } = await openApp(site, context);
+    await playOnce(page);
+    const day = await today(page);
+    await clear(page, "runs");
+    await put(
+        page,
+        "runs",
+        [1, 2, 3, 4, 5].map((back) => rankedOn(day, back)),
+    );
+    await button(page, "Streak: 5 days, not done today").waitFor();
+    expect(await page.getByText("Your streak has ended.").count()).toBe(0);
+
+    await clear(page, "runs");
+    await put(
+        page,
+        "runs",
+        [3, 4, 5, 6].map((back) => rankedOn(day, back)),
+    );
+    await page.getByRole("heading", { name: "4 days" }).waitFor();
+    await page.getByText("Your streak has ended. It's still your longest.").waitFor();
+    await button(page, "Not now").click();
+    await button(page, "Ranked").waitFor();
+
+    await page.reload();
+    await button(page, "Ranked").waitFor();
+    await page.waitForTimeout(600);
+    expect(await page.getByText("Your streak has ended.").count()).toBe(0);
     expect(errors).toEqual([]);
 });

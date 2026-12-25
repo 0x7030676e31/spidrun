@@ -2,16 +2,6 @@ import { createSignal, type Signal } from "solid-js";
 
 /** Moments with more than one version, the one that ships first. Once one is picked, the others and their entry go. */
 export const DESIGNS = {
-    ready: {
-        name: "Ready for the perfect pass",
-        options: {
-            lit: "Lit up",
-            stack: "Four plates",
-            rim: "Empty rim",
-            digits: "Circle of digits",
-            ring: "Ring, as before",
-        },
-    },
     sync: {
         name: "Not in the account yet",
         options: { face: "On the portrait", line: "Line under the top bar" },

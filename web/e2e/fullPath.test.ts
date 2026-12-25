@@ -55,6 +55,8 @@ test("everything a run came to has a page, once and in order", async () => {
     await endRun(page);
     await page.getByRole("heading", { name: "New best!" }).waitFor();
     await nextPage(page);
+    await page.getByRole("heading", { name: /^\d achievements!$/ }).waitFor();
+    await nextPage(page);
 
     // The level changes on its own, without anything to hurry it.
     await page.getByRole("heading", { name: "Level 1", exact: true }).waitFor();

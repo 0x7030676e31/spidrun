@@ -52,6 +52,8 @@ export interface Scene {
     chests?: "first" | "all";
     /** A kind of run to explain. */
     intro?: IntroId;
+    /** Shows the end of the last streak. */
+    lost?: boolean;
     /** Taps the only chest had before. */
     tapped?: number;
     activity?: Activity;
@@ -416,6 +418,7 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Streak page, a year", player: "streak", place: "streak", ledger: held(4) },
         { name: "Streak page, kept by a freeze", player: "kept", place: "streak" },
         { name: "Streak page, just lost", player: "lost", place: "streak" },
+        { name: "A lost streak", player: "lost", lost: true },
         { name: "Streak page, first visit", player: "new", place: "streak" },
         {
             name: "Streak page, no connection",
@@ -469,6 +472,12 @@ export const SCENES: Record<string, readonly Scene[]> = {
             player: "week",
             activity: { mode: "ranked" },
             typing: { to: 146, slips: 3 },
+        },
+        {
+            name: "Several achievements",
+            player: "new",
+            activity: { mode: "ranked" },
+            typing: { to: 130, slips: 3 },
         },
         {
             name: "No new best",
