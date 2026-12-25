@@ -266,7 +266,6 @@ test("a booster is started once, doubles a run and keeps the time that wasn't us
     await page.keyboard.type("1415926535");
     await page.waitForTimeout(1200);
     await endRun(page);
-    await nextPage(page);
     await page.getByText("+25 XP, doubled").waitFor();
     await pastResult(page, "Done");
     await toInventory(page);

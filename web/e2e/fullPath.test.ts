@@ -71,9 +71,9 @@ test("everything a run came to has a page, once and in order", async () => {
     await type(page, 1, 20);
     await endRun(page);
 
-    // The day was done already, so what can follow is on the page before.
-    await nextPage(page);
-    await page.getByRole("heading", { name: "Level 2", exact: true }).waitFor();
+    // Without a new level, and with the day done already, the first page is the only one.
+    await page.locator('[data-stat="xp"]').waitFor();
+    await button(page, "Done").waitFor();
     await pastResult(page, "Done");
     await button(page, "Start a run").waitFor();
     expect(await stats(page)).toMatchObject({ level: "2", streak: "1", best: "420" });
@@ -553,12 +553,6 @@ test("every screen fits small and large windows", async () => {
     await page.locator('[data-stat="reached"]').click();
     await page.waitForTimeout(400);
     await check("result");
-    await nextPage(page);
-    await nextPage(page);
-    await page.getByRole("heading", { name: "1 day streak" }).waitFor();
-    await page.mouse.click(5, 5);
-    await page.waitForTimeout(400);
-    await check("streak");
     await pastResult(page, "Done");
     await page.waitForTimeout(300);
     await check("ranked");
