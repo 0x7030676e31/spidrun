@@ -13,6 +13,8 @@ export interface ShareLook {
     link: string;
     /** Land or sea along the lower edge, for circles of digits to set behind. */
     hasLand?: true;
+    /** How far in from the edges digits begin, where a frame stands. */
+    frame?: number;
 }
 
 const BLACK: Rgb = [0, 0, 0];
@@ -46,6 +48,7 @@ export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
         ink: "#ffe09a",
         soft: "#e3d6b8",
         link: GREEN,
+        frame: 40,
     },
     "share-notebook": {
         file: new URL("../../assets/shop/share-notebook.webp", import.meta.url).href,

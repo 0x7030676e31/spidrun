@@ -114,7 +114,7 @@ interface Rings {
 /** Whether a digit of this size would touch something that is drawn on a background from the shop. */
 function drawnOn(
     ground: CanvasRenderingContext2D,
-    { ground: hex, hasLand }: ShareLook,
+    { ground: hex, hasLand, frame = 0 }: ShareLook,
     floor: number,
 ): (x: number, y: number, size: number) => boolean {
     const { data } = ground.getImageData(0, 0, WIDE, floor);
@@ -150,7 +150,9 @@ function drawnOn(
         corners.some(([right, down]) => {
             const [column, row] = [within(x + size * right, WIDE), within(y + size * down, floor)];
 
-            return row > (horizon[column] ?? floor) || standsOut(column, row) > DRAWN;
+            const isOutside = Math.min(column, WIDE - column, row) < frame;
+
+            return isOutside || row > (horizon[column] ?? floor) || standsOut(column, row) > DRAWN;
         });
 }
 
