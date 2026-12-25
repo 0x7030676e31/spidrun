@@ -9,6 +9,7 @@
 
 .keys {
     --most: 72px;
+    --deep: calc(5px * var(--deep-by, 1));
     --size: min(var(--most), 11.5dvh, (100vw - 52px) / 3);
 
     position: relative;
@@ -23,6 +24,8 @@
     @media (prefers-reduced-motion: reduce) {
         transition: none;
     }
+
+    @include key-shapes;
 
     &[data-size="s"] {
         --most: 60px;
@@ -51,9 +54,9 @@
 
         height: calc(var(--size) * 68 / 72);
         margin-bottom: calc(var(--size) * 4 / 72);
-        border-radius: 16px;
-        background: var(--key);
-        box-shadow: 0 5px 0 var(--key-edge);
+        border-radius: var(--round, 16px);
+        background: var(--gleam, none) var(--key);
+        box-shadow: 0 var(--deep) 0 var(--key-edge);
         color: var(--key-ink, inherit);
         font-size: calc(var(--size) * 0.42);
         touch-action: none;
@@ -73,7 +76,7 @@
             box-shadow: none;
             filter: brightness(0.88);
             opacity: 1;
-            transform: translateY(5px) scale(0.97);
+            transform: translateY(var(--deep)) scale(0.97);
         }
     }
 
@@ -101,7 +104,7 @@
     // The digits drawn over the keys go down with them.
     @for $digit from 0 through 9 {
         &:has([data-digit="#{$digit}"]:is([data-pressed], [data-down])) text[data-key="#{$digit}"] {
-            transform: translateY(5px);
+            transform: translateY(var(--deep));
         }
     }
 
@@ -112,8 +115,8 @@
     }
 
     [data-tool="check"] {
-        background: var(--go);
-        box-shadow: 0 5px 0 var(--go-edge);
+        background: var(--gleam, none) var(--go);
+        box-shadow: 0 var(--deep) 0 var(--go-edge);
         color: #fff;
 
         svg {
@@ -122,11 +125,11 @@
     }
 
     [data-way] {
-        background: color-mix(in srgb, var(--guide) 15%, var(--key));
+        background-color: color-mix(in srgb, var(--guide) 15%, var(--key));
     }
 
     [data-next] {
-        background: color-mix(in srgb, var(--guide) 32%, var(--key));
+        background-color: color-mix(in srgb, var(--guide) 32%, var(--key));
     }
 
     @media (max-height: 700px) {

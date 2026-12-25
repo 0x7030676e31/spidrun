@@ -89,8 +89,13 @@ function Share(props: ShareSheetProps) {
     const [words, setWords] = createSignal("");
     const [isOpen, setOpen] = createSignal(false);
     const [said, setSaid] = createSignal<{ by: "share" | "save"; came: Handed } | null>(null);
-    const inks = inksFor(what, today);
-    const own = createMemo(() => ({ words: tidyWords(words()), name: typedName(), today }));
+    const inks = inksFor(what, today, wearing().share);
+    const own = createMemo(() => ({
+        words: tidyWords(words()),
+        name: typedName(),
+        today,
+        share: wearing().share,
+    }));
     const card = createMemo(() => cardOf(what, choices(), own()));
     const message = createMemo(() => messageOf(what, choices(), own()));
     const plain = inks[0]?.shows;

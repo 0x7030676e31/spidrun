@@ -14,6 +14,23 @@
     }
 }
 
+// The shapes of keys in the shop, for whatever has keys in it. `--deep-by` is how much further they stand out.
+@mixin key-shapes {
+    &[data-shape="shape-round"] {
+        --round: 999px;
+    }
+
+    &[data-shape="shape-square"] {
+        --round: 9%;
+    }
+
+    &[data-shape="shape-arcade"] {
+        --deep-by: 1.6;
+        --gleam: radial-gradient(ellipse 16% 6% at 32% 18%, rgb(255 255 255 / 55%) 95%, transparent 100%);
+        --round: 999px;
+    }
+}
+
 // A face on an edge, that goes down onto it.
 @mixin raised($edge, $depth: 5px) {
     box-shadow: 0 $depth 0 $edge;

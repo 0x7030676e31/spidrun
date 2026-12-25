@@ -118,6 +118,7 @@ interface HomeProps extends QuestActions {
     onBoost: (booster: Booster) => Promise<Reply>;
     worn: Worn;
     onBuy: (item: ItemId) => Promise<Reply>;
+    onBuyBooster: () => Promise<Reply>;
     onBuyFreeze: () => Promise<Reply>;
     /** Chests that were just put away without being opened. */
     kept: readonly Chest[];
@@ -222,6 +223,9 @@ export function Home(props: HomeProps) {
                                 onOpen={props.onChests}
                                 boosters={props.overview.boosters}
                                 onBoost={props.onBoost}
+                                offer={props.overview.boosterOffer}
+                                coins={props.overview.coins}
+                                onBuyBooster={props.onBuyBooster}
                                 onBack={() => props.onOpen("profile")}
                             />
                         </Match>
@@ -229,7 +233,10 @@ export function Home(props: HomeProps) {
                             <Wardrobe
                                 coins={props.overview.coins}
                                 owned={props.overview.owned}
+                                achieved={props.overview.achieved}
                                 worn={props.worn}
+                                wish={props.prefs.wish}
+                                onWish={(wish) => props.onPrefer({ wish })}
                                 onWear={(worn) => props.onPrefer({ worn })}
                                 onBuy={props.onBuy}
                                 onBack={() => props.onOpen(shopFrom)}

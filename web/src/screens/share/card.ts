@@ -1,4 +1,12 @@
-import { type Challenge, cleanName, type DayKey, gemFor, type MedalId, type Raise } from "@spidrun/core";
+import {
+    type Challenge,
+    cleanName,
+    type DayKey,
+    gemFor,
+    type ItemId,
+    type MedalId,
+    type Raise,
+} from "@spidrun/core";
 
 import { dateOf, monthName, yearOf } from "../../lib/calendar";
 import { blend, hexOf, type Rgb, rgbOf } from "../../lib/color";
@@ -9,6 +17,7 @@ import { MEDAL_NAMES, metalOf } from "../../lib/medalLook";
 import { isPiDay } from "../../lib/piDay";
 import { gemColor } from "../../ui/gemArt";
 import type { RhoMood } from "../../ui/rhoArt";
+import { type ShareLook, shareLook } from "../../ui/shop/shareLooks";
 
 /** What a share button is about. */
 export type Shareable =
@@ -58,6 +67,8 @@ export type Art =
 export interface Card {
     ink: string;
     ground: string;
+    /** From the shop, in place of the plain ground. */
+    behind: ShareLook | null;
     art: Art;
     /** The first digits of pi that are lit, when it is about how many there are. */
     lit: number | null;
@@ -216,12 +227,17 @@ export const isDare = (what: Shareable, { hasLink }: Pick<Choices, "hasLink">): 
 const ownInk = (what: Shareable, today: DayKey): string =>
     isPiDay(today) ? PARTY.ink : lookOf(what, today).ink;
 
-/** The colors to pick from. The card's own is first, as null. */
+/** Pi Day has a look of its own. */
+const behindOn = (today: DayKey, share: ItemId | null): ShareLook | null =>
+    isPiDay(today) ? null : shareLook(share);
+
+/** The colors to pick from. The card's own is first, as null, and only that one has the background from the shop. */
 export function inksFor(
     what: Shareable,
     today: DayKey,
+    share: ItemId | null = null,
 ): readonly { ink: string | null; name: string; shows: string }[] {
-    const own = ownInk(what, today);
+    const own = behindOn(today, share)?.ground ?? ownInk(what, today);
 
     return [
         { ink: null, name: "As it comes", shows: own },
@@ -235,23 +251,26 @@ const DEEP: Rgb = [10, 15, 20];
 export function cardOf(
     what: Shareable,
     choices: Choices,
-    own: { words: string; name: string; today: DayKey },
+    own: { words: string; name: string; today: DayKey; share?: ItemId | null },
 ): Card {
     const look = lookOf(what, own.today);
     const isParty = isPiDay(own.today);
     const ink =
-        inksFor(what, own.today).find((one) => one.ink !== null && one.ink === choices.ink)?.ink ?? null;
+        inksFor(what, own.today, own.share).find((one) => one.ink !== null && one.ink === choices.ink)?.ink ??
+        null;
+    const behind = ink ? null : behindOn(own.today, own.share ?? null);
     const name = cleanName(own.name);
     const facts = [isParty && `Pi Day ${yearOf(own.today)}`, own.words !== "" && look.line, look.facts ?? ""];
 
     return {
         ink: ink ?? ownInk(what, own.today),
         ground: ink ? hexOf(blend(DEEP, rgbOf(ink), 0.09)) : isParty ? PARTY.ground : look.ground,
+        behind,
         art: look.art,
         lit: look.lit ?? null,
         big: look.big,
         isNumber: !look.isWord,
-        bigInk: ink || isParty ? "#ffffff" : (look.bigInk ?? "#ffffff"),
+        bigInk: ink || isParty ? "#ffffff" : (behind?.ink ?? look.bigInk ?? "#ffffff"),
         line: own.words || look.line,
         facts: choices.hasDetails ? listed(facts) : "",
         name: choices.hasName && name ? `@${name}` : "",

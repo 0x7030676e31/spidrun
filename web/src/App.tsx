@@ -629,6 +629,7 @@ export function App(props: AppProps) {
                             onBoost={account.boost}
                             worn={account.worn()}
                             onBuy={account.buy}
+                            onBuyBooster={account.buyBooster}
                             onBuyFreeze={account.buyFreeze}
                         />
                     }

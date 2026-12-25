@@ -8,17 +8,106 @@
     aspect-ratio: var(--keys-shape, 1.34);
     container-type: size;
 
+    @include key-shapes;
+
     i {
         @include digits;
 
         display: grid;
         place-items: center;
-        border-radius: 8cqw;
-        background: var(--key);
-        box-shadow: 0 4cqw 0 var(--key-edge);
+        border-radius: var(--round, 8cqw);
+        background: var(--gleam, none) var(--key);
+        box-shadow: 0 calc(4cqw * var(--deep-by, 1)) 0 var(--key-edge);
         color: var(--key-ink, var(--text));
         font-size: 16cqw;
         font-style: normal;
         line-height: 1;
+    }
+}
+
+.digits svg {
+    display: block;
+    width: 100%;
+}
+
+// Two groups of five, the way they are typed.
+.lines {
+    @include digits;
+
+    display: grid;
+    gap: calc(var(--high) * 0.06);
+    width: calc(var(--high) * 1.2);
+
+    svg {
+        display: block;
+        width: 100%;
+    }
+
+    b {
+        font-size: calc(var(--high) * 0.34);
+        font-weight: 500;
+        letter-spacing: 0.09em;
+        line-height: 1.15;
+        text-align: center;
+    }
+}
+
+.scenery {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    background-image: var(--scenery);
+    background-position: 0 14%;
+    background-size: 190% auto;
+
+    &[data-large] {
+        background-position: 0 12%;
+        background-size: 100% auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        width: min(300px, 100%);
+        background-color: var(--bg);
+
+        > :first-child {
+            translate: 0 -12px;
+        }
+
+        > :last-child {
+            translate: 0 12px;
+        }
+
+        &:not([style*="--scenery"]) {
+            box-shadow: inset 0 0 0 2px var(--line);
+        }
+    }
+}
+
+.share {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    height: var(--high, 72px);
+    border-radius: 6px;
+    aspect-ratio: 4 / 5;
+    background: var(--picture) center / 100% 100% #12211b;
+    color: var(--ink);
+    font-size: 1.75rem;
+    font-weight: 1000;
+    line-height: 1.1;
+
+    > svg {
+        width: 46%;
+    }
+
+    > b {
+        font-size: calc(var(--high) * 0.15);
+    }
+
+    > small {
+        font-size: calc(var(--high) * 0.07);
+        font-weight: 800;
     }
 }

@@ -102,6 +102,15 @@
         height: 36px;
     }
 
+    svg {
+        display: block;
+        width: 100%;
+    }
+
+    .ten:has(svg) {
+        padding: 0;
+    }
+
     // It hangs into the margin, so the digits have as much room on both sides.
     em {
         position: absolute;
@@ -232,6 +241,30 @@
         font-size: calc(var(--digit) * 1.5);
         font-weight: 800;
         line-height: 1;
+
+        svg {
+            display: block;
+            width: var(--digit);
+        }
+    }
+}
+
+// The tubes have a color of their own, so here it is their light that differs.
+.tape[data-neon] {
+    [data-look="past"] {
+        opacity: 0.4;
+    }
+
+    [data-look="known"],
+    [data-look="ahead"],
+    [data-look="shown"],
+    [data-look="peeked"] {
+        opacity: 0.65;
+    }
+
+    // From blue to red.
+    .caret svg {
+        filter: hue-rotate(165deg);
     }
 }
 

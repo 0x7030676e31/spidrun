@@ -1,0 +1,46 @@
+// The bar it is in has buttons of another size.
+button.wish.wish {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: auto;
+    padding: 0 2px;
+    color: var(--text);
+    text-align: left;
+
+    > :first-child {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+
+        > svg {
+            width: 100%;
+        }
+    }
+
+    > :last-child {
+        display: grid;
+        gap: 5px;
+    }
+
+    b {
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    &[data-ready] b {
+        color: var(--link);
+    }
+
+    // There the title needs the room.
+    @media (max-width: 350px) {
+        > :first-child {
+            display: none;
+        }
+    }
+}

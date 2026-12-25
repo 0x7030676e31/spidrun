@@ -5,6 +5,7 @@ import {
     type Belongings,
     BOOSTS,
     boosterBuy,
+    boosterOffer,
     boostersOf,
     type Chest,
     claimOf,
@@ -510,6 +511,10 @@ describe("buying a booster", () => {
         expect(again(1)?.coins).toBe(-300);
         expect(again(1, 2)?.coins).toBe(-600);
         expect(again(1, 2, 3)).toBeNull();
+    });
+
+    test("says what the next one costs and how many are left", () => {
+        expect(boosterOffer(ledgerOf([]), TODAY)).toEqual({ price: 150, left: 3 });
     });
 
     test("begins again the next day", () => {

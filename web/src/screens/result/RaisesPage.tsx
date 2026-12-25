@@ -25,7 +25,7 @@ const TURN = 420;
 export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
     const { raises } = props;
     const shown = raises.slice(-MOST);
-    const pay = raisePay(raises);
+    const pay = raisePay(props.outcome.before.medals, props.outcome.after.medals);
     const show = startShow();
     /** How many have changed. */
     const [changed, setChanged] = createSignal(0);
@@ -87,12 +87,15 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
 
         setPaid(true);
 
-        if (!show.isFast) {
+        if (!show.isFast && pay > 0) {
             comeIn(paid, 0, "translateY(10px) scale(0.9)", 360);
             await show.rest(300);
         }
 
-        paid.scrollIntoView({ block: "nearest", behavior: isCalm() ? "instant" : "smooth" });
+        (pay > 0 ? paid : list).scrollIntoView({
+            block: "nearest",
+            behavior: isCalm() ? "instant" : "smooth",
+        });
         setReady(true);
     });
 
@@ -144,8 +147,8 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[] }) {
                 <Show when={raises.length > shown.length}>
                     <p class={styles.more}>and {count(raises.length - shown.length)} more</p>
                 </Show>
-                <div ref={paid} class={styles.paid} data-shown={isPaid() || undefined}>
-                    <Gifts {...pay} />
+                <div ref={paid} class={styles.paid} data-shown={(isPaid() && pay > 0) || undefined}>
+                    <Gifts coins={pay} chests={[]} />
                 </div>
             </div>
             <Actions {...props} ready={ready()} />

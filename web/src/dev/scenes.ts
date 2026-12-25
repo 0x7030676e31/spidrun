@@ -6,6 +6,8 @@ import {
     type Entry,
     freezeItem,
     type Input,
+    ITEMS,
+    type ItemId,
     type Tier,
     type Worn,
     wearItem,
@@ -46,6 +48,8 @@ export interface Scene {
     goal?: number;
     /** What was picked to wear, if it is the player's. */
     worn?: Partial<Worn>;
+    /** What the player saves up for. */
+    wish?: ItemId;
     /** What was claimed and bought, and the quests that were given. */
     ledger?: (today: DayKey) => Entry[];
     /** Chests to open right away. */
@@ -108,6 +112,9 @@ const CLOTHES: Entry[] = [
         coins: 900,
         items: ["cap", "glasses", "bow", "keys-ocean", "keys-berry", "keys-gold"].map(wearItem),
     },
+];
+const EVERYTHING: Entry[] = [
+    { id: "dev:everything", kind: "claim", coins: 5000, items: ITEMS.map(({ id }) => wearItem(id)) },
 ];
 const RICH: Entry[] = [{ id: "dev:rich", kind: "claim", coins: 1500, items: [] }];
 const held =
@@ -288,15 +295,51 @@ export const SCENES: Record<string, readonly Scene[]> = {
             account: { signedIn: true, mood: "away" },
             ledger: () => CLOTHES,
         },
-        ...(["keys-ocean", "keys-berry", "keys-gold"] as const).map(
-            (keys): Scene => ({
-                name: `Lesson, ${keys}`,
-                player: "new",
-                ledger: () => CLOTHES,
-                worn: { keys },
-                activity: { mode: "learn", chunk: 1, section: 0 },
-            }),
-        ),
+        {
+            name: "Wardrobe, everything owned",
+            player: "month",
+            place: "wardrobe",
+            ledger: () => EVERYTHING,
+            worn: { head: "halo", eyes: "stars", neck: "cape", paw: "pie", shape: "shape-round" },
+        },
+        {
+            name: "Wardrobe, saving",
+            player: "month",
+            place: "wardrobe",
+            wish: "tophat",
+        },
+        ...ITEMS.flatMap(({ id, slot }): Scene[] => {
+            const worn = { ledger: () => EVERYTHING, worn: { [slot]: id } };
+
+            switch (slot) {
+                case "keys":
+                case "shape":
+                    return [
+                        {
+                            name: `Lesson, ${id}`,
+                            player: "new",
+                            ...worn,
+                            activity: { mode: "learn", chunk: 1, section: 0 },
+                        },
+                    ];
+                case "digits":
+                    return [
+                        {
+                            name: `Ranked, ${id}`,
+                            player: "month",
+                            ...worn,
+                            activity: { mode: "ranked" },
+                            typing: { to: 90, slips: 1 },
+                        },
+                    ];
+                case "path":
+                    return [{ name: `Path, ${id}`, player: "month", tab: "learn", ...worn }];
+                case "share":
+                    return [{ name: `Profile, ${id}`, player: "month", place: "profile", ...worn }];
+                default:
+                    return [];
+            }
+        }),
     ],
     Stats: [
         { name: "Stats, a year in", player: "year", tab: "stats" },

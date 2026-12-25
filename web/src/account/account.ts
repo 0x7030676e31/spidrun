@@ -2,6 +2,7 @@ import {
     type Achievement,
     type Activity,
     type Booster,
+    boosterBuy,
     boostsOn,
     buyOf,
     type Chest,
@@ -163,6 +164,8 @@ export interface Account {
     boost(booster: Booster): Promise<Reply>;
     /** Buys something to wear. It isn't put on by itself. */
     buy(item: ItemId): Promise<Reply>;
+    /** Buys one more booster. It isn't started by itself. */
+    buyBooster(): Promise<Reply>;
     /** Buys one more streak freeze. */
     buyFreeze(): Promise<Reply>;
     /** Takes in what another device played or changed, once this one has saved it. */
@@ -711,7 +714,19 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
                 return isHeld ? startOf(booster) : null;
             }),
 
-        buy: (item) => secure(() => (canBuy(item, totals().owned, totals().coins) ? buyOf(item) : null)),
+        buy: (item) =>
+            secure(() => {
+                const { owned, coins, achieved } = totals();
+
+                return canBuy(item, owned, coins, achieved) ? buyOf(item) : null;
+            }),
+
+        buyBooster: () =>
+            secure(() => {
+                const entry = boosterBuy(ledgerOf(entries()), day());
+
+                return entry && totals().coins + entry.coins >= 0 ? entry : null;
+            }),
 
         buyFreeze: () =>
             secure(() => {

@@ -327,7 +327,9 @@ test("something to wear is tried on and bought, stays on, and is still on after 
 
     await tile(/^Wizard hat/).click();
     await page.getByText(/more needed$/).waitFor();
-    expect(await page.getByRole("button", { name: /^Buy Wizard hat/ }).isDisabled()).toBe(true);
+    expect(await page.getByRole("button", { name: /^Buy Wizard hat/ }).count()).toBe(0);
+    await button(page, "Save for it").click();
+    await page.getByRole("button", { name: /^Saving for Wizard hat, 1,.* 2,500 decimals$/ }).waitFor();
 
     await tile(/^Cap/).click();
     await page.getByText("Just trying it on").waitFor();
@@ -337,13 +339,36 @@ test("something to wear is tried on and bought, stays on, and is still on after 
     await tile(/^Cap, Rho has it on/).waitFor();
     expect(await worn()).not.toBe(bare);
 
-    await page.getByRole("radio", { name: "Keypad", exact: true }).click();
+    await page.getByRole("radio", { name: "The app", exact: true }).click();
     await tile(/^Slate keypad, In use/).waitFor();
+    await page.getByRole("radio", { name: "Digits", exact: true }).click();
+    await tile(/^Neon digits/).click();
+    await page.getByText(/^Reach 200 digits in one run: \d+ of 200$/).waitFor();
+    await tile(/^Typewriter digits/).click();
+    await page.getByRole("button", { name: /^Buy Typewriter digits/ }).click();
+    await button(page, "Buy").click();
+    await tile(/^Typewriter digits, In use/).waitFor();
 
     await page.reload();
     await page.locator("main").waitFor();
     expect(await worn()).not.toBe(bare);
-    expect(await coins(page)).toBe(before - 400);
+    expect(await coins(page)).toBe(before - 650);
+    await page.getByRole("button", { name: /decimals to spend$/ }).click();
+    await page.getByRole("button", { name: /^Saving for Wizard hat/ }).waitFor();
+    expect(errors).toEqual([]);
+});
+
+test("a booster is bought in the inventory, and the next one that day costs more", async () => {
+    const { page, errors } = await openApp(site, context);
+    await playOnce(page);
+    await earn(page, [{ id: "earned", kind: "claim", coins: 250, items: [] }]);
+    const before = await coins(page);
+    await page.getByRole("button", { name: /^Profile/ }).click();
+    await page.getByRole("button", { name: /^Inventory/ }).click();
+    await page.getByRole("button", { name: /3 left today/ }).click();
+    await button(page, "Buy").click();
+    await page.getByRole("button", { name: /^Buy Double XP, .* more needed, 300 decimals$/ }).waitFor();
+    await expect.poll(() => coins(page)).toBe(before - 150);
     expect(errors).toEqual([]);
 });
 
@@ -386,7 +411,7 @@ test("a chunk that got a better medal has its page, its pay and a way back to th
         await nextPage(page);
     }
 
-    await page.getByText("+100", { exact: true }).waitFor();
+    await page.getByText("+50", { exact: true }).waitFor();
     // Everything on the page shares one middle.
     const middles = await page.getByRole("heading", { name: "A better medal!" }).evaluate((title) =>
         [title, ...document.querySelectorAll("main li")].map((el) => {
@@ -398,10 +423,9 @@ test("a chunk that got a better medal has its page, its pay and a way back to th
     expect(Math.abs((middles[1] ?? 0) - (middles[0] ?? 0))).toBeLessThan(2);
     await pastResult(page);
     await page.getByRole("button", { name: "Chunk 1, learned, Gold medal" }).waitFor();
-    await expect.poll(() => coins(page)).toBeGreaterThanOrEqual(before + 100);
+    await expect.poll(() => coins(page)).toBeGreaterThanOrEqual(before + 50);
 
     await page.getByRole("button", { name: /^Profile/ }).click();
-    await page.getByRole("button", { name: "Inventory 1 chest" }).waitFor();
     await button(page, "See all").click();
     const gold = page.getByRole("dialog", { name: "Medals" }).getByRole("button", { name: "Gold 1 chunk" });
     const room = page.getByRole("dialog", { name: "Gold medal" });

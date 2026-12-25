@@ -15,7 +15,7 @@ interface Shown {
 }
 
 /** What only a new drawing can change. */
-const lookOf = ({ ink, ground, bigInk }: Card): string => [ink, ground, bigInk].join();
+const lookOf = ({ ink, ground, bigInk, behind }: Card): string => [ink, ground, bigInk, behind?.file].join();
 
 /**
  * The picture on show, brought up to what is chosen one change at a time, so quick taps end at the last one. A line that

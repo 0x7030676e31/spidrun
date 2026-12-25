@@ -10,7 +10,7 @@ import {
     type Plans,
     sectionShare,
 } from "@spidrun/core";
-import { createMemo, createSignal, For, onCleanup, onMount, Show, untrack } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, onMount, Show, untrack, useContext } from "solid-js";
 
 import { count } from "../../lib/format";
 import { linger } from "../../lib/linger";
@@ -22,7 +22,8 @@ import { digitsOf } from "../../lib/words";
 import { Flag } from "../../ui/Flag";
 import { DownIcon, ListIcon } from "../../ui/icons";
 import { onKey } from "../../ui/onKey";
-import { Rho } from "../../ui/Rho";
+import { Rho, Wearing } from "../../ui/Rho";
+import { sceneryOf } from "../../ui/shop/pathLooks";
 import { Bubble } from "./Bubble";
 import { GroupEditor } from "./GroupEditor";
 import { JumpSheet } from "./JumpSheet";
@@ -85,6 +86,7 @@ function lightTimes(chunks: readonly number[]): Map<number, number> {
 }
 
 export function Learn(props: LearnProps) {
+    const wearing = useContext(Wearing);
     let scroll!: HTMLDivElement;
     let rho!: HTMLButtonElement;
     const news = untrack(() => props.news);
@@ -247,6 +249,8 @@ export function Learn(props: LearnProps) {
             <div
                 ref={scroll}
                 class={styles.scroll}
+                style={sceneryOf(wearing().path)}
+                data-scenery={wearing().path ? "" : undefined}
                 onScroll={() => setTop(scroll.scrollTop)}
                 onClick={(event) => {
                     // By now what was tapped may be drawn anew, like Rho, so the way it came counts.

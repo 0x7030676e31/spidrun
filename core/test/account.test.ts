@@ -118,6 +118,7 @@ describe("the overview", () => {
 
         expect(quests).toMatchObject({ today: [{ now: 0 }, { now: 0 }, { now: 0 }], earlier: [] });
         expect(rest).toEqual({
+            boosterOffer: { price: 150, left: 3 },
             achieved: { learned: 0, best: 0, days: 0, level: 1, rank: 0 },
             medals: [],
             chests: [],

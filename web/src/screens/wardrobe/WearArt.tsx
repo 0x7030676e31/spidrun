@@ -1,31 +1,107 @@
-import { FIRST_WORN, type ItemId, itemOf } from "@spidrun/core";
-import { For, Show } from "solid-js";
+import { FIRST_WORN, type ItemId, itemOf, type Slot, type Worn } from "@spidrun/core";
+import { For, type JSX, Match, Show, Switch, useContext } from "solid-js";
 
-import { Rho } from "../../ui/Rho";
-import { keyColors } from "../../ui/wearArt";
+import { Rho, Wearing } from "../../ui/Rho";
+import { Glyphs } from "../../ui/shop/Glyphs";
+import { keyColors, oneKey } from "../../ui/shop/keyLooks";
+import { sceneryOf } from "../../ui/shop/pathLooks";
+import { shareLook } from "../../ui/shop/shareLooks";
+import { ChunkFace } from "../learn/Node";
 import styles from "./WearArt.module.scss";
 
-/** A few keys in the color of a keypad. How large they are follows from the width of what is around them. */
-export function KeysArt(props: { item: ItemId | null; rows: 2 | 3 }) {
+/** Everything else is something in the app. */
+export const ON_RHO: ReadonlySet<Slot> = new Set<Slot>(["head", "eyes", "neck", "paw", "band"]);
+
+/** A few keys. How large they are follows from the width of what is around them. */
+export function KeysArt(props: { item: ItemId | null; shape: ItemId | null; rows: 2 | 3 }) {
     return (
-        <span class={styles.keys} style={keyColors(props.item)} aria-hidden="true">
-            <For each={Array.from({ length: props.rows * 3 }, (_, i) => i + 1)}>
-                {(digit) => <i>{digit}</i>}
+        <span
+            class={styles.keys}
+            style={keyColors(props.item)}
+            data-shape={props.shape ?? undefined}
+            aria-hidden="true"
+        >
+            <For each={Array.from({ length: props.rows * 3 }, (_, i) => i)}>
+                {(i) => <i style={oneKey(props.item, i)}>{i + 1}</i>}
             </For>
         </span>
     );
 }
 
-/** One thing to wear: on Rho, with nothing else on, or as a small keypad. */
+/** The ground of a shared picture, with whatever stands on it. */
+export function ShareArt(props: { item: ItemId | null; children: JSX.Element }) {
+    const look = () => shareLook(props.item);
+
+    return (
+        <span
+            class={styles.share}
+            style={{ "--picture": look() ? `url(${look()?.file})` : "none", "--ink": look()?.ink ?? "#fff" }}
+            aria-hidden="true"
+        >
+            {props.children}
+        </span>
+    );
+}
+
+/** One thing from the wardrobe: on Rho, with nothing else on, or as a small piece of the app. */
 export function WearArt(props: { item: ItemId }) {
+    const wearing = useContext(Wearing);
     const slot = () => itemOf(props.item).slot;
 
     return (
-        <Show
-            when={slot() === "keys"}
-            fallback={<Rho mood="happy" worn={{ ...FIRST_WORN, [slot()]: props.item }} />}
-        >
-            <KeysArt item={props.item} rows={2} />
-        </Show>
+        <Switch fallback={<Rho mood="happy" worn={{ ...FIRST_WORN, [slot()]: props.item }} />}>
+            <Match when={slot() === "keys"}>
+                <KeysArt item={props.item} shape={wearing().shape} rows={2} />
+            </Match>
+            <Match when={slot() === "shape"}>
+                <KeysArt item={wearing().keys} shape={props.item} rows={2} />
+            </Match>
+            <Match when={slot() === "digits"}>
+                <span class={styles.digits}>
+                    <Glyphs look={props.item} digits="314" />
+                </span>
+            </Match>
+            <Match when={slot() === "path"}>
+                <span class={styles.scenery} style={sceneryOf(props.item)} aria-hidden="true" />
+            </Match>
+            <Match when={slot() === "share"}>
+                <ShareArt item={props.item}>π</ShareArt>
+            </Match>
+        </Switch>
+    );
+}
+
+/** Something of the app with everything that is picked for it. */
+export function InUse(props: { slot: Slot; worn: Worn }) {
+    return (
+        <Switch>
+            <Match when={props.slot === "keys" || props.slot === "shape"}>
+                <KeysArt item={props.worn.keys} shape={props.worn.shape} rows={3} />
+            </Match>
+            <Match when={props.slot === "digits"}>
+                <span class={styles.lines} aria-hidden="true">
+                    <For each={["14159", "26535"]}>
+                        {(digits) => (
+                            <Show when={props.worn.digits} fallback={<b>{digits}</b>}>
+                                {(look) => <Glyphs look={look()} digits={digits} />}
+                            </Show>
+                        )}
+                    </For>
+                </span>
+            </Match>
+            <Match when={props.slot === "path"}>
+                <span class={styles.scenery} style={sceneryOf(props.worn.path)} data-large="">
+                    <ChunkFace chunk={12} medal="gold" state="done" />
+                    <ChunkFace chunk={13} medal="silver" state="done" />
+                </span>
+            </Match>
+            <Match when={props.slot === "share"}>
+                <ShareArt item={props.worn.share}>
+                    <Rho mood="proud" worn={props.worn} />
+                    <b>1,612</b>
+                    <small>digits of pi</small>
+                </ShareArt>
+            </Match>
+        </Switch>
     );
 }

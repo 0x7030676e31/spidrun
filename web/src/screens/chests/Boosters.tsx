@@ -130,7 +130,6 @@ export function BoosterRows(
             <Unfold when={piles().length > 0 ? piles() : null}>
                 {(shown) => (
                     <section class={styles.held}>
-                        <h2>Boosters</h2>
                         <div class={rows.rows}>
                             <Index each={shown()}>
                                 {(pile) => <Pile pile={pile()} onOpen={(booster) => setLooking(booster)} />}

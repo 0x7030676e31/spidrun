@@ -25,6 +25,8 @@
     // Typed ahead in Runway and not checked yet.
     --unchecked: #49c0f8;
     --gold: #ffc21a;
+    // The light inside neon digits.
+    --tube: #d8ffff;
 
     --go: #58cc02;
     --go-edge: #3f9a00;
@@ -120,6 +122,7 @@
     --quiet: #0f6f9c;
     --unchecked: #0f6f9c;
     --gold: #a87400;
+    --tube: #0a8ba3;
     --link: #2f7300;
     --known: color-mix(in srgb, var(--link) 85%, var(--text));
     --wrong-ink: #d3203c;

@@ -77,6 +77,10 @@ export interface Costume {
     head?: string;
     eyes?: string;
     neck?: string;
+    /** Behind his body. */
+    back?: string;
+    /** In the paw at the right of the picture. */
+    paw?: string;
     /** Its color, also when a mood has one of its own. */
     band?: Band;
 }
@@ -87,6 +91,8 @@ interface Mood {
     front?: string;
     around?: string;
     band?: Band;
+    /** Moves what is in his paw to where the paw is. */
+    hold?: string;
 }
 
 const MOODS: Record<RhoMood, Mood> = {
@@ -98,18 +104,23 @@ const MOODS: Record<RhoMood, Mood> = {
         behind: arm("M93 75C103 69 109 59 110 48", 110, 46, 70),
         face: eyes(1, -1) + area("M53 76Q60 90 67 76Z", INK),
         front: paw(37, 85, 44),
+        // The other paw is the one that waves.
+        hold: "translate(121 0) scale(-1 1)",
     },
     running: {
         face: eyes(1.5, 0, 5) + line("M39 53L50 55M71 55L82 53M55 77Q61 80 67 75", 2.9),
         front: paw(37, 86, 16) + paw(80, 85, -31),
+        hold: "translate(-3 0)",
     },
     thinking: {
         face: eyes(1.5, -2) + line("M56 78Q61 76 65 78", 2.5),
         front: paw(37, 86, 46) + paw(73, 86, -31),
+        hold: "translate(-9 1)",
     },
     worried: {
         face: eyes(0, 1) + line("M39 56.5L49 52.5M71 52.5L81 56.5M52 79Q56 75.5 60 78.3Q64 81 68 77", 2.7),
         front: paw(47, 87, 30) + paw(73, 87, 150),
+        hold: "translate(-9 2)",
     },
     sleepy: {
         face:
@@ -120,6 +131,7 @@ const MOODS: Record<RhoMood, Mood> = {
     angry: {
         face: eyes(0, 1, 5) + line("M38 52L51 57M69 57L82 52M53 80Q60 75 67 80", 3.3),
         front: paw(52, 91, 20) + paw(68, 90, 158),
+        hold: "translate(-12 5)",
         band: RED,
     },
     proud: {
@@ -137,6 +149,7 @@ const MOODS: Record<RhoMood, Mood> = {
             area("M15 22l1.5 4.5L21 28l-4.5 1.5L15 34l-1.5-4.5L9 28l4.5-1.5Z", "#ffb629") +
             area("M103 12l1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2Z", "#8f87ee") +
             '<circle cx="34" cy="9" r="2.4" fill="#ff866f"/>',
+        hold: "translate(22 -39)",
     },
 };
 
@@ -147,8 +160,8 @@ const RUNNING_FEET =
 
 /** What goes inside Rho's `<svg viewBox="0 0 120 120">`, for the app and the public pages alike. */
 export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
-    const { behind = "", face, front = "", around = "", band: own = GREEN } = MOODS[mood];
-    const { head = "", eyes: glasses = "", neck = "", band = own } = costume;
+    const { behind = "", face, front = "", around = "", band: own = GREEN, hold = "" } = MOODS[mood];
+    const { head = "", eyes: glasses = "", neck = "", back = "", paw: held = "", band = own } = costume;
     const running = mood === "running";
 
     return [
@@ -156,6 +169,7 @@ export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
         around,
         running ? `<g opacity="0.55">${line("M7 72H16M4 82H14", 3, "var(--dim)")}</g>` : "",
         running ? '<g transform="translate(-4 0) rotate(7 60 68)">' : "<g>",
+        back,
         ear(27) + ear(93),
         area("M98 49C104 44 110 42 116.5 42.5L112.5 47L117 50.5C110 52.5 104 53.5 98 54Z", band.shade),
         area("M98 53C105 54 111 58 114 64L109 63L110 68.5C104 65.5 100 61.5 97 58Z", band.face),
@@ -173,7 +187,7 @@ export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
             stripesOf(band.stripes ?? []),
         line("M55 41.5Q60 40.7 66 41.5M57.8 41.2L57.1 45M63.3 41.2V44Q63.3 45 64.5 44.8", 1.7, band.pi),
         `<ellipse cx="99.6" cy="51.6" rx="3.6" ry="4.6" fill="${band.shade}"/>`,
-        face + glasses + neck + front + head,
+        face + glasses + neck + front + head + (held && `<g transform="${hold}">${held}</g>`),
         "</g>",
     ].join("");
 }

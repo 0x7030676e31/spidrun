@@ -71,15 +71,17 @@
     grid-template-columns: repeat(3, calc(72 * var(--u)));
     gap: calc(14 * var(--u)) calc(10 * var(--u));
 
+    @include key-shapes;
+
     @media (max-height: 640px) and (orientation: portrait) {
         --u: calc(15dvh / 236);
     }
 
     > i {
         height: calc(68 * var(--u));
-        border-radius: calc(16 * var(--u));
-        background: var(--key);
-        box-shadow: 0 calc(5 * var(--u)) 0 var(--key-edge);
+        border-radius: var(--round, calc(16 * var(--u)));
+        background: var(--gleam, none) var(--key);
+        box-shadow: 0 calc(5 * var(--deep-by, 1) * var(--u)) 0 var(--key-edge);
         transition:
             transform var(--t-press) var(--ease),
             box-shadow var(--t-press),
@@ -87,11 +89,11 @@
     }
 
     > [data-way] {
-        background: color-mix(in srgb, var(--guide) 32%, var(--key));
+        background-color: color-mix(in srgb, var(--guide) 32%, var(--key));
     }
 
     > [data-whole][data-way] {
-        background: color-mix(in srgb, var(--guide) 15%, var(--key));
+        background-color: color-mix(in srgb, var(--guide) 15%, var(--key));
     }
 
     > [data-held] {

@@ -19,7 +19,7 @@ import { padLook } from "../../lib/settings";
 import { Bar } from "../../ui/Bar";
 import { Medal } from "../../ui/Medal";
 import { Wearing } from "../../ui/Rho";
-import { keyColors } from "../../ui/wearArt";
+import { keyColors, oneKey } from "../../ui/shop/keyLooks";
 import { CheckpointFace, ChunkFace } from "../learn/Node";
 import { Guide } from "../run/Guide";
 import { Hearts } from "../run/Hearts";
@@ -207,10 +207,11 @@ function Keys(props: { digits: string; at: number; whole: boolean; held: string 
         props.whole ? props.digits.includes(digit) : props.digits.charAt(props.at) === digit;
 
     return (
-        <div class={styles.keys} style={keyColors(wearing().keys)}>
+        <div class={styles.keys} style={keyColors(wearing().keys)} data-shape={wearing().shape ?? undefined}>
             <For each={[...pad.order]}>
-                {(digit) => (
+                {(digit, i) => (
                     <i
+                        style={oneKey(wearing().keys, i())}
                         data-way={isOnWay(digit) || undefined}
                         data-whole={props.whole || undefined}
                         data-held={props.held === digit || undefined}

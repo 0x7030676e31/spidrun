@@ -1,4 +1,13 @@
-import { type Booster, type Boosters, type Chest, type Doubles, TAPS, TIERS, type Tier } from "@spidrun/core";
+import {
+    type Booster,
+    type BoosterOffer,
+    type Boosters,
+    type Chest,
+    type Doubles,
+    TAPS,
+    TIERS,
+    type Tier,
+} from "@spidrun/core";
 import { createMemo, createSignal, Index, onMount, Show } from "solid-js";
 
 import type { Reply } from "../../account/account";
@@ -8,6 +17,7 @@ import { ChestArt } from "../../ui/chestArt";
 import { Rho } from "../../ui/Rho";
 import scroll from "../home/Page.module.scss";
 import { PageHead } from "../profile/PageHead";
+import { BoosterSale } from "./BoosterSale";
 import { BoosterRows, Running, useRunning } from "./Boosters";
 import styles from "./Inventory.module.scss";
 
@@ -28,6 +38,10 @@ interface InventoryProps {
     onOpen: (chests: readonly Chest[]) => void;
     boosters: Boosters;
     onBoost: (booster: Booster) => Promise<Reply>;
+    /** The one for sale, unless there were enough of them today. */
+    offer: BoosterOffer | null;
+    coins: number;
+    onBuyBooster: () => Promise<Reply>;
     onBack: () => void;
 }
 
@@ -82,7 +96,7 @@ export function Inventory(props: InventoryProps) {
                         <div class={styles.none}>
                             <Rho mood="sleepy" />
                             <p>
-                                Nothing to open right now. Harder quests, better medals, achievements and
+                                Nothing to open right now. Harder quests, perfect passes, achievements and
                                 every tenth level bring chests.
                             </p>
                         </div>
@@ -118,7 +132,8 @@ export function Inventory(props: InventoryProps) {
                         </Index>
                     </div>
                 </Show>
-                <div>
+                <div class={styles.boosters}>
+                    <h2>Boosters</h2>
                     <BoosterRows
                         boosters={shelf().boosters}
                         ones={running}
@@ -128,6 +143,7 @@ export function Inventory(props: InventoryProps) {
                             setComing(kind);
                         }}
                     />
+                    <BoosterSale offer={props.offer} coins={props.coins} onBuy={props.onBuyBooster} />
                 </div>
             </main>
         </>

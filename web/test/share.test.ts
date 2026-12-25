@@ -1,3 +1,4 @@
+import type { ItemId } from "@spidrun/core";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -13,13 +14,23 @@ import { saysOf } from "../src/screens/share/paint";
 
 const TODAY = "2026-12-25";
 const RUN: Shareable = { kind: "run", digits: 412, mode: "ranked", isBest: true };
-const own = (change: { words?: string; name?: string; today?: string } = {}) => ({
+const own = (change: { words?: string; name?: string; today?: string; share?: ItemId } = {}) => ({
     words: "",
     name: "Maya",
     today: TODAY,
     ...change,
 });
 const picked = (change: Partial<Choices>): Choices => ({ ...FIRST_CHOICES, ...change });
+
+test("a background from the shop goes with the card's own color and gives way to another one", () => {
+    const paper = own({ share: "share-paper" });
+    const card = cardOf(RUN, FIRST_CHOICES, paper);
+
+    expect(card.behind?.ink).toBe(card.bigInk);
+    expect(cardOf(RUN, picked({ ink: "#1cb0f6" }), paper).behind).toBeNull();
+    expect(cardOf(RUN, FIRST_CHOICES, own({ share: "share-paper", today: "2027-03-14" })).behind).toBeNull();
+    expect(inksFor(RUN, TODAY, "share-paper").map(({ name }) => name)).toContain("Green");
+});
 
 describe("a run", () => {
     test("asks a friend to beat it, and leaves the name out until it is chosen", () => {

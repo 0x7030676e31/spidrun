@@ -5,7 +5,7 @@ import { type Recall, recallOf } from "../learning/recall";
 import { type Level, levelAt, levelCoins, levelPay } from "../progression/level";
 import { bestRank, type ChunkMedal, medalCoins, medalsOf, passChests } from "../progression/medals";
 import { type Achievement, achievementsOf } from "../rewards/achievements";
-import { type Boosters, boostersOf } from "../rewards/boosters";
+import { type BoosterOffer, type Boosters, boosterOffer, boostersOf } from "../rewards/boosters";
 import { type Chest, chestsFrom, claimedChests, openingId, TIERS } from "../rewards/chests";
 import { freezesIn } from "../rewards/freezes";
 import { type Entry, type Ledger, ledgerOf } from "../rewards/ledger";
@@ -55,6 +55,8 @@ export interface Overview {
     /** Those waiting to be opened, the plainest first. */
     chests: readonly Chest[];
     boosters: Boosters;
+    /** The booster for sale, unless there were enough of them today. */
+    boosterOffer: BoosterOffer | null;
     /** What the player has from the shop, chests and feats. */
     owned: ReadonlySet<ItemId>;
     /** How far the player got, for what asks for a feat. */
@@ -158,6 +160,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
         }),
         chests: chestsLeft({ runs, level: level.level, longest }, ledger),
         boosters: boostersOf(runs, ledger),
+        boosterOffer: boosterOffer(ledger, today),
         owned: ownedOf(ledger, achieved),
         achieved,
         fresh: runs.length === 0,

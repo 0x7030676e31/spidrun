@@ -9,6 +9,16 @@
     margin-bottom: calc(-1 * var(--s3));
 }
 
+.boosters {
+    padding-top: 30px;
+
+    h2 {
+        margin-bottom: 12px;
+        font-size: 1.1875rem;
+        font-weight: 1000;
+    }
+}
+
 .shelf {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.25rem), 1fr));

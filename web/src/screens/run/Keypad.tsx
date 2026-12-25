@@ -16,7 +16,7 @@ import { isCalm } from "../../lib/motion";
 import { padLook } from "../../lib/settings";
 import { DeleteIcon, TickIcon } from "../../ui/icons";
 import { Wearing } from "../../ui/Rho";
-import { keyColors } from "../../ui/wearArt";
+import { keyColors, oneKey } from "../../ui/shop/keyLooks";
 import { Guide, type GuideProps, useWalk } from "./Guide";
 import styles from "./Keypad.module.scss";
 import type { Tool } from "./typing";
@@ -126,6 +126,7 @@ export function Keypad(props: KeypadProps) {
             ref={keys}
             class={styles.keys}
             style={keyColors(wearing().keys)}
+            data-shape={wearing().shape ?? undefined}
             data-guided={guide() ? "" : undefined}
             data-size={padLook().size}
             data-keys={padLook().keys}
@@ -133,9 +134,10 @@ export function Keypad(props: KeypadProps) {
             data-zero={props.onTool ? "row" : zero()}
         >
             <For each={layout()}>
-                {(key) => (
+                {(key, i) => (
                     <button
                         type="button"
+                        style={oneKey(wearing().keys, Math.min(i(), 9))}
                         data-digit={typeof key === "number" ? key : undefined}
                         data-tool={typeof key === "string" ? key : undefined}
                         aria-label={typeof key === "string" ? TOOL_NAMES[key] : undefined}

@@ -36,13 +36,7 @@
 }
 
 .held {
-    padding-top: 30px;
-
-    h2 {
-        margin-bottom: 12px;
-        font-size: 1.1875rem;
-        font-weight: 1000;
-    }
+    padding-bottom: 12px;
 
     em {
         color: var(--dim);
@@ -56,6 +50,19 @@
         display: block;
         width: 40px;
         height: 44px;
+    }
+}
+
+.price {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
+
+    svg {
+        width: 20px;
     }
 }
 

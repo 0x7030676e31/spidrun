@@ -29,14 +29,25 @@
     }
 }
 
-.keypad {
+.inUse {
     --keys-shape: 1.02;
 
-    width: calc(var(--high) * 0.86);
+    display: grid;
+    justify-items: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+
+    &[data-kind="keys"],
+    &[data-kind="shape"] {
+        width: calc(var(--high) * 0.86);
+    }
 }
 
 .kinds {
+    display: grid;
     grid-area: kinds;
+    gap: 6px;
     padding: 10px var(--side) 12px;
 }
 
@@ -103,6 +114,11 @@
 
     > svg {
         width: 18px;
+    }
+
+    // Saved for.
+    [data-wish] > & {
+        box-shadow: 0 3px 0 var(--gold);
     }
 }
 
@@ -189,12 +205,19 @@
     }
 
     .kinds {
+        gap: 2px;
         padding-block: 6px 8px;
     }
 
     .deal > div {
         min-height: 68px;
         padding: 6px 0 8px;
+    }
+}
+
+@media (max-height: 600px) {
+    .stage {
+        --high: 84px;
     }
 }
 

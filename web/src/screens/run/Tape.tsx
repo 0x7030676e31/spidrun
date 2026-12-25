@@ -9,11 +9,24 @@ import {
     type Span,
     stepOf,
 } from "@spidrun/core";
-import { batch, createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
+import {
+    batch,
+    createEffect,
+    createMemo,
+    createSignal,
+    For,
+    on,
+    onCleanup,
+    onMount,
+    Show,
+    useContext,
+} from "solid-js";
 
 import { count } from "../../lib/format";
 import { comeIn, isCalm } from "../../lib/motion";
 import { whenChanged } from "../../lib/whenChanged";
+import { Wearing } from "../../ui/Rho";
+import { Glyphs } from "../../ui/shop/Glyphs";
 import styles from "./Tape.module.scss";
 
 /** Twenty digits to a line, so a hundred is always five. */
@@ -93,6 +106,7 @@ function Lines(props: TapeProps & { start: number }) {
     /** The tape was touched since the last key. If not, what still scrolls is the rest of an earlier flick. */
     let isHeld = false;
     const { mode } = props.session;
+    const wearing = useContext(Wearing);
     /** Ten digits and the ten that follow, in the middle of a line of their own. */
     const isShort = isPrompt(props.session);
     const origin = isShort ? props.start - PROMPT - 1 : 0;
@@ -290,6 +304,7 @@ function Lines(props: TapeProps & { start: number }) {
                 });
             }}
             data-short={isShort || undefined}
+            data-neon={wearing().digits === "digits-neon" || undefined}
             data-done={(session().reached === session().to && session().endedAt === null) || undefined}
             aria-hidden="true"
         >
@@ -327,7 +342,11 @@ function Lines(props: TapeProps & { start: number }) {
                         undefined
                     }
                 >
-                    <b ref={mark}>{props.wrong}</b>
+                    <b ref={mark}>
+                        <Show when={props.wrong !== null}>
+                            <Written digits={String(props.wrong)} />
+                        </Show>
+                    </b>
                 </div>
             </div>
         </div>
@@ -376,7 +395,7 @@ function Line(props: LineProps) {
                 >
                     {(look) => (
                         <span class={styles.ten} data-look={look() === "typed" ? undefined : look()}>
-                            {props.pi.slice(first + ten, first + ten + 9)}
+                            <Written digits={props.pi.slice(first + ten, first + ten + 9)} />
                         </span>
                     )}
                 </Show>
@@ -391,7 +410,20 @@ function Digit(props: { pos: number; pi: PiDigits; look: Look; ahead: number | u
 
     return (
         <i data-pos={props.pos} data-look={look() || undefined}>
-            {isBlank() ? "" : look() === "ahead" ? props.ahead : props.pi.at(props.pos)}
+            <Show when={!isBlank()}>
+                <Written digits={String(look() === "ahead" ? props.ahead : props.pi.at(props.pos))} />
+            </Show>
         </i>
+    );
+}
+
+/** Digits in the font, or in the look the player bought. */
+function Written(props: { digits: string }) {
+    const wearing = useContext(Wearing);
+
+    return (
+        <Show when={wearing().digits} fallback={props.digits}>
+            {(look) => <Glyphs look={look()} digits={props.digits} />}
+        </Show>
     );
 }

@@ -98,9 +98,10 @@ async function writeRecord(
         account = {},
         goal,
         worn,
+        wish,
         ledger,
         tapped,
-    }: Pick<Scene, "goal" | "worn" | "ledger" | "tapped"> & { account?: PretendAccount },
+    }: Pick<Scene, "goal" | "worn" | "wish" | "ledger" | "tapped"> & { account?: PretendAccount },
     now: number,
 ): Promise<void> {
     await Promise.all([deleteStore(NAMES.guest), deleteStore(NAMES.account + UID)]);
@@ -123,10 +124,15 @@ async function writeRecord(
         await store.keepOpenings([{ id: "dev", taps: tapped }]);
     }
 
-    if (goal !== undefined || worn) {
+    if (goal !== undefined || worn || wish) {
         await store.changePrefs(({ known, prefs }) => ({
             known,
-            prefs: { ...prefs, goal: goal ?? prefs.goal, worn: { ...prefs.worn, ...worn } },
+            prefs: {
+                ...prefs,
+                goal: goal ?? prefs.goal,
+                worn: { ...prefs.worn, ...worn },
+                wish: wish ?? prefs.wish,
+            },
         }));
     }
 

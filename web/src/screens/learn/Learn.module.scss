@@ -58,6 +58,23 @@
     overflow-y: auto;
 }
 
+// It goes with the path.
+.scroll[data-scenery] {
+    background-attachment: local;
+    background-image: var(--scenery);
+    background-repeat: repeat-y;
+    background-size: 100% auto;
+}
+
+// The pictures are dark, so what stands on them is as it is in the dark.
+.scroll[data-scenery] :is(.mark, .more, .stop) {
+    --dim: #c3d0d8;
+    --line: rgb(255 255 255 / 22%);
+    --lock: #34434c;
+    --lock-ink: #93a6b0;
+    --track: rgb(255 255 255 / 20%);
+}
+
 .path {
     position: relative;
     max-width: var(--page-width);

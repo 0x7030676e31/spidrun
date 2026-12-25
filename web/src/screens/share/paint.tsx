@@ -1,6 +1,6 @@
 import type { PiDigits, Worn } from "@spidrun/core";
 
-import { blend, css, rgbOf, WHITE } from "../../lib/color";
+import { blend, css, type Rgb, rgbOf, WHITE } from "../../lib/color";
 import { heatOf } from "../../lib/heat";
 import { engrave, fontsReady, pictureOf } from "../../lib/picture";
 import { PARTY_INKS } from "../../lib/piDay";
@@ -27,7 +27,7 @@ export type Part = (typeof PARTS)[number];
 export const heightOf = (isTall: boolean): number => (isTall ? 1920 : 1080);
 
 /** Where things stand, from the top. */
-export function placesOf({ isNumber }: Pick<Card, "isNumber">, isTall: boolean) {
+export function placesOf({ isNumber, behind }: Pick<Card, "isNumber" | "behind">, isTall: boolean) {
     const middle = isTall ? 760 : 400;
     const radius = isTall ? 250 : 200;
     const big = middle + radius + (isTall ? 190 : 130);
@@ -36,7 +36,7 @@ export function placesOf({ isNumber }: Pick<Card, "isNumber">, isTall: boolean) 
         name: isTall ? 150 : 74,
         line,
         facts: line + 74,
-        address: heightOf(isTall) - (isTall ? 130 : 62),
+        address: heightOf(isTall) - (isTall ? 130 : behind ? 78 : 62),
     };
 
     return { middle, radius, big, parts };
@@ -229,18 +229,36 @@ async function drawArt(
             );
             engrave(g, art.level, WIDE / 2, y, size);
             break;
-        case "rho":
-            g.drawImage(
-                await pictureOf(
-                    () => <svg viewBox="0 0 120 120" innerHTML={rhoArt(art.mood, costumeOf(worn))} />,
-                    800,
-                ),
-                WIDE / 2 - size / 2,
-                y - size / 2,
-                size,
-                size,
+        case "rho": {
+            // A balloon he holds up needs room above him.
+            const unit = size / 120;
+            const picture = await pictureOf(
+                () => <svg viewBox="-24 -42 168 168" innerHTML={rhoArt(art.mood, costumeOf(worn))} />,
+                1100,
             );
+            g.drawImage(picture, WIDE / 2 - 84 * unit, y - 102 * unit, 168 * unit, 168 * unit);
+        }
     }
+}
+
+/** The upper and the lower half of a picture as they are, and what is missing between them drawn longer. */
+async function drawBehind(g: CanvasRenderingContext2D, file: string, height: number): Promise<void> {
+    const picture = new Image();
+    picture.src = file;
+    await picture.decode();
+
+    const { naturalWidth: wide, naturalHeight: high } = picture;
+    const scale = WIDE / wide;
+    const half = Math.min(height, high * scale) / 2;
+    const from = (y: number, tall: number, to: number, toTall: number): void =>
+        g.drawImage(picture, 0, y, wide, tall, 0, to, WIDE, toTall);
+
+    if (height > 2 * half) {
+        from(high / 2 - 40, 80, half - 1, height - 2 * half + 2);
+    }
+
+    from(0, half / scale, 0, half);
+    from(high - half / scale, half / scale, height - half, half);
 }
 
 /** Draws the cards of one sheet. What several of them share is drawn once. */
@@ -264,29 +282,56 @@ export function painter(pi: PiDigits, worn: Worn) {
         const x = WIDE / 2;
         const ink = rgbOf(card.ink);
         const ground = rgbOf(card.ground);
-        g.fillStyle = css(ground);
-        g.fillRect(0, 0, WIDE, height);
+        const { behind } = card;
 
-        const light = g.createRadialGradient(x, middle, 0, x, middle, height * 0.62);
-        light.addColorStop(0, css(blend(ground, ink, card.lit === null ? 0.58 : 0.3)));
-        light.addColorStop(1, css(ground));
-        g.fillStyle = light;
-        g.fillRect(0, 0, WIDE, height);
-
-        const { lit, dim } = ringsFor(card, isTall);
-        g.drawImage(dim, 0, 0);
-
-        if (card.lit !== null) {
-            g.drawImage(card.isParty ? lit : tinted(lit, css(blend(ink, WHITE, 0.35))), 0, 0);
+        if (behind) {
+            await drawBehind(g, behind.file, height);
+        } else {
+            const light = g.createRadialGradient(x, middle, 0, x, middle, height * 0.62);
+            light.addColorStop(0, css(blend(ground, ink, card.lit === null ? 0.58 : 0.3)));
+            light.addColorStop(1, css(ground));
+            g.fillStyle = css(ground);
+            g.fillRect(0, 0, WIDE, height);
+            g.fillStyle = light;
+            g.fillRect(0, 0, WIDE, height);
         }
 
+        const { lit, dim } = ringsFor(card, isTall);
+        const reached = (shade: Rgb): HTMLCanvasElement =>
+            card.isParty ? lit : tinted(lit, css(blend(ink, shade, 0.35)));
         // The words stand on calm ground.
         const top = middle + radius * 1.02;
         const calm = g.createLinearGradient(0, top - 40, 0, top + 170);
-        calm.addColorStop(0, css(ground, 0));
-        calm.addColorStop(1, css(ground, 0.92));
-        g.fillStyle = calm;
-        g.fillRect(0, top - 40, WIDE, height - top + 40);
+
+        if (behind) {
+            const [digits, d] = sheetOf(WIDE, height);
+            const edge = behind.inset;
+            const [across, down] = [WIDE - 2 * edge, height - 2 * edge];
+            calm.addColorStop(0, "rgb(0 0 0 / 0%)");
+            calm.addColorStop(1, "#000");
+            d.drawImage(tinted(dim, behind.ink), 0, 0);
+
+            if (card.lit !== null) {
+                d.drawImage(reached(rgbOf(behind.ink)), 0, 0);
+            }
+
+            // Only the digits fade, not what is drawn behind them.
+            d.globalCompositeOperation = "destination-out";
+            d.fillStyle = calm;
+            d.fillRect(0, top - 40, WIDE, height - top + 40);
+            g.drawImage(digits, edge, edge, across, down, edge, edge, across, down);
+        } else {
+            g.drawImage(dim, 0, 0);
+
+            if (card.lit !== null) {
+                g.drawImage(reached(WHITE), 0, 0);
+            }
+
+            calm.addColorStop(0, css(ground, 0));
+            calm.addColorStop(1, css(ground, 0.92));
+            g.fillStyle = calm;
+            g.fillRect(0, top - 40, WIDE, height - top + 40);
+        }
 
         const halo = g.createRadialGradient(x, middle, radius * 0.5, x, middle, radius * 1.4);
         halo.addColorStop(0, css(ink, 0.42));
@@ -336,10 +381,14 @@ export function saysOf(card: Card, part: Part): string {
     return part === "address" ? (card.hasLink ? `${card.lead}spidrun.com` : "") : card[part];
 }
 
+/** The words on a plain ground. */
+const PLAIN = { ink: "#fff", soft: "rgb(255 255 255 / 74%)", link: "#58cc02" } as const;
+
 /** One line of text on a clear strip, so it can come and go without the rest being drawn again. */
 export function strip(card: Card, part: Part): HTMLCanvasElement {
     const [canvas, g] = sheetOf(WIDE, STRIP);
     const y = STRIP / 2;
+    const { ink, soft, link } = card.behind ?? PLAIN;
 
     switch (part) {
         case "name": {
@@ -354,24 +403,24 @@ export function strip(card: Card, part: Part): HTMLCanvasElement {
             break;
         }
         case "line":
-            write(g, card.line, y, { size: 52, weight: 900, ink: "#fff" });
+            write(g, card.line, y, { size: 52, weight: 900, ink });
             break;
         case "facts":
-            write(g, card.facts, y, { size: 38, weight: 800, ink: "rgb(255 255 255 / 74%)" });
+            write(g, card.facts, y, { size: 38, weight: 800, ink: soft });
             break;
         case "address": {
             const words = [
-                [card.lead, "#fff"],
-                ["s", "#58cc02"],
-                ["pi", "#fff"],
-                ["drun.com", "#58cc02"],
+                [card.lead, ink],
+                ["s", link],
+                ["pi", ink],
+                ["drun.com", link],
             ] as const;
             g.font = "1000 44px Nunito, sans-serif";
             g.textAlign = "left";
             let x = (WIDE - words.reduce((sum, [text]) => sum + g.measureText(text).width, 0)) / 2;
 
-            for (const [text, ink] of words) {
-                g.fillStyle = ink;
+            for (const [text, shade] of words) {
+                g.fillStyle = shade;
                 g.fillText(text, x, y);
                 x += g.measureText(text).width;
             }

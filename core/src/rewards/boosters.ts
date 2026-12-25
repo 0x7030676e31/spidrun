@@ -80,16 +80,36 @@ export function boostedBy(on: readonly Doubles[], ms: number, { left }: Boosters
 }
 
 /** The one that is for sale, and what it costs the first, the second and the third time on one day. */
-const FOR_SALE: Boost = "xp15";
+export const FOR_SALE: Boost = "xp15";
 const PRICES = [150, 300, 600] as const;
 
-/** Buying a booster. Null when there were enough of them that day. */
-export function boosterBuy(ledger: Ledger, day: DayKey): Entry | null {
-    const idOf = (n: number): string => `buy:xp:${day}:${n}`;
-    const bought = PRICES.findIndex((_, i) => !ledger.has(idOf(i + 1)));
+const buyId = (day: DayKey, n: number): string => `buy:xp:${day}:${n}`;
+
+export interface BoosterOffer {
+    /** In coins. */
+    price: number;
+    /** How many more can be bought that day, this one too. */
+    left: number;
+}
+
+/** What the next booster costs. Null when there were enough of them that day. */
+export function boosterOffer(ledger: Ledger, day: DayKey): BoosterOffer | null {
+    const bought = PRICES.findIndex((_, i) => !ledger.has(buyId(day, i + 1)));
     const price = PRICES[bought];
 
-    return price === undefined
-        ? null
-        : { id: idOf(bought + 1), kind: "buy", coins: -price, items: [FOR_SALE] };
+    return price === undefined ? null : { price, left: PRICES.length - bought };
+}
+
+/** Buying it. */
+export function boosterBuy(ledger: Ledger, day: DayKey): Entry | null {
+    const offer = boosterOffer(ledger, day);
+
+    return (
+        offer && {
+            id: buyId(day, PRICES.length - offer.left + 1),
+            kind: "buy",
+            coins: -offer.price,
+            items: [FOR_SALE],
+        }
+    );
 }
