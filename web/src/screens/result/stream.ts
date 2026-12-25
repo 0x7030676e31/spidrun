@@ -4,13 +4,12 @@ import { part, settle, smooth } from "../../lib/timeline";
 
 type Thing = "coin" | "chest";
 
-/**
- * How large it is in px, how long it takes to come out, how long it hangs there, how long it then flies and how soon the
- * next one follows, in ms, and how often it turns around on the way.
- */
+/** How long all of them take to come out, how long they hang there and how soon one flies off after another, in ms. */
+const [OUT, HANG, NEXT] = [420, 90, 75];
+/** How large each is in px, how long it flies in ms, and how often it turns around on the way. */
 const FLIGHT = {
-    coin: { size: 28, out: 420, hang: 90, fly: 540, next: 75, turns: 1.5 },
-    chest: { size: 60, out: 460, hang: 180, fly: 620, next: 260, turns: 0 },
+    coin: { size: 28, fly: 540, turns: 1.5 },
+    chest: { size: 60, fly: 600, turns: 0 },
 } as const;
 const FRAMES = 40;
 /** What each leaves behind it: how much later it is in the same place in ms, and how large in px. */
@@ -28,28 +27,49 @@ const middle = (el: Element): Point => {
     return [left + width / 2, top + height / 2];
 };
 
-interface Stream {
+export interface Kind {
     thing: Thing;
     many: number;
     art: Element;
-    from: Element;
     to: Element;
-    /** They come out from behind this. */
-    behind: Element;
     /** Called for each as it gets there. */
     land: (nth: number) => void;
 }
 
+interface Stream {
+    /** In the order they fly in. */
+    kinds: readonly Kind[];
+    from: Element;
+    /** They come out from behind this. */
+    behind: Element;
+}
+
+/** The coins fill a fan this wide to each side, and a chest above the middle needs so much of it, in radians. */
+const [FAN, GAP] = [0.62 * Math.PI, 0.42];
+
+/** Where one comes to rest: how far to the side, and how far out from the edge of `from` in px. */
+function placeOf({ thing, many }: Kind, i: number, reach: number, hasChests: boolean): Point {
+    const across = many === 1 ? 0 : (2 * i) / (many - 1) - 1;
+
+    if (thing === "chest") {
+        return [across * 0.24 * Math.min(3, many - 1), 36];
+    }
+
+    const least = hasChests ? GAP : 0;
+
+    return [
+        (across < 0 ? -1 : 1) * (least + Math.abs(across) * (FAN - least)) + between(-0.1, 0.1),
+        reach * between(0.15, 0.6),
+    ];
+}
+
 /**
- * Copies of `art` burst out around `from`, hang there for a moment and swoop into `to` one after another, each with a
- * short tail. Returns what takes back those still on their way.
+ * Everything bursts out around `from` at once, hangs there for a moment and swoops in one after another without a
+ * break, each with a short tail. Returns what takes back those still on their way.
  */
-export function stream({ thing, many, art, from, to, behind, land }: Stream): () => void {
-    const { size, out, hang, fly, next, turns } = FLIGHT[thing];
+export function stream({ kinds, from, behind }: Stream): () => void {
     const [x, y] = middle(from);
-    const [endX, endY] = middle(to);
     const reach = from.clientWidth / 2;
-    const isChest = thing === "chest";
     const flights: Animation[] = [];
     const things: HTMLElement[] = [];
 
@@ -82,17 +102,22 @@ export function stream({ thing, many, art, from, to, behind, land }: Stream): ()
         return flight;
     };
 
-    for (let i = 0; i < many; i++) {
-        // A fan over the upper half, the outer ones a little lower.
-        const lean = many === 1 ? 0 : (i / (many - 1) - 0.5) * 1.25 * Math.PI + between(-0.12, 0.12);
-        const far = reach * (isChest ? 1.15 : between(1.15, 1.6));
+    const hasChests = kinds.some(({ thing }) => thing === "chest");
+
+    const launch = (kind: Kind, i: number, nth: number): void => {
+        const { thing, art, to, land } = kind;
+        const { size, fly, turns } = FLIGHT[thing];
+        const isChest = thing === "chest";
+        const [endX, endY] = middle(to);
+        const [lean, out] = placeOf(kind, i, reach, hasChests);
+        const far = reach + out;
         const [outX, outY] = [x + far * Math.sin(lean), y - far * Math.cos(lean)];
         const [bendX, bendY] = [outX + (endX - outX) * 0.25, Math.min(outY, y) - reach * 0.9];
-        const waits = out + hang + i * next;
+        const waits = OUT + HANG + nth * NEXT;
         const whole = waits + fly;
 
         const where = (ms: number): Point => {
-            const open = settle(part(ms, 0, out));
+            const open = settle(part(ms, 0, OUT));
             const k = part(ms, waits, fly);
             const t = k ** 2 * (1.6 - 0.6 * k);
             const float = Math.sin((ms / 260 + i) * 2) * 3 * open * (1 - k);
@@ -108,7 +133,7 @@ export function stream({ thing, many, art, from, to, behind, land }: Stream): ()
         copy.append(art.cloneNode(true));
         const flight = send(copy, size, whole, 0, (ms) => {
             const [atX, atY] = where(ms);
-            const open = part(ms, 0, out);
+            const open = part(ms, 0, OUT);
             const k = part(ms, waits, fly);
             const scale = (0.3 + 0.7 * settle(open) + 0.22 * Math.sin(Math.PI * open)) * (1 - 0.5 * k ** 2);
             // Never quite from the side.
@@ -137,6 +162,14 @@ export function stream({ thing, many, art, from, to, behind, land }: Stream): ()
                 };
             });
         }
+    };
+
+    let nth = 0;
+
+    for (const kind of kinds) {
+        for (let i = 0; i < kind.many; i++) {
+            launch(kind, i, nth++);
+        }
     }
 
     return () => {
@@ -150,12 +183,8 @@ export function stream({ thing, many, art, from, to, behind, land }: Stream): ()
     };
 }
 
-/** How long until the last of them is on its way, in ms. */
-export const leaving = (thing: Thing, many: number): number =>
-    FLIGHT[thing].out + FLIGHT[thing].hang + landing(thing, many);
-
-/** How long they keep landing, in ms. */
-export const landing = (thing: Thing, many: number): number => (many - 1) * FLIGHT[thing].next;
+/** How long so many of them keep landing, in ms. */
+export const landing = (many: number): number => (many - 1) * NEXT;
 
 /** Lets something shrink and swell once, as it takes something in or gives it away. */
 export function gulp(el: Element, most: number, ms: number): void {

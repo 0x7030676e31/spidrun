@@ -11,7 +11,7 @@ import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon } from "../../ui/icons";
 import { sparks } from "../../ui/sparks";
 import styles from "./Pocket.module.scss";
-import { gulp, landing, leaving, stream } from "./stream";
+import { gulp, type Kind, landing, stream } from "./stream";
 
 /** As many coins fly as can still be told apart. */
 const COINS = { least: 7, most: 12, worth: 12 } as const;
@@ -88,24 +88,31 @@ export function Pocket(props: PocketProps) {
                 return;
             }
 
-            const left = pay.chests.length;
+            const boxes = pay.chests.length;
+            let left = many + (chest ? boxes : 0);
+            const isIn = (): void => {
+                left--;
+
+                if (left === 0) {
+                    void show.rest(RESTS).then(done);
+                }
+            };
             // Hurried, it doesn't wait for them to land.
             void show.rest(60_000).then(done);
-            gulp(gem, 1.05, 300);
-            taken.push(
-                stream({
+            gulp(gem, 1.06, 320);
+
+            const kinds: Kind[] = [
+                {
                     thing: "coin",
                     many,
                     art: coin,
-                    from: gem,
                     to: coin,
-                    behind,
                     land(nth) {
                         if (nth === 1) {
                             feedback("coin");
                             setComing(true);
                             // It runs for as long as coins come in, in one go.
-                            void show.move(landing("coin", many) + RESTS, (k) =>
+                            void show.move(landing(many) + RESTS, (k) =>
                                 setCoins(Math.round(pay.coins * smooth(k))),
                             );
                         }
@@ -114,43 +121,35 @@ export function Pocket(props: PocketProps) {
                             gulp(coin, 1.14, 150);
                         } else {
                             takeIn(coin);
-
-                            if (left === 0) {
-                                void show.rest(RESTS).then(done);
-                            }
                         }
+
+                        isIn();
                     },
-                }),
-            );
+                },
+            ];
 
             if (chest) {
-                void show.rest(leaving("coin", many)).then(() => {
-                    if (show.isFast) {
-                        return;
-                    }
+                kinds.push({
+                    thing: "chest",
+                    many: boxes,
+                    art: chest,
+                    to: chest,
+                    land(nth) {
+                        setChests(nth);
 
-                    gulp(gem, 1.07, 340);
-                    taken.push(
-                        stream({
-                            thing: "chest",
-                            many: left,
-                            art: chest,
-                            from: gem,
-                            to: chest,
-                            behind,
-                            land(nth) {
-                                setChests(nth);
-                                takeIn(chest);
-                                feedback("claim");
+                        if (nth < boxes) {
+                            gulp(chest, 1.14, 150);
+                        } else {
+                            takeIn(chest);
+                            feedback("claim");
+                        }
 
-                                if (nth === left) {
-                                    done();
-                                }
-                            },
-                        }),
-                    );
+                        isIn();
+                    },
                 });
             }
+
+            taken.push(stream({ kinds, from: gem, behind }));
         });
 
         for (const takeBack of taken) {
