@@ -104,18 +104,20 @@ export function feedOf(known: Known, theme: Theme, reminders: Wanted): Feed {
 }
 
 /** `frozen` is one of the days off, and `streak` counts the days around it. */
-const EXAMPLE = { days: 90, off: [2, 13, 29, 30, 47, 61, 62], frozen: 2, streak: 12, xp: 29_200 } as const;
+const EXAMPLE = { days: 365, off: [2, 13, 29, 30, 47, 61, 62], frozen: 2, streak: 12, xp: 29_200 } as const;
 
-/** Three months of someone who started small, to show what a widget will look like. */
+/** A year of someone who started small, to show what a widget will look like. */
 export function exampleFeed(theme: Theme, today: DayKey, now: number): Feed {
     const runs = Array.from({ length: EXAMPLE.days }, (_, i): Run | null => {
         const back = EXAMPLE.days - 1 - i;
+        // Slow at first, and most of it in the last months.
+        const grown = (i / (EXAMPLE.days - 1)) ** 2;
         const wave = Math.sin(i * 2.3) + Math.sin(i * 0.9);
-        const to = Math.round((18 + 1.9 * i) * (0.82 + 0.13 * wave));
+        const to = Math.round((18 + 170 * grown) * (0.82 + 0.13 * wave));
         const at = new Date(`${today}T12:00:00`);
         at.setDate(at.getDate() - back);
 
-        return (EXAMPLE.off as readonly number[]).includes(back)
+        return (EXAMPLE.off as readonly number[]).includes(back) || (back > 90 && back % 9 === 4)
             ? null
             : {
                   id: `example-${i}`,
@@ -124,8 +126,11 @@ export function exampleFeed(theme: Theme, today: DayKey, now: number): Feed {
                   at: Math.min(at.getTime(), now),
                   from: 1,
                   to,
-                  ms: to * (620 - 2.4 * i - 24 * wave),
-                  slips: Array.from({ length: Math.max(1, Math.round(to * (0.07 - 0.0004 * i))) }, () => 1),
+                  ms: to * (620 - 216 * grown - 24 * wave),
+                  slips: Array.from(
+                      { length: Math.max(1, Math.round(to * (0.07 - 0.036 * grown))) },
+                      () => 1,
+                  ),
                   splits: [],
                   goal: 10,
                   earned: [[1, to]],

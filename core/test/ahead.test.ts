@@ -79,4 +79,13 @@ describe("the days ahead", () => {
         expect(ahead[0]?.charts.pace[14].all).toBe(2);
         expect(ahead[0]?.charts.digits[90].points).toHaveLength(12);
     });
+
+    test("a year has a point for each of its weeks", () => {
+        const runs = [run("2026-01-14", "ranked", 25), run("2026-12-30", "ranked", 40)];
+        const { points, all, from } = daysAhead(runs, [], "2026-12-30")[0]?.charts.digits[365] ?? {};
+
+        expect(from).toBe("2026-01-01");
+        expect(points).toHaveLength(52);
+        expect([points?.[1], points?.[51], all]).toEqual([25, 40, 65]);
+    });
 });

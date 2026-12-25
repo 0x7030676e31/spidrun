@@ -5,7 +5,7 @@
     android:previewImage="@drawable/widget_progress_square"
     android:previewLayout="@layout/widget_preview_progress_square"
     android:configure="com.spidrun.app.outside.ChoiceActivity"
-    android:widgetFeatures="reconfigurable|configuration_optional|hide_from_picker"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

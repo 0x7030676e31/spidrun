@@ -42,7 +42,7 @@ class ChoiceActivity : Activity() {
     private fun form(now: Choice, onPick: (Choice) -> Unit): ScrollView {
         val look = if (resources.getBoolean(R.bool.is_night)) Look.DARK else Look.LIGHT
         val (metrics, metric) = options("What to show", METRIC_NAMES.toList(), now.metric, look)
-        val (spans, span) = options("How far back", SPANS.map { it to "$it days" }, now.days, look)
+        val (spans, span) = options("How far back", SPANS.map { it to nameOfSpan(it) }, now.days, look)
         val done = Button(this).apply {
             text = "Done"
             isAllCaps = false

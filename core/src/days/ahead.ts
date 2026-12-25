@@ -9,8 +9,8 @@ import { streakOf } from "./streak";
 /** How far home-screen widgets and reminders can go on while the app stays closed, today included. */
 export const DAYS_AHEAD = 8;
 
-/** The stretches a widget can show, in days. The last one has a point for each week. */
-export const STRETCHES = [7, 14, 30, 90] as const;
+/** The stretches a widget can show, in days. The last two have a point for each week. */
+export const STRETCHES = [7, 14, 30, 90, 365] as const;
 export type Stretch = (typeof STRETCHES)[number];
 
 export interface Glance {

@@ -37,7 +37,7 @@ const WIDE_TALL: Record<WidgetKind, number> = {
 const sizeOf = (kind: WidgetKind, size: WidgetSize): readonly [width: number, height: number] =>
     size === "wide" ? [344, WIDE_TALL[kind]] : size === "square" ? [166, 160] : [166, 72];
 
-const DAYS = [7, 30, 90] as const;
+const DAYS = [7, 30, 90, 365] as const;
 
 /** Whether the player has nothing yet that this one could show. */
 function isEmpty(kind: WidgetKind, { overview }: { overview: ReturnType<Account["overview"]> }): boolean {

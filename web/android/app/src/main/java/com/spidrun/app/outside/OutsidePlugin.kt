@@ -123,7 +123,8 @@ class OutsidePlugin : Plugin() {
         )
         val asked = manager.requestPinAppWidget(
             ComponentName(context, widget.javaClass),
-            // Motorola's launcher shows an empty window for a preview that is drawn, and for the one it looks up itself.
+            // Motorola's launcher shows an empty window for a preview that is drawn, for the one it looks up itself, and
+            // for any widget that is hidden from its own list.
             Bundle().apply {
                 putParcelable(
                     AppWidgetManager.EXTRA_APPWIDGET_PREVIEW,

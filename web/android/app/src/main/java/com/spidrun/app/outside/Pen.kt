@@ -58,13 +58,16 @@ class Pen(
         letters.getOrPut(weight) {
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = font
+                // Otherwise widths are rounded to whole units, which the canvas then makes larger.
+                isLinearText = true
+                isSubpixelText = true
                 fontVariationSettings = "'wght' $weight"
                 fontFeatureSettings = "tnum"
                 letterSpacing = if (weight >= HEAVY) -0.015f else 0f
             }
         }.apply { textSize = size }
 
-    fun widthOf(text: String, size: Float, weight: Int = BOLD): Float = letters(size, weight).measureText(text)
+    private fun widthOf(text: String, size: Float, weight: Int = BOLD): Float = letters(size, weight).measureText(text)
 
     /** One line whose top is at `y`, smaller until it fits into `room`. Returns how wide it became. */
     fun text(

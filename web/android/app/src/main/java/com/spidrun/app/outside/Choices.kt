@@ -5,7 +5,11 @@ import android.content.Context
 /** In core's names, in the order the app has them. */
 val METRIC_NAMES: Map<String, String> =
     linkedMapOf("distance" to "Distance", "digits" to "Digits", "pace" to "Pace", "accuracy" to "Accuracy")
-val SPANS: List<Int> = listOf(7, 30, 90)
+val SPANS: List<Int> = listOf(7, 30, 90, YEAR)
+
+const val YEAR = 365
+
+fun nameOfSpan(days: Int): String = if (days == YEAR) "1 year" else "$days days"
 
 /** What a Progress widget shows. */
 data class Choice(val metric: String, val days: Int) {

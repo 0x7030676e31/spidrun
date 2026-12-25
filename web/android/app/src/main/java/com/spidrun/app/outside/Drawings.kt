@@ -51,7 +51,7 @@ fun wordsOf(kind: Kind, scene: Scene): String {
         Kind.GOAL -> "Best run: ${count(feed.goal.best)} digits, goal ${count(feed.goal.at)}"
         Kind.CALENDAR -> "${monthOf(day.day)}: ${days(kept(day))}"
         Kind.PROGRESS -> chartOf(scene, scene.choice.days).all
-            ?.let { "${amountOf(scene.choice.metric, it)} ${captionOf(scene.choice.metric)}, ${scene.choice.days} days" }
+            ?.let { "${amountOf(scene.choice.metric, it)} ${captionOf(scene.choice.metric)}, ${nameOfSpan(scene.choice.days)}" }
             ?: "Your first run starts it"
     }
 }
@@ -94,38 +94,33 @@ private fun Pen.streakCount(day: Day, x: Float, y: Float, size: Float, room: Flo
 
 private fun Pen.drawStreak(shape: Shape, scene: Scene) {
     val day = scene.day
-    val status = when {
-        day.done -> "Done today"
-        day.streak > 0 -> "Not done yet"
-        else -> "Start one today"
-    }
 
     when (shape) {
+        // Neither Rho nor the week is there to say it.
         Shape.LOW -> {
+            val status = when {
+                day.done -> "Done today"
+                day.streak > 0 -> "Not done yet"
+                else -> "Start a streak"
+            }
             val top = (height - 49) / 2
             streakCount(day, PAD, top, 31f, width - 2 * PAD)
-            text(if (day.streak == 0 && !day.done) "Start a streak" else status, PAD, top + 35, 14f, look.dim)
+            text(status, PAD, top + 35, 14f, look.dim)
         }
 
         Shape.SQUARE -> {
-            val rho = minOf(96f, height * 0.56f)
-            picture(moodAt(day, scene.now.toLocalTime()), width - rho + 12, height - rho + 14, rho)
+            val rho = minOf(84f, height - PAD - 66)
+            picture(moodAt(day, scene.now.toLocalTime()), width - rho - 10, height - rho - 8, rho)
             streakCount(day, PAD, PAD, 42f, width - 2 * PAD)
             text("day streak", PAD, PAD + 47, 14f, look.dim)
-            // On two lines next to Rho.
-            val (first, second) = status.substringBeforeLast(" ") to status.substringAfterLast(" ")
-            text(first, PAD, height - PAD - 31, 14f, look.dim, room = width - rho - PAD)
-            text(second, PAD, height - PAD - 14, 14f, look.dim, room = width - rho - PAD)
         }
 
         Shape.WIDE -> {
             val rho = minOf(92f, height - 66)
             picture(moodAt(day, scene.now.toLocalTime()), width - rho - 12, 4f, rho)
             val room = width - rho - 2 * PAD - 12
-            val wide = streakCount(day, PAD, PAD, 42f, room - 76)
-            text("day streak", PAD + wide + 8, PAD + 21, 14f, look.dim)
-            val line = if (day.done) "Done today" else "A lesson or ${count(day.goal)} in Ranked"
-            text(line, PAD, PAD + 47, 14f, look.dim, room = room)
+            streakCount(day, PAD, PAD, 42f, room)
+            text("day streak", PAD, PAD + 47, 14f, look.dim, room = room)
             drawWeek(day)
         }
     }
@@ -157,23 +152,22 @@ private fun Pen.drawWeek(day: Day) {
 
 private fun Pen.drawLevel(shape: Shape, level: Level) {
     if (shape == Shape.LOW) {
-        val gem = 50f
-        val x = 14 + gem + 12
-        picture("gem", 14f, (height - gem) / 2, gem)
-        text("Level ${count(level.level)}", x, height / 2 - 17, 15f, look.text, HEAVY, room = width - x - PAD)
-        bar(x, height / 2 + 6, width - x - PAD, 10f, level.share)
+        val gem = 54f
+        val x = 10 + gem + 8
+        picture("gem", 10f, (height - gem) / 2, gem)
+        text("${count(level.left)} XP to go", x, height / 2 - 18, 14f, look.dim, room = width - x - PAD)
+        bar(x, height / 2 + 4, width - x - PAD, 12f, level.share)
     } else {
-        val gem = minOf(96f, height - 2 * PAD - 44)
-        picture("gem", (width - gem) / 2, PAD - 3, gem)
+        // It has some air of its own around it.
+        val gem = minOf(110f, height - 2 * PAD - 28)
+        picture("gem", (width - gem) / 2, PAD - 8, gem)
         text("${count(level.left)} XP to go", width / 2, height - PAD - 36, 14f, look.dim, side = Side.MIDDLE)
         bar(PAD, height - PAD - 14, width - 2 * PAD, 14f, level.share)
     }
 }
 
 private fun Pen.drawGoal(shape: Shape, goal: Goal) {
-    val isThere = goal.best >= goal.at
-    val left = if (isThere) "Goal reached!" else "${count(goal.at - goal.best)} to go"
-    val of = if (isThere) "digits" else "of ${count(goal.at)} digits"
+    val of = if (goal.best >= goal.at) "digits, goal reached!" else "of ${count(goal.at)} digits"
     val share = goal.best.toFloat() / goal.at
 
     /** The flag stands at the end of the bar. */
@@ -184,16 +178,13 @@ private fun Pen.drawGoal(shape: Shape, goal: Goal) {
 
     if (shape == Shape.LOW) {
         val top = (height - 50) / 2
-        val ends = widthOf(left, 14f)
         val number = text(count(goal.best), PAD, top, 24f, look.text, HEAVY, room = 110f)
-        text(of, PAD + number + 6, top + 7, 14f, look.dim, room = width - 2 * PAD - number - 18 - ends)
-        text(left, width - PAD, top - 1, 14f, look.dim, side = Side.RIGHT)
+        text(of, PAD + number + 6, top + 7, 14f, look.dim, room = width - 2 * PAD - number - 42)
         way(top + 34)
     } else {
-        text(count(goal.best), PAD, PAD, 36f, look.text, HEAVY)
-        text(of, PAD, PAD + 41, 14f, look.dim)
-        way(height - PAD - 36)
-        text(left, PAD, height - PAD - 14, 14f, look.dim)
+        text(count(goal.best), PAD, PAD, 44f, look.text, HEAVY)
+        text(of, PAD, PAD + 49, 14f, look.dim)
+        way(height - PAD - 14)
     }
 }
 
@@ -262,7 +253,7 @@ private fun Pen.drawMonth(day: Day) {
             mark == Mark.FROZEN -> 0xFF06283C.toInt()
             line in full || (isToday && mark == Mark.DONE) -> ON_GREEN
             mark != null || isToday -> look.text
-            date > day.day -> mix(look.dim, 0.5f, look.ground)
+            date > day.day -> mix(look.dim, if (look == Look.LIGHT) 0.65f else 0.5f, look.ground)
             else -> look.dim
         }
         val size = minOf(14f, cell * 0.56f)
@@ -311,7 +302,7 @@ private fun amountOf(metric: String, value: Double): String =
 private fun captionOf(metric: String): String =
     when (metric) {
         "accuracy" -> "correct"
-        "pace" -> "a second"
+        "pace" -> "digits a second"
         "digits" -> "digits typed"
         else -> "furthest run"
     }
@@ -329,7 +320,7 @@ private fun Pen.drawProgress(shape: Shape, scene: Scene) {
         text(METRIC_NAMES.getValue(choice.metric), PAD, PAD, 18f, look.text, HEAVY)
         picture(if (never) "waving" else "sleepy", width - rho + (if (isWide) -10 else 12), height - rho + (if (isWide) 0 else 14), rho)
         val lines = when {
-            !never -> listOf("Nothing in", "${choice.days} days")
+            !never -> listOf("Nothing in", nameOfSpan(choice.days))
             isWide -> listOf("Your first run starts it")
             else -> listOf("Your first", "run starts it")
         }
@@ -337,7 +328,11 @@ private fun Pen.drawProgress(shape: Shape, scene: Scene) {
         return
     }
 
-    val span = if (choice.days == 90) "${chart.points.size} weeks" else "${chart.points.size} days"
+    val span = when (choice.days) {
+        YEAR -> nameOfSpan(YEAR)
+        90 -> "${chart.points.size} weeks"
+        else -> "${chart.points.size} days"
+    }
     val number = amountOf(choice.metric, all)
     val top: Float
     val foot: Float
@@ -358,22 +353,33 @@ private fun Pen.drawProgress(shape: Shape, scene: Scene) {
         foot = height - PAD - 21
     }
 
-    if (choice.metric == "pace" || choice.metric == "accuracy") {
-        drawRates(chart, top, foot)
-    } else {
-        drawBars(chart, top, foot)
+    when {
+        choice.metric == "pace" || choice.metric == "accuracy" -> drawRates(chart, top, foot)
+        // Neither do the weeks of a year.
+        !isWide && choice.days == YEAR -> drawBars(joined(chart, 4, choice.metric), top, foot)
+        else -> drawBars(chart.points, top, foot)
     }
 }
 
-private fun Pen.drawBars(chart: Chart, top: Float, foot: Float) {
-    val most = chart.points.filterNotNull().maxOrNull() ?: return
-    val step = (width - 2 * PAD + 3) / chart.points.size
+/** `many` points as one: the furthest of their runs, or all of their digits. */
+private fun joined(chart: Chart, many: Int, metric: String): List<Double?> =
+    chart.points.chunked(many) { some ->
+        val known = some.filterNotNull()
+        if (metric == "digits" && known.isNotEmpty()) known.sum() else known.maxOrNull()
+    }
 
-    chart.points.forEachIndexed { i, value ->
+private fun Pen.drawBars(points: List<Double?>, top: Float, foot: Float) {
+    val most = points.filterNotNull().maxOrNull() ?: return
+    val room = width - 2 * PAD
+    val gap = minOf(3f, room / points.size * 0.32f)
+    val step = (room + gap) / points.size
+    val old = mix(GREEN, if (look == Look.LIGHT) 0.58f else 0.48f, look.ground)
+
+    points.forEachIndexed { i, value ->
         if (value != null) {
             val tall = maxOf(3f, ((foot - top) * value / most).toFloat())
-            val color = if (i == chart.points.lastIndex) GREEN else mix(GREEN, 0.48f, look.ground)
-            box(PAD + step * i, foot - tall, step - 3, tall, minOf(3.5f, (step - 3) / 2), color)
+            val color = if (i == points.lastIndex) GREEN else old
+            box(PAD + step * i, foot - tall, step - gap, tall, minOf(3.5f, (step - gap) / 2), color)
         }
     }
 }

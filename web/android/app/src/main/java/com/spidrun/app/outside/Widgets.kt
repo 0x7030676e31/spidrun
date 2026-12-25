@@ -21,7 +21,7 @@ import kotlin.math.sqrt
 
 enum class Kind { STREAK, LEVEL, GOAL, CALENDAR, PROGRESS }
 
-/** Every widget is a picture, drawn for the size it has. The launcher lists one of each kind; the app can add them all. */
+/** Every widget is a picture, drawn for the size it has. */
 abstract class Widget(val kind: Kind, val size: String, val preview: Int) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { redraw(context, manager, kind, it) }
