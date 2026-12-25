@@ -367,7 +367,10 @@ test("a booster is bought in the inventory, and the next one that day costs more
     await page.getByRole("button", { name: /^Inventory/ }).click();
     await page.getByRole("button", { name: /3 left today/ }).click();
     await button(page, "Buy").click();
-    await page.getByRole("button", { name: /^Buy Double XP, .* more needed, 300 decimals$/ }).waitFor();
+    await page
+        .getByRole("button", { name: /^Buy Double XP, .* more needed, 300 decimals$/ })
+        .getByText(/more needed$/)
+        .waitFor();
     await expect.poll(() => coins(page)).toBe(before - 150);
     expect(errors).toEqual([]);
 });

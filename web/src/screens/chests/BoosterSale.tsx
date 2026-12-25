@@ -55,7 +55,7 @@ export function BoosterSale(props: {
                     <b>{boostName(FOR_SALE)}</b>
                     <small>
                         <Show when={props.offer} fallback="No more today">
-                            {(offer) => noteOf(offer())}
+                            {(offer) => <>{noteOf(offer())}</>}
                         </Show>
                     </small>
                 </span>
