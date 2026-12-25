@@ -1,4 +1,4 @@
-import type { Prefs } from "@spidrun/core";
+import type { Prefs, Run } from "@spidrun/core";
 import { onMount, Show } from "solid-js";
 
 import { canBuzz, feedback } from "../../lib/feedback";
@@ -16,6 +16,7 @@ import {
     THEMES,
     theme,
 } from "../../lib/settings";
+import { outside } from "../../outside/plugin";
 import { BookIcon, KeysIcon, NextIcon } from "../../ui/icons";
 import { Segments } from "../../ui/Segments";
 import { Switch } from "../../ui/Switch";
@@ -24,6 +25,7 @@ import scroll from "../home/Page.module.scss";
 import { Colors } from "./Colors";
 import { INPUT_NAMES } from "./Keyboard";
 import { PageHead } from "./PageHead";
+import { Reminders } from "./Reminders";
 import rows from "./Rows.module.scss";
 import styles from "./Settings.module.scss";
 import { Slider } from "./Slider";
@@ -32,6 +34,7 @@ const THEME_NAMES = { system: "Device", light: "Light", dark: "Dark" } as const;
 
 interface SettingsProps {
     prefs: Prefs;
+    runs: readonly Run[];
     onPrefer: (change: Partial<Prefs>) => void;
     onKeyboard: () => void;
     onHowTo: () => void;
@@ -107,6 +110,12 @@ export function Settings(props: SettingsProps) {
                             onChange={setBuzzStrength}
                             onSettle={() => feedback("test")}
                         />
+                    </section>
+                </Show>
+                <Show when={outside()}>
+                    <section>
+                        <h2>Reminders</h2>
+                        <Reminders runs={props.runs} />
                     </section>
                 </Show>
                 <section>

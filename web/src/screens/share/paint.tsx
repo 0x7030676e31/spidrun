@@ -1,12 +1,10 @@
 import type { PiDigits, Worn } from "@spidrun/core";
-import type { JSX } from "solid-js";
-import { render } from "solid-js/web";
 
 import { blend, css, rgbOf, WHITE } from "../../lib/color";
 import { heatOf } from "../../lib/heat";
+import { engrave, fontsReady, pictureOf } from "../../lib/picture";
 import { PARTY_INKS } from "../../lib/piDay";
 import { Gem } from "../../ui/Gem";
-import { ENGRAVING } from "../../ui/gemArt";
 import { Medal } from "../../ui/Medal";
 import { rhoArt } from "../../ui/rhoArt";
 import { costumeOf } from "../../ui/wearArt";
@@ -60,9 +58,6 @@ function sheetOf(width: number, height: number): [HTMLCanvasElement, CanvasRende
     return [canvas, g];
 }
 
-export const fontsReady = (): Promise<unknown> =>
-    Promise.all(["1000 100px Nunito", "800 100px 'JetBrains Mono'"].map((font) => document.fonts.load(font)));
-
 interface Words {
     size: number;
     weight: number;
@@ -95,29 +90,6 @@ function write(g: CanvasRenderingContext2D, text: string, y: number, words: Word
     g.fillText(said, WIDE / 2, y);
 
     return wide(said);
-}
-
-/** A drawing of the app as a picture. What the page's own styles do to it doesn't reach that far. */
-async function pictureOf(art: () => JSX.Element, size: number): Promise<HTMLImageElement> {
-    const box = document.createElement("div");
-    const dispose = render(art, box);
-    const svg = box.querySelector("svg");
-    const picture = new Image();
-
-    if (svg) {
-        for (const text of svg.querySelectorAll("text")) {
-            text.remove();
-        }
-
-        svg.setAttribute("width", String(size));
-        svg.setAttribute("height", String(size));
-        picture.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
-    }
-
-    dispose();
-    await picture.decode();
-
-    return picture;
 }
 
 interface Rings {
@@ -223,17 +195,6 @@ function drawFlame(g: CanvasRenderingContext2D, days: number, y: number, radius:
     g.restore();
 }
 
-function engrave(g: CanvasRenderingContext2D, level: number, y: number, size: number): void {
-    const unit = size / 64;
-    const text = String(level);
-    g.font = `900 ${Math.min(ENGRAVING.maxSize, ENGRAVING.width / text.length) * unit}px Nunito, sans-serif`;
-    // A light edge first, then the number itself.
-    g.fillStyle = ENGRAVING.lip;
-    g.fillText(text, WIDE / 2, y + (ENGRAVING.depth - 1) * unit);
-    g.fillStyle = ENGRAVING.ink;
-    g.fillText(text, WIDE / 2, y - unit);
-}
-
 async function drawArt(
     g: CanvasRenderingContext2D,
     art: Art,
@@ -266,7 +227,7 @@ async function drawArt(
                 size,
                 size,
             );
-            engrave(g, art.level, y, size);
+            engrave(g, art.level, WIDE / 2, y, size);
             break;
         case "rho":
             g.drawImage(

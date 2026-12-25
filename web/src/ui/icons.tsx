@@ -142,6 +142,14 @@ export const BlanksIcon = () => (
     </Stroke>
 );
 
+export const WidgetsIcon = () => (
+    <Stroke>
+        <rect x="3.5" y="3.5" width="17" height="7.5" rx="2.2" />
+        <rect x="3.5" y="14.5" width="6.5" height="6" rx="1.8" />
+        <rect x="13.5" y="14.5" width="7" height="6" rx="1.8" />
+    </Stroke>
+);
+
 export const AgainIcon = () => (
     <Stroke>
         <path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" />

@@ -1,0 +1,69 @@
+.widgets {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+
+    > :last-child {
+        gap: 34px;
+        padding-top: 20px;
+    }
+}
+
+.card {
+    h2 {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-weight: 900;
+    }
+
+    em {
+        color: var(--dim);
+        font-size: 0.9375rem;
+        font-style: normal;
+        font-weight: 800;
+    }
+
+    p {
+        color: var(--dim);
+        font-weight: 800;
+    }
+}
+
+/** Stands in for a home screen. As tall as the tallest size, so picking another one moves nothing. */
+.show {
+    --scale: min(1px, (100vw - 64px) / 344);
+
+    display: grid;
+    place-items: center;
+    height: calc(var(--tallest) * var(--scale) + 32px);
+    margin-top: 12px;
+    border-radius: var(--r-card);
+    background: linear-gradient(150deg, #3f6d86, #5a5593);
+
+    img {
+        width: calc(var(--wide) * var(--scale));
+        height: calc(var(--tall) * var(--scale));
+        opacity: 0;
+        transition: opacity 180ms;
+    }
+
+    [data-ready] {
+        opacity: 1;
+    }
+}
+
+.what {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+}
+
+.act {
+    display: grid;
+    grid-template-columns: 1fr minmax(92px, 28%);
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+}

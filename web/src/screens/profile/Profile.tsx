@@ -13,10 +13,11 @@ import { comeIn } from "../../lib/motion";
 import { isNative } from "../../lib/platform";
 import { boosterCount, chestCount } from "../../lib/rewardWords";
 import type { SyncWords } from "../../lib/syncWords";
+import { outside } from "../../outside/plugin";
 import { type Person, PROVIDERS } from "../../sync/identity";
 import { Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
-import { AwardIcon, GearIcon, GiftIcon, NextIcon, PersonIcon, ShirtIcon } from "../../ui/icons";
+import { AwardIcon, GearIcon, GiftIcon, NextIcon, PersonIcon, ShirtIcon, WidgetsIcon } from "../../ui/icons";
 import { onEscape } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import { Tile } from "../../ui/Tile";
@@ -41,7 +42,15 @@ interface ProfileProps {
     /** Goes to a chunk on the path. */
     onVisit: (chunk: number) => void;
     onOpen: (
-        place: "levels" | "achievements" | "inventory" | "wardrobe" | "settings" | "account" | null,
+        place:
+            | "levels"
+            | "achievements"
+            | "inventory"
+            | "wardrobe"
+            | "widgets"
+            | "settings"
+            | "account"
+            | null,
     ) => void;
 }
 
@@ -145,6 +154,15 @@ export function Profile(props: ProfileProps) {
                     <b class={rows.two}>Wardrobe and shop</b>
                     <NextIcon />
                 </button>
+                <Show when={outside()}>
+                    <button type="button" onClick={() => props.onOpen("widgets")}>
+                        <Tile color="#1cb0f6">
+                            <WidgetsIcon />
+                        </Tile>
+                        <b class={rows.two}>Widgets</b>
+                        <NextIcon />
+                    </button>
+                </Show>
             </section>
             <Show when={props.canSignIn}>
                 <section class={rows.rows}>

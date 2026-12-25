@@ -1,0 +1,12 @@
+[
+    {
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "com.spidrun.app",
+            "sha256_cert_fingerprints": [
+                "D9:65:58:7B:65:15:D5:6C:E9:52:92:7D:53:1D:F7:76:F6:89:F0:BC:FC:99:CF:64:E0:37:3D:5A:6E:D8:78:5E"
+            ]
+        }
+    }
+]

@@ -4,14 +4,14 @@
     <string name="title_activity_main">Spidrun</string>
     <string name="package_name">com.spidrun.app</string>
     <string name="custom_url_scheme">com.spidrun.app</string>
-    <string name="widget_streak_label">Streak</string>
-    <string name="widget_streak_description">Your streak, and whether today is done</string>
-    <string name="widget_today_label">Today</string>
-    <string name="widget_today_description">Today\'s best run against your target</string>
-    <string name="widget_level_label">Level</string>
-    <string name="widget_level_description">Your level and the XP earned today</string>
-    <string name="widget_calendar_label">Calendar</string>
-    <string name="widget_calendar_description">This month\'s days and streaks</string>
-    <string name="widget_history_label">History graph</string>
-    <string name="widget_history_description">One measure over 7 to 60 days</string>
+    <string name="widget_streak">Streak</string>
+    <string name="widget_streak_about">Your streak, and whether today is done</string>
+    <string name="widget_level">Level</string>
+    <string name="widget_level_about">Your gem, and how far the next one is</string>
+    <string name="widget_goal">Goal</string>
+    <string name="widget_goal_about">Your best run on its way to your goal</string>
+    <string name="widget_calendar">Calendar</string>
+    <string name="widget_calendar_about">This month\'s streak days</string>
+    <string name="widget_progress">Progress</string>
+    <string name="widget_progress_about">One number over time, and you choose which</string>
 </resources>

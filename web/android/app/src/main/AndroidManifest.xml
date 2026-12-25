@@ -36,67 +36,140 @@
         </activity>
 
         <receiver
-            android:name=".widgets.StreakWidgetReceiver"
-            android:label="@string/widget_streak_label"
-            android:exported="true">
+            android:name=".outside.StreakWide"
+            android:exported="true"
+            android:label="@string/widget_streak">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_streak" />
+                android:resource="@xml/widget_streak_wide" />
         </receiver>
 
         <receiver
-            android:name=".widgets.TodayWidgetReceiver"
-            android:label="@string/widget_today_label"
-            android:exported="true">
+            android:name=".outside.StreakSquare"
+            android:exported="true"
+            android:label="@string/widget_streak">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_today" />
+                android:resource="@xml/widget_streak_square" />
         </receiver>
 
         <receiver
-            android:name=".widgets.LevelWidgetReceiver"
-            android:label="@string/widget_level_label"
-            android:exported="true">
+            android:name=".outside.StreakSmall"
+            android:exported="true"
+            android:label="@string/widget_streak">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_level" />
+                android:resource="@xml/widget_streak_small" />
         </receiver>
 
         <receiver
-            android:name=".widgets.CalendarWidgetReceiver"
-            android:label="@string/widget_calendar_label"
-            android:exported="true">
+            android:name=".outside.LevelSquare"
+            android:exported="true"
+            android:label="@string/widget_level">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_calendar" />
+                android:resource="@xml/widget_level_square" />
         </receiver>
 
         <receiver
-            android:name=".widgets.HistoryWidgetReceiver"
-            android:label="@string/widget_history_label"
-            android:exported="true">
+            android:name=".outside.LevelSmall"
+            android:exported="true"
+            android:label="@string/widget_level">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_history" />
+                android:resource="@xml/widget_level_small" />
         </receiver>
 
+        <receiver
+            android:name=".outside.GoalWide"
+            android:exported="true"
+            android:label="@string/widget_goal">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_goal_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".outside.GoalSquare"
+            android:exported="true"
+            android:label="@string/widget_goal">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_goal_square" />
+        </receiver>
+
+        <receiver
+            android:name=".outside.CalendarWide"
+            android:exported="true"
+            android:label="@string/widget_calendar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_calendar_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".outside.CalendarSquare"
+            android:exported="true"
+            android:label="@string/widget_calendar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_calendar_square" />
+        </receiver>
+
+        <receiver
+            android:name=".outside.ProgressWide"
+            android:exported="true"
+            android:label="@string/widget_progress">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_progress_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".outside.ProgressSquare"
+            android:exported="true"
+            android:label="@string/widget_progress">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_progress_square" />
+        </receiver>
+
+        <!-- What a Progress widget shows. The launcher opens it. -->
         <activity
-            android:name=".widgets.HistoryConfigureActivity"
+            android:name=".outside.ChoiceActivity"
             android:exported="true"
             android:theme="@style/AppTheme.NoActionBar">
             <intent-filter>
@@ -105,11 +178,11 @@
         </activity>
 
         <receiver
-            android:name=".widgets.PinCallbackReceiver"
+            android:name=".outside.PlacedReceiver"
             android:exported="false" />
 
         <receiver
-            android:name=".widgets.TimeChangeReceiver"
+            android:name=".outside.ClockReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIME_SET" />
@@ -133,5 +206,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>

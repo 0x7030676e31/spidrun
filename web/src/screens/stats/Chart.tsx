@@ -26,6 +26,16 @@ const NEAR = 14;
 const [metric, setMetric] = createSignal<Metric>("distance");
 const [range, setRange] = createSignal<Range>(30);
 
+/** What to look at next time, such as what a widget showed. Anything it doesn't know changes nothing. */
+export function lookAt(which: string | undefined, days: string | undefined): void {
+    const [found, far] = [METRICS.find((one) => one === which), RANGES.find((one) => String(one) === days)];
+
+    if (found && far) {
+        setMetric(found);
+        setRange(far);
+    }
+}
+
 const isLine = (which: Metric): boolean => which === "pace" || which === "accuracy";
 
 interface ChartProps {

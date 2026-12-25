@@ -3,6 +3,8 @@ import {
     aimOf,
     type Chest,
     type Mode,
+    nextReview,
+    nextUp,
     type Overview,
     type PiDigits,
     type Plan,
@@ -34,9 +36,14 @@ import { input, theme } from "./lib/settings";
 import { saveText } from "./lib/share";
 import { syncWords } from "./lib/syncWords";
 import { applyTheme } from "./lib/theme";
+import { nextStep } from "./lib/words";
+import { startOutside } from "./outside/keep";
+import { outside } from "./outside/plugin";
+import { remindersMet, setRemindersMet } from "./outside/reminders";
 import { AccountPage } from "./screens/account/AccountPage";
 import { ClashSheet } from "./screens/account/ClashSheet";
 import { InvitePage } from "./screens/account/Invite";
+import { NudgePage } from "./screens/account/Nudge";
 import { Chests, tierNow } from "./screens/chests/Chests";
 import { DareScreen } from "./screens/dare/DareScreen";
 import { Digits } from "./screens/digits/Digits";
@@ -54,6 +61,7 @@ import { Room } from "./screens/room/Room";
 import { LessonScreen } from "./screens/run/LessonScreen";
 import { RunScreen } from "./screens/run/RunScreen";
 import { Sharing } from "./screens/share/ShareSheet";
+import { lookAt } from "./screens/stats/Chart";
 import { LostPage } from "./screens/streak/LostPage";
 import type { Membership } from "./sync/membership";
 import type { Sync, SyncState } from "./sync/sync";
@@ -66,14 +74,16 @@ const LAST_LOOK = 520;
 const FADE = 130;
 /** Coming back sooner than this doesn't ask the cloud for news again. */
 const FRESH = 60_000;
+/** With this many days there is a streak worth a reminder. */
+const NUDGE_FROM = 2;
 /** A streak shorter than this ends without a word. */
 const MISSED_FROM = 3;
 
 /** Which screen the player is on. It outlives the app when signing in starts it again. */
 export interface Where {
     tab: Tab;
-    /** `invite` asks to sign in. */
-    place: Place | "invite" | null;
+    /** `invite` asks to sign in, and `nudge` whether to remind. */
+    place: Place | "invite" | "nudge" | null;
     /** For a scene in the dev build: chests to open right away. */
     chests?: "first" | "all";
     /** The same, for a kind of run to explain. */
@@ -250,11 +260,18 @@ export function App(props: AppProps) {
         }
     };
 
-    /** Once, after the first session that counted. */
+    /** Each once: to sign in after the first session that counted, and to be reminded once there is a streak. */
     const invite = (): void => {
-        if (wantsInvite() && place() === null) {
+        if (place() !== null) {
+            return;
+        }
+
+        if (wantsInvite()) {
             setInvited(true);
             setPlace("invite");
+        } else if (outside() && !remindersMet() && account.overview().streak >= NUDGE_FROM) {
+            setRemindersMet(true);
+            setPlace("nudge");
         }
     };
 
@@ -453,6 +470,41 @@ export function App(props: AppProps) {
         }),
     );
 
+    /** From a widget, a reminder or the icon's shortcuts. Whatever is being typed or shown is finished first. */
+    const openRoute = (route: string): void => {
+        const [name, ...more] = route.split(":");
+        const isBusy = account.session() !== null || showing() || intro() !== null || isNew();
+        log("phone", () => `opened at ${route}${isBusy ? ", but the player is busy" : ""}`);
+
+        if (isBusy) {
+            return;
+        }
+
+        const { learning, today, recall } = account.overview();
+        const due = nextReview(recall, today.day);
+
+        if (name === "lesson") {
+            start(nextStep(nextUp(learning, account.plans()), account.plans()).activity);
+        } else if (name === "review" && due) {
+            start({ mode: "review", chunk: due.chunk });
+        } else if (name === "run") {
+            start({ mode: "ranked" });
+        } else if (name === "levels") {
+            open("levels");
+        } else if (name === "today" || name === "ranked" || name === "stats") {
+            if (name === "stats") {
+                lookAt(more[0], more[1]);
+            }
+
+            batch(() => {
+                setPlace(null);
+                setTab(name);
+            });
+        }
+    };
+
+    startOutside(account, openRoute);
+
     const closeDare = (keeps: boolean): void =>
         void leave(() => {
             setGreeted(true);
@@ -520,6 +572,7 @@ export function App(props: AppProps) {
                 <Switch
                     fallback={
                         <Home
+                            account={account}
                             tab={tab()}
                             page={pageAt(place())}
                             dare={dare()}
@@ -713,6 +766,9 @@ export function App(props: AppProps) {
                             onSignIn={member.signIn}
                             onLater={() => open(null)}
                         />
+                    </Match>
+                    <Match when={place() === "nudge"}>
+                        <NudgePage runs={account.everything().runs} onDone={() => open(null)} />
                     </Match>
                     <Match when={lost()} keyed>
                         {(ended) => (

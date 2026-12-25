@@ -16,7 +16,7 @@ import type {
 } from "@spidrun/core";
 import { createEffect, createMemo, For, Match, on, Switch } from "solid-js";
 
-import type { Reply } from "../../account/account";
+import type { Account, Reply } from "../../account/account";
 import type { IntroId } from "../../lib/intros";
 import { comeIn } from "../../lib/motion";
 import type { News } from "../../lib/news";
@@ -35,6 +35,7 @@ import type { QuestActions } from "../quests/Quests";
 import { Stats } from "../stats/Stats";
 import { Streak } from "../streak/Streak";
 import { Wardrobe } from "../wardrobe/Wardrobe";
+import { Widgets } from "../widgets/Widgets";
 import styles from "./Home.module.scss";
 import { Ranked } from "./Ranked";
 import { Today } from "./Today";
@@ -51,6 +52,7 @@ const PAGES = [
     "wardrobe",
     "settings",
     "howto",
+    "widgets",
 ] as const;
 export type Page = (typeof PAGES)[number];
 
@@ -83,6 +85,7 @@ const TABS = [
 const ORDER: readonly (Tab | Page)[] = [...TABS.map(({ id }) => id), ...PAGES];
 
 interface HomeProps extends QuestActions {
+    account: Account;
     /** A friend's challenge that waits. */
     dare: Challenge | null;
     tab: Tab;
@@ -231,6 +234,7 @@ export function Home(props: HomeProps) {
                         <Match when={props.page === "settings"}>
                             <Settings
                                 prefs={props.prefs}
+                                runs={props.runs}
                                 onPrefer={props.onPrefer}
                                 onKeyboard={() => props.onOpen("keyboard")}
                                 onHowTo={() => props.onOpen("howto")}
@@ -239,6 +243,9 @@ export function Home(props: HomeProps) {
                         </Match>
                         <Match when={props.page === "howto"}>
                             <HowTo onOpen={props.onIntro} onBack={() => props.onOpen("settings")} />
+                        </Match>
+                        <Match when={props.page === "widgets"}>
+                            <Widgets account={props.account} onBack={() => props.onOpen("profile")} />
                         </Match>
                         <Match when={props.tab === "today"}>
                             <Today

@@ -22,3 +22,8 @@ export function percent(share: number): string {
 export function pace(digits: number, ms: number): string {
     return ((1000 * digits) / Math.max(1, ms)).toFixed(1);
 }
+
+/** "18:30" the way this phone writes the time. */
+export function clockTime(time: string): string {
+    return new Date(`2000-01-01T${time}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}

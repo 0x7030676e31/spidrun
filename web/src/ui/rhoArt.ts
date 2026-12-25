@@ -1,6 +1,15 @@
 import { area, dot, INK, line } from "./shapes";
 
-export type RhoMood = "happy" | "waving" | "running" | "cheer" | "proud" | "thinking" | "sleepy" | "angry";
+export type RhoMood =
+    | "happy"
+    | "waving"
+    | "running"
+    | "cheer"
+    | "proud"
+    | "thinking"
+    | "worried"
+    | "sleepy"
+    | "angry";
 
 const GLINT = "#fff5df";
 const FUR = "#edab5c";
@@ -97,6 +106,10 @@ const MOODS: Record<RhoMood, Mood> = {
     thinking: {
         face: eyes(1.5, -2) + line("M56 78Q61 76 65 78", 2.5),
         front: paw(37, 86, 46) + paw(73, 86, -31),
+    },
+    worried: {
+        face: eyes(0, 1) + line("M39 56.5L49 52.5M71 52.5L81 56.5M52 79Q56 75.5 60 78.3Q64 81 68 77", 2.7),
+        front: paw(47, 87, 30) + paw(73, 87, 150),
     },
     sleepy: {
         face:

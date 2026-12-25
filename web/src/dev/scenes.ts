@@ -40,7 +40,7 @@ export interface Scene {
     name: string;
     player: PlayerId;
     tab?: Tab;
-    place?: Place | "invite";
+    place?: Place | "invite" | "nudge";
     account?: PretendAccount;
     /** The player's own goal, in digits. */
     goal?: number;
@@ -382,6 +382,7 @@ export const SCENES: Record<string, readonly Scene[]> = {
             typing: { to: "end" },
         },
         { name: "Sign-in, asked once", player: "week", place: "invite" },
+        { name: "Reminders, asked once", player: "week", place: "nudge" },
         { name: "Sign-in, from the portrait", player: "week", place: "account" },
         { name: "Sign-in, blocked", player: "week", place: "account", account: { problem: "blocked" } },
         { name: "All saved", player: "month", place: "account", account: { signedIn: true } },

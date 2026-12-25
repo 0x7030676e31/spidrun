@@ -3,6 +3,7 @@ export * from "./account/overview";
 export * from "./account/pack";
 export * from "./account/prefs";
 export * from "./account/run";
+export * from "./days/ahead";
 export * from "./days/dayLog";
 export * from "./days/goal";
 export * from "./days/streak";
