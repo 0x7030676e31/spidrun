@@ -1,6 +1,6 @@
 import type { PiDigits, Worn } from "@spidrun/core";
 
-import { blend, css, type Rgb, rgbOf, WHITE } from "../../lib/color";
+import { blend, css, rgbOf, WHITE } from "../../lib/color";
 import { heatOf } from "../../lib/heat";
 import { engrave, fontsReady, pictureOf } from "../../lib/picture";
 import { PARTY_INKS } from "../../lib/piDay";
@@ -20,6 +20,10 @@ const SMALLEST = 26;
 const ROW = 1.62;
 const TURNS_FROM = 1.32;
 const [ROOMY, TIGHT] = [30, 9];
+/** Of the picture's size: how far the circles are whole, and where the last of them has faded. */
+const [WHOLE, FADED] = [1.75, 2.55];
+/** Below the name, in px. */
+const CLEAR = 46;
 
 export const PARTS = ["name", "line", "facts", "address"] as const;
 export type Part = (typeof PARTS)[number];
@@ -113,16 +117,16 @@ function roomIn(pitch: number, first: number, far: number): number {
  * thousands of digits is the slow part of a card, so it is done once for each shape and only colored after that.
  */
 function ringsOf(card: Card, isTall: boolean, pi: PiDigits): Rings {
-    const { middle, radius } = placesOf(card, isTall);
+    const { middle, radius, parts } = placesOf(card, isTall);
     const height = heightOf(isTall);
     const [lit, on] = sheetOf(WIDE, height);
     const [dim, off] = sheetOf(WIDE, height);
     const reached = Math.min(card.lit ?? 0, pi.length);
     const first = radius * TURNS_FROM;
-    const far = Math.hypot(WIDE / 2, Math.max(middle, height - middle)) + 40;
+    const far = radius * FADED;
     let pitch = ROOMY;
 
-    // Some of each circle is off the card.
+    // Some of each circle is under the words.
     while (pitch > TIGHT && roomIn(pitch, first, far) * 0.62 < reached) {
         pitch--;
     }
@@ -158,6 +162,30 @@ function ringsOf(card: Card, isTall: boolean, pi: PiDigits): Rings {
 
             g.setTransform(cos, sin, -sin, cos, x, y);
             g.fillText(String(pi.at(((position - 1) % pi.length) + 1)), 0, 0);
+        }
+    }
+
+    // They fade before the name, the words and the edge, so nothing is ever written over them.
+    const around = on.createRadialGradient(WIDE / 2, middle, 0, WIDE / 2, middle, far);
+    around.addColorStop(WHOLE / FADED, "#000");
+    around.addColorStop(1, "transparent");
+    const top = parts.name + CLEAR;
+    const words = middle + radius * 1.02 - 40;
+    const between = on.createLinearGradient(0, top, 0, words + 210);
+    const at = (y: number): number => (y - top) / (words + 210 - top);
+    between.addColorStop(0, "transparent");
+    between.addColorStop(at(top + 90), "#000");
+    between.addColorStop(at(words), "#000");
+    between.addColorStop(1, "transparent");
+
+    for (const g of [on, off]) {
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = "destination-in";
+
+        for (const mask of [around, between]) {
+            g.fillStyle = mask;
+            g.fillRect(0, 0, WIDE, height);
         }
     }
 
@@ -297,40 +325,11 @@ export function painter(pi: PiDigits, worn: Worn) {
         }
 
         const { lit, dim } = ringsFor(card, isTall);
-        const reached = (shade: Rgb): HTMLCanvasElement =>
-            card.isParty ? lit : tinted(lit, css(blend(ink, shade, 0.35)));
-        // The words stand on calm ground.
-        const top = middle + radius * 1.02;
-        const calm = g.createLinearGradient(0, top - 40, 0, top + 170);
+        g.drawImage(behind ? tinted(dim, behind.ink) : dim, 0, 0);
 
-        if (behind) {
-            const [digits, d] = sheetOf(WIDE, height);
-            const edge = behind.inset;
-            const [across, down] = [WIDE - 2 * edge, height - 2 * edge];
-            calm.addColorStop(0, "rgb(0 0 0 / 0%)");
-            calm.addColorStop(1, "#000");
-            d.drawImage(tinted(dim, behind.ink), 0, 0);
-
-            if (card.lit !== null) {
-                d.drawImage(reached(rgbOf(behind.ink)), 0, 0);
-            }
-
-            // Only the digits fade, not what is drawn behind them.
-            d.globalCompositeOperation = "destination-out";
-            d.fillStyle = calm;
-            d.fillRect(0, top - 40, WIDE, height - top + 40);
-            g.drawImage(digits, edge, edge, across, down, edge, edge, across, down);
-        } else {
-            g.drawImage(dim, 0, 0);
-
-            if (card.lit !== null) {
-                g.drawImage(reached(WHITE), 0, 0);
-            }
-
-            calm.addColorStop(0, css(ground, 0));
-            calm.addColorStop(1, css(ground, 0.92));
-            g.fillStyle = calm;
-            g.fillRect(0, top - 40, WIDE, height - top + 40);
+        if (card.lit !== null) {
+            const shade = behind ? rgbOf(behind.ink) : WHITE;
+            g.drawImage(card.isParty ? lit : tinted(lit, css(blend(ink, shade, 0.35))), 0, 0);
         }
 
         const halo = g.createRadialGradient(x, middle, radius * 0.5, x, middle, radius * 1.4);
@@ -391,17 +390,9 @@ export function strip(card: Card, part: Part): HTMLCanvasElement {
     const { ink, soft, link } = card.behind ?? PLAIN;
 
     switch (part) {
-        case "name": {
-            const room = WIDE - 260;
-            g.font = "900 44px Nunito, sans-serif";
-            const wide = Math.min(g.measureText(card.name).width, room) + 76;
-            g.fillStyle = "rgb(6 10 14 / 62%)";
-            g.beginPath();
-            g.roundRect((WIDE - wide) / 2, y - 42, wide, 84, 42);
-            g.fill();
-            write(g, card.name, y + 2, { size: 44, weight: 900, ink: "#fff", room });
+        case "name":
+            write(g, card.name, y, { size: 46, weight: 900, ink, room: WIDE - 360 });
             break;
-        }
         case "line":
             write(g, card.line, y, { size: 52, weight: 900, ink });
             break;

@@ -9,8 +9,6 @@ export interface ShareLook {
     soft: string;
     /** For the site's name. */
     link: string;
-    /** How far the digits stay from the edge, in px of the picture. */
-    inset: number;
 }
 
 const GREEN = "#58cc02";
@@ -22,7 +20,6 @@ export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
         ink: "#302b25",
         soft: "#595044",
         link: "#2f7300",
-        inset: 0,
     },
     "share-blueprint": {
         file: new URL("../../assets/shop/share-blueprint.webp", import.meta.url).href,
@@ -30,7 +27,6 @@ export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
         ink: "#f4f8fa",
         soft: "#c6dce9",
         link: GREEN,
-        inset: 0,
     },
     "share-aurora": {
         file: new URL("../../assets/shop/share-aurora.webp", import.meta.url).href,
@@ -38,7 +34,6 @@ export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
         ink: "#f4f8fa",
         soft: "#c5e3df",
         link: GREEN,
-        inset: 0,
     },
     "share-frame": {
         file: new URL("../../assets/shop/share-frame.webp", import.meta.url).href,
@@ -46,7 +41,6 @@ export const SHARE_LOOKS: Record<ItemFor<"share">, ShareLook> = {
         ink: "#ffe09a",
         soft: "#e3d6b8",
         link: GREEN,
-        inset: 58,
     },
 };
 
