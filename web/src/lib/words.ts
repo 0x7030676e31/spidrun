@@ -183,7 +183,7 @@ export function chunkDigits(chunk: number): string {
 /** Why a chunk could use a review. */
 export function whyReview({ weak, last }: ChunkRecall, today: DayKey): string {
     if (weak) {
-        return `You ${weak.peeked ? "peeked" : "made a mistake"} at digit ${count(weak.position)}`;
+        return `${weak.peeked ? "You peeked" : "Mistake"} at digit ${count(weak.position)}`;
     }
 
     const days = daysBetween(last, today);
