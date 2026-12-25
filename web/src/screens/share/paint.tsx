@@ -286,13 +286,12 @@ async function drawArt(
             break;
         case "medals": {
             const [best = "bronze", ...others] = [...art.medals].reverse();
+            // Two of them are in the middle together.
+            const aside = others.length === 1 ? radius * 0.27 : 0;
             const sides = [others[1], others[0]].flatMap((medal, i) =>
-                medal ? { medal, x: (i * 2 - 1) * radius * 0.72, wide: radius } : [],
+                medal ? { medal, x: (i * 2 - 1) * radius * 0.72 - aside, wide: radius } : [],
             );
-            const all = [
-                ...sides,
-                { medal: best, x: sides.length === 1 ? -radius * 0.4 : 0, wide: radius * 1.6 },
-            ];
+            const all = [...sides, { medal: best, x: -aside, wide: radius * 1.6 }];
 
             for (const { medal, x, wide } of all) {
                 const picture = await pictureOf(() => <Medal medal={medal} />, 700);
