@@ -24,6 +24,7 @@ interface TopBarProps {
 export function TopBar(props: TopBarProps) {
     const me = () => props.overview;
     const coins = counting(() => me().coins);
+    const best = () => Math.max(me().best.ranked, me().best.mercy);
 
     return (
         <header class={styles.bar}>
@@ -49,12 +50,12 @@ export function TopBar(props: TopBarProps) {
             <button
                 type="button"
                 class={styles.stat}
-                data-off={me().best.ranked === 0 || undefined}
-                aria-label={`Best ranked run: ${count(me().best.ranked)} digits`}
+                data-off={best() === 0 || undefined}
+                aria-label={`Best run: ${count(best())} digits`}
                 onClick={() => props.onBest()}
             >
-                <TrophyIcon won={me().best.ranked > 0} />
-                <b data-stat="best">{count(me().best.ranked)}</b>
+                <TrophyIcon won={best() > 0} />
+                <b data-stat="best">{count(best())}</b>
             </button>
             <button
                 type="button"

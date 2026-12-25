@@ -192,7 +192,7 @@ test("Rho and everything in the top bar can be pressed", async () => {
     await page.getByRole("heading", { name: "Wardrobe" }).waitFor();
     await button(page, "Back").click();
     await button(page, "Rho").waitFor();
-    await page.getByRole("button", { name: /^Best ranked run/ }).click();
+    await page.getByRole("button", { name: /^Best run/ }).click();
     await button(page, "Start a run").waitFor();
     expect(errors).toEqual([]);
 });
