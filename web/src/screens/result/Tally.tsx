@@ -123,7 +123,7 @@ export function Tally(props: ResultProps & { words: TallyWords; pi: PiDigits }) 
                 </h1>
                 <p ref={note}>{text}</p>
                 <div ref={facts} class={styles.facts}>
-                    <Facts outcome={outcome} isIn={played()} />
+                    <Facts outcome={outcome} />
                 </div>
             </div>
             <Actions {...props} ready={played()} />

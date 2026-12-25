@@ -94,11 +94,16 @@
     }
 }
 
-// The circles of digits fade out before they get to the words.
+// The circles of digits fade out before they get to the words, and to what the player has at the top.
 .sky {
+    --top: calc(40vh + env(safe-area-inset-top));
+
     position: absolute;
     inset: -40vh -50vw 0;
-    mask-image: linear-gradient(to top, transparent, #000 100px);
+    mask-image:
+        linear-gradient(to top, transparent, #000 100px),
+        linear-gradient(to bottom, transparent calc(var(--top) + 56px), #000 calc(var(--top) + 130px));
+    mask-composite: intersect;
     pointer-events: none;
 
     @include low {

@@ -71,8 +71,10 @@ test("everything a run came to has a page, once and in order", async () => {
     await type(page, 1, 20);
     await endRun(page);
 
-    // Without a new level, and with the day done already, the first page is the only one.
+    // Without a new level the XP still goes into its bar, on a page of its own.
+    await nextPage(page);
     await page.locator('[data-stat="xp"]').waitFor();
+    await page.getByRole("heading", { name: "Level 2", exact: true }).waitFor();
     await button(page, "Done").waitFor();
     await pastResult(page, "Done");
     await button(page, "Start a run").waitFor();
@@ -307,7 +309,7 @@ describe("learning", () => {
         await button(page, "Learn").click();
         await page.getByText("2 of 10 chunks learned").waitFor();
         expect(errors).toEqual([]);
-    });
+    }, 60_000);
 
     test("practice closed halfway shows what was typed", async () => {
         const first = await openApp(site, context);

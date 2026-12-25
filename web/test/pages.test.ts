@@ -70,8 +70,8 @@ describe("the pages of a result", () => {
         expect(kinds({ xp: [0, 900], lit: true }, TALLY)).toEqual(["tally", "level", "streak"]);
     });
 
-    test("XP without a new level needs no page of its own, and landing exactly on one does", () => {
-        expect(kinds({ xp: [0, 12] }, TALLY)).toEqual(["tally"]);
+    test("XP has the same page whether it brings a new level or not", () => {
+        expect(kinds({ xp: [0, 12] }, TALLY)).toEqual(["tally", "level"]);
         expect(kinds({ xp: [0, 400] }, TALLY)).toEqual(["tally", "level"]);
     });
 

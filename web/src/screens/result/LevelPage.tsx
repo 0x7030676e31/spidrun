@@ -14,7 +14,7 @@ import { count } from "../../lib/format";
 import { comeIn, EASE_OUT, isCalm } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { part, settle, smooth } from "../../lib/timeline";
-import { BAR, Bar } from "../../ui/Bar";
+import { Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
 import { gemColor } from "../../ui/gemArt";
 import { ShareButton } from "../share/ShareButton";
@@ -25,7 +25,10 @@ import { type Flood, flood, type Rank } from "./flood";
 import { onResultKeys } from "./keys";
 import styles from "./LevelPage.module.scss";
 import { Pocket } from "./Pocket";
+import { gulp } from "./stream";
 
+/** How long a bar fills for that stops on the way, in ms. */
+const FILL = 900;
 /** With more levels than this at once each one goes by quickly. */
 const FEW = 2;
 /** All the quick ones together, in ms. */
@@ -82,6 +85,8 @@ export function LevelPage(
         };
     const show = startShow();
     const [level, setLevel] = createSignal(before.level.level);
+    /** The level its bar leads to. It stays a moment after that is there, with nothing left. */
+    const [aim, setAim] = createSignal(before.level.level + 1);
     /** What is in the bar, and what was added so far. */
     const [bar, setBar] = createSignal({ into: before.level.into, needs: before.level.needs, given: 0 });
     const [phase, setPhase] = createSignal<"rest" | "charge" | "up">("rest");
@@ -91,6 +96,7 @@ export function LevelPage(
     const [brings, setBrings] = createSignal(false);
     const [ready, setReady] = createSignal(false);
     let around!: HTMLDivElement;
+    let lift!: HTMLDivElement;
     let prop!: HTMLDivElement;
     let light!: HTMLSpanElement;
     let title!: HTMLHeadingElement;
@@ -145,10 +151,22 @@ export function LevelPage(
             ],
             { duration: 560 },
         );
-        // The full bar lets go of its light instead of snapping back to empty.
-        spent?.animate({ opacity: [1, 0] }, { duration: 520, easing: "ease-out" });
+        spent?.animate({ opacity: [0.7, 0] }, { duration: 520, easing: "ease-out" });
         back?.burst(color());
         feedback("level");
+    };
+
+    /** The bar of the next level takes the place of a full one, which fades instead of snapping back to empty. */
+    const start = (next: Level, given: number): void => {
+        if (aim() !== next.level + 1 && !show.isFast) {
+            spent?.animate(
+                { opacity: [1, 0], backgroundColor: ["var(--go)", "var(--go)"] },
+                { duration: 320, easing: "ease-out" },
+            );
+        }
+
+        setAim(next.level + 1);
+        setBar({ into: next.into, needs: next.needs, given });
     };
 
     const run = async (): Promise<void> => {
@@ -162,12 +180,13 @@ export function LevelPage(
             const isBrief = reached.length > FEW && next !== after.level.level && rankOf(next) === 0;
             // Only one that brings a new level takes longer, for its gem to gather light.
             const long = isBrief
-                ? Math.min(BAR, QUICK / reached.length)
+                ? Math.min(FILL, QUICK / reached.length)
                 : isFull
-                  ? BAR + (1100 * added) / fill.needs
-                  : BAR;
+                  ? FILL + (1100 * added) / fill.needs
+                  : FILL;
             const last = isBrief ? long * 0.6 : Math.min(long * 0.8, 1000 + 120 * rankOf(next));
             let isCharging = false;
+            start({ level: fill.level, into: fill.from, needs: fill.needs }, given);
 
             await show.move(long, (k) => {
                 const now = added * (isFull ? speedUp(k) : settle(k));
@@ -193,8 +212,6 @@ export function LevelPage(
                 break;
             }
 
-            const { needs } = fills.find(({ level }) => level === next) ?? after.level;
-            setBar({ into: 0, needs, given });
             change(next);
             rise(rankOf(next));
             setPhase("up");
@@ -205,6 +222,12 @@ export function LevelPage(
 
             const holds = next === after.level.level ? LAST_HOLD : HOLD;
             await show.rest(isBrief ? 90 : holds[rankOf(next)]);
+        }
+
+        start(after.level, given);
+
+        if (reached.length === 0) {
+            gulp(prop, 1.06, 460);
         }
 
         if (whole.coins > 0) {
@@ -263,20 +286,26 @@ export function LevelPage(
                 <Pocket
                     pay={whole}
                     gem={prop}
-                    behind={content}
+                    behind={lift}
                     owns={owns || undefined}
                     show={show}
                     onIn={() => setReady(true)}
                 />
             </Show>
-            <ShareButton corner="left" ready={ready()} what={{ kind: "level", level: after.level.level }} />
+            <Show when={props.again || reached.length > 0}>
+                <ShareButton
+                    corner="left"
+                    ready={ready()}
+                    what={{ kind: "level", level: after.level.level }}
+                />
+            </Show>
             <div ref={content} class={styles.content}>
                 <div class={styles.stage}>
                     <div class={styles.halo} />
                     <div class={styles.sky} aria-hidden="true">
                         <div ref={around} class={styles.around} />
                     </div>
-                    <div class={styles.lift}>
+                    <div ref={lift} class={styles.lift}>
                         <div ref={prop} class={styles.prop}>
                             <Gem level={level()} />
                             <span ref={light} class={styles.light}>
@@ -299,7 +328,7 @@ export function LevelPage(
                                 +{count(bar().given)} XP{props.doubled ? ", doubled" : ""}
                             </b>
                             <span>
-                                {count(left())} to level {count(level() + 1)}
+                                {count(left())} to level {count(aim())}
                             </span>
                         </p>
                     </Show>

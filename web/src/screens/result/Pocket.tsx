@@ -9,11 +9,12 @@ import type { Show as Moments } from "../../lib/show";
 import { smooth } from "../../lib/timeline";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon } from "../../ui/icons";
+import { sparks } from "../../ui/sparks";
 import styles from "./Pocket.module.scss";
-import { gulp, leaving, stream } from "./stream";
+import { gulp, landing, leaving, stream } from "./stream";
 
 /** As many coins fly as can still be told apart. */
-const COINS = { least: 5, most: 9, worth: 15 } as const;
+const COINS = { least: 7, most: 12, worth: 12 } as const;
 /** The number comes to rest so long after the last coin, in ms. */
 const RESTS = 180;
 /** It is there before the first coin comes. */
@@ -39,7 +40,6 @@ export function Pocket(props: PocketProps) {
     const [chests, setChests] = createSignal(0);
     /** The first coin is in, so it can say how many there are. */
     const [isComing, setComing] = createSignal(false);
-    const isCounting = () => coins() > 0 && coins() < pay.coins;
     let pocket!: HTMLDivElement;
     let purse!: HTMLSpanElement;
     let shelf: HTMLSpanElement | undefined;
@@ -52,8 +52,14 @@ export function Pocket(props: PocketProps) {
 
     /** The last one, with a light around it. */
     const takeIn = (icon: Element): void => {
-        gulp(icon, 1.24, 420);
-        icon.parentElement
+        const holder = icon.parentElement;
+        gulp(icon, 1.3, 420);
+
+        if (holder && !show.isFast) {
+            sparks(holder, "var(--gold)");
+        }
+
+        holder
             ?.querySelector("i")
             ?.animate(
                 { transform: ["scale(0.7)", "scale(2.1)"], opacity: [0.9, 0] },
@@ -99,12 +105,14 @@ export function Pocket(props: PocketProps) {
                             feedback("coin");
                             setComing(true);
                             // It runs for as long as coins come in, in one go.
-                            void show.move(leaving("coin", many - 1) + RESTS, (k) =>
+                            void show.move(landing("coin", many) + RESTS, (k) =>
                                 setCoins(Math.round(pay.coins * smooth(k))),
                             );
                         }
 
-                        if (nth === many) {
+                        if (nth < many) {
+                            gulp(coin, 1.14, 150);
+                        } else {
                             takeIn(coin);
 
                             if (left === 0) {
@@ -116,7 +124,7 @@ export function Pocket(props: PocketProps) {
             );
 
             if (chest) {
-                void show.rest(leaving("coin", many) + 160).then(() => {
+                void show.rest(leaving("coin", many)).then(() => {
                     if (show.isFast) {
                         return;
                     }
@@ -185,7 +193,6 @@ export function Pocket(props: PocketProps) {
                 aria-label={
                     owns ? `${count(had.coins + coins())} decimals` : `${count(coins())} decimals more`
                 }
-                data-counting={isCounting() || undefined}
             >
                 <span class={styles.art}>
                     <i />

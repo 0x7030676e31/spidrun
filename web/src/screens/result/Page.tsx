@@ -63,7 +63,7 @@ export function Page(props: PageProps) {
                     {props.children}
                 </div>
                 <div ref={facts} class={styles.facts}>
-                    <Facts outcome={props.outcome} isIn={ready()} />
+                    <Facts outcome={props.outcome} />
                 </div>
             </div>
             <Actions {...props} ready={ready()} />

@@ -22,7 +22,6 @@
         display: grid;
         font-variant-numeric: tabular-nums;
         line-height: 1.35;
-        transition: color 420ms;
 
         &::before {
             content: attr(data-most);
@@ -31,17 +30,12 @@
         }
     }
 
-    [data-counting] b {
-        color: var(--gold-text, var(--gold));
-        transition-duration: 100ms;
-    }
-
     small {
         position: absolute;
         top: calc(100% - 4px);
         right: 0;
-        color: var(--gold-text, var(--gold));
-        font-size: 1.0625rem;
+        color: color-mix(in srgb, var(--text) 78%, transparent);
+        font-size: 1rem;
         font-variant-numeric: tabular-nums;
     }
 }
@@ -59,7 +53,7 @@
     }
 
     // The light around it when the last one is in.
-    i {
+    > i:first-child {
         position: absolute;
         inset: 0;
         border: 3px solid var(--gold);

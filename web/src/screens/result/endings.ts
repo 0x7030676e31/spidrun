@@ -521,8 +521,10 @@ export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
     const steps = reachedIn(before.achievements, after.achievements);
     const reached: ResultPage[] = steps.length > 0 ? [{ kind: "reached", steps }] : [];
     const isUp = after.level.level > before.level.level;
-    // Without a new level the first page shows the XP.
-    const level: ResultPage[] = isUp ? [{ kind: "level" }] : [];
+    // XP alone isn't worth a page between a slip or leaving early and the next try.
+    const isBrief = ending.kind === "back" || ending.kind === "slip";
+    const level: ResultPage[] =
+        isUp || (!isBrief && after.level.into > before.level.into) ? [{ kind: "level" }] : [];
     const raises = raisedIn(before.medals, after.medals);
     const medals: ResultPage[] = raises.length > 0 ? [{ kind: "raises", raises }] : [];
     const streak: ResultPage[] = after.today.done && !before.today.done ? [{ kind: "streak" }] : [];
