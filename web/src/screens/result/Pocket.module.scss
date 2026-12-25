@@ -8,10 +8,6 @@
     gap: 22px;
     font-weight: 900;
 
-    &[data-empty] {
-        visibility: hidden;
-    }
-
     > span {
         position: relative;
         display: flex;
@@ -19,12 +15,6 @@
         gap: 8px;
         height: 40px;
         font-size: 1.25rem;
-        transition: opacity 200ms;
-    }
-
-    // The place where a chest will be.
-    [data-empty] {
-        opacity: 0;
     }
 
     b {

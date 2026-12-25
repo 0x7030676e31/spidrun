@@ -30,11 +30,8 @@ const FEW = 2;
 const QUICK = 5000;
 /** How long a level is looked at before the next bar fills, by its rank. */
 const HOLD = [1000, 1600, 2200, 2700] as const;
-/** From a new level to its coins, and from each thing it brings to the next. */
-const AFTER = 460;
-const NEXT = 240;
-/** Until the last of it is counted in, for coins alone and with a chest. */
-const LANDS = { coins: 1450, chest: 1750 } as const;
+/** The same for the last one, before the XP that is left goes into its bar and what the levels bring comes. */
+const LAST_HOLD = [640, 1100, 1700, 2100] as const;
 /** Circles of digits around the gem, and how many a level of any rank lights up. */
 const CIRCLES = { usual: 2, big: 6 } as const;
 
@@ -73,7 +70,7 @@ export function LevelPage(
         { length: after.level.level - before.level.level },
         (_, i) => before.level.level + i + 1,
     );
-    /** All that these levels bring. Each thing has its place from the start, so nothing moves when it gets there. */
+    /** All that these levels bring. It comes once the last level is there. */
     const whole = reached.map(levelPay).reduce(both, NOTHING);
     const tier = whole.chests.at(-1);
     const owns = !props.again &&
@@ -89,7 +86,7 @@ export function LevelPage(
     const [rank, setRank] = createSignal<Rank | 0>(0);
     const [color, setColor] = createSignal("");
     const [charge, setCharge] = createSignal(0);
-    const [got, setGot] = createSignal(NOTHING);
+    const [brings, setBrings] = createSignal(false);
     const [ready, setReady] = createSignal(false);
     let around!: HTMLDivElement;
     let prop!: HTMLDivElement;
@@ -152,30 +149,7 @@ export function LevelPage(
         feedback("level");
     };
 
-    /** What a level brings follows the level itself: its coins, then a chest if there is one. */
-    const bring = async (pay: LevelPay, isBrief: boolean): Promise<void> => {
-        const add = (more: LevelPay): void => {
-            setGot((now) => both(now, more));
-        };
-
-        if (!isBrief) {
-            await show.rest(AFTER);
-        }
-
-        add({ coins: pay.coins, chests: [] });
-
-        for (const tier of pay.chests) {
-            await show.rest(NEXT);
-            add({ coins: 0, chests: [tier] });
-        }
-
-        if (!isBrief) {
-            await show.rest(pay.chests.length > 0 ? LANDS.chest : LANDS.coins);
-        }
-    };
-
     const run = async (): Promise<void> => {
-        const gifts: Promise<void>[] = [];
         let given = 0;
         await show.rest(420);
 
@@ -184,7 +158,13 @@ export function LevelPage(
             const added = fill.to - fill.from;
             const isFull = next <= after.level.level;
             const isBrief = reached.length > FEW && next !== after.level.level && rankOf(next) === 0;
-            const long = isBrief ? Math.min(900, QUICK / reached.length) : 900 + 1100 * (added / fill.needs);
+            const share = added / fill.needs;
+            const isRest = !isFull && reached.length > 0;
+            const long = isBrief
+                ? Math.min(900, QUICK / reached.length)
+                : isRest
+                  ? 420 + 700 * share
+                  : 900 + 1100 * share;
             const last = isBrief ? long * 0.6 : Math.min(long * 0.8, 1000 + 120 * rankOf(next));
             let isCharging = false;
 
@@ -217,17 +197,20 @@ export function LevelPage(
             change(next);
             rise(rankOf(next));
             setPhase("up");
-            gifts.push(bring(levelPay(next), isBrief));
 
             if (rankOf(next) > 1 && !show.isFast) {
                 void show.rest(520).then(() => back?.burst(color()));
             }
 
-            await show.rest(isBrief ? 90 : HOLD[rankOf(next)]);
+            const holds = next === after.level.level ? LAST_HOLD : HOLD;
+            await show.rest(isBrief ? 90 : holds[rankOf(next)]);
         }
 
-        await Promise.all(gifts);
-        setReady(true);
+        if (whole.coins > 0) {
+            setBrings(true);
+        } else {
+            setReady(true);
+        }
     };
 
     onMount(() => {
@@ -283,13 +266,14 @@ export function LevelPage(
             onClick={() => show.hurry()}
         >
             <canvas ref={sea} class={styles.flood} />
-            <Show when={whole.coins > 0}>
+            <Show when={brings()}>
                 <Pocket
-                    whole={whole}
-                    got={got()}
-                    gem={() => prop}
+                    pay={whole}
+                    gem={prop}
+                    behind={content}
                     owns={owns || undefined}
-                    isFast={() => show.isFast}
+                    show={show}
+                    onIn={() => setReady(true)}
                 />
             </Show>
             <div ref={content} class={styles.content}>
