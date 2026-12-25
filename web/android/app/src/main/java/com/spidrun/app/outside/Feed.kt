@@ -3,7 +3,6 @@ package com.spidrun.app.outside
 import java.time.LocalDate
 import java.time.LocalTime
 import org.json.JSONArray
-import org.json.JSONException
 import org.json.JSONObject
 
 /** What the phone shows of the app while it is closed. The web app writes it; see `web/src/lib/outside.ts`. */
@@ -55,7 +54,7 @@ private const val VERSION = 2
 fun parseFeed(json: String): Feed? =
     try {
         JSONObject(json).takeIf { it.getInt("version") == VERSION }?.let(::readFeed)
-    } catch (_: JSONException) {
+    } catch (_: Exception) {
         null
     }
 

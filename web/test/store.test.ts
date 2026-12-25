@@ -125,6 +125,20 @@ describe("the ledger", () => {
         expect(await store.unsentEntries()).toEqual([entry("b", 2)]);
     });
 
+    test("one that depends on the others is made from those that are saved", async () => {
+        const name = `store-${named++}`;
+        const [here, there] = [openStore(name), openStore(name)];
+        const spend = (id: string) => (all: readonly Entry[]) =>
+            all.reduce((sum, { coins }) => sum + coins, 0) >= 5 ? entry(id, -5) : null;
+        await here.addEntries([entry("a", 5)]);
+
+        const made = await Promise.all([here.addOne(spend("b")), there.addOne(spend("c"))]);
+        expect(made).toEqual([entry("b", -5), null]);
+        expect((await here.load()).entries).toEqual([entry("a", 5), entry("b", -5)]);
+        expect((await here.unsentEntries()).map(({ id }) => id)).toEqual(["a", "b"]);
+        expect(await here.addOne(() => entry("a", 9))).toBeNull();
+    });
+
     test("a chest left halfway is still there after a restart", async () => {
         const name = `store-${named++}`;
         await openStore(name).keepOpenings([{ id: "level:10", taps: 2 }]);
@@ -173,6 +187,25 @@ describe("what the cloud has", () => {
         expect(saved.prefs.prefs).toEqual({ goal: 300, color: "rose", worn: FIRST_WORN });
         expect((await store.unsent()).map((r) => r.id)).toEqual(["guest"]);
         expect(saved.entries).toEqual([entry("a", 5), entry("b", 2)]);
+        expect(await store.unsentEntries()).toEqual([entry("b", 2)]);
+    });
+
+    test("what was moved is forgotten, and what came since stays", async () => {
+        const store = openStore(`store-${named++}`);
+        await store.saveRun(run("moved"));
+        await store.addEntries([entry("a", 1)]);
+        await store.changePlans((all) => ({ ...all, plans: { 1: [[50, 50]] } }));
+        const moved = await store.load();
+        await store.saveRun(run("since"));
+        await store.addEntries([entry("b", 2)]);
+        await store.forget(moved);
+
+        expect(await store.load()).toMatchObject({
+            runs: [run("since")],
+            entries: [entry("b", 2)],
+            plans: NO_PLANS,
+        });
+        expect((await store.unsent()).map(({ id }) => id)).toEqual(["since"]);
         expect(await store.unsentEntries()).toEqual([entry("b", 2)]);
     });
 

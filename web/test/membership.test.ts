@@ -113,6 +113,21 @@ describe("signing in", () => {
         expect(await runsIn((await start()).record)).toEqual(["laptop", "phone"]);
     });
 
+    test("a run another tab saves meanwhile isn't lost", async () => {
+        const tab = openStore(names.guest);
+        await tab.saveRun(run("0"));
+        await (await start()).member.signIn("google");
+
+        const signedIn = open().record();
+
+        for (let i = 1; i < 30; i++) {
+            await tab.saveRun(run(`${i}`));
+        }
+
+        await signedIn;
+        expect(await runsIn((await start()).record)).toHaveLength(30);
+    });
+
     test("closing the window changes nothing", async () => {
         identity.problem = "closed";
         const { member } = await start();

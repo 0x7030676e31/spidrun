@@ -309,9 +309,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         }
     };
 
-    /** Adds entries on this device; the account hears of them later. Answers with those that stand under their names. */
-    const record = async (more: readonly Entry[]): Promise<Entry[]> => {
-        const standing = await store.addEntries(more);
+    const spread = (standing: readonly Entry[]): void => {
         log(
             "account",
             () => `ledger: ${standing.map(({ id, coins }) => `${id} (${coins} coins)`).join(", ")}`,
@@ -319,6 +317,12 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         enlist(standing);
         live.tell({ entries: standing });
         changed?.();
+    };
+
+    /** Adds entries on this device; the account hears of them later. Answers with those that stand under their names. */
+    const record = async (more: readonly Entry[]): Promise<Entry[]> => {
+        const standing = await store.addEntries(more);
+        spread(standing);
 
         return standing;
     };
@@ -345,9 +349,7 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
 
     /** Adds an entry that two devices can't both have: the account decides, or the device alone for a guest. */
     const secure = async (make: () => Entry | null): Promise<Reply> => {
-        const wanted = make();
-
-        if (!wanted) {
+        if (!make()) {
             log("account", () => "what was asked for isn't possible any more");
             return "gone";
         }
@@ -359,9 +361,19 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
                 return (await asked) ? "done" : "gone";
             }
 
-            const [standing] = await record([wanted]);
+            const added = await store.addOne((saved) => {
+                enlist(saved);
 
-            return standing === wanted ? "done" : "gone";
+                return make();
+            });
+
+            if (!added) {
+                return "gone";
+            }
+
+            spread([added]);
+
+            return "done";
         } catch (error) {
             console.warn("could not add to the ledger", error);
 

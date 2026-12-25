@@ -57,9 +57,16 @@ export interface Store {
     changePrefs(make: (prefs: SharedPrefs) => SharedPrefs): Promise<SharedPrefs>;
     /** Adds entries the cloud doesn't have. Answers with what is there now: one that was there already stays. */
     addEntries(entries: readonly Entry[]): Promise<Entry[]>;
+    /**
+     * Adds the entry `make` answers with, given all that are saved, so two tabs can't spend the same coins. Null when it
+     * made none or the name was taken.
+     */
+    addOne(make: (saved: readonly Entry[]) => Entry | null): Promise<Entry | null>;
     keepOpenings(openings: readonly Opening[]): Promise<void>;
     /** Adds what was played before signing in. The groups already here win; a goal or color picked since is newer. */
     join(guest: Saved): Promise<void>;
+    /** Removes what was moved elsewhere. Whatever another tab saved since it was loaded stays. */
+    forget(moved: Saved): Promise<void>;
     /** The runs the cloud hasn't confirmed. */
     unsent(): Promise<Run[]>;
     unsentEntries(): Promise<Entry[]>;
@@ -274,6 +281,24 @@ export function openStore(name: string): Store {
             return standing;
         },
 
+        async addOne(make) {
+            let added: Entry | null = null;
+
+            await change([ENTRIES, UNSENT_ENTRIES], (tx) => {
+                const saved: IDBRequest<Entry[]> = tx.objectStore(ENTRIES).getAll();
+                saved.onsuccess = () => {
+                    const entry = make(saved.result);
+
+                    if (entry && !saved.result.some(({ id }) => id === entry.id)) {
+                        addEntry(tx, entry);
+                        added = entry;
+                    }
+                };
+            });
+
+            return added;
+        },
+
         keepOpenings: (openings) =>
             change([SETTINGS], (tx) => tx.objectStore(SETTINGS).put(openings, OPENINGS)),
 
@@ -301,6 +326,24 @@ export function openStore(name: string): Store {
 
                     return { ...mine, prefs: meetPrefs(guest.prefs, mine.prefs).prefs };
                 });
+            }),
+        forget: (moved) =>
+            change([RUNS, DRAFTS, UNSENT, SETTINGS, ENTRIES, UNSENT_ENTRIES], (tx) => {
+                for (const { id } of moved.runs) {
+                    tx.objectStore(RUNS).delete(id);
+                    tx.objectStore(UNSENT).delete(id);
+                }
+
+                for (const { id } of moved.drafts) {
+                    tx.objectStore(DRAFTS).delete(id);
+                }
+
+                for (const { id } of moved.entries) {
+                    tx.objectStore(ENTRIES).delete(id);
+                    tx.objectStore(UNSENT_ENTRIES).delete(id);
+                }
+
+                tx.objectStore(SETTINGS).clear();
             }),
 
         async unsent() {

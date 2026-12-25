@@ -53,9 +53,10 @@ export function openMembership({ identity, names = NAMES, restart }: MembershipS
     let sync: Sync | null = null;
     let isErasing = false;
 
-    /** Moves over what was played before signing in. A session still being typed in another tab comes the next time. */
+    /** Moves over what was played before signing in. What another tab still types or saves comes the next time. */
     const bringGuest = async (record: string): Promise<void> => {
-        const guest = await openStore(names.guest).load();
+        const store = openStore(names.guest);
+        const guest = await store.load();
         const held = await browserTabs(names.guest).held();
 
         if (guest.drafts.some(({ id }) => held.has(id))) {
@@ -72,9 +73,8 @@ export function openMembership({ identity, names = NAMES, restart }: MembershipS
         if (isUsed) {
             log("account", () => "what a guest played moves to the account");
             await openStore(record).join(guest);
+            await store.forget(guest);
         }
-
-        await deleteStore(names.guest);
     };
 
     /** The record goes first: stopped halfway, the player is still signed in and gets it back from the cloud. */

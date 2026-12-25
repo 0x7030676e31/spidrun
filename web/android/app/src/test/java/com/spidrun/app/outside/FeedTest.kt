@@ -32,6 +32,9 @@ class FeedTest {
     fun anotherVersionOrABrokenOneIsNone() {
         assertNull(parseFeed(json.replace("\"version\":2", "\"version\":1")))
         assertNull(parseFeed("{"))
+        assertNull(parseFeed(json.replace("\"day\":\"2026-12-23\"", "\"day\":\"soon\"")))
+        assertNull(parseFeed(json.replace("#ff9600", "orange")))
+        assertNull(parseFeed(json.replace("frozen", "melted")))
     }
 
     @Test

@@ -50,6 +50,17 @@ function memory(): Store & { full: boolean; saves: number } {
                 return entries.get(entry.id) ?? entry;
             });
         },
+        async addOne(make) {
+            const entry = make([...entries.values()]);
+
+            if (!entry || entries.has(entry.id)) {
+                return null;
+            }
+
+            entries.set(entry.id, entry);
+
+            return entry;
+        },
         async keepOpenings(next) {
             openings = next;
         },
@@ -88,6 +99,7 @@ function memory(): Store & { full: boolean; saves: number } {
             return prefs;
         },
         join: async () => {},
+        forget: async () => {},
         unsent: async () => [],
         mark: async () => null,
         confirm: async () => {},
@@ -795,6 +807,16 @@ describe("quests and chests", () => {
 
         await account.prefer({ worn: { ...account.worn(), head: "cap" } });
         expect((await open(store)).worn()).toEqual({ ...FIRST_WORN, head: "cap" });
+    });
+
+    test("two tabs that haven't heard of each other can't spend the same coins", async () => {
+        const store = memory();
+        await store.addEntries([gift(500)]);
+        const [here, there] = [await open(store), await open(store)];
+
+        expect(await here.buy("cap")).toBe("done");
+        expect(await there.buy("bow")).toBe("gone");
+        expect(there.overview().coins).toBe(100);
     });
 
     test("freezes cost more the more there are, up to three", async () => {
