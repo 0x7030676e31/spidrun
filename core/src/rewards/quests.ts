@@ -8,6 +8,7 @@ import { SPLIT } from "../session/session";
 import { addDays, type DayKey } from "../util/day";
 import { fnv1a, mulberry32 } from "../util/rng";
 import { covers, type Span, sizeOf, without } from "../util/span";
+import { boostersOf } from "./boosters";
 import { chestItem, type Tier } from "./chests";
 import type { Entry, Ledger } from "./ledger";
 import {
@@ -42,10 +43,13 @@ export interface Quest {
     share: number;
     done: boolean;
     claimed: boolean;
+    /** What it pays: coins, twice as many when a booster was on as it was finished, or a chest. */
+    coins: number;
+    chest: Tier | null;
 }
 
-/** What finishing one pays: coins, or a chest. */
-export const QUEST_PAY: Record<QuestLevel, { coins: number; chest: Tier | null }> = {
+/** What finishing one pays, without a booster. */
+const PAY: Record<QuestLevel, { coins: number; chest: Tier | null }> = {
     easy: { coins: 25, chest: null },
     medium: { coins: 0, chest: "plain" },
     hard: { coins: 0, chest: "silver" },
@@ -163,6 +167,9 @@ function reached({ kind, due }: Given, runs: readonly Run[], before: readonly Ru
             return chunksIn(runs).size;
     }
 }
+
+const isDone = ({ kind, target }: Given, at: number): boolean =>
+    kind === "speed" ? at > 0 && at <= target : at >= target;
 
 /** Every run on its day, and all from before a day, each looked up once. */
 class Diary {
@@ -350,13 +357,31 @@ function finalOn(ledger: Ledger, day: DayKey): Three | null {
 const drawnOn = (diary: Diary, ledger: Ledger, day: DayKey): Three =>
     savedDraw(ledger, day) ?? draw(diary, day, finalOn(ledger, addDays(day, -1)));
 
-function questFrom(diary: Diary, ledger: Ledger, day: DayKey, level: QuestLevel, given: Given): Quest {
+/** Whether the run that finished it had double coins on. A booster started after that changes nothing. */
+function wasDoubled(given: Given, runs: readonly Run[], before: readonly Run[]): boolean {
+    return (
+        runs.some((run) => run.boosted?.coin !== undefined) &&
+        runs.find((_, i) => isDone(given, reached(given, runs.slice(0, i + 1), before)))?.boosted?.coin !==
+            undefined
+    );
+}
+
+/** `isOn` says that coins would be doubled right now. */
+function questFrom(
+    diary: Diary,
+    ledger: Ledger,
+    day: DayKey,
+    level: QuestLevel,
+    given: Given,
+    isOn: boolean,
+): Quest {
     const { kind, target, since } = given;
     const runs = diary.on(day);
     const counted = runs.filter((run) => run.at > since);
     const before = kind === "learn" ? [...diary.before(day), ...runs.filter((run) => run.at <= since)] : [];
     const at = reached(given, counted, before);
-    const done = kind === "speed" ? at > 0 && at <= target : at >= target;
+    const done = isDone(given, at);
+    const isDoubled = done ? wasDoubled(given, counted, before) : isOn;
     const id = `quest:${day}:${level}`;
 
     return {
@@ -369,11 +394,13 @@ function questFrom(diary: Diary, ledger: Ledger, day: DayKey, level: QuestLevel,
         share: done ? 1 : at === 0 ? 0 : kind === "speed" ? target / at : at / target,
         done,
         claimed: ledger.has(id),
+        coins: PAY[level].coins * (isDoubled ? 2 : 1),
+        chest: PAY[level].chest,
     };
 }
 
-const questsOn = (diary: Diary, ledger: Ledger, day: DayKey, three: Three): Quest[] =>
-    QUEST_LEVELS.map((level) => questFrom(diary, ledger, day, level, three[level]));
+const questsOn = (diary: Diary, ledger: Ledger, day: DayKey, three: Three, isOn: boolean): Quest[] =>
+    QUEST_LEVELS.map((level) => questFrom(diary, ledger, day, level, three[level], isOn));
 
 export interface Quests {
     /** Easy, medium and hard. */
@@ -385,6 +412,7 @@ export interface Quests {
 /** Worked out from the runs, like everything else; the ledger only says which quests they were and what was claimed. */
 export function questsOf(runs: readonly Run[], ledger: Ledger, today: DayKey): Quests {
     const diary = new Diary(runs);
+    const isOn = boostersOf(runs, ledger).left.coin > 0;
     const days = [...ledger.keys()]
         .filter((id) => id.startsWith(DRAWN))
         .map((id) => id.slice(DRAWN.length))
@@ -393,13 +421,13 @@ export function questsOf(runs: readonly Run[], ledger: Ledger, today: DayKey): Q
         .slice(-CLAIMABLE);
 
     return {
-        today: questsOn(diary, ledger, today, withSwaps(ledger, today, drawnOn(diary, ledger, today))),
+        today: questsOn(diary, ledger, today, withSwaps(ledger, today, drawnOn(diary, ledger, today)), isOn),
         earlier: days.flatMap((day) => {
             const three = finalOn(ledger, day);
 
             return three
                 ? QUEST_LEVELS.filter((level) => !ledger.has(`quest:${day}:${level}`))
-                      .map((level) => questFrom(diary, ledger, day, level, three[level]))
+                      .map((level) => questFrom(diary, ledger, day, level, three[level], isOn))
                       .filter((quest) => quest.done)
                 : [];
         }),
@@ -422,11 +450,12 @@ export function drawOf(runs: readonly Run[], ledger: Ledger, day: DayKey): Entry
     };
 }
 
-export function claimOf({ id, level }: Quest): Entry {
-    const { coins, chest } = QUEST_PAY[level];
-
-    return { id, kind: "claim", coins, items: chest ? [chestItem(chest)] : [] };
-}
+export const claimOf = ({ id, coins, chest }: Pick<Quest, "id" | "coins" | "chest">): Entry => ({
+    id,
+    kind: "claim",
+    coins,
+    items: chest ? [chestItem(chest)] : [],
+});
 
 /** What would take a quest's place. */
 export interface Swap {

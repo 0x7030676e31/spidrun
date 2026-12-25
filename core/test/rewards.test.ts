@@ -302,6 +302,39 @@ describe("claiming", () => {
     });
 });
 
+describe("a quest with double coins on", () => {
+    const quests = drawn("digits:50", "run:60", "row:900");
+    const chest: Entry = { id: "a", kind: "claim", coins: 0, items: ["coin30"] };
+    const started: Entry = { id: "use:a", kind: "claim", coins: 0, items: ["use:coin30"] };
+    const doubled = (to: number): Run => run(to, { boosted: { coin: 60_000 } });
+    const coins = (runs: readonly Run[], ...entries: Entry[]) =>
+        today(runs, quests, ...entries).map((quest) => quest.coins);
+
+    test("says what it would pay while the booster is on", () => {
+        expect(coins([])).toEqual([25, 0, 0]);
+        expect(coins([], chest, started)).toEqual([50, 0, 0]);
+    });
+
+    test("pays twice when the run that finished it had it on", () => {
+        const [easy] = today([doubled(60)], quests);
+
+        expect(easy && claimOf(easy)).toMatchObject({ coins: 50, items: [] });
+        expect(coins([doubled(30), run(30)])).toEqual([25, 0, 0]);
+        expect(coins([run(30), doubled(30)])).toEqual([50, 0, 0]);
+    });
+
+    test("starting one later changes nothing for what is finished", () => {
+        expect(coins([run(60)], chest, started)).toEqual([25, 0, 0]);
+        expect(coins([run(60), doubled(60)], chest, started)).toEqual([25, 0, 0]);
+    });
+
+    test("chests stay the same", () => {
+        const [, medium] = today([doubled(80)], quests);
+
+        expect(medium && claimOf(medium)).toMatchObject({ coins: 0, items: ["chest:plain"] });
+    });
+});
+
 describe("swapping", () => {
     const runs = [knows(17), run(900, { day: YESTERDAY, splits: [40_000] }), run(60)];
     const quests = drawn("digits:450", "sequence:20", "run:1300");

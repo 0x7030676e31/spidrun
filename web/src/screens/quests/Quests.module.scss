@@ -86,6 +86,32 @@
     }
 }
 
+// As wide as the icon, so all names start in one line.
+.gift {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-content: center;
+    width: 44px;
+    height: 44px;
+
+    > svg {
+        width: 40px;
+        height: 40px;
+    }
+
+    > svg:not(:last-child) {
+        width: 28px;
+        height: 28px;
+    }
+
+    b {
+        font-size: 0.9375rem;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+    }
+}
+
 .words {
     display: block;
     flex: 1;
@@ -129,24 +155,6 @@
     em {
         width: var(--count-width, auto);
         text-align: right;
-    }
-}
-
-// As tall as the bar's line, so a quest that is done keeps its row's height.
-.pay {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    margin-top: 5px;
-    color: var(--dim);
-    font-size: 0.9375rem;
-    font-weight: 900;
-    line-height: 1.35;
-
-    svg {
-        flex: none;
-        width: auto;
-        height: 1.35em;
     }
 }
 

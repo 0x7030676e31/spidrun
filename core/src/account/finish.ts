@@ -133,7 +133,6 @@ export function finishSession(
     const bonus = sectionBonus(runs, session, before, clean);
     const total = (spans: readonly Span[]): number => spans.reduce((sum, span) => sum + sizeOf(span), 0);
     const { boosts = [], startedAt } = session;
-    const pay = paid(session.mode, total(earned), { bonus: total(bonus), boosts });
     const lasted = startedAt === null ? 0 : session.endedAt - startedAt;
 
     const run: Run = {
@@ -152,7 +151,8 @@ export function finishSession(
         aided,
         bonus,
         ...proven(before, session, clean),
-        ...pay,
+        xp: paid(session.mode, total(earned), { bonus: total(bonus), boosts }),
+        coins: 0,
         ...(boosts.length > 0
             ? { boosted: boostedBy(boosts, lasted, boostersOf(runs, ledgerOf(entries ?? []))) }
             : {}),

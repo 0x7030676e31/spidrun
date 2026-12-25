@@ -1,4 +1,4 @@
-import { type Activity, QUEST_PAY, type Quest, type QuestKind, type Swap } from "@spidrun/core";
+import type { Activity, Quest, QuestKind, Swap } from "@spidrun/core";
 import { createSignal, Show } from "solid-js";
 
 import type { Reply } from "../../account/account";
@@ -63,7 +63,6 @@ function Inside(props: Omit<QuestSheetProps, "quest"> & { quest: Quest }) {
     const [busy, setBusy] = createSignal(false);
     // As it was when the sheet came up: it goes away while its swap is already done.
     const [swap, setSwap] = createSignal(props.swapFor(quest));
-    const chest = QUEST_PAY[quest.level].chest;
 
     const go = (): void => {
         props.onClose();
@@ -97,9 +96,9 @@ function Inside(props: Omit<QuestSheetProps, "quest"> & { quest: Quest }) {
         <div class={styles.quest} style={{ "--quest": QUEST_LOOK[quest.kind].color }}>
             <QuestBar quest={quest} />
             <p class={styles.pay}>
-                {chest ? <ChestArt tier={chest} /> : <CoinIcon />}
+                {quest.chest ? <ChestArt tier={quest.chest} /> : <CoinIcon />}
                 <span>
-                    Brings {chest ? "a " : ""}
+                    Brings {quest.chest ? "a " : ""}
                     {payOf(quest)}
                 </span>
             </p>

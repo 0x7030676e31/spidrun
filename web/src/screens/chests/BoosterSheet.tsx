@@ -20,9 +20,12 @@ const FAILED: Record<Exclude<Reply, "done">, string> = {
     away: "No connection, so it wasn't started.",
 };
 
-const KEPT: Record<Doubles, string> = {
-    xp: "Medals don't change.",
-    coin: "Chests and levels pay the same.",
+/** What starting one does. */
+const HELPS: Record<Doubles, (minutes: number) => string> = {
+    xp: (minutes) =>
+        `For ${minutes} minutes of runs and lessons. The clock stops in between. Medals don't change.`,
+    coin: (minutes) =>
+        `Quests you finish in ${minutes} minutes of runs and lessons pay twice the decimals. The clock stops in between. Chests don't change.`,
 };
 
 interface BoosterSheetProps {
@@ -97,11 +100,7 @@ function Inside(
             <div ref={art} class={styles.art}>
                 <BoostArt boost={booster.boost} />
             </div>
-            <p>
-                {before > 0
-                    ? `Adds to the ${duration(before)} you have left.`
-                    : `For ${minutes} minutes of runs and lessons. The clock stops in between. ${KEPT[kind]}`}
-            </p>
+            <p>{before > 0 ? `Adds to the ${duration(before)} you have left.` : HELPS[kind](minutes)}</p>
             <Button kind="main" disabled={props.isBusy} onClick={() => void start()}>
                 {before > 0 ? `Add ${minutes} minutes` : `Start ${minutes} minutes`}
             </Button>

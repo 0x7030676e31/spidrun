@@ -18,14 +18,6 @@ const XP_PER_DIGIT: Record<Mode, number> = {
 };
 /** XP for each digit of a section when it's finished, in hundredths. */
 const SECTION_BONUS = 100;
-/** One coin for a hundred digits, in hundredths of a coin. */
-const COINS_PER_DIGIT = 1;
-
-/** Hundredths of XP and of coins. Only whole ones are shown or spent. */
-export interface Pay {
-    xp: number;
-    coins: number;
-}
 
 export const digitXp = (mode: Mode): number => XP_PER_DIGIT[mode];
 
@@ -35,11 +27,7 @@ interface Extras {
     boosts?: readonly Doubles[];
 }
 
-export function paid(mode: Mode, digits: number, { bonus = 0, boosts = [] }: Extras = {}): Pay {
-    const times = (kind: Doubles): number => (boosts.includes(kind) ? 2 : 1);
-
-    return {
-        xp: times("xp") * (XP_PER_DIGIT[mode] * digits + SECTION_BONUS * bonus),
-        coins: times("coin") * COINS_PER_DIGIT * digits,
-    };
+/** Hundredths of XP. Only whole ones are shown. */
+export function paid(mode: Mode, digits: number, { bonus = 0, boosts = [] }: Extras = {}): number {
+    return (boosts.includes("xp") ? 2 : 1) * (XP_PER_DIGIT[mode] * digits + SECTION_BONUS * bonus);
 }

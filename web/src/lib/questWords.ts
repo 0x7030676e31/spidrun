@@ -1,14 +1,11 @@
-import { claimedChests, claimOf, ledgerOf, QUEST_PAY, type Quest } from "@spidrun/core";
+import { claimedChests, claimOf, ledgerOf, type Quest } from "@spidrun/core";
 
 import { count } from "./format";
 import { chestCount, chestName } from "./rewardWords";
 
 /** "25 decimals" or "Silver chest". */
-export function payOf({ level }: Pick<Quest, "level">): string {
-    const { coins, chest } = QUEST_PAY[level];
-
-    return chest ? chestName(chest) : `${count(coins)} decimals`;
-}
+export const payOf = ({ coins, chest }: Pick<Quest, "coins" | "chest">): string =>
+    chest ? chestName(chest) : `${count(coins)} decimals`;
 
 /** What several bring together: "50 decimals and 2 chests". */
 export function payOfAll(quests: readonly Quest[]): string {

@@ -87,17 +87,17 @@ describe("boosters", () => {
         });
     });
 
-    test("each doubles its own pay, the extra of a section too", () => {
-        expect(paid("mercy", 10, { boosts: ["xp"] })).toEqual({ xp: 3000, coins: 10 });
-        expect(paid("mercy", 10, { boosts: ["coin"] })).toEqual({ xp: 1500, coins: 20 });
-        expect(paid("learn", 10, { bonus: 10, boosts: ["xp", "coin"] })).toEqual({ xp: 4000, coins: 20 });
+    test("only the one for XP doubles it, the extra of a section too", () => {
+        expect(paid("mercy", 10, { boosts: ["xp"] })).toBe(3000);
+        expect(paid("mercy", 10, { boosts: ["coin"] })).toBe(1500);
+        expect(paid("learn", 10, { bonus: 10, boosts: ["xp", "coin"] })).toBe(4000);
     });
 
     test("only a session's own time is used up", () => {
         const entries = started(chest("a", "xp15"));
         const { run, after } = play(entries, 4 * MINUTE);
 
-        expect(run).toMatchObject({ xp: 25_000, coins: 100, boosted: { xp: 4 * MINUTE } });
+        expect(run).toMatchObject({ xp: 25_000, coins: 0, boosted: { xp: 4 * MINUTE } });
         expect(after.boosters.left).toEqual({ xp: 11 * MINUTE, coin: 0 });
         expect(overview([run], "2027-02-01", entries).boosters.left.xp).toBe(11 * MINUTE);
     });
@@ -129,7 +129,6 @@ describe("boosters", () => {
         const entries = started(chest("a", "coin30"));
         const { before, after } = play(entries, MINUTE);
 
-        // One hundred from the chest, and two for a hundred digits.
-        expect([before.coins, after.coins]).toEqual([100, 102]);
+        expect([before.coins, after.coins]).toEqual([100, 100]);
     });
 });

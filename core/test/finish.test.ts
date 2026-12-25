@@ -169,7 +169,7 @@ describe("a section", () => {
         const done = player().lesson(0);
 
         // Groups of five and the growing lines: 5 + (5 + 10) + (5 + 15) + (5 + 20) + (5 + 25), then 25 more.
-        expect(done?.run).toMatchObject({ mode: "learn", bonus: [[1, 25]], xp: 9500 + 2500, coins: 95 });
+        expect(done?.run).toMatchObject({ mode: "learn", bonus: [[1, 25]], xp: 9500 + 2500, coins: 0 });
     });
 
     test("leaving halfway pays what was typed, and coming back starts at the next stage", () => {

@@ -69,13 +69,13 @@ describe("what digits pay, in hundredths", () => {
         ["ranked", 125],
         ["mercy", 150],
     ])("%s", (mode, xp) => {
-        expect(paid(mode, 1)).toEqual({ xp, coins: 1 });
+        expect(paid(mode, 1)).toBe(xp);
     });
 
     test("cutting a session in pieces pays the same", () => {
-        const pieces = Array.from({ length: 7 }, () => paid("ranked", 13).xp).reduce((a, b) => a + b);
+        const pieces = Array.from({ length: 7 }, () => paid("ranked", 13)).reduce((a, b) => a + b);
 
-        expect(pieces).toBe(paid("ranked", 91).xp);
+        expect(pieces).toBe(paid("ranked", 91));
     });
 });
 
@@ -129,7 +129,7 @@ describe("the overview", () => {
             level: { level: 1, into: 0, needs: 400 },
             coins: 0,
             learning: { learned: 0, checkpoints: 0, clean: [], furthest: 0 },
-            recall: { chunks: [], weak: [], reviews: 0 },
+            recall: { chunks: [], weak: [], reviews: 0, reviewed: null },
             fresh: true,
             best: { ranked: 0, mercy: 0 },
             recent: { ranked: [], mercy: [] },
@@ -206,13 +206,13 @@ describe("finishing", () => {
             ms: 40_000,
             goal: 10,
             xp: 50_000,
-            coins: 400,
+            coins: 0,
         });
         expect(done?.before).toEqual(overview([], when.day));
         expect(done?.after).toEqual(overview(done ? [done.run] : [], when.day));
         expect(done?.after).toMatchObject({
             level: { level: 2, into: 100 },
-            coins: 54,
+            coins: 50,
             best: { ranked: 400 },
             streak: 1,
         });
