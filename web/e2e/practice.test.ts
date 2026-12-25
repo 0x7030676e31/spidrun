@@ -28,6 +28,23 @@ async function toPractice(page: Page, digits: number): Promise<void> {
 const radio = (page: Page, name: RegExp) => page.getByRole("radio", { name });
 
 describe("free practice", () => {
+    test("Enter goes on from a result without motion too", async () => {
+        const { page, errors } = await openApp(site, context);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await toPractice(page, 130);
+        await page.getByRole("button", { name: /^Free practice/ }).click();
+        await button(page, "Start").click();
+        await button(page, "Peek at this group").waitFor();
+        await type(page, 1, 12);
+        await page.keyboard.press("Escape");
+        await page.getByRole("dialog").getByRole("button", { name: "Leave" }).click();
+
+        const next = page.locator("[data-actions] > button").first();
+        await next.waitFor();
+        await expect.poll(() => next.evaluate((el) => el === document.activeElement)).toBe(true);
+        expect(errors).toEqual([]);
+    });
+
     test("starts and stops where it was told, and forgets it afterwards", async () => {
         const { page, errors } = await openApp(site, context);
         await toPractice(page, 130);

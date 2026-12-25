@@ -1,5 +1,5 @@
 import type { Activity } from "@spidrun/core";
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 
 import { Button } from "../../ui/Button";
 import { ShareSheet } from "../share/ShareSheet";
@@ -36,10 +36,13 @@ export function Actions(props: ActionsProps) {
         }
     };
 
-    // Enter goes on, and a screen reader is taken to what changed.
+    // Enter goes on, and a screen reader is taken to what changed. Without motion it is ready before it is on the page.
     createEffect(() => {
         if (props.ready) {
-            foot.querySelector<HTMLElement>(":scope > button")?.focus({ preventScroll: true });
+            const frame = requestAnimationFrame(() =>
+                foot.querySelector<HTMLElement>(":scope > button")?.focus({ preventScroll: true }),
+            );
+            onCleanup(() => cancelAnimationFrame(frame));
         }
     });
 

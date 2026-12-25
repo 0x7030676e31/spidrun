@@ -50,7 +50,7 @@ test("the welcome teaches ten digits without moving, and then starts the app", a
     await page.keyboard.type("17");
     await said("It's 4");
     await page.keyboard.type("4159");
-    await said("One slip. Once more");
+    await said("One mistake. Once more");
     await page.waitForTimeout(800);
 
     for (const digit of "14159") {
