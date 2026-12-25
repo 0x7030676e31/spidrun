@@ -13,7 +13,7 @@ import { Segments } from "../../ui/Segments";
 import { Sheet } from "../../ui/Sheet";
 import scroll from "../home/Page.module.scss";
 import { PageHead } from "../profile/PageHead";
-import { METRIC_NAMES, RANGE_NAMES } from "../stats/words";
+import { METRIC_NAMES, RANGE_NAMES, RANGE_SHORT } from "../stats/words";
 import styles from "./Widgets.module.scss";
 
 const ABOUT: Record<WidgetKind, readonly [name: string, about: string]> = {
@@ -112,12 +112,12 @@ interface CardProps {
 }
 
 function Card(props: CardProps) {
-    let show!: HTMLImageElement;
+    let show!: HTMLDivElement;
+    let shown: { picture?: string; size?: WidgetSize } = {};
     const sizes: readonly WidgetSize[] = WIDGETS[props.kind];
     const [size, setSize] = createSignal<WidgetSize>(sizes[0] ?? "square");
     const [metric, setMetric] = createSignal<Metric>("distance");
     const [days, setDays] = createSignal<(typeof DAYS)[number]>(30);
-    const [picture, setPicture] = createSignal<string | null>(null);
     const [name, about] = ABOUT[props.kind];
     const asked = () => {
         const [width, height] = sizeOf(props.kind, size());
@@ -126,35 +126,65 @@ function Card(props: CardProps) {
     };
     const tallest = Math.max(...sizes.map((one) => sizeOf(props.kind, one)[1]));
 
+    /** The new one comes over the old one, which is only taken away under it. */
+    const swap = async (next: HTMLImageElement, isResized: boolean): Promise<void> => {
+        const old = [...show.children];
+        show.append(next);
+
+        if (!isCalm()) {
+            const timing = { duration: 200, easing: EASE_OUT, fill: "both" } as const;
+
+            if (isResized) {
+                for (const one of old) {
+                    one.animate({ opacity: 0, transform: "scale(0.94)" }, timing);
+                }
+            }
+
+            await next.animate(
+                { opacity: [0, 1], transform: [isResized ? "scale(0.94)" : "none", "none"] },
+                timing,
+            ).finished;
+        }
+
+        for (const one of old) {
+            one.remove();
+        }
+    };
+
     // The app draws it with the same code as the home screen, so the two can't differ.
     createEffect(
         on([asked, () => props.feed], ([widget, feed]) => {
             let isOld = false;
-            const before = picture();
             onCleanup(() => {
                 isOld = true;
             });
 
-            void outside()
-                ?.drawWidget({ ...widget, feed: JSON.stringify(feed), dark: isDark(theme()) })
-                .then(({ picture: drawn }) => {
-                    if (isOld || drawn === before) {
-                        return;
-                    }
+            const draw = async (): Promise<void> => {
+                const drawn = await outside()?.drawWidget({
+                    ...widget,
+                    feed: JSON.stringify(feed),
+                    dark: isDark(theme()),
+                });
 
-                    setPicture(drawn);
+                if (isOld || !drawn || drawn.picture === shown.picture) {
+                    return;
+                }
 
-                    if (before !== null && !isCalm()) {
-                        show.animate(
-                            [
-                                { opacity: 0, transform: "scale(0.9)" },
-                                { opacity: 1, transform: "none" },
-                            ],
-                            { duration: 240, easing: EASE_OUT },
-                        );
-                    }
-                })
-                .catch((error: unknown) => console.warn("could not draw a widget", error));
+                const next = new Image();
+                next.alt = "";
+                next.src = `data:image/png;base64,${drawn.picture}`;
+                next.style.setProperty("--wide", String(widget.width));
+                next.style.setProperty("--tall", String(widget.height));
+                await next.decode();
+
+                if (!isOld) {
+                    const isResized = shown.size !== widget.size;
+                    shown = { picture: drawn.picture, size: widget.size };
+                    await swap(next, isResized);
+                }
+            };
+
+            draw().catch((error: unknown) => console.warn("could not draw a widget", error));
         }),
     );
 
@@ -168,22 +198,26 @@ function Card(props: CardProps) {
 
     return (
         <section class={styles.card}>
-            <h2>
-                {name}
+            <header>
+                <h2>{name}</h2>
                 <Show when={props.isExample}>
                     <em>Example</em>
                 </Show>
-            </h2>
+                <Show when={props.kind === "progress"}>
+                    <Segments
+                        bare
+                        kind="plain"
+                        title="How far back"
+                        options={DAYS}
+                        name={(id) => RANGE_SHORT[id]}
+                        says={(id) => RANGE_NAMES[id]}
+                        picked={days()}
+                        onPick={setDays}
+                    />
+                </Show>
+            </header>
             <p>{about}</p>
-            <div class={styles.show} style={{ "--tallest": tallest }}>
-                <img
-                    ref={show}
-                    alt=""
-                    src={picture() ? `data:image/png;base64,${picture()}` : undefined}
-                    data-ready={picture() !== null || undefined}
-                    style={{ "--wide": asked().width, "--tall": asked().height }}
-                />
-            </div>
+            <div ref={show} class={styles.show} style={{ "--tallest": tallest }} />
             <Show when={props.kind === "progress"}>
                 <div class={styles.what}>
                     <Segments
@@ -193,15 +227,6 @@ function Card(props: CardProps) {
                         name={(id) => METRIC_NAMES[id]}
                         picked={metric()}
                         onPick={setMetric}
-                    />
-                    <Segments
-                        bare
-                        kind="plain"
-                        title="How far back"
-                        options={DAYS}
-                        name={(id) => RANGE_NAMES[id]}
-                        picked={days()}
-                        onPick={setDays}
                     />
                 </div>
             </Show>

@@ -11,10 +11,19 @@
 }
 
 .card {
-    h2 {
+    header {
         display: flex;
-        align-items: baseline;
+        flex-wrap: wrap;
+        align-items: center;
         justify-content: space-between;
+        gap: 4px 12px;
+
+        section {
+            flex: 0 1 168px;
+        }
+    }
+
+    h2 {
         font-weight: 900;
     }
 
@@ -43,21 +52,14 @@
     background: linear-gradient(150deg, #3f6d86, #5a5593);
 
     img {
+        grid-area: 1 / 1;
         width: calc(var(--wide) * var(--scale));
         height: calc(var(--tall) * var(--scale));
-        opacity: 0;
-        transition: opacity 180ms;
-    }
-
-    [data-ready] {
-        opacity: 1;
     }
 }
 
 .what {
-    display: grid;
-    gap: 4px;
-    margin-top: 12px;
+    margin-top: 16px;
 }
 
 .act {
@@ -65,5 +67,5 @@
     grid-template-columns: 1fr minmax(92px, 28%);
     align-items: center;
     gap: 12px;
-    margin-top: 12px;
+    margin-top: 16px;
 }
