@@ -10,7 +10,6 @@ import { onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
-import { isNative } from "../../lib/platform";
 import { boosterCount, chestCount } from "../../lib/rewardWords";
 import type { SyncWords } from "../../lib/syncWords";
 import { outside } from "../../outside/plugin";
@@ -24,7 +23,7 @@ import { Tile } from "../../ui/Tile";
 import scroll from "../home/Page.module.scss";
 import { Medals } from "../medals/Medals";
 import { ShareButton } from "../share/ShareButton";
-import { GoalCard } from "./GoalCard";
+import { GoalRow } from "./GoalRow";
 import styles from "./Profile.module.scss";
 import rows from "./Rows.module.scss";
 
@@ -107,7 +106,7 @@ export function Profile(props: ProfileProps) {
             </section>
             <section class={rows.rows}>
                 <button type="button" class={styles.level} onClick={() => props.onOpen("levels")}>
-                    <span class={styles.gem}>
+                    <span class={styles.mark}>
                         <Gem level={level().level} />
                     </span>
                     <span class={styles.far}>
@@ -117,12 +116,12 @@ export function Profile(props: ProfileProps) {
                     </span>
                     <NextIcon />
                 </button>
+                <GoalRow
+                    prefs={props.prefs}
+                    best={props.overview.best.ranked}
+                    onPick={(goal) => props.onPrefer({ goal })}
+                />
             </section>
-            <GoalCard
-                prefs={props.prefs}
-                best={props.overview.best.ranked}
-                onPick={(goal) => props.onPrefer({ goal })}
-            />
             <Show when={props.overview.medals.length > 0}>
                 <Medals medals={props.overview.medals} pi={props.pi} onVisit={props.onVisit} />
             </Show>
@@ -172,15 +171,7 @@ export function Profile(props: ProfileProps) {
                         </Tile>
                         <span class={rows.two}>
                             <b>Account</b>
-                            <Show
-                                when={props.person}
-                                fallback={
-                                    <small>
-                                        Your progress is only{" "}
-                                        {isNative() ? "on this phone" : "in this browser"}
-                                    </small>
-                                }
-                            >
+                            <Show when={props.person}>
                                 {(person) => (
                                     <small data-trouble={props.sync?.trouble ?? undefined}>
                                         {props.sync?.title ??

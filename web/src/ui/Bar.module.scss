@@ -9,8 +9,9 @@
     border-radius: 99px;
     background: var(--rail, var(--track));
 
+    // Further out than its edge, or a sliver of it can be left there.
     &[data-empty] {
-        --gone: var(--height);
+        --gone: calc(var(--height) + 2px);
     }
 
     &[data-size="thin"] {

@@ -10,6 +10,17 @@
     }
 }
 
+.pole svg {
+    width: 31px;
+}
+
+.mark {
+    display: grid;
+    flex: none;
+    justify-items: center;
+    width: 44px;
+}
+
 .me {
     display: flex;
     align-items: center;
@@ -76,11 +87,6 @@
             font-size: 1.5rem;
         }
     }
-}
-
-.gem {
-    flex: none;
-    width: 44px;
 }
 
 // It belongs to the player above it.

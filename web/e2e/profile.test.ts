@@ -26,7 +26,7 @@ test("the portrait opens the profile, and the goal picked there is kept and show
     await pastResult(page, "Done");
 
     await page.getByRole("button", { name: /^Profile/ }).click();
-    await page.getByText("88 more than your best run").waitFor();
+    await page.getByText("88 to go").waitFor();
     expect(await page.locator('nav [aria-current="page"]').count()).toBe(0);
     await button(page, "Change your goal").click();
     await page.getByText("Type how many digits you want to recite.").waitFor();
@@ -35,7 +35,7 @@ test("the portrait opens the profile, and the goal picked there is kept and show
     await page.keyboard.type("50");
     await page.keyboard.press("Enter");
     await page.getByRole("dialog").waitFor({ state: "detached" });
-    await page.getByText("738 more than your best run").waitFor();
+    await page.getByText("738 to go").waitFor();
 
     await button(page, "Learn").click();
     await page.getByRole("button", { name: "Chunk 8, locked, your goal" }).waitFor();
@@ -61,7 +61,7 @@ test("the level road goes back to the profile, one screen at a time", async () =
     await page.getByRole("heading", { name: "Level 1" }).waitFor();
     await page.getByText("400 XP to go").waitFor();
     await page.keyboard.press("Escape");
-    await page.getByRole("heading", { name: "Your goal" }).waitFor();
+    await page.getByRole("button", { name: "Change your goal" }).waitFor();
     await page.keyboard.press("Escape");
     await button(page, "Today").and(page.locator('[aria-current="page"]')).waitFor();
     expect(errors).toEqual([]);
