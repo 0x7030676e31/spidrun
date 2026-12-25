@@ -3,7 +3,7 @@ import { streakChests, streakCoins, streakOf } from "../days/streak";
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
 import { type Level, levelAt, levelCoins, levelPay } from "../progression/level";
-import { type ChunkMedal, medalChests, medalCoins, medalsOf } from "../progression/medals";
+import { type ChunkMedal, medalChests, medalCoins, medalsOf, passChests } from "../progression/medals";
 import { type Achievement, achievementsOf } from "../rewards/achievements";
 import { type Boosters, boostersOf } from "../rewards/boosters";
 import { type Chest, chestsFrom, claimedChests, openingId, TIERS } from "../rewards/chests";
@@ -51,14 +51,20 @@ export interface Overview {
 }
 
 interface Reached {
+    runs: readonly Run[];
     level: number;
     medals: readonly ChunkMedal[];
     longest: number;
 }
 
 /** Every chest the player was given and didn't open. Only those of quests and achievements have to be claimed. */
-function chestsLeft({ level, medals, longest }: Reached, ledger: Ledger): Chest[] {
-    const given = [...claimedChests(ledger), ...medalChests(medals), ...streakChests(longest)];
+function chestsLeft({ runs, level, medals, longest }: Reached, ledger: Ledger): Chest[] {
+    const given = [
+        ...claimedChests(ledger),
+        ...passChests(runs),
+        ...medalChests(medals),
+        ...streakChests(longest),
+    ];
 
     for (let ten = 10; ten <= level; ten += 10) {
         given.push(...chestsFrom(`level:${ten}`, levelPay(ten).chests));
@@ -127,7 +133,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
             learned: learning.learned,
             reviews: recall.reviews,
         }),
-        chests: chestsLeft({ level: level.level, medals, longest }, ledger),
+        chests: chestsLeft({ runs, level: level.level, medals, longest }, ledger),
         boosters: boostersOf(runs, ledger),
         owned: ownedOf({
             ledger,

@@ -287,6 +287,16 @@ describe("learning", () => {
         await page.getByText("of 100, best 40").waitFor();
         await type(page, 101, 200);
         await page.getByRole("heading", { name: "Chunk 2 learned!" }).waitFor();
+        await page.mouse.click(5, 5);
+        await button(page, "Open the chest").click();
+
+        for (const left of [3, 2, 1]) {
+            await button(page, `Tap the chest, ${left} left`).click();
+        }
+
+        // What follows the chest comes by itself.
+        await page.getByRole("dialog").getByRole("button", { name: "Continue" }).click();
+        await page.getByRole("heading", { name: "Chunk 2 learned!" }).waitFor({ state: "detached" });
         await pastResult(page);
         await page.getByText("2 of 10 chunks learned").waitFor();
 

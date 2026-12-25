@@ -1,23 +1,25 @@
-import type { PiDigits } from "@spidrun/core";
+import { type Chest, type PiDigits, passChest } from "@spidrun/core";
 import { createSignal, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
 import { startShow } from "../../lib/show";
+import { whenChanged } from "../../lib/whenChanged";
 import { onPageKey } from "../../ui/onKey";
 import { ChunkFace, type Part } from "../learn/Node";
 import { Actions } from "./Actions";
 import { type Aura, aura } from "./aura";
 import styles from "./ChunkPage.module.scss";
 import { closeIn, swell } from "./chunkMoves";
-import type { ResultProps } from "./endings";
+import type { Action, ResultProps } from "./endings";
 import { Facts } from "./Facts";
 import { Gifts } from "./Gifts";
 
 const BRONZE = "#ee995c";
 /** While what waited around the chunk fills up, in ms. */
 const FILL = 1000;
+const OPEN: readonly Action[] = [{ label: "Open the chest" }];
 
 interface LearnedPageProps extends ResultProps {
     chunk: number;
@@ -25,6 +27,11 @@ interface LearnedPageProps extends ResultProps {
     /** The sections of the chunk. */
     parts: readonly Part[];
     pi: PiDigits;
+    /** Those that aren't opened yet. */
+    chests: readonly Chest[];
+    onChests: (chests: readonly Chest[]) => void;
+    /** One is being opened in front of the page. */
+    opening: boolean;
 }
 
 /** A chunk is learned: what waited for it becomes a bronze rim, the way the path shows it from now on. */
@@ -40,6 +47,10 @@ export function LearnedPage(props: LearnedPageProps) {
     let gifts!: HTMLDivElement;
     let words!: HTMLDivElement;
     let back: Aura | undefined;
+
+    const chest = passChest(props.chunk);
+    const waits = () => props.chests.some(({ id }) => id === chest.id);
+    const [asked, setAsked] = createSignal(false);
 
     const parts = () => props.parts.map(({ digits }) => ({ digits, done: filled() ? 1 : 0 }));
 
@@ -81,7 +92,30 @@ export function LearnedPage(props: LearnedPageProps) {
         });
     });
 
+    const goOn = (): void => {
+        if (waits() && !asked()) {
+            setAsked(true);
+            props.onChests([chest]);
+        } else {
+            props.onDone();
+        }
+    };
+
+    // Opened, there is nothing left to do here.
+    whenChanged(
+        () => props.opening,
+        (isOpening) => {
+            if (!isOpening && asked() && !waits()) {
+                props.onDone();
+            }
+        },
+    );
+
     onPageKey((event) => {
+        if (props.opening) {
+            return;
+        }
+
         if (!["Enter", " ", "Escape"].includes(event.key)) {
             return;
         }
@@ -125,10 +159,15 @@ export function LearnedPage(props: LearnedPageProps) {
                         <p>{props.text}</p>
                         <Facts outcome={props.outcome} />
                     </div>
-                    <Gifts ref={(el) => (gifts = el)} medal="bronze" coins={0} chests={[]} />
+                    <Gifts ref={(el) => (gifts = el)} medal="bronze" coins={0} chests={[chest.tier]} />
                 </div>
             </div>
-            <Actions {...props} ready={ready()} />
+            <Actions
+                {...props}
+                actions={waits() && !asked() ? OPEN : props.actions}
+                onDone={goOn}
+                ready={ready()}
+            />
         </main>
     );
 }

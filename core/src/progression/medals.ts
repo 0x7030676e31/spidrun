@@ -110,6 +110,13 @@ export const medalChests = (medals: readonly ChunkMedal[]): Chest[] =>
         ),
     );
 
+/** The chest for typing a chunk from memory in one go. */
+export const passChest = (chunk: number): Chest => ({ id: `pass:${chunk}`, tier: "silver" });
+
+/** One for each chunk that was learned by its perfect pass, and none for those known before. */
+export const passChests = (runs: readonly Run[]): Chest[] =>
+    [...new Set(runs.filter(({ mode }) => mode === "pass").flatMap(({ learned }) => learned))].map(passChest);
+
 /** A chunk that went up. */
 export interface Raise {
     chunk: number;

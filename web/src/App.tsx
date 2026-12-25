@@ -533,6 +533,8 @@ export function App(props: AppProps) {
                             pi={props.pi}
                             overview={account.overview()}
                             onClaim={(quest) => void claim(quest)}
+                            onChests={setChests}
+                            opening={chests() !== null}
                             unsaved={account.unsaved()}
                             onSaveAgain={() => void account.saveAgain()}
                             onStart={start}

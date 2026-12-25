@@ -1,4 +1,4 @@
-import type { Activity, Overview, PiDigits, Plans, Quest } from "@spidrun/core";
+import type { Activity, Chest, Overview, PiDigits, Plans, Quest } from "@spidrun/core";
 import { createSignal, Show } from "solid-js";
 
 import type { Outcome } from "../../account/account";
@@ -26,6 +26,9 @@ interface Props {
     /** As it is by now; `outcome` stays as it was when the session ended. */
     overview: Overview;
     onClaim: (quest: Quest) => void;
+    onChests: (chests: readonly Chest[]) => void;
+    /** A chest is being opened in front of it. */
+    opening: boolean;
     unsaved: boolean;
     onSaveAgain: () => void;
     onStart: (activity: Activity) => void;
@@ -111,6 +114,9 @@ export function Result(props: Props) {
                                     text={page.text}
                                     parts={partsOf(plans, page.chunk, () => 1)}
                                     pi={props.pi}
+                                    chests={props.overview.chests}
+                                    onChests={props.onChests}
+                                    opening={props.opening}
                                 />
                             );
                         case "level":

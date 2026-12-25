@@ -11,6 +11,7 @@ import {
     openingId,
     openingOf,
     overview,
+    passChests,
     type Run,
     raisedIn,
     raisePay,
@@ -157,7 +158,7 @@ describe("what medals pay", () => {
             );
 
             expect(opened.id).toBe(openingId(chest));
-            expect(overview(runs, TODAY, [opened]).chests).toEqual([]);
+            expect(overview(runs, TODAY, [opened]).chests).not.toContainEqual(chest);
         }
     });
 });
@@ -182,5 +183,36 @@ describe("chunks that went up", () => {
     test("are none when nothing changed", () => {
         expect(raisedIn(medalsOf(before), medalsOf(before))).toEqual([]);
         expect(raisePay([])).toEqual({ coins: 0, chests: [] });
+    });
+});
+
+describe("the chest of a perfect pass", () => {
+    const chest = (chunk: number) => ({ id: `pass:${chunk}`, tier: "silver" });
+
+    test("each chunk learned in one go brings one", () => {
+        expect(passChests([learn(1), learn(2)])).toEqual([chest(1), chest(2)]);
+    });
+
+    test("once, however often it is learned", () => {
+        expect(passChests([learn(1), learn(1), practice(1, 300)])).toEqual([chest(1)]);
+    });
+
+    test("showing what was known before brings none", () => {
+        const shown = run("place", [[1, 300]], { learned: [1, 2, 3] });
+
+        expect(passChests([shown, learn(4)])).toEqual([chest(4)]);
+    });
+
+    test("it waits until it is opened", () => {
+        const [first] = passChests([learn(1)]);
+
+        if (!first) {
+            throw new Error("there is no chest");
+        }
+
+        const opened = openingOf(first, { ups: [], coins: 40, extras: [] }, TODAY);
+
+        expect(overview([learn(1)], TODAY).chests).toEqual([first]);
+        expect(overview([learn(1)], TODAY, [opened]).chests).toEqual([]);
     });
 });
