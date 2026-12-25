@@ -12,16 +12,6 @@ export const DESIGNS = {
             ring: "Ring, as before",
         },
     },
-    gifts: {
-        name: "What a level brings",
-        options: {
-            pocket: "Into your pocket",
-            road: "Road of levels",
-            heap: "Heap at the gem",
-            button: "On the button",
-            line: "Small line, as before",
-        },
-    },
     sync: {
         name: "Not in the account yet",
         options: { face: "On the portrait", line: "Line under the top bar" },

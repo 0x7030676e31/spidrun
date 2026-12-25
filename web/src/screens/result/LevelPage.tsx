@@ -1,30 +1,28 @@
-import { fillsBetween, gemFor, type Level, type LevelPay, levelPay, type PiDigits } from "@spidrun/core";
+import {
+    type Chest,
+    fillsBetween,
+    gemFor,
+    type Level,
+    type LevelPay,
+    levelPay,
+    type PiDigits,
+} from "@spidrun/core";
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
-import { comeIn, EASE_OUT, isCalm, wait } from "../../lib/motion";
+import { comeIn, EASE_OUT, isCalm } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { part, settle, smooth } from "../../lib/timeline";
-import { burst } from "../../ui/burst";
 import { Gem } from "../../ui/Gem";
 import { gemColor } from "../../ui/gemArt";
 import { onPageKey } from "../../ui/onKey";
 import { Actions } from "./Actions";
 import { type Aura, aura } from "./aura";
-import { type Action, NEXT as GO_ON, type ResultProps } from "./endings";
+import type { ResultProps } from "./endings";
 import { type Flood, flood, type Rank } from "./flood";
-import {
-    ClaimFace,
-    claimWords,
-    type GiftLook,
-    giftLook,
-    HeapGifts,
-    LineGifts,
-    PocketGifts,
-    RoadGifts,
-} from "./LevelGifts";
 import styles from "./LevelPage.module.scss";
+import { Pocket } from "./Pocket";
 
 /** With more levels than this at once each one goes by quickly. */
 const FEW = 2;
@@ -35,10 +33,8 @@ const HOLD = [1000, 1600, 2200, 2700] as const;
 /** From a new level to its coins, and from each thing it brings to the next. */
 const AFTER = 460;
 const NEXT = 240;
-/** Until the last of it is where it belongs. */
-const LANDS: Record<GiftLook, number> = { pocket: 1100, road: 0, heap: 900, button: 0, line: 0 };
-/** From the claim button to the next page. */
-const CLAIMED = 480;
+/** Until the last of it is counted in, for coins alone and with a chest. */
+const LANDS = { coins: 1450, chest: 1750 } as const;
 /** Circles of digits around the gem, and how many a level of any rank lights up. */
 const CIRCLES = { usual: 2, big: 6 } as const;
 
@@ -47,6 +43,8 @@ const rankOf = (level: number): Rank | 0 =>
 
 /** Picks up speed and keeps it, for a bar that is about to be full. */
 const speedUp = (k: number): number => k * k * (2.3 - 1.3 * k);
+
+const CLOSE = [{ label: "Close" }] as const;
 
 const NOTHING: LevelPay = { coins: 0, chests: [] };
 const both = (a: LevelPay, b: LevelPay): LevelPay => ({
@@ -61,7 +59,7 @@ const both = (a: LevelPay, b: LevelPay): LevelPay => ({
  */
 export function LevelPage(
     props: Omit<ResultProps, "outcome"> & {
-        outcome: Record<"before" | "after", { level: Level; coins?: number }>;
+        outcome: Record<"before" | "after", { level: Level; coins?: number; chests?: readonly Chest[] }>;
         pi: PiDigits;
         /** Its XP was doubled. */
         doubled?: boolean;
@@ -77,9 +75,12 @@ export function LevelPage(
     );
     /** All that these levels bring. Each thing has its place from the start, so nothing moves when it gets there. */
     const whole = reached.map(levelPay).reduce(both, NOTHING);
-    /** Looking back at a level has no bar and no button to claim with. */
-    const look = (): GiftLook =>
-        props.again && ["road", "button"].includes(giftLook()) ? "line" : giftLook();
+    const tier = whole.chests.at(-1);
+    const owns = !props.again &&
+        after.coins !== undefined && {
+            coins: after.coins,
+            chests: after.chests?.filter((one) => one.tier === tier).length ?? 0,
+        };
     const show = startShow();
     const [level, setLevel] = createSignal(before.level.level);
     /** What is in the bar, and what was added so far. */
@@ -90,8 +91,6 @@ export function LevelPage(
     const [charge, setCharge] = createSignal(0);
     const [got, setGot] = createSignal(NOTHING);
     const [ready, setReady] = createSignal(false);
-    const [claimed, setClaimed] = createSignal(false);
-    let page!: HTMLElement;
     let around!: HTMLDivElement;
     let prop!: HTMLDivElement;
     let light!: HTMLSpanElement;
@@ -165,18 +164,13 @@ export function LevelPage(
 
         add({ coins: pay.coins, chests: [] });
 
-        if (!isBrief) {
-            feedback("coin");
-        }
-
         for (const tier of pay.chests) {
             await show.rest(NEXT);
             add({ coins: 0, chests: [tier] });
-            feedback("claim");
         }
 
         if (!isBrief) {
-            await show.rest(LANDS[look()]);
+            await show.rest(pay.chests.length > 0 ? LANDS.chest : LANDS.coins);
         }
     };
 
@@ -276,38 +270,11 @@ export function LevelPage(
         }
     });
 
-    const canClaim = () => look() === "button" && whole.coins > 0 && !claimed();
-    const actions = (): readonly Action[] =>
-        props.again
-            ? [{ label: "Close" }]
-            : canClaim()
-              ? [{ label: claimWords(whole), face: () => <ClaimFace pay={whole} /> }]
-              : props.actions;
-
-    /** Everything is saved already, so this only shows it going to the player. */
-    const claim = async (): Promise<void> => {
-        if (!canClaim()) {
-            props.onDone();
-            return;
-        }
-
-        burst(page.querySelector("[data-actions] button") ?? page);
-        feedback("coin");
-        await wait(CLAIMED);
-
-        if (props.actions === GO_ON) {
-            props.onDone();
-        } else {
-            setClaimed(true);
-        }
-    };
-
     const left = () => bar().needs - Math.round(bar().into);
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.
         <main
-            ref={page}
             class={styles.page}
             data-phase={phase()}
             data-rank={phase() === "up" && rank() > 0 ? rank() : undefined}
@@ -316,12 +283,12 @@ export function LevelPage(
             onClick={() => show.hurry()}
         >
             <canvas ref={sea} class={styles.flood} />
-            <Show when={whole.coins > 0 && look() === "pocket"}>
-                <PocketGifts
+            <Show when={whole.coins > 0}>
+                <Pocket
                     whole={whole}
                     got={got()}
                     gem={() => prop}
-                    balance={props.again ? undefined : after.coins}
+                    owns={owns || undefined}
                     isFast={() => show.isFast}
                 />
             </Show>
@@ -339,33 +306,19 @@ export function LevelPage(
                             </span>
                         </div>
                     </div>
-                    <Show when={whole.coins > 0 && look() === "heap"}>
-                        <HeapGifts whole={whole} got={got()} isFast={() => show.isFast} />
-                    </Show>
                 </div>
                 <div class={styles.words}>
                     <h1 ref={title} data-stat="level">
                         Level {count(level())}
                     </h1>
                     <Show when={!props.again}>
-                        <Show
-                            when={look() === "road"}
-                            fallback={
-                                <div class={styles.bar} aria-hidden="true">
-                                    <i
-                                        data-any={bar().into > 0 || undefined}
-                                        style={{ "--at": `${100 * (bar().into / bar().needs - 1)}%` }}
-                                    />
-                                    <i ref={spent} class={styles.spent} />
-                                </div>
-                            }
-                        >
-                            <RoadGifts
-                                level={level()}
-                                share={bar().into / bar().needs}
-                                first={before.level.level}
+                        <div class={styles.bar} aria-hidden="true">
+                            <i
+                                data-any={bar().into > 0 || undefined}
+                                style={{ "--at": `${100 * (bar().into / bar().needs - 1)}%` }}
                             />
-                        </Show>
+                            <i ref={spent} class={styles.spent} />
+                        </div>
                         <p>
                             <b data-stat="xp">
                                 +{count(bar().given)} XP{props.doubled ? ", doubled" : ""}
@@ -375,12 +328,9 @@ export function LevelPage(
                             </span>
                         </p>
                     </Show>
-                    <Show when={whole.coins > 0 && look() === "line"}>
-                        <LineGifts whole={whole} got={got()} />
-                    </Show>
                 </div>
             </div>
-            <Actions {...props} actions={actions()} onDone={() => void claim()} ready={ready()} />
+            <Actions {...props} actions={props.again ? CLOSE : props.actions} ready={ready()} />
         </main>
     );
 }

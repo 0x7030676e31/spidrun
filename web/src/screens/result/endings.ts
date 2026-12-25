@@ -22,7 +22,6 @@ import {
     spanOf,
     triesOf,
 } from "@spidrun/core";
-import type { JSX } from "solid-js";
 
 import type { Outcome } from "../../account/account";
 import { count } from "../../lib/format";
@@ -31,8 +30,6 @@ import type { RhoMood } from "../../ui/rhoArt";
 
 export interface Action {
     label: string;
-    /** Drawn on the button in place of its label, which is then only read out. */
-    face?: () => JSX.Element;
     activity?: Activity;
     /** Asks a friend to beat this. */
     sends?: Pick<Challenge, "digits" | "mode">;

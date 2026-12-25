@@ -10,17 +10,22 @@ const middle = (el: Element): [number, number] => {
     return [left + width / 2, top + height / 2];
 };
 
-/** Throws `many` copies of `thing` out of `from`, and they gather in `to`. Ends when the first is there. */
-export async function toss(
+/** Throws `many` copies of `art` out of `from`, and they gather in `to`. `land` is called for each as it gets there. */
+export function toss(
     thing: "coin" | "chest",
     art: Element,
     from: Element,
     to: Element,
     many: number,
-): Promise<void> {
+    land: (nth: number) => void,
+): void {
     const holder = from.closest("main");
 
     if (isCalm() || !holder) {
+        for (let nth = 1; nth <= many; nth++) {
+            land(nth);
+        }
+
         return;
     }
 
@@ -28,7 +33,8 @@ export async function toss(
     const [endX, endY] = middle(to);
     const foot = from.getBoundingClientRect().bottom + 12;
     const size = thing === "coin" ? 30 : 84;
-    const flights = Array.from({ length: many }, (_, i) => {
+
+    for (let i = 0; i < many; i++) {
         const copy = document.createElement("span");
         const at = (px: number, py: number, scale: number): string =>
             `translate(${px - size / 2}px, ${py - size / 2}px) scale(${scale})`;
@@ -58,8 +64,9 @@ export async function toss(
             { duration: FLIGHT[thing], delay: i * FLIGHT.next },
         );
 
-        return going.finished.then(() => copy.remove());
-    });
-
-    await flights[0];
+        going.onfinish = () => {
+            copy.remove();
+            land(i + 1);
+        };
+    }
 }
