@@ -125,6 +125,23 @@ class Pen(
     fun ring(x: Float, y: Float, radius: Float, thick: Float, color: Int) =
         canvas.drawCircle(x, y, radius - thick / 2, stroke(color, thick))
 
+    /** The part of a ring that begins at the top and goes round to the right. */
+    fun arc(x: Float, y: Float, radius: Float, thick: Float, share: Float, color: Int) {
+        val r = radius - thick / 2
+        canvas.drawArc(RectF(x - r, y - r, x + r, y + r), -90f, 360 * share, false, stroke(color, thick))
+    }
+
+    /** Everything under the line, down to the widget's edge. */
+    fun ground(points: List<Pair<Float, Float>>, color: Int) {
+        val path = Path().apply {
+            moveTo(points.first().first, height)
+            points.forEach { (x, y) -> lineTo(x, y) }
+            lineTo(points.last().first, height)
+            close()
+        }
+        canvas.drawPath(path, fill(color))
+    }
+
     fun tick(x: Float, y: Float, size: Float, color: Int) {
         val path = Path().apply {
             moveTo(x - size * 0.36f, y + size * 0.02f)

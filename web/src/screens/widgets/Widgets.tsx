@@ -13,7 +13,7 @@ import { Segments } from "../../ui/Segments";
 import { Sheet } from "../../ui/Sheet";
 import scroll from "../home/Page.module.scss";
 import { PageHead } from "../profile/PageHead";
-import { METRIC_NAMES, RANGE_NAMES, RANGE_SHORT } from "../stats/words";
+import { METRIC_NAMES, RANGE_NAMES } from "../stats/words";
 import styles from "./Widgets.module.scss";
 
 const ABOUT: Record<WidgetKind, readonly [name: string, about: string]> = {
@@ -203,18 +203,6 @@ function Card(props: CardProps) {
                 <Show when={props.isExample}>
                     <em>Example</em>
                 </Show>
-                <Show when={props.kind === "progress"}>
-                    <Segments
-                        bare
-                        kind="plain"
-                        title="How far back"
-                        options={DAYS}
-                        name={(id) => RANGE_SHORT[id]}
-                        says={(id) => RANGE_NAMES[id]}
-                        picked={days()}
-                        onPick={setDays}
-                    />
-                </Show>
             </header>
             <p>{about}</p>
             <div ref={show} class={styles.show} style={{ "--tallest": tallest }} />
@@ -227,6 +215,14 @@ function Card(props: CardProps) {
                         name={(id) => METRIC_NAMES[id]}
                         picked={metric()}
                         onPick={setMetric}
+                    />
+                    <Segments
+                        bare
+                        title="How far back"
+                        options={DAYS}
+                        name={(id) => RANGE_NAMES[id]}
+                        picked={days()}
+                        onPick={setDays}
                     />
                 </div>
             </Show>

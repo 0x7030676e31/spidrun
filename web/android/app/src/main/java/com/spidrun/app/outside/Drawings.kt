@@ -5,6 +5,7 @@ import com.spidrun.app.outside.Pen.Companion.PAD
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -151,40 +152,67 @@ private fun Pen.drawWeek(day: Day) {
 }
 
 private fun Pen.drawLevel(shape: Shape, level: Level) {
+    /** The gem with its ring, which is as far round as the level is. */
+    fun gem(x: Float, y: Float, radius: Float, thick: Float) {
+        val size = (radius - thick) * 1.8f
+        ring(x, y, radius, thick, look.key)
+
+        if (level.share > 0) {
+            arc(x, y, radius, thick, level.share.coerceIn(0.02f, 1f), GREEN)
+        }
+
+        picture("gem", x - size / 2, y - size / 2, size)
+    }
+
     if (shape == Shape.LOW) {
-        val gem = 54f
-        val x = 10 + gem + 8
-        picture("gem", 10f, (height - gem) / 2, gem)
-        text("${count(level.left)} XP to go", x, height / 2 - 18, 14f, look.dim, room = width - x - PAD)
-        bar(x, height / 2 + 4, width - x - PAD, 12f, level.share)
+        val radius = minOf(28f, height / 2 - 6)
+        val x = 12 + 2 * radius + 11
+        gem(12 + radius, height / 2, radius, 6f)
+        text(count(level.left), x, height / 2 - 21, 24f, look.text, HEAVY, room = width - x - 12)
+        text("XP to go", x, height / 2 + 6, 14f, look.dim, room = width - x - 12)
     } else {
-        // It has some air of its own around it.
-        val gem = minOf(110f, height - 2 * PAD - 28)
-        picture("gem", (width - gem) / 2, PAD - 8, gem)
-        text("${count(level.left)} XP to go", width / 2, height - PAD - 36, 14f, look.dim, side = Side.MIDDLE)
-        bar(PAD, height - PAD - 14, width - 2 * PAD, 14f, level.share)
+        val radius = minOf(56f, (height - 12 - 9 - 17 - 13) / 2)
+        gem(width / 2, 12 + radius, radius, 10f)
+        text("${count(level.left)} XP to go", width / 2, height - 14 - 16, 15f, look.text, side = Side.MIDDLE)
     }
 }
 
+/** Rho climbs to the flag, as far up as the best run is. */
 private fun Pen.drawGoal(shape: Shape, goal: Goal) {
-    val of = if (goal.best >= goal.at) "digits, goal reached!" else "of ${count(goal.at)} digits"
-    val share = goal.best.toFloat() / goal.at
+    val isThere = goal.best >= goal.at
+    val share = (goal.best.toFloat() / goal.at).coerceIn(0f, 1f)
+    val isLow = shape == Shape.LOW
+    val of = if (isThere) "Goal reached!" else "of ${count(goal.at)} digits"
+    val from = if (isLow) 116f else 0f
+    val foot = height - (if (isLow) 5 else 12)
+    val top = height - (if (isLow) 23 else 44)
 
-    /** The flag stands at the end of the bar. */
-    fun way(y: Float) {
-        bar(PAD, y, width - 2 * PAD - 30, 14f, share)
-        picture("flag", width - PAD - 24, y - 17, 24f, 32.5f)
+    /** Rises slowly, then steeper, and is flat again where the flag stands. */
+    fun hill(x: Float): Float {
+        val way = ((x - from) / (width - 24 - from)).coerceIn(0f, 1f)
+
+        return foot + (top - foot) * way * way * (3 - 2 * way)
     }
 
-    if (shape == Shape.LOW) {
-        val top = (height - 50) / 2
-        val number = text(count(goal.best), PAD, top, 24f, look.text, HEAVY, room = 110f)
-        text(of, PAD + number + 6, top + 7, 14f, look.dim, room = width - 2 * PAD - number - 42)
-        way(top + 34)
+    val slope = generateSequence(from) { it + 2 }.takeWhile { it < width + 2 }.map { it to hill(it) }.toList()
+    val rho = if (isLow) 42f else 58f
+    val flag = if (isLow) 25f else 32f
+    val pole = width - (if (isLow) 32 else 36)
+    val start = from + rho * 0.5f + (if (isLow) 6 else 2)
+    val x = start + (pole - rho * 0.56f - start) * share
+
+    ground(slope, mix(GREEN, if (look == Look.LIGHT) 0.24f else 0.2f, look.ground))
+    line(slope, 5f, mix(GREEN, if (look == Look.LIGHT) 0.45f else 0.38f, look.ground))
+    line(if (isThere) slope else slope.filter { it.first <= x }, 5f, GREEN)
+    picture("flag", pole - flag * 0.2f, hill(pole) - flag * 1.27f, flag, flag * 46 / 34)
+    picture(if (isThere) "proud" else "happy", x - rho / 2, hill(x) - rho * 0.94f, rho)
+
+    if (isLow) {
+        text(count(goal.best), PAD, height / 2 - 21, 24f, look.text, HEAVY, room = 100f)
+        text(of, PAD, height / 2 + 6, 14f, look.dim, room = 106f)
     } else {
-        text(count(goal.best), PAD, PAD, 44f, look.text, HEAVY)
-        text(of, PAD, PAD + 49, 14f, look.dim)
-        way(height - PAD - 14)
+        text(count(goal.best), PAD, 13f, 32f, look.text, HEAVY)
+        text(of, PAD, 48f, 14f, look.dim)
     }
 }
 
@@ -328,10 +356,11 @@ private fun Pen.drawProgress(shape: Shape, scene: Scene) {
         return
     }
 
-    val span = when (choice.days) {
-        YEAR -> nameOfSpan(YEAR)
-        90 -> "${chart.points.size} weeks"
-        else -> "${chart.points.size} days"
+    val many = chart.points.size
+    val span = when {
+        choice.days == YEAR && many > 50 -> nameOfSpan(YEAR)
+        ChronoUnit.DAYS.between(chart.from, scene.day.day) >= many -> "$many weeks"
+        else -> "$many days"
     }
     val number = amountOf(choice.metric, all)
     val top: Float
@@ -356,7 +385,7 @@ private fun Pen.drawProgress(shape: Shape, scene: Scene) {
     when {
         choice.metric == "pace" || choice.metric == "accuracy" -> drawRates(chart, top, foot)
         // Neither do the weeks of a year.
-        !isWide && choice.days == YEAR -> drawBars(joined(chart, 4, choice.metric), top, foot)
+        !isWide && many > 14 -> drawBars(joined(chart, 4, choice.metric), top, foot)
         else -> drawBars(chart.points, top, foot)
     }
 }

@@ -64,7 +64,11 @@ describe("the days ahead", () => {
     });
 
     test("charts move on with the days", () => {
-        const ahead = daysAhead([run("2026-12-30", "ranked", 40)], [], "2026-12-30");
+        const ahead = daysAhead(
+            [run("2026-08-01", "ranked", 4), run("2026-12-30", "ranked", 40)],
+            [],
+            "2026-12-30",
+        );
         const week = ahead.map(({ charts }) => charts.distance[7]);
 
         expect(ahead).toHaveLength(DAYS_AHEAD);
@@ -80,12 +84,36 @@ describe("the days ahead", () => {
         expect(ahead[0]?.charts.digits[90].points).toHaveLength(12);
     });
 
+    test("charts begin with the first day there is, with a week of points at least", () => {
+        const { distance } =
+            daysAhead([run("2026-12-20", "ranked", 25), run("2026-12-30", "ranked", 40)], [], "2026-12-30")[0]
+                ?.charts ?? {};
+
+        expect(distance?.[7]).toMatchObject({ from: "2026-12-24" });
+        expect(distance?.[30]).toMatchObject({ from: "2026-12-20", all: 40 });
+        expect(distance?.[30].points).toHaveLength(11);
+        expect(distance?.[14].points).toHaveLength(11);
+        expect(distance?.[365]).toEqual(distance?.[30]);
+    });
+
+    test("weeks begin with the week of the first day", () => {
+        const { distance } =
+            daysAhead([run("2026-11-20", "ranked", 25), run("2026-12-30", "ranked", 40)], [], "2026-12-30")[0]
+                ?.charts ?? {};
+
+        expect(distance?.[365]).toMatchObject({
+            points: [25, null, null, null, null, 40],
+            from: "2026-11-19",
+        });
+        expect(distance?.[365]).toEqual(distance?.[90]);
+    });
+
     test("a year has a point for each of its weeks", () => {
-        const runs = [run("2026-01-14", "ranked", 25), run("2026-12-30", "ranked", 40)];
+        const runs = [run("2026-01-05", "ranked", 25), run("2026-12-30", "ranked", 40)];
         const { points, all, from } = daysAhead(runs, [], "2026-12-30")[0]?.charts.digits[365] ?? {};
 
         expect(from).toBe("2026-01-01");
         expect(points).toHaveLength(52);
-        expect([points?.[1], points?.[51], all]).toEqual([25, 40, 65]);
+        expect([points?.[0], points?.[51], all]).toEqual([25, 40, 65]);
     });
 });
