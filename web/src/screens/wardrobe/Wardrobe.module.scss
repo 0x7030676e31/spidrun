@@ -114,11 +114,6 @@
     > svg {
         width: 18px;
     }
-
-    // Saved for.
-    [data-wish] > & {
-        box-shadow: 0 3px 0 var(--gold);
-    }
 }
 
 .tick {
@@ -137,7 +132,8 @@
 
 .deal {
     grid-area: deal;
-    padding: 0 var(--side);
+    // The tabs that would keep it off the edge are away.
+    padding: 0 var(--side) env(safe-area-inset-bottom);
     border-top: 2px solid var(--line);
 
     > div {

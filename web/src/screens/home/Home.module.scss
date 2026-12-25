@@ -31,12 +31,29 @@
     min-height: 0;
 }
 
-.tabs {
+// Folds away to nothing under the page that needs the room.
+.dock {
     display: grid;
     flex: none;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 240ms var(--ease-settle);
+
+    &[data-away] {
+        grid-template-rows: 0fr;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.tabs {
+    display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    padding: 0 6px env(safe-area-inset-bottom);
+    min-height: 0;
+    overflow: hidden;
+    padding: 0 6px;
     border-top: 2px solid var(--line);
     background: var(--bg);
 

@@ -23,20 +23,18 @@ describe("choices on several devices", () => {
             goal: null,
             color: "rose",
             worn: FIRST_WORN,
-            wish: null,
         });
 
         expect(met).toEqual({
-            prefs: { goal: 500, color: "rose", worn: FIRST_WORN, wish: null },
-            known: { goal: null, color: "rose", worn: FIRST_WORN, wish: null },
+            prefs: { goal: 500, color: "rose", worn: FIRST_WORN },
+            known: { goal: null, color: "rose", worn: FIRST_WORN },
         });
-        expect(prefsToSend(met)).toEqual({ goal: 500, color: "rose", worn: FIRST_WORN, wish: null });
+        expect(prefsToSend(met)).toEqual({ goal: 500, color: "rose", worn: FIRST_WORN });
     });
 
     test("changed on both, the device that comes later wins", () => {
         expect(
-            meetPrefs(chosen({ goal: 500 }), { goal: 200, color: "lime", worn: FIRST_WORN, wish: null }).prefs
-                .goal,
+            meetPrefs(chosen({ goal: 500 }), { goal: 200, color: "lime", worn: FIRST_WORN }).prefs.goal,
         ).toBe(500);
     });
 
@@ -60,20 +58,17 @@ describe("choices on several devices", () => {
 
     test("nothing goes out when the account has it all", () => {
         expect(prefsToSend(NO_PREFS)).toBeNull();
-        expect(
-            prefsToSend(meetPrefs(NO_PREFS, { goal: 300, color: "mint", worn: FIRST_WORN, wish: null })),
-        ).toBeNull();
+        expect(prefsToSend(meetPrefs(NO_PREFS, { goal: 300, color: "mint", worn: FIRST_WORN }))).toBeNull();
     });
 
     test("they survive the way there and back, and what can't be read is left out", () => {
-        const prefs = { goal: 1234, color: "grape", worn: FIRST_WORN, wish: null } as const;
+        const prefs = { goal: 1234, color: "grape", worn: FIRST_WORN } as const;
 
         expect(unpackPrefs(packPrefs(prefs))).toEqual(prefs);
         expect(unpackPrefs('{"goal":1234,"color":"plaid"}')).toEqual({
             goal: 1234,
             color: "lime",
             worn: FIRST_WORN,
-            wish: null,
         });
 
         expect(
@@ -82,9 +77,6 @@ describe("choices on several devices", () => {
             ...FIRST_WORN,
             neck: "bow",
         });
-
-        expect(unpackPrefs('{"wish":"cap"}').wish).toBe("cap");
-        expect(unpackPrefs('{"wish":"crown"}').wish).toBeNull();
 
         for (const broken of [
             "",
@@ -102,12 +94,12 @@ describe("choices on several devices", () => {
 
 test("the player's own goal, and 100 until there is one", () => {
     expect(aimOf(NO_PREFS.prefs, 0)).toEqual({ at: 100, left: 100, share: 0 });
-    expect(aimOf({ goal: 200, color: "lime", worn: FIRST_WORN, wish: null }, 50)).toEqual({
+    expect(aimOf({ goal: 200, color: "lime", worn: FIRST_WORN }, 50)).toEqual({
         at: 200,
         left: 150,
         share: 0.25,
     });
-    expect(aimOf({ goal: 200, color: "lime", worn: FIRST_WORN, wish: null }, 900)).toEqual({
+    expect(aimOf({ goal: 200, color: "lime", worn: FIRST_WORN }, 900)).toEqual({
         at: 200,
         left: 0,
         share: 1,

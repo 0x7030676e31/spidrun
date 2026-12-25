@@ -14,7 +14,7 @@ import type {
     Run,
     Worn,
 } from "@spidrun/core";
-import { createEffect, createMemo, For, Match, on, Show, Switch } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Match, on, onCleanup, Show, Switch } from "solid-js";
 
 import type { Account, Reply } from "../../account/account";
 import type { IntroId } from "../../lib/intros";
@@ -127,12 +127,22 @@ interface HomeProps extends QuestActions {
     onCollect: (achievements: readonly Achievement[]) => Promise<readonly Entry[]>;
 }
 
+/** The tabs are under the page, not next to it. */
+const isUpright = window.matchMedia("(max-width: 999px) and (min-height: 481px)");
+
 export function Home(props: HomeProps) {
     let content!: HTMLDivElement;
     const shown = createMemo(() => props.page ?? props.tab);
     /** The page the wardrobe was opened from; the coins above open it from anywhere. */
     let shopFrom: Page | null = "profile";
+    /** A page that needs all the height there is. It has a button back. */
+    const [tabsBelow, setTabsBelow] = createSignal(isUpright.matches);
+    const isRoomy = () => shown() === "wardrobe" && tabsBelow();
     const at = (id: Tab | Page): number => ORDER.indexOf(id);
+
+    const turned = () => setTabsBelow(isUpright.matches);
+    isUpright.addEventListener("change", turned);
+    onCleanup(() => isUpright.removeEventListener("change", turned));
 
     createEffect(
         on(shown, (now, before) => {
@@ -147,22 +157,24 @@ export function Home(props: HomeProps) {
 
     return (
         <div class={styles.home}>
-            <nav class={styles.tabs} aria-label="Main">
-                <p class={styles.wordmark} aria-hidden="true">
-                    s<span>pi</span>drun
-                </p>
-                <For each={TABS}>
-                    {(tab) => (
-                        <button
-                            type="button"
-                            aria-current={shown() === tab.id ? "page" : undefined}
-                            onClick={() => props.onTab(tab.id)}
-                        >
-                            {tab.icon()}
-                            <span>{tab.name}</span>
-                        </button>
-                    )}
-                </For>
+            <nav class={styles.dock} aria-label="Main" data-away={isRoomy() || undefined} inert={isRoomy()}>
+                <div class={styles.tabs}>
+                    <p class={styles.wordmark} aria-hidden="true">
+                        s<span>pi</span>drun
+                    </p>
+                    <For each={TABS}>
+                        {(tab) => (
+                            <button
+                                type="button"
+                                aria-current={shown() === tab.id ? "page" : undefined}
+                                onClick={() => props.onTab(tab.id)}
+                            >
+                                {tab.icon()}
+                                <span>{tab.name}</span>
+                            </button>
+                        )}
+                    </For>
+                </div>
             </nav>
             <div class={styles.page}>
                 <TopBar
@@ -235,8 +247,6 @@ export function Home(props: HomeProps) {
                                 owned={props.overview.owned}
                                 achieved={props.overview.achieved}
                                 worn={props.worn}
-                                wish={props.prefs.wish}
-                                onWish={(wish) => props.onPrefer({ wish })}
                                 onWear={(worn) => props.onPrefer({ worn })}
                                 onBuy={props.onBuy}
                                 onBack={() => props.onOpen(shopFrom)}

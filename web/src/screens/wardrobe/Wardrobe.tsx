@@ -30,7 +30,6 @@ import { Tabs } from "../../ui/Tabs";
 import { PageHead } from "../profile/PageHead";
 import styles from "./Wardrobe.module.scss";
 import { InUse, ON_RHO, WearArt } from "./WearArt";
-import { Wish } from "./Wish";
 
 /** How long Rho is glad about something new, in ms. */
 const GLAD = 1800;
@@ -40,9 +39,6 @@ interface WardrobeProps {
     owned: ReadonlySet<ItemId>;
     achieved: Achieved;
     worn: Worn;
-    /** What the player saves up for. */
-    wish: ItemId | null;
-    onWish: (item: ItemId | null) => void;
     onWear: (worn: Worn) => void;
     onBuy: (item: ItemId) => Promise<Reply>;
     onBack: () => void;
@@ -76,7 +72,6 @@ export function Wardrobe(props: WardrobeProps) {
     };
     const priceOf = (id: ItemId): number => itemOf(id).price ?? 0;
     const canPay = (id: ItemId): boolean => canBuy(id, props.owned, props.coins, props.achieved);
-    const wish = () => (props.wish && !isOwn(props.wish) ? props.wish : null);
 
     /** Rho, or the keypad, gives a little when something changes. */
     const squash = (): void => {
@@ -210,13 +205,6 @@ export function Wardrobe(props: WardrobeProps) {
         return price > props.coins ? `${count(price - props.coins)} more needed` : "Just trying it on";
     };
 
-    /** Brings what the player saves up for into view. */
-    const goToWish = (id: ItemId): void => {
-        look(itemOf(id).slot);
-        setTried(id);
-        rack.querySelector("[data-wish]")?.scrollIntoView({ block: "nearest" });
-    };
-
     const Deal = (deal: { id: ItemId }) => (
         <Switch>
             <Match when={isOn(deal.id)}>
@@ -232,9 +220,10 @@ export function Wardrobe(props: WardrobeProps) {
                     {isForRho() ? "Put on" : "Use it"}
                 </Button>
             </Match>
-            <Match when={canPay(deal.id)}>
+            <Match when={priceOf(deal.id) > 0 && isOpen(deal.id)}>
                 <Button
                     kind="main"
+                    disabled={!canPay(deal.id)}
                     aria-label={`Buy ${ITEM_NAMES[deal.id]} for ${count(priceOf(deal.id))} decimals`}
                     onClick={() => setBuying(deal.id)}
                 >
@@ -244,39 +233,12 @@ export function Wardrobe(props: WardrobeProps) {
                     </span>
                 </Button>
             </Match>
-            <Match when={priceOf(deal.id) > 0}>
-                <Button
-                    kind="second"
-                    aria-pressed={wish() === deal.id}
-                    onClick={() => {
-                        props.onWish(wish() === deal.id ? null : deal.id);
-                        feedback("key");
-                    }}
-                >
-                    {wish() === deal.id ? "Stop saving" : "Save for it"}
-                </Button>
-            </Match>
         </Switch>
     );
 
     return (
         <>
-            <PageHead
-                title="Wardrobe"
-                onBack={props.onBack}
-                button={
-                    <Show when={wish()}>
-                        {(id) => (
-                            <Wish
-                                item={id()}
-                                coins={props.coins}
-                                ready={canPay(id())}
-                                onOpen={() => goToWish(id())}
-                            />
-                        )}
-                    </Show>
-                }
-            />
+            <PageHead title="Wardrobe" onBack={props.onBack} />
             <main class={styles.wardrobe}>
                 <div ref={stage} class={styles.stage}>
                     <Show
@@ -316,7 +278,6 @@ export function Wardrobe(props: WardrobeProps) {
                                 tabIndex={(picked() === null ? i() === 0 : picked() === id) ? 0 : -1}
                                 aria-label={`${ITEM_NAMES[id]}, ${isOwn(id) || !price ? lineOf(id) : `${count(price)} decimals`}`}
                                 data-far={(!isOwn(id) && !price) || undefined}
-                                data-wish={wish() === id || undefined}
                                 onClick={() => pick(id)}
                             >
                                 <span class={styles.art}>

@@ -328,9 +328,7 @@ test("something to wear is tried on and bought, stays on, and is still on after 
 
     await tile(/^Wizard hat/).click();
     await page.getByText(/more needed$/).waitFor();
-    expect(await page.getByRole("button", { name: /^Buy Wizard hat/ }).count()).toBe(0);
-    await button(page, "Save for it").click();
-    await page.getByRole("button", { name: /^Saving for Wizard hat, 1,.* 2,500 decimals$/ }).waitFor();
+    expect(await page.getByRole("button", { name: /^Buy Wizard hat/ }).isDisabled()).toBe(true);
 
     await tile(/^Cap/).click();
     await page.getByText("Just trying it on").waitFor();
@@ -354,8 +352,6 @@ test("something to wear is tried on and bought, stays on, and is still on after 
     await page.locator("main").waitFor();
     expect(await worn()).not.toBe(bare);
     expect(await coins(page)).toBe(before - 650);
-    await page.getByRole("button", { name: /decimals to spend$/ }).click();
-    await page.getByRole("button", { name: /^Saving for Wizard hat/ }).waitFor();
     expect(errors).toEqual([]);
 });
 

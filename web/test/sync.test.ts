@@ -255,7 +255,7 @@ describe("choices", () => {
         await b.sync.send();
         await a.sync.refresh();
 
-        const both = { goal: 700, color: "rose", worn: FIRST_WORN, wish: null };
+        const both = { goal: 700, color: "rose", worn: FIRST_WORN };
         expect((await a.store.load()).prefs).toEqual({ prefs: both, known: both });
         expect((await b.store.load()).prefs).toEqual({ prefs: both, known: both });
         expect(a.heard).toEqual([{ prefs: { prefs: both, known: both } }]);
