@@ -8,7 +8,6 @@ import {
     type NextUp,
     type Plans,
     planFor,
-    type Run,
     type Session,
     type Span,
     type Step,
@@ -122,13 +121,6 @@ export function lessonLine(session: Session): string {
                 : stageName(next, groups).toLowerCase();
 
     return `${place}, next: ${then}`;
-}
-
-/** "+62 XP", or nothing when it rounds to none. */
-export function xpOf(run: Run): string {
-    const xp = Math.round(run.xp / 100);
-
-    return xp > 0 ? `+${count(xp)} XP` : "";
 }
 
 export interface NextStep {

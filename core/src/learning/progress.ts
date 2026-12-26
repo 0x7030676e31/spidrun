@@ -1,7 +1,7 @@
 import type { Run } from "../account/run";
 import { TEACHES } from "../session/session";
 import { covers, type Span, sizeOf } from "../util/span";
-import { CHUNK, CHUNKS, chunkSpan, type Plan, type Plans, planFor, sectionsOf, spanOf } from "./plan";
+import { CHUNK, CHUNKS, chunkSpan, type Plans, planFor, sectionsOf, spanOf } from "./plan";
 
 /** Chunks between two checkpoints. */
 export const CHECKPOINT_EVERY = 10;
@@ -77,15 +77,6 @@ export function digitsLearned({ learned, clean }: Learning, plans: Plans): numbe
                   .filter((section) => isClean(section, clean));
 
     return learned * CHUNK + done.reduce((sum, section) => sum + sizeOf(section), 0);
-}
-
-/** How much of a chunk's lessons is done, from 0 to 1. Sections count by their digits. */
-export function chunkShare(plan: Plan, chunk: number, clean: readonly Span[]): number {
-    const digits = sectionsOf(plan, chunk).map(
-        (groups) => sectionShare(groups, clean) * sizeOf(spanOf(groups)),
-    );
-
-    return digits.reduce((sum, n) => sum + n, 0) / CHUNK;
 }
 
 export function checkpointDue({ learned, checkpoints }: Pick<Learning, "learned" | "checkpoints">): boolean {

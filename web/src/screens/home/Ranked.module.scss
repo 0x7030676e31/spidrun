@@ -25,11 +25,6 @@
         font-variant-numeric: tabular-nums;
     }
 
-    // Each count stays whole. Without room for both, the second goes under the first.
-    .track + p span {
-        white-space: nowrap;
-    }
-
     b {
         color: var(--text);
         font-weight: 900;

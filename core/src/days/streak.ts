@@ -31,19 +31,6 @@ export function streakStep(days: number): StreakStep | null {
     return { days, coins: 250, chests: ["prism"], freezes: 0 };
 }
 
-/** The first one that `longest` days didn't reach. */
-export function streakStepAfter(longest: number): StreakStep {
-    let days = longest + 1;
-    let step = streakStep(days);
-
-    while (!step) {
-        days++;
-        step = streakStep(days);
-    }
-
-    return step;
-}
-
 function stepsUpTo(longest: number): StreakStep[] {
     return Array.from({ length: longest }, (_, i) => streakStep(i + 1)).filter((step) => step !== null);
 }

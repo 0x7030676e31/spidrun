@@ -15,7 +15,6 @@ import {
     streakCoins,
     streakOf,
     streakStep,
-    streakStepAfter,
 } from "../src";
 
 const TODAY = "2026-12-23";
@@ -180,12 +179,6 @@ describe("what a streak brings", () => {
             "band-rainbow",
         ]);
         expect([1, 200].map(headbandFor)).toEqual([null, null]);
-    });
-
-    test("the next one", () => {
-        expect([0, 7, 30, 100, 299, 300, 365, 400].map((n) => streakStepAfter(n).days)).toEqual([
-            7, 30, 100, 200, 300, 365, 400, 500,
-        ]);
     });
 
     test("all of it so far", () => {

@@ -51,7 +51,7 @@ jobs:
 
             - name: Notice, web build skipped
               if: env.HAS_FIREBASE_VARS != 'true'
-              run: echo "::notice::Skipping the web build and deploy. Set the repository variables VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID and VITE_FIREBASE_APP_ID (see docs/setup.md)."
+              run: echo "::notice::Skipping the web build and deploy. Set the repository variables VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID and VITE_FIREBASE_APP_ID."
 
             # wrangler is a devDependency of web, so the action uses that pinned local install.
             - name: Deploy web to Cloudflare
@@ -66,7 +66,7 @@ jobs:
 
             - name: Notice, Cloudflare deploy skipped
               if: env.HAS_CF != 'true'
-              run: echo "::notice::Skipping the Cloudflare deploy. Set the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (see docs/setup.md)."
+              run: echo "::notice::Skipping the Cloudflare deploy. Set the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."
 
             - name: Deploy Firestore rules
               if: env.HAS_FIREBASE_DEPLOY == 'true'
@@ -82,4 +82,4 @@ jobs:
 
             - name: Notice, Firestore rules deploy skipped
               if: env.HAS_FIREBASE_DEPLOY != 'true'
-              run: echo "::notice::Skipping the Firestore rules deploy. Set the secret FIREBASE_SERVICE_ACCOUNT and the variable FIREBASE_PROJECT_ID (see docs/setup.md)."
+              run: echo "::notice::Skipping the Firestore rules deploy. Set the secret FIREBASE_SERVICE_ACCOUNT and the variable FIREBASE_PROJECT_ID."

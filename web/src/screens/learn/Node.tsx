@@ -74,24 +74,6 @@ export function ChunkFace(
     );
 }
 
-/** A round number of digits on the way to the goal. */
-export function StepFace(props: FaceProps & { label: string }) {
-    return (
-        <span class={styles.chunk} data-state={props.state}>
-            <Show when={props.parts}>{(parts) => <Ring parts={parts()} lively={props.lively} />}</Show>
-            <span class={styles.disc}>
-                <Show when={props.state === "done"}>
-                    <Shine />
-                </Show>
-                <b data-size={sizeOfLabel(props.label)}>{props.label}</b>
-            </span>
-        </span>
-    );
-}
-
-const sizeOfLabel = (label: string): "small" | "middle" | undefined =>
-    label.length > 4 ? "small" : label.length > 3 ? "middle" : undefined;
-
 /** Something larger than a disc, for what comes after several of them. */
 export function DiamondFace(props: FaceProps & { label: string }) {
     const clip = createUniqueId();

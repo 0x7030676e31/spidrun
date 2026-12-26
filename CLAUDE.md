@@ -2,9 +2,6 @@
 
 A Duolingo-style trainer for memorizing the digits of pi, for the web and Android, with Firebase sync and no backend code.
 
-- Spec: `docs/superpowers/specs/2026-12-11-spidrun-design.md`
-- Plans: `docs/superpowers/plans/`
-
 ## Layout
 
 - `core`: pure TypeScript game rules with no DOM. Every game rule lives here. UI code calls into it and never re-implements a rule.
