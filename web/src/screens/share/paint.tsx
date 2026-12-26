@@ -302,13 +302,13 @@ export function painter(pi: PiDigits, worn: Worn) {
             return canvas;
         });
 
-    /** The circles of pi: the digits typed in color, and dots for those to come. A frame has none under it. */
+    /** The circles of pi, the same on every picture. A frame has none under it. */
     const drawPi = async (g: CanvasRenderingContext2D, card: Card, isTall: boolean): Promise<void> => {
         const { ink, ground, behind } = card;
         const { middle, scale } = placesOf({ isNumber: true }, isTall);
-        const circles = (what: "digits" | "dots") =>
-            layer(what, isTall, (on) => drawCircles(on, pi, what, card, { x: WIDE / 2, y: middle, scale }));
-        const [dots, digits] = [await circles("dots"), await circles("digits")];
+        const circles = await layer("circles", isTall, (on) =>
+            drawCircles(on, pi, { x: WIDE / 2, y: middle, scale }),
+        );
         const isPale = isLight(rgbOf(behind?.ground ?? ground));
         const frame = behind?.frame ?? 0;
 
@@ -317,8 +317,7 @@ export function painter(pi: PiDigits, worn: Worn) {
         g.rect(frame, frame, WIDE - 2 * frame, g.canvas.height - 2 * frame);
         g.clip();
         g.globalAlpha = isPale ? 0.85 : 1;
-        g.drawImage(tinted(dots, behind?.ink ?? css(blend(rgbOf(ink), WHITE, 0.6))), 0, 0);
-        g.drawImage(tinted(digits, behind?.link ?? css(blend(rgbOf(ink), WHITE, 0.15))), 0, 0);
+        g.drawImage(tinted(circles, behind?.link ?? css(blend(rgbOf(ink), WHITE, 0.15))), 0, 0);
         g.restore();
     };
 
