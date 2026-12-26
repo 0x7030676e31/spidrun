@@ -30,7 +30,7 @@ describe("what there is to wear", () => {
         }
     });
 
-    test("whatever asks for a feat too has a price, and all of the shop comes to 84,975", () => {
+    test("whatever asks for a feat too has a price, and all of the shop comes to 79,675", () => {
         const all: readonly Item[] = ITEMS;
 
         expect(all.filter(({ needs }) => needs).map(({ id }) => id)).toEqual([
@@ -40,7 +40,7 @@ describe("what there is to wear", () => {
             "path-space",
         ]);
         expect(all.every(({ needs, price }) => !needs || price !== undefined)).toBe(true);
-        expect(all.reduce((sum, { price = 0 }) => sum + price, 0)).toBe(84_975);
+        expect(all.reduce((sum, { price = 0 }) => sum + price, 0)).toBe(79_675);
     });
 
     test("a headband and a keypad are always on, and both are there from the start", () => {
