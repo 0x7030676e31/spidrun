@@ -1,6 +1,5 @@
 import { digitsIn } from "../days/dayLog";
 import { daysDone, goalOn, isLessonDone, reachesGoal } from "../days/goal";
-import { type Stop, stopsOf } from "../days/journey";
 import { type Streak, streakChests, streakCoins, streakOf } from "../days/streak";
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
@@ -24,8 +23,6 @@ export interface Overview {
     level: Level;
     coins: number;
     best: Record<"ranked" | "mercy", number>;
-    /** The days the best ranked run went further, oldest first. */
-    stops: readonly Stop[];
     /** How far the last few went, oldest first. */
     recent: Record<"ranked" | "mercy", number[]>;
     today: {
@@ -143,7 +140,6 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
                 traded,
         ),
         best,
-        stops: stopsOf(runs),
         recent: { ranked: recent("ranked"), mercy: recent("mercy") },
         today: {
             day: today,

@@ -11,21 +11,30 @@ export type RhoMood =
     | "sleepy"
     | "angry";
 
-const GLINT = "#fff5df";
-const FUR = "#edab5c";
-const SHADE = "#bc733d";
-const EAR = "#f3a18a";
-const CREAM = "#ffe4b9";
-const BLUSH = "#f0866b";
-const GREEN: Band = { face: "#58cc02", shade: "#328a10", pi: "#efffcf" };
+export const GLINT = "#fff5df";
+export const FUR = "#edab5c";
+export const SHADE = "#bc733d";
+export const EAR = "#f3a18a";
+export const CREAM = "#ffe4b9";
+export const BLUSH = "#f0866b";
+export const GREEN: Band = { face: "#58cc02", shade: "#328a10", pi: "#efffcf" };
 const RED: Band = { face: "#ff3d1f", shade: "#b5210c", pi: "#ffe3d6" };
 
-const BODY =
+export const BODY =
     "M60 26C82 26 98 37 102 55C107 75 99 92 85 99C73 105 48 105 35 99C20 92 13 74 18 55C22 37 39 26 60 26Z";
-const HEADBAND =
+export const HEADBAND =
     "M20.6 47.5C41 36 79 36 99.4 47.5L100.5 50L101.5 53L102.35 56.5C80 46 40 46 17.6 56.5L18.2 54L19.5 50Z";
+export const BELLY =
+    "M29 77C29 70 36 67 44 68C51 68 55 74 60 74C65 74 70 68 77 68C86 67 92 71 91 78C90 93 77 101 60 101C43 101 30 93 29 77Z";
+export const NOSE = "M55.5 69.8Q60 68.5 64.5 69.8L61.3 73.3Q60 74.4 58.7 73.3Z";
+/** The ends of the headband, the darker one first. */
+export const KNOT = [
+    "M98 49C104 44 110 42 116.5 42.5L112.5 47L117 50.5C110 52.5 104 53.5 98 54Z",
+    "M98 53C105 54 111 58 114 64L109 63L110 68.5C104 65.5 100 61.5 97 58Z",
+] as const;
+export const PI = "M55 41.5Q60 40.7 66 41.5M57.8 41.2L57.1 45M63.3 41.2V44Q63.3 45 64.5 44.8";
 /** The headband with its darker lower edge. Rho gets wider on the way down, so this one ends further out. */
-const BAND_EDGE =
+export const BAND_EDGE =
     "M20.6 47.5C41 36 79 36 99.4 47.5L100.5 50L101.5 53L102.35 56.5L102.85 59.1C80 48.6 40 48.6 17.1 59.1L17.6 56.5L18.2 54L19.5 50Z";
 
 const ear = (x: number): string => dot(x, 34.5, 12.5, SHADE) + dot(x, 32, 12, FUR) + dot(x, 32.5, 6.4, EAR);
@@ -51,7 +60,7 @@ interface Limb {
 }
 
 /** The same in every mood, out at his side, so nothing he holds gets in front of his face. */
-const HOLDING = paw(21, 84, -24);
+export const HOLDING = paw(21, 84, -24);
 
 export interface Band {
     face: string;
@@ -194,19 +203,16 @@ export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
         running ? `<g transform="translate(${held ? 1 : -4} 0) rotate(7 60 68)">` : "<g>",
         back,
         ear(27) + ear(93),
-        area("M98 49C104 44 110 42 116.5 42.5L112.5 47L117 50.5C110 52.5 104 53.5 98 54Z", band.shade),
-        area("M98 53C105 54 111 58 114 64L109 63L110 68.5C104 65.5 100 61.5 97 58Z", band.face),
+        area(KNOT[0], band.shade),
+        area(KNOT[1], band.face),
         running ? RUNNING_FEET : FEET,
         behind,
         area(BODY, SHADE, 'transform="translate(0 3)"') + area(BODY, FUR),
-        area(
-            "M29 77C29 70 36 67 44 68C51 68 55 74 60 74C65 74 70 68 77 68C86 67 92 71 91 78C90 93 77 101 60 101C43 101 30 93 29 77Z",
-            CREAM,
-        ),
+        area(BELLY, CREAM),
         `<g opacity="0.55" fill="${BLUSH}"><ellipse cx="38.5" cy="74.5" rx="4.4" ry="2.5"/><ellipse cx="81.5" cy="74.5" rx="4.4" ry="2.5"/></g>`,
-        area("M55.5 69.8Q60 68.5 64.5 69.8L61.3 73.3Q60 74.4 58.7 73.3Z", INK),
+        area(NOSE, INK),
         area(BAND_EDGE, band.shade) + (band.stripes ? stripesOf(band.stripes) : area(HEADBAND, band.face)),
-        line("M55 41.5Q60 40.7 66 41.5M57.8 41.2L57.1 45M63.3 41.2V44Q63.3 45 64.5 44.8", 1.7, band.pi),
+        line(PI, 1.7, band.pi),
         `<ellipse cx="99.6" cy="51.6" rx="3.6" ry="4.6" fill="${band.shade}"/>`,
         face + glasses + neck + head + front,
         "</g>",

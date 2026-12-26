@@ -1,20 +1,43 @@
+import { MOST_GOAL, nextGoal } from "@spidrun/core";
+
 import { count } from "../../lib/format";
+import type { Seen } from "./journeyMap";
+import { landOf } from "./lands";
 
-/** What of the way to the goal is learned already. Empty when that is nothing. */
-export function knownWords(best: number, learned: number, goal: number): string {
-    const more = learned - best;
+const lower = (name: string): string => name.charAt(0).toLowerCase() + name.slice(1);
 
-    if (more <= 0 || best >= goal) {
-        return "";
+/** What comes after a goal that was reached. */
+function nextWords({ trip }: Seen, best: number): string {
+    if (trip.goal >= MOST_GOAL) {
+        return "That's every digit in the app.";
     }
 
-    if (learned >= goal) {
-        return "You already know every digit on the way.";
+    const land = landOf(nextGoal(best, MOST_GOAL));
+
+    return land === trip.land ? "The road goes on." : `Next: ${lower(land.name)}`;
+}
+
+/** What the map shows, in words: how far it still is, and how far it was. */
+export function wordsOf(seen: Seen, best: number): [title: string, text: string] {
+    const { trip, digits } = seen;
+
+    if (digits >= trip.goal) {
+        return [`You reached ${count(trip.goal)}!`, nextWords(seen, best)];
     }
 
-    const which = best === 0 ? "first" : "next";
+    const next = trip.stops.find((stop) => stop > digits);
 
-    return more === 1
-        ? `You already know the ${which} digit.`
-        : `You already know the ${which} ${count(more)}.`;
+    return [
+        next === undefined
+            ? `${count(trip.goal - digits)} to your goal`
+            : `${count(next - digits)} to the next stop`,
+        `${count(digits)} of ${count(trip.goal)} digits`,
+    ];
+}
+
+/** The stops a run got past, as something to be glad about. Empty without any. */
+export function passedWords(passed: readonly number[]): string {
+    return passed.length === 0
+        ? ""
+        : `You passed ${passed.length > 2 ? `${passed.length} stops` : passed.map(count).join(" and ")}!`;
 }

@@ -1,4 +1,4 @@
-import { digitsLearned, MOST_GOAL, nextGoal, type Plans } from "@spidrun/core";
+import { MOST_GOAL, nextGoal } from "@spidrun/core";
 import { createMemo, createSignal } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
@@ -7,10 +7,11 @@ import { comeIn } from "../../lib/motion";
 import { Actions } from "../result/Actions";
 import type { ResultProps } from "../result/endings";
 import { onResultKeys } from "../result/keys";
-import { GoalPath } from "./GoalPath";
-import { stepsTo } from "./steps";
-import styles from "./WalkPage.module.scss";
-import { knownWords } from "./words";
+import styles from "./Goal.module.scss";
+import type { Seen } from "./journeyMap";
+import { tripTo } from "./lands";
+import { RoadMap } from "./RoadMap";
+import { passedWords, wordsOf } from "./words";
 
 interface WalkPageProps extends ResultProps {
     from: number;
@@ -18,35 +19,47 @@ interface WalkPageProps extends ResultProps {
     goal: number;
     /** Goals reached before this one. */
     reached: readonly number[];
-    plans: Plans;
     onGoal: (goal: number) => void;
 }
 
-/** After a new best: Rho goes on from the old one. Once he is at the flag, the next goal can be set. */
+/** After a new best: Rho walks on from the old one. Once he is at the flag, the next goal can be set. */
 export function WalkPage(props: WalkPageProps) {
-    let words!: HTMLDivElement;
+    let title!: HTMLHeadingElement;
     let hurry = (): void => {};
     const { from, to, goal: first, reached } = props;
-    const { stops, learning, today } = props.outcome.after;
-    const learned = digitsLearned(learning, props.plans);
     const next = nextGoal(to, MOST_GOAL);
     const [there, setThere] = createSignal(false);
     const [goal, setGoal] = createSignal(first);
-    const isReached = () => to >= goal();
-    const steps = createMemo(() =>
-        stepsTo({ stops, goal: goal(), reached: goal() === first ? reached : [...reached, first] }),
-    );
+    const trip = createMemo(() => tripTo(goal(), goal() === first ? reached : [...reached, first]));
+    const [seen, setSeen] = createSignal<Seen>({ trip: trip(), digits: from });
+    /** On the road that shows, so that the buttons change while nothing can be seen. */
+    const isReached = () => to >= seen().trip.goal;
+    const words = () => wordsOf(seen(), to);
+    const passed = () => passedWords(trip().stops.filter((stop) => stop > from && stop <= to));
+    /** Once he is there on the first road, what he got past. */
+    const line = () => (there() && goal() === first && !isReached() && passed()) || words()[0];
 
     const goOn = (): void => {
         props.onGoal(next);
+        setThere(false);
         setGoal(next);
-        comeIn(words);
     };
 
     const arrive = (): void => {
+        const before = line();
         setThere(true);
         feedback("score");
-        comeIn(words, 60);
+
+        if (line() !== before) {
+            comeIn(title);
+        }
+    };
+
+    /** A tap anywhere hurries him, but not the one that sends him on to the next goal. */
+    const press = ({ target }: MouseEvent): void => {
+        if (!(target as Element).closest("button")) {
+            hurry();
+        }
     };
 
     onResultKeys(
@@ -57,36 +70,32 @@ export function WalkPage(props: WalkPageProps) {
 
     return (
         // biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and Escape hurry it too, through onKey.
-        <main class={styles.page} onClick={() => hurry()}>
-            <div class={styles.middle}>
-                <div class={styles.way}>
-                    <GoalPath
-                        steps={steps()}
-                        best={to}
-                        before={from}
-                        learned={learned}
-                        today={today.day}
-                        isStill
-                        onThere={arrive}
-                        onSetOff={(finish) => {
-                            hurry = finish;
-                        }}
-                    />
-                </div>
-                <div ref={words} class={styles.words} data-there={there() || undefined}>
-                    <h1>{isReached() ? "You reached your goal!" : `${count(goal() - to)} to your goal`}</h1>
-                    <p>{isReached() ? "Your flag stays." : knownWords(to, learned, goal())}</p>
-                </div>
+        <main class={styles.page} data-alone onClick={press}>
+            <div class={styles.map}>
+                <RoadMap
+                    trip={trip()}
+                    best={to}
+                    before={from}
+                    onSeen={setSeen}
+                    onThere={arrive}
+                    onSetOff={(faster) => {
+                        hurry = faster;
+                    }}
+                />
             </div>
-            <Actions
-                {...props}
-                actions={
-                    isReached() && to < MOST_GOAL
-                        ? [{ label: `Next goal: ${count(next)}`, does: goOn }, { label: "Not now" }]
-                        : props.actions
-                }
-                ready={there()}
-            />
+            <div class={styles.panel}>
+                <h1 ref={title}>{line()}</h1>
+                <p>{words()[1]}</p>
+                <Actions
+                    {...props}
+                    actions={
+                        isReached() && to < MOST_GOAL
+                            ? [{ label: `Next goal: ${count(next)}`, does: goOn }, { label: "Not now" }]
+                            : props.actions
+                    }
+                    ready={there()}
+                />
+            </div>
         </main>
     );
 }

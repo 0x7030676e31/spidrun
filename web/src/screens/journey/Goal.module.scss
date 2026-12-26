@@ -1,0 +1,138 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    max-width: 520px;
+    min-height: 0;
+    margin: 0 auto;
+
+    // Without the bars of the app around it.
+    &[data-alone] {
+        position: fixed;
+        inset: 0;
+        padding-top: env(safe-area-inset-top);
+    }
+
+    // The road stays upright, next to what is said about it.
+    @include low {
+        flex-direction: row;
+        max-width: calc(var(--page-width) + 120px);
+    }
+}
+
+.map {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: #11171b;
+
+    @media (min-width: 600px) {
+        border-radius: 20px;
+    }
+
+    @include low {
+        flex: 0 1 46%;
+    }
+}
+
+// Over the sky, which is dark in every theme.
+.head {
+    position: absolute;
+    inset: 0 0 auto;
+    transition: opacity 160ms;
+
+    header {
+        min-height: 60px;
+        padding: 4px 8px 12px 2px;
+        color: #fff;
+
+        button {
+            color: #fff;
+        }
+
+        button[data-words] {
+            height: 40px;
+            padding: 0 14px;
+            border-radius: 13px;
+            background: rgb(10 16 24 / 55%);
+            color: #fff;
+            font-size: 1rem;
+
+            // Leaves room for a flag with a long number.
+            @media (max-width: 340px) {
+                padding: 0 8px;
+                font-size: 0.875rem;
+            }
+        }
+    }
+
+    h1 {
+        overflow: hidden;
+        font-size: 1.1875rem;
+        white-space: nowrap;
+    }
+
+    p {
+        position: absolute;
+        top: 37px;
+        left: 56px;
+        color: #c6d3dc;
+        font-size: 0.875rem;
+        font-weight: 800;
+        line-height: 1.2;
+        pointer-events: none;
+    }
+
+    &[data-away] {
+        opacity: 0;
+    }
+}
+
+.panel {
+    position: relative;
+    flex: none;
+    margin-top: -22px;
+    padding: 16px var(--s4) var(--s4);
+    border-radius: 24px 24px 0 0;
+    background: var(--bg);
+    text-align: center;
+
+    h1,
+    h2 {
+        min-height: 1.25em;
+        font-size: 1.4375rem;
+        font-weight: 1000;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.25;
+        text-wrap: balance;
+    }
+
+    > p {
+        min-height: 1.35em;
+        margin: 2px 0 14px;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.35;
+    }
+
+    .page[data-alone] & {
+        padding: 16px 0 0;
+
+        > p {
+            margin-bottom: 0;
+        }
+    }
+
+    @include low {
+        flex: 1;
+        align-self: center;
+        margin-top: 0;
+        border-radius: 0;
+    }
+}

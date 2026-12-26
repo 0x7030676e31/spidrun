@@ -15,12 +15,14 @@ import { createMemo, createSignal, onMount, Show } from "solid-js";
 import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
 import { nextStep } from "../../lib/words";
+import { BackBar } from "../../ui/BackBar";
 import { Button } from "../../ui/Button";
-import { PageHead } from "../profile/PageHead";
-import styles from "./GoalPage.module.scss";
-import { GoalPath } from "./GoalPath";
+import styles from "./Goal.module.scss";
 import { GoalSheet } from "./GoalSheet";
-import { stepsTo } from "./steps";
+import type { Seen } from "./journeyMap";
+import { sameTrip, tripTo } from "./lands";
+import { RoadMap } from "./RoadMap";
+import { wordsOf } from "./words";
 
 interface GoalPageProps {
     overview: Overview;
@@ -33,61 +35,63 @@ interface GoalPageProps {
     onBack: () => void;
 }
 
-/** The way to the player's goal, and what takes them on. */
+/** The road to the player's goal, and what takes them on. */
 export function GoalPage(props: GoalPageProps) {
-    let foot!: HTMLDivElement;
+    let panel!: HTMLDivElement;
     const [asking, setAsking] = createSignal(false);
     const best = () => props.overview.best.ranked;
     const learned = () => digitsLearned(props.overview.learning, props.plans);
-    const aim = () => aimOf(props.prefs, best());
-    const isThere = () => aim().left === 0;
+    const goal = () => aimOf(props.prefs, best()).at;
     const isAtEnd = () => best() >= MOST_GOAL;
     /** Everything they know was in the best run, so only a lesson leads on. */
     const isSpent = () => best() > 0 && learned() <= best();
-    const known = () => Math.min(learned(), aim().at) - best();
-    const steps = createMemo(() =>
-        stepsTo({ stops: props.overview.stops, goal: aim().at, reached: props.prefs.flags }),
-    );
+    const trip = createMemo(() => tripTo(goal(), props.prefs.flags), undefined, { equals: sameTrip });
     const next = () => nextGoal(best(), MOST_GOAL);
+    const [seen, setSeen] = createSignal<Seen>({ trip: trip(), digits: best() });
+    const [isAway, setAway] = createSignal(false);
+    const isThere = () => seen().digits >= seen().trip.goal;
+    const words = () => wordsOf(seen(), best());
 
-    const pick = (goal: number): void => {
-        props.onPrefer(setGoal(props.prefs, goal, best()));
+    const pick = (to: number): void => {
+        props.onPrefer(setGoal(props.prefs, to, best()));
         setAsking(false);
     };
 
     const learn = (): void =>
         props.onStart(nextStep(nextUp(props.overview.learning, props.plans), props.plans).activity);
 
-    onMount(() => comeIn(foot, 160, "translateY(14px)", 260));
+    onMount(() => comeIn(panel, 60, "translateY(14px)", 260));
 
     return (
         <main class={styles.page}>
-            <PageHead
-                title={`Goal ${count(aim().at)}`}
-                onBack={props.onBack}
-                button={
-                    <Show when={!isAtEnd()}>
-                        <button
-                            type="button"
-                            data-words
-                            aria-label="Change your goal"
-                            onClick={() => setAsking(true)}
-                        >
-                            Change
-                        </button>
-                    </Show>
-                }
-            >
-                <p>
-                    <span>{isThere() ? "Reached! Your flag stays." : `${count(aim().left)} to go`}</span>
-                    <Show when={!isThere() && known() > 0}>
-                        <span>{count(known())} learned already</span>
-                    </Show>
-                </p>
-            </PageHead>
-            <GoalPath steps={steps()} best={best()} learned={learned()} today={props.overview.today.day} />
-            <Show when={!isAtEnd()}>
-                <div ref={foot} class={styles.foot}>
+            <div class={styles.map}>
+                <RoadMap
+                    trip={trip()}
+                    best={best()}
+                    onSeen={setSeen}
+                    onLeave={() => setAway(true)}
+                    onThere={() => setAway(false)}
+                />
+                <div class={styles.head} data-away={isAway() || undefined}>
+                    <BackBar title="Your goal" onBack={props.onBack}>
+                        <Show when={!isAtEnd()}>
+                            <button
+                                type="button"
+                                data-words
+                                aria-label="Change your goal"
+                                onClick={() => setAsking(true)}
+                            >
+                                Change
+                            </button>
+                        </Show>
+                    </BackBar>
+                    <p>{seen().trip.land.name}</p>
+                </div>
+            </div>
+            <div ref={panel} class={styles.panel}>
+                <h2>{words()[0]}</h2>
+                <p>{words()[1]}</p>
+                <Show when={!isAtEnd()}>
                     <Show
                         when={isThere()}
                         fallback={
@@ -100,11 +104,11 @@ export function GoalPage(props: GoalPageProps) {
                             Next goal: {count(next())}
                         </Button>
                     </Show>
-                </div>
-            </Show>
+                </Show>
+            </div>
             <GoalSheet
                 open={asking()}
-                goal={aim().at}
+                goal={goal()}
                 best={best()}
                 onPick={pick}
                 onClose={() => setAsking(false)}

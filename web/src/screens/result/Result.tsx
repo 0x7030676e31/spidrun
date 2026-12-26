@@ -136,7 +136,6 @@ export function Result(props: Props) {
                                     to={page.to}
                                     goal={page.at}
                                     reached={props.prefs.flags}
-                                    plans={plans}
                                     onGoal={(goal) => props.onPrefer(setGoal(props.prefs, goal, page.to))}
                                 />
                             );

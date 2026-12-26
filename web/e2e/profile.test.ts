@@ -36,14 +36,10 @@ test("the portrait opens the profile, and the goal picked there is kept and show
     await page.keyboard.type("50");
     await page.keyboard.press("Enter");
     await page.getByRole("dialog").waitFor({ state: "detached" });
-    await page.getByText("738 to go").waitFor();
 
-    // The way there has a stop every few digits, and Back closes what one of them says before it leaves the page.
-    await page.getByRole("button", { name: "20 digits, next" }).click();
-    await page.getByText("8 more than your best run").waitFor();
-    await page.keyboard.press("Escape");
-    await page.getByText("8 more than your best run").waitFor({ state: "detached" });
-    await page.getByRole("button", { name: "10 digits, reached" }).waitFor();
+    // The road there has its first stop at 200 digits.
+    await page.getByRole("heading", { name: "188 to the next stop" }).waitFor();
+    await page.getByText("12 of 750 digits").waitFor();
 
     await button(page, "Learn").click();
     await page.getByRole("button", { name: "Chunk 8, locked, your goal" }).waitFor();
@@ -71,7 +67,7 @@ test("the run that reaches the goal ends at its flag, where the next one can be 
     await page.keyboard.type("5");
     await page.keyboard.press("Enter");
     await page.getByRole("dialog").waitFor({ state: "detached" });
-    await page.getByText("5 to go").waitFor();
+    await page.getByRole("heading", { name: "5 to your goal" }).waitFor();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: /^Goal 5/ }).waitFor();
     await page.keyboard.press("Escape");
@@ -83,9 +79,9 @@ test("the run that reaches the goal ends at its flag, where the next one can be 
     await type(page, 1, 8);
     await endRun(page);
     await nextPage(page);
-    await page.getByRole("heading", { name: "You reached your goal!" }).waitFor();
+    await page.getByRole("heading", { name: "You reached 5!" }).waitFor();
     await button(page, "Next goal: 100").click();
-    await page.getByRole("heading", { name: "92 to your goal" }).waitFor();
+    await page.getByRole("heading", { name: "12 to the next stop" }).waitFor();
     expect(errors).toEqual([]);
 });
 

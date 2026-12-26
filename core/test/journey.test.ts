@@ -1,64 +1,37 @@
 import { describe, expect, test } from "vitest";
 
-import { nextGoal, type Run, roundStops, stopsOf } from "../src";
+import { nextGoal, roadFrom, stopsBetween } from "../src";
 
-const ranked = (day: string, at: number, to: number, mode: Run["mode"] = "ranked"): Run => ({
-    id: `${day}-${at}`,
-    mode,
-    day,
-    at,
-    from: 1,
-    to,
-    ms: null,
-    slips: [],
-    splits: [],
-    goal: null,
-    earned: [],
-    clean: [],
-    aided: [],
-    bonus: [],
-    learned: [],
-    checkpoints: [],
-    xp: 0,
-    coins: 0,
-});
-
-describe("the days the best run went further", () => {
-    test("each is there once, with the best of that day", () => {
-        const runs = [
-            ranked("2026-12-01", 1, 20),
-            ranked("2026-12-01", 2, 31),
-            ranked("2026-12-02", 3, 31),
-            ranked("2026-12-03", 4, 28),
-            ranked("2026-12-04", 5, 60),
-        ];
-
-        expect(stopsOf(runs)).toEqual([
-            { day: "2026-12-01", at: 31 },
-            { day: "2026-12-04", at: 60 },
-        ]);
+describe("the stops on the road to a goal", () => {
+    test("are round numbers, near each other for a short road and further apart for a long one", () => {
+        expect(stopsBetween(0, 100)).toEqual([20, 40, 60, 80]);
+        expect(stopsBetween(300, 500)).toEqual([350, 400, 450]);
+        expect(stopsBetween(2000, 5000)).toEqual([2500, 3000, 3500, 4000, 4500]);
+        expect(stopsBetween(25_000, 100_000)).toEqual([40_000, 60_000, 80_000]);
     });
 
-    test("runs of two devices are taken in the order they were played, and only ranked ones", () => {
-        const runs = [
-            ranked("2026-12-04", 5, 60),
-            ranked("2026-12-01", 1, 20),
-            ranked("2026-12-02", 2, 90, "mercy"),
-            ranked("2026-12-03", 3, 0),
-        ];
+    test("stay clear of both ends when those aren't round", () => {
+        expect(stopsBetween(100, 137)).toEqual([110, 120, 130]);
+        expect(stopsBetween(12, 60)).toEqual([20, 30, 40, 50]);
+        expect(stopsBetween(30_000, 43_000)).toEqual([32_500, 35_000, 37_500, 40_000]);
+    });
 
-        expect(stopsOf(runs).map(({ at }) => at)).toEqual([20, 60]);
-        expect(stopsOf([])).toEqual([]);
+    test("are five at most and lie on the road, whatever goal somebody sets", () => {
+        for (let goal = 1; goal <= 100_000; goal = Math.ceil(goal * 1.07)) {
+            for (const start of [0, Math.floor(goal / 3), goal - 1]) {
+                const stops = stopsBetween(start, goal);
+
+                expect(stops.length).toBeLessThanOrEqual(5);
+                expect(stops.every((at) => at > start && at < goal && at % 5 === 0)).toBe(true);
+            }
+        }
     });
 });
 
-test("there is always a round number near, and the nearer the start the closer", () => {
-    expect(roundStops(9)).toEqual([]);
-    expect(roundStops(35)).toEqual([10, 20, 30]);
-    expect(roundStops(250).slice(-3)).toEqual([200, 225, 250]);
-    expect(roundStops(600).slice(-3)).toEqual([500, 550, 600]);
-    expect(roundStops(300)).toHaveLength(24);
-    expect(roundStops(100_000).at(-1)).toBe(100_000);
+test("a road starts at the last goal reached before it", () => {
+    expect(roadFrom(500, [])).toBe(0);
+    expect(roadFrom(500, [100, 300, 750])).toBe(300);
+    expect(roadFrom(300, [100, 300])).toBe(100);
 });
 
 test("the next goal is a round number well ahead, up to the last digit there is", () => {

@@ -1,61 +1,39 @@
-import type { Run } from "../account/run";
-import type { DayKey } from "../util/day";
+/** A road has this many stops at most, so that each of them counts. */
+const MOST_STOPS = 5;
+const STEPS = [1, 2, 2.5, 5];
+/** Closer than this to either end of the road, as a share of the way between two stops, there is no room for one. */
+const CLEAR = 0.5;
 
-/** A day on which the best ranked run went further than ever before, and how far that was. */
-export interface Stop {
-    day: DayKey;
-    at: number;
-}
+/** How far apart the stops of a road are: the smallest round number that doesn't put too many on it. */
+function stepOn(length: number): number {
+    for (let size = 1; ; size *= 10) {
+        const step = STEPS.map((round) => round * size).find(
+            (each) => each >= MOST_STOPS && Number.isInteger(each) && length / each <= MOST_STOPS + 1,
+        );
 
-/** The way to the best ranked run of today, the first day first. */
-export function stopsOf(runs: readonly Run[]): Stop[] {
-    const stops: Stop[] = [];
-    const ranked = runs.filter(({ mode, to }) => mode === "ranked" && to > 0).sort((a, b) => a.at - b.at);
-
-    for (const { day, to } of ranked) {
-        const last = stops.at(-1);
-
-        if (last && to <= last.at) {
-            continue;
+        if (step !== undefined) {
+            return step;
         }
-
-        if (last?.day === day) {
-            stops.pop();
-        }
-
-        stops.push({ day, at: to });
     }
-
-    return stops;
 }
 
-/**
- * Up to each of these a stop comes every so many digits. A step is what a good day brings at that length, so it is small
- * for as long as most people are.
- */
-const STEPS: readonly (readonly [upTo: number, step: number])[] = [
-    [200, 10],
-    [500, 25],
-    [1000, 50],
-    [5000, 100],
-    [10_000, 250],
-    [100_000, 1000],
-];
-
-/** The round numbers on the way to so many digits, that one included if it is round. */
-export function roundStops(upTo: number): number[] {
+/** The round numbers to pass between where a road starts and its goal. */
+export function stopsBetween(start: number, goal: number): number[] {
+    const step = stepOn(goal - start);
     const stops: number[] = [];
-    let at = 0;
 
-    for (const [end, step] of STEPS) {
-        while (at < end && at + step <= upTo) {
-            at += step;
+    for (let at = (Math.floor(start / step) + 1) * step; goal - at >= step * CLEAR; at += step) {
+        if (at - start >= step * CLEAR) {
             stops.push(at);
         }
     }
 
     return stops;
 }
+
+/** Where the road to a goal starts: at the last goal reached before it, or at the first digit. */
+export const roadFrom = (goal: number, reached: readonly number[]): number =>
+    Math.max(0, ...reached.filter((at) => at < goal));
 
 /** What is left of a round number has to be worth setting out for. */
 const WELL_AHEAD = 1.15;

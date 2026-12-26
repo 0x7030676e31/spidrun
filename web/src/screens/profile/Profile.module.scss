@@ -84,10 +84,14 @@
     border-top: 2px solid var(--line);
 }
 
-// The line and the road under it are one button.
+// The end of the road shows on the right and fades out under the words.
 .goal {
-    display: block;
+    position: relative;
+    display: flex;
+    align-items: center;
     width: 100%;
+    min-height: 128px;
+    overflow: hidden;
     border-top: 2px solid var(--line);
     text-align: left;
     transition: background-color var(--t-press);
@@ -97,18 +101,45 @@
     &:focus-visible {
         outline-offset: -4px;
     }
+
+    > canvas {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 222px;
+        height: 100%;
+        object-fit: cover;
+        mask-image: linear-gradient(90deg, transparent 8%, #000 42%);
+    }
+
+    > span {
+        position: relative;
+        display: grid;
+        gap: 2px;
+        max-width: 58%;
+        padding: 12px 14px;
+    }
+
+    small {
+        margin-top: 4px;
+        color: var(--dim);
+        font-size: 0.875rem;
+        font-weight: 800;
+    }
 }
 
-.line {
-    display: flex;
-    align-items: center;
-    gap: 14px;
+.level {
+    padding: 12px 14px;
+
+    > svg {
+        flex: none;
+        width: 20px;
+        color: var(--dim);
+    }
 }
 
 .level,
-.line {
-    padding: 12px 14px;
-
+.goal {
     b {
         font-size: 1.0625rem;
         font-weight: 900;
@@ -121,16 +152,9 @@
         font-weight: 900;
         white-space: nowrap;
     }
-
-    > svg {
-        flex: none;
-        width: 20px;
-        color: var(--dim);
-    }
 }
 
-.gem,
-.flag {
+.gem {
     flex: none;
     width: 44px;
 
@@ -138,11 +162,6 @@
         display: block;
         width: 100%;
     }
-}
-
-// It is narrow and stands in the middle of the same column.
-.flag {
-    padding-inline: 9px 7px;
 }
 
 .named {
@@ -153,22 +172,6 @@
     justify-content: space-between;
     gap: 0 10px;
     min-width: 0;
-}
-
-// The stops of the path to the goal, smaller.
-.steps {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 24px 22px;
-    zoom: 0.64;
-
-    // The stops between these and the goal.
-    > i {
-        width: 54px;
-        height: 8px;
-        background: radial-gradient(circle, var(--lock) 4px, transparent 4.5px) 0 0 / 18px 8px;
-    }
 }
 
 .far {
