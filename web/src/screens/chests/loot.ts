@@ -46,7 +46,7 @@ function keyOf(loot: Loot): string {
     }
 }
 
-/** Several rewards put together, so each kind is there once. */
+/** Several rewards put together, so each kind is there once, and the coins last. */
 export function pooled(all: readonly Loot[]): Loot[] {
     const kinds = new Map<string, Loot>();
 
@@ -62,10 +62,10 @@ export function pooled(all: readonly Loot[]): Loot[] {
         }
     }
 
-    return [...kinds.values()];
+    return [...kinds.values()].sort((a, b) => Number(a.kind === "coins") - Number(b.kind === "coins"));
 }
 
-/** What several entries gave together: chests, then the rest, and the coins last. */
+/** What several entries gave together: chests, then the rest. */
 export function lootOfAll(entries: readonly Entry[]): Loot[] {
     const coins = entries.reduce((sum, entry) => sum + entry.coins, 0);
 
