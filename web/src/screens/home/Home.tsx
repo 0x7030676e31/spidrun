@@ -26,6 +26,7 @@ import { BarsIcon, HomeIcon, MapIcon, TimerIcon } from "../../ui/icons";
 import { TopBar } from "../../ui/TopBar";
 import { Achievements } from "../achievements/Achievements";
 import { type HalfOpen, Inventory } from "../chests/Inventory";
+import { GoalPage } from "../journey/GoalPage";
 import { Learn } from "../learn/Learn";
 import { HowTo } from "../profile/HowTo";
 import { Levels } from "../profile/Levels";
@@ -48,6 +49,7 @@ const PAGES = [
     "streak",
     "profile",
     "levels",
+    "goal",
     "achievements",
     "inventory",
     "wardrobe",
@@ -206,7 +208,6 @@ export function Home(props: HomeProps) {
                                 pi={props.pi}
                                 onVisit={props.onVisit}
                                 canSignIn={props.canSignIn}
-                                onPrefer={props.onPrefer}
                                 onOpen={props.onOpen}
                             />
                         </Match>
@@ -214,6 +215,17 @@ export function Home(props: HomeProps) {
                             <Levels
                                 level={props.overview.level}
                                 pi={props.pi}
+                                onBack={() => props.onOpen("profile")}
+                            />
+                        </Match>
+                        <Match when={props.page === "goal"}>
+                            <GoalPage
+                                overview={props.overview}
+                                plans={props.plans}
+                                prefs={props.prefs}
+                                onPrefer={props.onPrefer}
+                                onRun={() => props.onOpen("room")}
+                                onStart={props.onStart}
                                 onBack={() => props.onOpen("profile")}
                             />
                         </Match>

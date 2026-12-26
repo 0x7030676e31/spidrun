@@ -81,8 +81,33 @@
     @include row-button;
 
     margin-top: var(--s4);
-    padding: 12px 14px;
     border-top: 2px solid var(--line);
+}
+
+// The line and the road under it are one button.
+.goal {
+    display: block;
+    width: 100%;
+    border-top: 2px solid var(--line);
+    text-align: left;
+    transition: background-color var(--t-press);
+
+    @include row-held;
+
+    &:focus-visible {
+        outline-offset: -4px;
+    }
+}
+
+.line {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.level,
+.line {
+    padding: 12px 14px;
 
     b {
         font-size: 1.0625rem;
@@ -101,10 +126,6 @@
         flex: none;
         width: 20px;
         color: var(--dim);
-    }
-
-    & + & {
-        margin-top: 0;
     }
 }
 

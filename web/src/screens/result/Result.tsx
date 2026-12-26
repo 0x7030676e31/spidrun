@@ -1,10 +1,19 @@
-import type { Activity, Chest, Overview, PiDigits, Plans, Quest } from "@spidrun/core";
-import { createSignal, Show, useContext } from "solid-js";
+import {
+    type Activity,
+    type Chest,
+    type Overview,
+    type PiDigits,
+    type Plans,
+    type Prefs,
+    type Quest,
+    setGoal,
+} from "@spidrun/core";
+import { createSignal, Show } from "solid-js";
 
 import type { Outcome } from "../../account/account";
-import { count } from "../../lib/format";
 import { goAway } from "../../lib/motion";
-import { Rho, Wearing } from "../../ui/Rho";
+import { Rho } from "../../ui/Rho";
+import { WalkPage } from "../journey/WalkPage";
 import { type Action, NEXT, type ResultPage, type ResultProps } from "./endings";
 import { LearnedPage } from "./LearnedPage";
 import { LevelPage } from "./LevelPage";
@@ -26,6 +35,8 @@ interface Props {
     pi: PiDigits;
     /** As it is by now; `outcome` stays as it was when the session ended. */
     overview: Overview;
+    prefs: Prefs;
+    onPrefer: (change: Partial<Prefs>) => void;
     onClaim: (quest: Quest) => void;
     onChests: (chests: readonly Chest[]) => void;
     /** A chest is being opened in front of it. */
@@ -40,7 +51,6 @@ interface Props {
 export function Result(props: Props) {
     const { outcome, pages, plans } = props;
     const [at, setAt] = createSignal(0);
-    const wearing = useContext(Wearing);
     let holder!: HTMLDivElement;
     let isGoing = false;
 
@@ -120,15 +130,14 @@ export function Result(props: Props) {
                             );
                         case "goal":
                             return (
-                                <Page
+                                <WalkPage
                                     {...own}
-                                    plain
-                                    words={{
-                                        title: `${count(page.at)} digits!`,
-                                        text: "You reached your goal.",
-                                        actions: own.actions,
-                                    }}
-                                    art={<Rho mood="cheer" worn={{ ...wearing(), paw: "flag" }} />}
+                                    from={page.from}
+                                    to={page.to}
+                                    goal={page.at}
+                                    reached={props.prefs.flags}
+                                    plans={plans}
+                                    onGoal={(goal) => props.onPrefer(setGoal(props.prefs, goal, page.to))}
                                 />
                             );
                         case "level":

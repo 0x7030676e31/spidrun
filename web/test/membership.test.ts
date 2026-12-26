@@ -84,7 +84,7 @@ describe("signing in", () => {
         expect([...(people.get("ada")?.runs.keys() ?? [])]).toEqual(["a"]);
         expect(people.get("ada")?.settings).toMatchObject({
             plans: { value: packPlans({ 1: [[50, 50]] }) },
-            prefs: { value: packPrefs({ goal: 400, color: "lime", worn: FIRST_WORN }) },
+            prefs: { value: packPrefs({ goal: 400, flags: [], color: "lime", worn: FIRST_WORN }) },
         });
         expect(sync?.state()).toBe("saved");
         expect(await openStore(names.guest).load()).toEqual({

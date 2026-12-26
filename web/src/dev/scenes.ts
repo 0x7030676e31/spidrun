@@ -47,6 +47,8 @@ export interface Scene {
     account?: PretendAccount;
     /** The player's own goal, in digits. */
     goal?: number;
+    /** Goals reached before it. */
+    flags?: readonly number[];
     /** What was picked to wear, if it is the player's. */
     worn?: Partial<Worn>;
     /** The look their last shared picture had. */
@@ -67,7 +69,7 @@ export interface Scene {
     input?: Input;
     /** One page of a result on its own, with made-up numbers. */
     page?:
-        | { kind: "goal"; at: number }
+        | { kind: "goal"; at: number; from: number; to: number }
         | { kind: "level"; xp: readonly [before: number, after: number] }
         | { kind: "streak"; days: number; frozen?: number[] };
     /** A link that opens the app. */
@@ -347,6 +349,13 @@ export const SCENES: Record<string, readonly Scene[]> = {
     ],
     Profile: [
         { name: "Profile", player: "month", place: "profile", goal: 2500 },
+        { name: "The way to your goal", player: "climber", place: "goal", goal: 2500, flags: [100, 500] },
+        { name: "The way, goal reached", player: "climber", place: "goal", goal: 1600, flags: [100, 500] },
+        { name: "The way, first week", player: "week", place: "goal", goal: 500, flags: [100] },
+        { name: "The way, no run yet", player: "first", place: "goal" },
+        { name: "The way, all recited", player: "kept", place: "goal", goal: 2000 },
+        { name: "The way, all 100,000", player: "all", place: "goal", goal: 100_000, flags: [1000] },
+        { name: "The way, a year", player: "streak", place: "goal", goal: 1500, flags: [100, 750, 1000] },
         { name: "Profile, goal reached", player: "month", place: "profile", goal: 100 },
         { name: "Profile, first week", player: "week", place: "profile" },
         { name: "Profile, no run yet", player: "first", place: "profile" },
@@ -469,7 +478,20 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Level 20", player: "month", page: towards(20, 400) },
         { name: "Level 100", player: "month", page: towards(100, 900) },
         { name: "Level 1,000", player: "month", page: towards(1000, 900) },
-        { name: "Your goal, just reached", player: "month", page: { kind: "goal", at: 1600 } },
+        {
+            name: "Your goal, just reached",
+            player: "climber",
+            goal: 1600,
+            flags: [100, 500],
+            page: { kind: "goal", at: 1600, from: 1390, to: 1612 },
+        },
+        {
+            name: "Your goal, a step closer",
+            player: "climber",
+            goal: 2500,
+            flags: [100, 500],
+            page: { kind: "goal", at: 2500, from: 1390, to: 1612 },
+        },
         { name: "Seven levels", player: "month", page: towards(4, 4200) },
         { name: "Past level 100", player: "month", page: towards(97, 38_000) },
         { name: "Thirty levels", player: "month", page: towards(4, 40_000) },
@@ -532,6 +554,13 @@ export const SCENES: Record<string, readonly Scene[]> = {
     "Runs from digit 1": [
         { name: "Show what you know", player: "new", activity: { mode: "place" }, typing: { to: 95 } },
         { name: "Ranked", player: "week", activity: { mode: "ranked" }, typing: { to: 20 } },
+        {
+            name: "Ranked, about to pass your best",
+            player: "week",
+            goal: 200,
+            activity: { mode: "ranked" },
+            typing: { to: 146 },
+        },
         {
             name: "New best",
             player: "week",

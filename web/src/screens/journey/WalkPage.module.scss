@@ -1,0 +1,37 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    @include result-shell;
+}
+
+.middle {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 28px;
+    min-height: 0;
+    text-align: center;
+
+    h1 {
+        @include result-title;
+        text-wrap: balance;
+    }
+
+    p {
+        @include result-text;
+    }
+}
+
+.way {
+    overflow: clip;
+}
+
+.words {
+    padding: 0 var(--s5);
+
+    // Its room is there from the start.
+    &:not([data-there]) {
+        visibility: hidden;
+    }
+}

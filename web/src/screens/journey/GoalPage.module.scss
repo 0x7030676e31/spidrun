@@ -1,0 +1,52 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.middle {
+    display: grid;
+    flex: 1 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 24px;
+    width: 100%;
+    max-width: calc(var(--page-width) + 32px);
+    margin: 0 auto;
+    padding: var(--s4) 0;
+}
+
+.road {
+    overflow: clip;
+
+    @media (min-width: 700px) {
+        border-radius: var(--r-card);
+    }
+}
+
+.words {
+    padding: 0 var(--s5);
+    text-align: center;
+
+    h1 {
+        @include result-title;
+        text-wrap: balance;
+    }
+
+    p {
+        @include result-text;
+    }
+}
+
+.foot {
+    display: grid;
+    gap: var(--s2);
+    width: 100%;
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: 0 var(--s4) var(--s4);
+}

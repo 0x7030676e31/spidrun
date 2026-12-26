@@ -251,6 +251,14 @@ export const PLAYERS = {
         mercy: [88, 141, 64, 268, 120],
         slipped: [288, 1213, 642],
     }),
+    climber: player("Went further again and again", {
+        learned: 17,
+        sections: 3,
+        ranked: [
+            22, 41, 40, 73, 66, 118, 130, 180, 172, 260, 390, 388, 530, 700, 690, 930, 1180, 1310, 1390, 1240,
+        ],
+        today: 1612,
+    }),
     played: player("A month in, played today", {
         learned: 17,
         sections: 3,

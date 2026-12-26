@@ -168,7 +168,7 @@ describe("what the cloud has", () => {
         await store.changePlans((all) => ({ ...all, plans: { 1: [[50, 50]] } }));
         await store.changePrefs(() => ({
             ...NO_PREFS,
-            prefs: { goal: 90, color: "rose", worn: FIRST_WORN },
+            prefs: { goal: 90, flags: [], color: "rose", worn: FIRST_WORN },
         }));
         const guest = {
             runs: [run("guest")],
@@ -176,7 +176,7 @@ describe("what the cloud has", () => {
             plans: { ...NO_PLANS, plans: { 1: [[100]], 2: [[100]] } },
             prefs: {
                 ...NO_PREFS,
-                prefs: { goal: 300, color: "lime" as const, worn: FIRST_WORN },
+                prefs: { goal: 300, flags: [], color: "lime" as const, worn: FIRST_WORN },
             },
             entries: [entry("a", 1), entry("b", 2)],
             openings: [],
@@ -187,7 +187,7 @@ describe("what the cloud has", () => {
         const saved = await store.load();
         expect(saved.runs.map((r) => r.id)).toEqual(["guest", "home"]);
         expect(saved.plans.plans).toEqual({ 1: [[50, 50]], 2: [[100]] });
-        expect(saved.prefs.prefs).toEqual({ goal: 300, color: "rose", worn: FIRST_WORN });
+        expect(saved.prefs.prefs).toEqual({ goal: 300, flags: [], color: "rose", worn: FIRST_WORN });
         expect((await store.unsent()).map((r) => r.id)).toEqual(["guest"]);
         expect(saved.entries).toEqual([entry("a", 5), entry("b", 2)]);
         expect(await store.unsentEntries()).toEqual([entry("b", 2)]);

@@ -28,6 +28,7 @@ test("the portrait opens the profile, and the goal picked there is kept and show
     await page.getByRole("button", { name: /^Profile/ }).click();
     await page.getByText("88 to go").waitFor();
     expect(await page.locator('nav [aria-current="page"]').count()).toBe(0);
+    await page.getByRole("button", { name: /^Goal 100/ }).click();
     await button(page, "Change your goal").click();
     await page.getByText("Type how many digits you want to recite.").waitFor();
     await page.keyboard.type("7");
@@ -53,15 +54,19 @@ test("the portrait opens the profile, and the goal picked there is kept and show
     expect(errors).toEqual([]);
 });
 
-test("the run that reaches the goal ends with a page for it, once", async () => {
+test("the run that reaches the goal ends at its flag, where the next one can be set", async () => {
     const { page, errors } = await openApp(site, context);
     await goHome(page);
     await page.getByRole("button", { name: /^Profile/ }).click();
+    await page.getByRole("button", { name: /^Goal 100/ }).click();
     await button(page, "Change your goal").click();
     await page.getByText("Type how many digits you want to recite.").waitFor();
     await page.keyboard.type("5");
     await page.keyboard.press("Enter");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
     await page.getByText("5 to go").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /^Goal 5/ }).waitFor();
     await page.keyboard.press("Escape");
 
     await toRanked(page);
@@ -71,7 +76,9 @@ test("the run that reaches the goal ends with a page for it, once", async () => 
     await type(page, 1, 8);
     await endRun(page);
     await nextPage(page);
-    await page.getByRole("heading", { name: "5 digits!" }).waitFor();
+    await page.getByRole("heading", { name: "You reached your goal!" }).waitFor();
+    await button(page, "Next goal: 100").click();
+    await page.getByRole("heading", { name: "92 to your goal" }).waitFor();
     expect(errors).toEqual([]);
 });
 
@@ -83,7 +90,7 @@ test("the level road goes back to the profile, one screen at a time", async () =
     await page.getByRole("heading", { name: "Level 1" }).waitFor();
     await page.getByText("400 XP to go").waitFor();
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Change your goal" }).waitFor();
+    await page.getByRole("button", { name: /^Goal/ }).waitFor();
     await page.keyboard.press("Escape");
     await button(page, "Today").and(page.locator('[aria-current="page"]')).waitFor();
     expect(errors).toEqual([]);

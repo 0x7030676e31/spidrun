@@ -35,6 +35,8 @@ export interface Action {
     activity?: Activity;
     /** Opens a picture of this to send. */
     shares?: Shareable;
+    /** Does this and stays on the page. */
+    does?: () => void;
 }
 
 export interface ResultProps {
@@ -90,7 +92,7 @@ export type Ending =
 export type ResultPage =
     | Exclude<Ending, { kind: "back" }>
     | { kind: "reached"; steps: readonly Reached[] }
-    | { kind: "goal"; at: number }
+    | { kind: "goal"; at: number; from: number; to: number }
     | { kind: "level" }
     | { kind: "raises"; raises: readonly Raise[] }
     | { kind: "streak" }
@@ -522,8 +524,9 @@ function hasNewQuest({ before, after }: Outcome): boolean {
  */
 export function pagesOf(outcome: Outcome, ending: Ending, aim: number | null): ResultPage[] {
     const { before, after } = outcome;
-    const isThere = aim !== null && before.best.ranked < aim && after.best.ranked >= aim;
-    const goal: ResultPage[] = isThere ? [{ kind: "goal", at: aim }] : [];
+    const [from, to] = [before.best.ranked, after.best.ranked];
+    const goal: ResultPage[] =
+        aim !== null && from < aim && to > from ? [{ kind: "goal", at: aim, from, to }] : [];
     const steps = reachedIn(before.achievements, after.achievements);
     const reached: ResultPage[] = steps.length > 0 ? [{ kind: "reached", steps }] : [];
     const isUp = after.level.level > before.level.level;

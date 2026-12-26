@@ -80,7 +80,7 @@ test("the color and the theme change at once and are kept", async () => {
     await toSettings(page);
     expect(await page.getByRole("radio", { name: "Grape" }).getAttribute("aria-checked")).toBe("true");
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Change your goal" }).waitFor();
+    await page.getByRole("button", { name: /^Goal/ }).waitFor();
     expect(errors).toEqual([]);
 });
 

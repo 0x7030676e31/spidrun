@@ -667,6 +667,8 @@ export function App(props: AppProps) {
                                     plans={account.plans()}
                                     pi={props.pi}
                                     overview={account.overview()}
+                                    prefs={account.prefs()}
+                                    onPrefer={account.prefer}
                                     onClaim={(quest) => void claim(quest)}
                                     onChests={setChests}
                                     opening={chests() !== null}

@@ -65,6 +65,8 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
                             plans={account.plans()}
                             pi={props.pi}
                             overview={me}
+                            prefs={account.prefs()}
+                            onPrefer={account.prefer}
                             onClaim={nothing}
                             onChests={nothing}
                             opening={false}

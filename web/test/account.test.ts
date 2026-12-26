@@ -615,10 +615,11 @@ describe("the player's own goal and color", () => {
         await account.prefer({ goal: 700 });
         await account.prefer({ color: "rose" });
 
-        expect(account.prefs()).toEqual({ goal: 700, color: "rose", worn: FIRST_WORN });
+        expect(account.prefs()).toEqual({ goal: 700, flags: [], color: "rose", worn: FIRST_WORN });
         expect(live.told).toHaveLength(2);
         expect((await open(store)).prefs()).toEqual({
             goal: 700,
+            flags: [],
             color: "rose",
             worn: FIRST_WORN,
         });

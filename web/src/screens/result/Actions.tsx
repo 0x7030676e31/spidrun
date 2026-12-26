@@ -26,9 +26,11 @@ export function Actions(props: ActionsProps) {
     const [sharing, setSharing] = createSignal(false);
     const shares = () => props.actions.find((action) => action.shares)?.shares;
 
-    const press = ({ activity, shares: isShared }: Action): void => {
+    const press = ({ activity, shares: isShared, does }: Action): void => {
         if (isShared) {
             setSharing(true);
+        } else if (does) {
+            does();
         } else if (activity) {
             props.onStart(activity);
         } else {

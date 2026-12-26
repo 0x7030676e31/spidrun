@@ -135,6 +135,7 @@ describe("the overview", () => {
             recall: { chunks: [], weak: [], reviews: 0, reviewed: null, kept: 0 },
             fresh: true,
             best: { ranked: 0, mercy: 0 },
+            stops: [],
             recent: { ranked: [], mercy: [] },
             today: {
                 day: "2026-12-22",

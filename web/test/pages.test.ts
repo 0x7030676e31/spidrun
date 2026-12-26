@@ -91,8 +91,9 @@ describe("the pages of a result", () => {
         expect(kinds({ xp: [0, 400] }, TALLY)).toEqual(["tally", "level"]);
     });
 
-    test("the run that reaches the goal says so, and none after it", () => {
-        expect(kinds({ best: [80, 99] }, TALLY, 100)).toEqual(["tally"]);
+    test("every new best on the way to the goal walks on, and none after it", () => {
+        expect(kinds({ best: [80, 80] }, TALLY, 100)).toEqual(["tally"]);
+        expect(kinds({ best: [80, 99] }, TALLY, 100)).toEqual(["tally", "goal"]);
         expect(kinds({ best: [80, 100] }, TALLY, 100)).toEqual(["tally", "goal"]);
         expect(kinds({ best: [100, 140] }, TALLY, 100)).toEqual(["tally"]);
     });

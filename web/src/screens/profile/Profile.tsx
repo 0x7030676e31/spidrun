@@ -40,12 +40,12 @@ interface ProfileProps {
     /** What to tell about the copy in the account. Null when all is well. */
     sync: SyncWords | null;
     canSignIn: boolean;
-    onPrefer: (change: Partial<Prefs>) => void;
     /** Goes to a chunk on the path. */
     onVisit: (chunk: number) => void;
     onOpen: (
         place:
             | "levels"
+            | "goal"
             | "achievements"
             | "inventory"
             | "wardrobe"
@@ -124,9 +124,10 @@ export function Profile(props: ProfileProps) {
                     <NextIcon />
                 </button>
                 <GoalRow
+                    overview={props.overview}
                     prefs={props.prefs}
-                    best={props.overview.best.ranked}
-                    onPick={(goal) => props.onPrefer({ goal })}
+                    learned={learned()}
+                    onOpen={() => props.onOpen("goal")}
                 />
             </section>
             <Medals medals={props.overview.medals} pi={props.pi} onVisit={props.onVisit} />
