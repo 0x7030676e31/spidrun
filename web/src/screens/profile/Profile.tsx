@@ -16,7 +16,7 @@ import { outside } from "../../outside/plugin";
 import { type Person, PROVIDERS } from "../../sync/identity";
 import { Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
-import { AwardIcon, GearIcon, GiftIcon, NextIcon, PersonIcon, WidgetsIcon } from "../../ui/icons";
+import { AwardIcon, GearIcon, GiftIcon, NextIcon, PersonIcon, ShirtIcon, WidgetsIcon } from "../../ui/icons";
 import { onEscape } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import { Tile } from "../../ui/Tile";
@@ -102,11 +102,15 @@ export function Profile(props: ProfileProps) {
                         <GearIcon />
                     </button>
                 </div>
-                <button type="button" class={styles.stage} onClick={() => props.onOpen("wardrobe")}>
+                <button
+                    type="button"
+                    class={styles.stage}
+                    aria-label="Wardrobe and shop"
+                    onClick={() => props.onOpen("wardrobe")}
+                >
                     <Rho mood="happy" />
                     <span>
-                        Wardrobe and shop
-                        <NextIcon />
+                        <ShirtIcon />
                     </span>
                 </button>
                 <h1 data-long={name().length > SHORT || undefined}>{name()}</h1>

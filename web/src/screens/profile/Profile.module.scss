@@ -62,11 +62,9 @@
     }
 }
 
-// All of it opens the wardrobe, and the words under him say so.
+// All of it opens the wardrobe, and the shirt at his side says so.
 .stage {
-    display: grid;
-    justify-items: center;
-    max-width: calc(100% - 16px);
+    position: relative;
     margin-top: 20px;
     transition: transform var(--t-press) var(--ease);
 
@@ -75,27 +73,25 @@
     }
 
     > svg {
+        display: block;
         width: 148px;
     }
 
     span {
-        display: flex;
-        align-items: center;
-        gap: 2px;
-        min-height: 34px;
-        margin-top: -2px;
-        padding: 2px 8px 2px 14px;
-        border-radius: 17px;
+        position: absolute;
+        right: -6px;
+        bottom: 6px;
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border: 3px solid var(--plate);
+        border-radius: 50%;
         background: var(--key);
-        font-size: 0.9375rem;
-        font-weight: 900;
-        white-space: nowrap;
     }
 
     :where(span) svg {
-        flex: none;
-        width: 17px;
-        color: var(--dim);
+        width: 20px;
     }
 }
 
