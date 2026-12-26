@@ -26,11 +26,20 @@ describe("the beat of a row of levels", () => {
         }
     });
 
+    it("stops at a tenth and longer at a hundredth, and gives both their whole moment", () => {
+        const beats = row(94, 12);
+        const [tenth, hundredth] = [row(5, 12)[4], beats[5]];
+
+        expect(tenth).toMatchObject({ hold: 1000, isBrief: false });
+        expect(hundredth).toMatchObject({ hold: 1600, isBrief: false });
+        expect(beats[4]).toMatchObject({ hold: 0, isBrief: true });
+    });
+
     it.each([
         [3, 3200],
         [7, 6000],
-        [30, 8500],
-        [99, 8500],
+        [30, 10_500],
+        [99, 12_000],
     ])("is over in time with %i levels", (many, most) => {
         expect(length(row(1, many))).toBeLessThan(most);
     });
