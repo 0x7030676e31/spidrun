@@ -24,6 +24,11 @@
     inset: 0;
     overflow: clip;
     pointer-events: none;
+
+    // With cards on the page, or it would only be seen between them.
+    &[data-over] {
+        z-index: 2;
+    }
 }
 
 .around {
@@ -104,7 +109,8 @@
         opacity: 0;
     }
 
-    &::before {
+    // In a card the light is the card's own.
+    [data-many="1"] &::before {
         inset: -34%;
         background: radial-gradient(
             circle,
@@ -112,10 +118,10 @@
             transparent 66%
         );
         transition: opacity 700ms ease-out;
+    }
 
-        [data-new] > & {
-            opacity: 0.8;
-        }
+    [data-many="1"] [data-new] > &::before {
+        opacity: 0.8;
     }
 
     i {
@@ -127,9 +133,13 @@
     }
 }
 
-.old {
+// Over the cards of all of them: what flies off one is never behind the next.
+.old,
+.now {
     z-index: 1;
+}
 
+.old {
     [data-new] > & {
         opacity: 0.6;
     }
@@ -147,8 +157,11 @@
 .list {
     --now: 64px;
     --old: 42px;
-    // As wide as the page, or the light around the medals would end at an edge nobody can see.
-    --side: max(calc(var(--s4) + 6px), calc((100% - 380px) / 2));
+    // As wide as the page, or what flies off the medals would end at an edge nobody can see.
+    --side: max(var(--s4), calc((100% - 400px) / 2));
+
+    display: grid;
+    gap: 10px;
 
     width: calc(100% + 2 * var(--s4));
     margin: -4px calc(-1 * var(--s4)) 0;
@@ -157,35 +170,60 @@
     list-style: none;
     mask: linear-gradient(transparent, #000 14px calc(100% - 18px), transparent);
 
+    // Each has a card of its own, and its light stays in there.
     li {
         position: relative;
         display: grid;
         grid-template-columns: minmax(0, 1fr) var(--old) 20px var(--now);
         align-items: center;
         gap: 10px;
-        padding: 12px 6px;
+        padding: 12px 14px 12px 16px;
+        border: 2px solid var(--line);
+        border-radius: var(--r-card);
+        background: var(--plate);
+        transition: border-color 420ms ease-out;
     }
 
-    li + li {
-        border-top: 2px solid var(--line);
+    [data-new] {
+        border-color: color-mix(in srgb, var(--metal) 52%, var(--line));
     }
 
-    // The light of the new medal falls on its row, and is gone before it reaches an edge.
+    // The light that stays, and the one that flashes over all of the card.
+    li::before,
     li::after {
         content: "";
         position: absolute;
-        inset: -22px -30px -22px 20%;
-        background: radial-gradient(
-            closest-side,
-            color-mix(in srgb, var(--metal) 38%, transparent),
-            transparent
-        );
+        inset: 0;
+        border-radius: calc(var(--r-card) - 2px);
         opacity: 0;
         pointer-events: none;
     }
 
+    li::before {
+        background: radial-gradient(
+            circle at calc(100% - 14px - var(--now) / 2) 50%,
+            color-mix(in srgb, var(--metal) 46%, transparent),
+            color-mix(in srgb, var(--metal) 12%, transparent) calc(var(--now) * 1.1),
+            transparent calc(var(--now) * 2.8)
+        );
+        transition: opacity 600ms ease-out;
+    }
+
+    [data-new]::before {
+        opacity: 1;
+    }
+
+    li::after {
+        background: color-mix(in srgb, var(--metal) 32%, transparent);
+    }
+
+    .words {
+        position: relative;
+    }
+
     // The arrow.
     li > svg {
+        position: relative;
         width: 20px;
         color: var(--dim);
         opacity: 0;
@@ -202,7 +240,7 @@
         --old: 32px;
 
         li {
-            padding-block: 6px;
+            padding-block: 5px;
         }
     }
 
@@ -216,11 +254,14 @@
         overflow: visible;
         mask: none;
 
+        li::before,
         li::after {
             display: none;
         }
 
         li {
+            border: 0;
+            background: none;
             // The new one in the middle of the page.
             grid-template-columns: var(--old) 20px var(--now) 20px var(--old);
             justify-content: center;
@@ -249,7 +290,7 @@
         margin-top: 0;
 
         li {
-            padding-block: 6px;
+            padding-block: 5px;
         }
 
         &[data-many="1"] {
@@ -261,6 +302,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+        li,
+        li::before,
         li > svg {
             transition: none;
         }

@@ -23,6 +23,8 @@ const ROW = 60;
 const ROUND = 1700;
 const STEP = 260;
 const ASIDE = 380;
+/** How large the ring of a new medal gets in a card. It is gone before it reaches the edge. */
+const IN_CARD = 1.2;
 /** How far down the list the one that changes is kept, as a share of what can be seen of it. */
 const EYE = 0.55;
 
@@ -94,7 +96,7 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[]; pi: 
             [
                 { transform: "scale(0.5)", opacity: 0 },
                 { transform: "scale(0.9)", opacity: 1, offset: 0.25 },
-                { transform: "scale(1.9)", opacity: 0 },
+                { transform: `scale(${raises.length > 1 ? IN_CARD : 1.9})`, opacity: 0 },
             ],
             { duration: 700, delay: 130, easing: "ease-out" },
         );
@@ -213,7 +215,7 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[]; pi: 
             onClick={() => show.hurry()}
         >
             <div class={styles.wash} />
-            <div class={styles.sky} aria-hidden="true">
+            <div class={styles.sky} data-over={raises.length > 1 || undefined} aria-hidden="true">
                 <div ref={around} class={styles.around} />
             </div>
             <ShareButton corner="right" ready={ready()} what={{ kind: "raises", raises }} />
