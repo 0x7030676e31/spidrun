@@ -64,9 +64,8 @@ export function Achievements(props: AchievementsProps) {
                             </div>
                             <ul class={styles.list}>
                                 <Index each={props.achievements.filter((one) => one.group === group.id)}>
-                                    {(one, i) => (
+                                    {(one) => (
                                         <AchievementRow
-                                            index={i}
                                             achievement={one()}
                                             onClaim={() => void collect([one()])}
                                         />

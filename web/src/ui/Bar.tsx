@@ -15,15 +15,8 @@ const OPEN = 380;
 const THERE = 0.65;
 /** Their page can be seen by then. */
 const OPEN_AFTER = 80;
-/** Bars of one list begin so much after each other, in ms. */
-const NEXT_BAR = 120;
-/** The ones further down a list begin with this one. */
-const LAST_BAR = 6;
 /** One that measures something new lets go of the old in this time, in ms. */
 const LET_GO = 160;
-
-/** When the bar at `index` of a list begins to fill, for `delay`. */
-export const barDelay = (index: number): number => NEXT_BAR * Math.min(index, LAST_BAR);
 
 interface BarProps {
     /** How far it is, from 0 to 1. */
@@ -40,7 +33,7 @@ interface BarProps {
     pace?: "quick" | "frame";
     /** Already there when its page comes in, for a page that fills it later. Any other grows the last bit once. */
     still?: boolean;
-    /** How much later than its page's first bar it fills the first time, in ms. */
+    /** How much later than the other bars of its page it fills the first time, in ms. */
     delay?: number;
     /** A light runs along it once, when this becomes true. */
     shines?: boolean;

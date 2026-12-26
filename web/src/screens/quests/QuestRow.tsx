@@ -9,7 +9,7 @@ import { QUEST_LOOK, questName, questPlace } from "../../lib/questLook";
 import { payOf } from "../../lib/questWords";
 import { smooth } from "../../lib/timeline";
 import { whenChanged } from "../../lib/whenChanged";
-import { BAR, Bar, barDelay } from "../../ui/Bar";
+import { BAR, Bar } from "../../ui/Bar";
 import { burst } from "../../ui/burst";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon, TickIcon } from "../../ui/icons";
@@ -26,8 +26,6 @@ interface QuestRowProps {
     onOpen?: (quest: Quest) => void;
     /** Its bar is there from the start, for a page that fills it later. */
     still?: boolean;
-    /** Where it is in the list. */
-    index?: number;
 }
 
 export const QuestIcon = (props: { quest: Pick<Quest, "kind"> }) => (
@@ -54,7 +52,7 @@ const QuestGift = (props: { quest: Quest }) => (
 );
 
 /** How far it is. */
-export function QuestBar(props: { quest: Quest; still?: boolean; index?: number; shines?: boolean }) {
+export function QuestBar(props: { quest: Quest; still?: boolean; shines?: boolean }) {
     const now = counting(() => props.quest.now, BAR, smooth);
     const place = () =>
         questPlace(props.quest.kind === "speed" ? props.quest : { ...props.quest, now: now() });
@@ -67,7 +65,6 @@ export function QuestBar(props: { quest: Quest; still?: boolean; index?: number;
                 of={props.quest.kind}
                 color="var(--quest)"
                 still={props.still}
-                delay={barDelay(props.index ?? 0)}
                 shines={props.shines}
                 class={styles.bar}
             />
@@ -136,12 +133,7 @@ export function QuestRow(props: QuestRowProps) {
                     <div>
                         <QuestIcon quest={quest()} />
                         <b class={styles.name}>{questName(quest())}</b>
-                        <QuestBar
-                            quest={quest()}
-                            still={props.still}
-                            index={props.index}
-                            shines={isFresh()}
-                        />
+                        <QuestBar quest={quest()} still={props.still} shines={isFresh()} />
                         <Switch fallback={<QuestGift quest={quest()} />}>
                             <Match when={quest().claimed}>
                                 <span class={styles.tick} role="img" aria-label="Done">
@@ -167,7 +159,7 @@ export function QuestRow(props: QuestRowProps) {
                     <button type="button" onClick={() => onOpen()(quest())}>
                         <QuestIcon quest={quest()} />
                         <b class={styles.name}>{questName(quest())}</b>
-                        <QuestBar quest={quest()} index={props.index} />
+                        <QuestBar quest={quest()} />
                         <QuestGift quest={quest()} />
                     </button>
                 )}

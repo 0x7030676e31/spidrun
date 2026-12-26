@@ -48,7 +48,7 @@ export function GoalRow(props: GoalRowProps) {
                         Goal <span data-stat="goal">{count(aim().at)}</span>
                     </b>
                     <em>{aim().left > 0 ? `${count(aim().left)} to go` : "Reached!"}</em>
-                    <Bar share={aim().share} color="#ff5a6e" delay={60} />
+                    <Bar share={aim().share} color="#ff5a6e" />
                 </span>
                 <NextIcon />
             </button>

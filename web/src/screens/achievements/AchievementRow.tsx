@@ -13,7 +13,7 @@ import { comeIn } from "../../lib/motion";
 import { chestName, ITEM_NAMES } from "../../lib/rewardWords";
 import { TRACK_LOOK, trackTarget, trackValue } from "../../lib/trackLook";
 import { whenChanged } from "../../lib/whenChanged";
-import { Bar, barDelay } from "../../ui/Bar";
+import { Bar } from "../../ui/Bar";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon, NextIcon, TickIcon } from "../../ui/icons";
 import { Unfold } from "../../ui/Unfold";
@@ -51,12 +51,7 @@ function Pay(props: { steps: readonly Target[] }) {
 }
 
 /** One achievement. Its head is always as tall, also with something to claim, and opens to every step. */
-export function AchievementRow(props: {
-    achievement: Achievement;
-    /** Where it is in the list. */
-    index: number;
-    onClaim: () => void;
-}) {
+export function AchievementRow(props: { achievement: Achievement; onClaim: () => void }) {
     const [open, setOpen] = createSignal(false);
     const id = () => props.achievement.id;
     const look = () => TRACK_LOOK[id()];
@@ -114,7 +109,6 @@ export function AchievementRow(props: {
                     share={due().length > 0 ? 1 : stepShare(props.achievement)}
                     color="var(--track-color)"
                     of={(due().at(-1) ?? ahead() ?? props.achievement.steps.at(-1))?.at}
-                    delay={barDelay(props.index)}
                     class={styles.bar}
                 />
                 <Show
