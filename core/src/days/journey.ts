@@ -29,31 +29,32 @@ export function stopsOf(runs: readonly Run[]): Stop[] {
     return stops;
 }
 
-/** Up to each of these the next stop is so many digits further: the first ones are close, so there is always one near. */
+/**
+ * Up to each of these a stop comes every so many digits. A step is what a good day brings at that length, so it is small
+ * for as long as most people are.
+ */
 const STEPS: readonly (readonly [upTo: number, step: number])[] = [
-    [100, 25],
-    [500, 50],
-    [1000, 100],
-    [5000, 250],
-    [10_000, 500],
-    [50_000, 2500],
-    [100_000, 5000],
+    [200, 10],
+    [500, 25],
+    [1000, 50],
+    [5000, 100],
+    [10_000, 250],
+    [100_000, 1000],
 ];
-const FIRST_STOP = 10;
 
 /** The round numbers on the way to so many digits, that one included if it is round. */
 export function roundStops(upTo: number): number[] {
-    const stops = [FIRST_STOP];
+    const stops: number[] = [];
     let at = 0;
 
     for (const [end, step] of STEPS) {
-        while (at < end) {
+        while (at < end && at + step <= upTo) {
             at += step;
             stops.push(at);
         }
     }
 
-    return stops.filter((stop) => stop <= upTo);
+    return stops;
 }
 
 /** What is left of a round number has to be worth setting out for. */

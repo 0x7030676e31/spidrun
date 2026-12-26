@@ -19,10 +19,13 @@ export function onPageKey(handle: (event: KeyboardEvent) => void): void {
     });
 }
 
-/** Listens to the whole window's keys while a screen is up. Android's back button arrives here as Escape. */
-export function onKey(handle: (event: KeyboardEvent) => void): void {
+/**
+ * Listens to the whole window's keys while a screen is up. Android's back button arrives here as Escape. `isFirst` is for
+ * something open on a page, which has to hear of it before the page does.
+ */
+export function onKey(handle: (event: KeyboardEvent) => void, isFirst = false): void {
     onMount(() => {
-        window.addEventListener("keydown", handle);
-        onCleanup(() => window.removeEventListener("keydown", handle));
+        window.addEventListener("keydown", handle, isFirst);
+        onCleanup(() => window.removeEventListener("keydown", handle, isFirst));
     });
 }

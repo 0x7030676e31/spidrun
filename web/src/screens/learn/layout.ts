@@ -13,7 +13,7 @@ const UNITS = CHUNKS / CHECKPOINT_EVERY;
 const AHEAD = 2;
 
 /** How far each chunk leans from the middle. */
-const SWAY = [0, -46, -70, -46, 0, 46, 70, 46];
+export const SWAY = [0, -46, -70, -46, 0, 46, 70, 46];
 
 /** A stop on the path: a chunk, or the checkpoint after a unit. */
 export type Stop = { chunk: number } | { checkpoint: number };
@@ -43,11 +43,9 @@ export function stopX(stop: Stop): number {
 }
 
 /** Where Rho stands next to a stop, from the middle of the path: on the side with room. */
-export function besideX(stop: Stop): number {
-    const x = stopX(stop);
+export const besideX = (stop: Stop): number => beside(stopX(stop));
 
-    return x === 0 ? -116 : x < 0 ? 102 : -102;
-}
+export const beside = (x: number): number => (x === 0 ? -116 : x < 0 ? 102 : -102);
 
 export function standing(next: NextUp): Stop {
     return next.kind === "checkpoint" ? { checkpoint: next.index } : { chunk: next.chunk };

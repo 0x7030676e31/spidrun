@@ -52,11 +52,12 @@ describe("the days the best run went further", () => {
     });
 });
 
-test("there is always a round number near, and more of them at the start", () => {
+test("there is always a round number near, and the nearer the start the closer", () => {
     expect(roundStops(9)).toEqual([]);
-    expect(roundStops(160)).toEqual([10, 25, 50, 75, 100, 150]);
-    expect(roundStops(1500).slice(-4)).toEqual([900, 1000, 1250, 1500]);
-    expect(roundStops(5000)).toHaveLength(34);
+    expect(roundStops(35)).toEqual([10, 20, 30]);
+    expect(roundStops(250).slice(-3)).toEqual([200, 225, 250]);
+    expect(roundStops(600).slice(-3)).toEqual([500, 550, 600]);
+    expect(roundStops(300)).toHaveLength(24);
     expect(roundStops(100_000).at(-1)).toBe(100_000);
 });
 

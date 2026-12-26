@@ -35,11 +35,19 @@ interface BubbleProps {
     onEdit: (chunk: number) => void;
 }
 
-/** What a stop on the path offers, or what Rho says, right under it. */
-export function Bubble(props: BubbleProps) {
+interface BubbleBoxProps {
+    /** Where its corner points to, in px: from the top of the path, and from its middle. */
+    top: number;
+    x: number;
+    quiet: boolean;
+    going: boolean;
+    /** What the path scrolls in, to bring the whole bubble into view. */
+    scroll: HTMLElement;
+    children: JSX.Element;
+}
+
+export function BubbleBox(props: BubbleBoxProps) {
     let bubble!: HTMLDivElement;
-    const { about, at } = props;
-    const [top, x] = about === "rho" ? [stopTop(at) + 104, besideX(at)] : [stopTop(about) + 99, stopX(about)];
 
     onMount(() => {
         // From its place in the path, because it is still growing to its size.
@@ -56,12 +64,24 @@ export function Bubble(props: BubbleProps) {
         <div
             ref={bubble}
             class={styles.bubble}
-            style={{ top: `${top}px`, "--x": `${x}px` }}
+            style={{ top: `${props.top}px`, "--x": `${props.x}px` }}
             data-bubble=""
-            data-quiet={props.state === "locked" || undefined}
+            data-quiet={props.quiet || undefined}
             data-going={props.going || undefined}
             inert={props.going}
         >
+            {props.children}
+        </div>
+    );
+}
+
+/** What a stop on the path offers, or what Rho says, right under it. */
+export function Bubble(props: BubbleProps) {
+    const { about, at } = props;
+    const [top, x] = about === "rho" ? [stopTop(at) + 104, besideX(at)] : [stopTop(about) + 99, stopX(about)];
+
+    return (
+        <BubbleBox top={top} x={x} quiet={props.state === "locked"} going={props.going} scroll={props.scroll}>
             {about === "rho" ? (
                 <RhoSays {...props} />
             ) : "chunk" in about ? (
@@ -69,7 +89,7 @@ export function Bubble(props: BubbleProps) {
             ) : (
                 <AboutCheckpoint {...props} index={about.checkpoint} />
             )}
-        </div>
+        </BubbleBox>
     );
 }
 

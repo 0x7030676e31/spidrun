@@ -123,12 +123,7 @@ export function Profile(props: ProfileProps) {
                     </span>
                     <NextIcon />
                 </button>
-                <GoalRow
-                    overview={props.overview}
-                    prefs={props.prefs}
-                    learned={learned()}
-                    onOpen={() => props.onOpen("goal")}
-                />
+                <GoalRow overview={props.overview} prefs={props.prefs} onOpen={() => props.onOpen("goal")} />
             </section>
             <Medals medals={props.overview.medals} pi={props.pi} onVisit={props.onVisit} />
             <section class={rows.rows}>

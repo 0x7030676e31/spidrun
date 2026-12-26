@@ -44,7 +44,7 @@ import {
     unitTop,
 } from "./layout";
 import { appear, cheer, leap } from "./moves";
-import { CheckpointFace, ChunkFace, type Part, partsOf } from "./Node";
+import { ChunkFace, DiamondFace, type Part, partsOf } from "./Node";
 import { startSpecks } from "./specks";
 
 /** How far down the window the player's own stop is kept. */
@@ -436,7 +436,7 @@ function Unit(props: UnitProps) {
                                     lively
                                 />
                             ) : (
-                                <CheckpointFace index={stop.checkpoint} state={state()} />
+                                <DiamondFace label={`${count(stop.checkpoint + 1)}K`} state={state()} />
                             )}
                             <Show when={hasGoal()}>
                                 <span class={styles.flag}>

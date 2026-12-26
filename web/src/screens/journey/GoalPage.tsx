@@ -10,21 +10,17 @@ import {
     type Prefs,
     setGoal,
 } from "@spidrun/core";
-import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createMemo, createSignal, onMount, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
-import { part, play, smooth } from "../../lib/timeline";
 import { nextStep } from "../../lib/words";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../profile/PageHead";
-import { climbOf } from "./climb";
 import styles from "./GoalPage.module.scss";
+import { GoalPath } from "./GoalPath";
 import { GoalSheet } from "./GoalSheet";
-import { Road } from "./Road";
-
-/** The page opens with Rho so many stops further down, and he comes up from there. When and how long, in ms. */
-const [BELOW, WAIT, WALK] = [1.2, 360, 900];
+import { stepsTo } from "./steps";
 
 interface GoalPageProps {
     overview: Overview;
@@ -37,12 +33,10 @@ interface GoalPageProps {
     onBack: () => void;
 }
 
-/** The way to the player's goal, climbed from the bottom, and what takes them on. */
+/** The way to the player's goal, and what takes them on. */
 export function GoalPage(props: GoalPageProps) {
     let foot!: HTMLDivElement;
     const [asking, setAsking] = createSignal(false);
-    /** From 0 to 1, while the page opens. */
-    const [come, setCome] = createSignal(0);
     const best = () => props.overview.best.ranked;
     const learned = () => digitsLearned(props.overview.learning, props.plans);
     const aim = () => aimOf(props.prefs, best());
@@ -51,14 +45,9 @@ export function GoalPage(props: GoalPageProps) {
     /** Everything they know was in the best run, so only a lesson leads on. */
     const isSpent = () => best() > 0 && learned() <= best();
     const known = () => Math.min(learned(), aim().at) - best();
-    const climb = createMemo(() =>
-        climbOf({ stops: props.overview.stops, goal: aim().at, reached: props.prefs.flags }),
+    const steps = createMemo(() =>
+        stepsTo({ stops: props.overview.stops, goal: aim().at, reached: props.prefs.flags }),
     );
-    const pos = () => {
-        const to = climb().posOf(best());
-
-        return to - (1 - come()) * Math.min(BELOW, to);
-    };
     const next = () => nextGoal(best(), MOST_GOAL);
 
     const pick = (goal: number): void => {
@@ -69,15 +58,7 @@ export function GoalPage(props: GoalPageProps) {
     const learn = (): void =>
         props.onStart(nextStep(nextUp(props.overview.learning, props.plans), props.plans).activity);
 
-    onMount(() => {
-        comeIn(foot, 160, "translateY(14px)", 260);
-        const walk = play(
-            WAIT + WALK,
-            (ms) => setCome(smooth(part(ms, WAIT, WALK))),
-            () => {},
-        );
-        onCleanup(walk.stop);
-    });
+    onMount(() => comeIn(foot, 160, "translateY(14px)", 260));
 
     return (
         <main class={styles.page}>
@@ -104,15 +85,7 @@ export function GoalPage(props: GoalPageProps) {
                     </Show>
                 </p>
             </PageHead>
-            <Road
-                climb={climb()}
-                pos={pos()}
-                digits={best()}
-                learned={learned()}
-                today={props.overview.today.day}
-                mood={come() > 0 && come() < 1 ? "running" : isThere() ? "proud" : "happy"}
-                isOpen
-            />
+            <GoalPath steps={steps()} best={best()} learned={learned()} today={props.overview.today.day} />
             <Show when={!isAtEnd()}>
                 <div ref={foot} class={styles.foot}>
                     <Show

@@ -37,6 +37,13 @@ export function cheer(el: HTMLElement, delay: number): void {
 const READY = 220;
 const LAND = 320;
 
+/** When Rho leaves the ground, how long he is in the air, and when he stands again, for a leap that far. In ms. */
+export function leapTimes(far: number): { ready: number; air: number; all: number } {
+    const air = Math.min(980, 460 + far * 1.5);
+
+    return { ready: READY, air, all: READY + air + LAND };
+}
+
 /** Brings Rho here from `x`, `y` away: he crouches, leaps in an arc and lands. Longer ways take longer. */
 export function leap(el: HTMLElement, x: number, y: number): void {
     const body = el.firstElementChild;
@@ -46,9 +53,8 @@ export function leap(el: HTMLElement, x: number, y: number): void {
     }
 
     const far = Math.hypot(x, y);
-    const air = Math.min(980, 460 + far * 1.5);
+    const { air, all } = leapTimes(far);
     const high = Math.min(120, 38 + far * 0.22);
-    const all = READY + air + LAND;
     const at = (ms: number): number => ms / all;
     const arc = Array.from({ length: 21 }, (_, i): Keyframe => {
         const t = i / 20;

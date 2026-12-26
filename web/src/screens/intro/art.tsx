@@ -20,7 +20,7 @@ import { Bar } from "../../ui/Bar";
 import { Medal } from "../../ui/Medal";
 import { Wearing } from "../../ui/Rho";
 import { keyColors, oneKey } from "../../ui/shop/keyLooks";
-import { CheckpointFace, ChunkFace } from "../learn/Node";
+import { ChunkFace, DiamondFace } from "../learn/Node";
 import { Guide } from "../run/Guide";
 import { Hearts } from "../run/Hearts";
 import styles from "./art.module.scss";
@@ -251,7 +251,7 @@ export function Node(props: { chunk: number; learned?: boolean }) {
 export function Gate(props: { index: number }) {
     return (
         <span class={styles.node}>
-            <CheckpointFace index={props.index} state="now" />
+            <DiamondFace label={`${props.index + 1}K`} state="now" />
         </span>
     );
 }

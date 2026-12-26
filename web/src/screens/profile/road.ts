@@ -1,7 +1,5 @@
 import { type Level, xpToReach } from "@spidrun/core";
 
-import { type Bend, cut, draw, type Point } from "../../lib/bends";
-
 /** The road in px, climbed from the bottom, with a stop every ten levels. It ends at the second gate ahead. */
 export const WIDTH = 320;
 const LEFT = 66;
@@ -19,6 +17,10 @@ const TENTH = 10;
 const GATE = 100;
 /** The part of a bend between two gems that isn't under either, so nobody ever stands on one. */
 const CLEAR = { from: 0.36, length: 0.34 } as const;
+
+type Point = readonly [x: number, y: number];
+/** The four control points of a curve. */
+type Bend = readonly [Point, Point, Point, Point];
 
 export interface RoadStop {
     level: number;
@@ -40,6 +42,11 @@ export interface Road {
     here: { x: number; y: number; side: "left" | "right" };
 }
 
+const between = ([x1, y1]: Point, [x2, y2]: Point, share: number): Point => [
+    x1 + (x2 - x1) * share,
+    y1 + (y2 - y1) * share,
+];
+
 /** Leaves one stop and arrives at the next straight up. */
 function bendOf([x1, y1]: Point, [x2, y2]: Point): Bend {
     const middle = (y1 + y2) / 2;
@@ -51,6 +58,16 @@ function bendOf([x1, y1]: Point, [x2, y2]: Point): Bend {
         [x2, y2],
     ];
 }
+
+/** The first `share` of a bend. */
+function cut([a, b, c, d]: Bend, share: number): Bend {
+    const [ab, bc, cd] = [between(a, b, share), between(b, c, share), between(c, d, share)];
+    const [abc, bcd] = [between(ab, bc, share), between(bc, cd, share)];
+
+    return [a, ab, abc, between(abc, bcd, share)];
+}
+
+const draw = (bends: readonly Bend[]): string => bends.map(([a, b, c, d]) => `M${a}C${b} ${c} ${d}`).join("");
 
 export function roadOf({ level, into }: Level): Road {
     const gate = Math.floor(level / GATE) * GATE + GATE;

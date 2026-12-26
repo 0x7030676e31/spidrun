@@ -38,11 +38,12 @@ test("the portrait opens the profile, and the goal picked there is kept and show
     await page.getByRole("dialog").waitFor({ state: "detached" });
     await page.getByText("738 to go").waitFor();
 
-    // The way there has a stop at every round number, and one can look at its end and come back.
-    await page.getByRole("listitem").getByText("700", { exact: true }).waitFor();
-    await button(page, "Look at your goal").click();
-    await button(page, "Go to where you are").click();
-    await button(page, "Look at your goal").waitFor();
+    // The way there has a stop every few digits, and Back closes what one of them says before it leaves the page.
+    await page.getByRole("button", { name: "20 digits, next" }).click();
+    await page.getByText("8 more than your best run").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByText("8 more than your best run").waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "10 digits, reached" }).waitFor();
 
     await button(page, "Learn").click();
     await page.getByRole("button", { name: "Chunk 8, locked, your goal" }).waitFor();

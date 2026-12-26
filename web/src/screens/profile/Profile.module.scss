@@ -155,6 +155,22 @@
     min-width: 0;
 }
 
+// The stops of the path to the goal, smaller.
+.steps {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px 22px;
+    zoom: 0.64;
+
+    // The stops between these and the goal.
+    > i {
+        width: 54px;
+        height: 8px;
+        background: radial-gradient(circle, var(--lock) 4px, transparent 4.5px) 0 0 / 18px 8px;
+    }
+}
+
 .far {
     display: flex;
     flex: 1;

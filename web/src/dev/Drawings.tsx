@@ -2,7 +2,7 @@ import { FIRST_WORN, ITEMS, MEDALS, TIERS, type Worn } from "@spidrun/core";
 import { For, type JSX } from "solid-js";
 
 import { heatOf } from "../lib/heat";
-import { CheckpointFace, ChunkFace } from "../screens/learn/Node";
+import { ChunkFace, DiamondFace } from "../screens/learn/Node";
 import { GitHubMark, GoogleMark } from "../ui/brands";
 import { ChestArt } from "../ui/chestArt";
 import { Flag } from "../ui/Flag";
@@ -99,7 +99,7 @@ export function Drawings() {
                     {(state) => (
                         <>
                             <ChunkFace state={state} chunk={18} />
-                            <CheckpointFace state={state} index={1} />
+                            <DiamondFace state={state} label="2K" />
                         </>
                     )}
                 </For>

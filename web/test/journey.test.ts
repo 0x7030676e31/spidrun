@@ -1,91 +1,73 @@
 import { describe, expect, test } from "vitest";
 
-import { climbOf } from "../src/screens/journey/climb";
+import { doneOf, hereOf, labelOf, nearOf, shareOf, stepsTo } from "../src/screens/journey/steps";
 
-const stops = [22, 41, 130, 700, 1390, 1612].map((at, i) => ({ day: `2026-12-0${i + 1}`, at }));
-const climb = (over: Partial<Parameters<typeof climbOf>[0]> = {}) =>
-    climbOf({ stops, goal: 2500, reached: [100, 500], ...over });
+const stops = [22, 41, 130, 700].map((at, i) => ({ day: `2026-12-0${i + 1}`, at }));
+const steps = (goal: number, reached: number[] = []) => stepsTo({ stops, goal, reached });
+const ats = (goal: number, reached: number[] = []) => steps(goal, reached).map(({ at }) => at);
 
-describe("the road to the goal", () => {
-    test("climbs from round number to round number and ends at the goal", () => {
-        const { stations, goalAt, height, open } = climb();
-        const ys = stations.map(({ y }) => y);
-
-        expect(ys).toEqual([...ys].sort((a, b) => b - a));
-        expect(ys[0]).toBeLessThan(height);
-        expect(stations.at(-1)).toMatchObject({ at: 2500, flag: "goal" });
-        expect(goalAt).toBe(stations.length - 1);
-        expect(open).toBe("");
+describe("the path to the goal", () => {
+    test("goes from round number to round number and ends at the goal", () => {
+        expect(ats(100)).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+        expect(ats(222).slice(-3)).toEqual([190, 200, 222]);
+        expect(ats(7)).toEqual([7]);
     });
 
-    test("a goal of 5,000 has a stop near everyone", () => {
-        const ats = climb({ goal: 5000 }).stations.map(({ at }) => at);
+    test("has flags at the goal and at each goal reached before it, round or not", () => {
+        const flags = steps(300, [100, 145, 900]).flatMap(({ at, flag }) => (flag ? [[at, flag]] : []));
 
-        expect(ats.length).toBeGreaterThan(30);
-        expect(Math.max(...ats.slice(1).map((at, i) => at - (ats[i] ?? 0)))).toBe(250);
-    });
-
-    test("a goal that isn't round has a stop of its own", () => {
-        expect(
-            climb({ goal: 2222 })
-                .stations.slice(-2)
-                .map(({ at }) => at),
-        ).toEqual([2000, 2222]);
-    });
-
-    test("more digits are always further up, and never on a stop", () => {
-        const { posOf, placeOf } = climb();
-        const poses = [0, 5, 10, 130, 700, 1390, 1612, 2499].map(posOf);
-
-        expect(poses).toEqual([...poses].sort((a, b) => a - b));
-        expect(poses.every((pos) => pos % 1 > 0.29 && pos % 1 < 0.51)).toBe(true);
-        expect(placeOf(posOf(1612)).y).toBeLessThan(placeOf(posOf(1390)).y);
-    });
-
-    test("each day is said once, at the last stop passed on it", () => {
-        const said = climb().stations.flatMap(({ at, day }) => (day ? [[at, day]] : []));
-
-        expect(said).toEqual([
-            [10, "2026-12-01"],
-            [25, "2026-12-02"],
-            [100, "2026-12-03"],
-            [700, "2026-12-04"],
-            [1250, "2026-12-05"],
-            [1500, "2026-12-06"],
+        expect(flags).toEqual([
+            [100, "old"],
+            [145, "old"],
+            [300, "goal"],
         ]);
     });
 
-    test("behind a reached goal the road goes on, and its flag stays", () => {
-        const { stations, goalAt, open, posOf } = climb({ goal: 1600 });
+    test("many small goals don't put many stops between two round numbers", () => {
+        const reached = Array.from({ length: 80 }, (_, i) => 1001 + i);
 
-        expect(stations.at(-1)).toMatchObject({ at: 1600, flag: "goal" });
-        expect(stations.filter(({ flag }) => flag === "old").map(({ at }) => at)).toEqual([100, 500]);
-        expect(open).not.toBe("");
-        expect(posOf(1612)).toBeGreaterThan(goalAt);
+        expect(ats(1200, reached).slice(-4)).toEqual([1000, 1080, 1100, 1200]);
     });
 
-    test("many small goals don't make a forest of flags", () => {
-        const reached = Array.from({ length: 200 }, (_, i) => 1001 + i);
+    test("knows the day each number was passed first", () => {
+        const days = steps(800)
+            .filter(({ at }) => [20, 30, 40, 50, 130, 700, 750].includes(at))
+            .map(({ day }) => day?.slice(-2) ?? null);
 
-        expect(climb({ reached }).stations.filter(({ flag }) => flag === "old")).toHaveLength(1);
+        expect(days).toEqual(["01", "02", "02", "03", "03", "04", null]);
     });
 
-    test("at the last digit there is nowhere to go on to", () => {
-        const { open, posOf, goalAt, placeOf, stations } = climb({
-            stops: [{ day: "2026-12-01", at: 100_000 }],
-            goal: 100_000,
-        });
+    test("the goals and every so many stops are larger", () => {
+        const large = steps(2222, [250]).flatMap(({ at, isLarge }) => (isLarge ? [at] : []));
 
-        expect(open).toBe("");
-        expect(posOf(100_000)).toBe(goalAt);
-        expect(placeOf(goalAt).y).toBe(stations.at(-1)?.y);
+        expect(large).toEqual([100, 200, 250, 300, 400, 500, 1000, 2000, 2222]);
     });
 
-    test("without a run there is only the way to the goal", () => {
-        const { stations, posOf } = climb({ stops: [], goal: 100, reached: [] });
+    test("the player is at the first number they haven't reached, a part of the way there", () => {
+        const way = steps(500);
 
-        expect(stations.map(({ at }) => at)).toEqual([0, 10, 25, 50, 75, 100]);
-        expect(stations.every(({ day }) => day === null)).toBe(true);
-        expect(posOf(0)).toBeLessThan(1);
+        expect([0, 9, 10, 134, 500, 700].map((digits) => way[hereOf(way, digits)]?.at)).toEqual([
+            10, 10, 20, 140, 500, 500,
+        ]);
+        expect([0, 134, 130, 500, 700].map((digits) => shareOf(way, digits))).toEqual([0, 0.4, 0, 1, 1]);
+        expect([0, 134, 700].map((digits) => doneOf(way, digits))).toEqual([0, 13, way.length]);
+    });
+
+    test("a stop is named in as few letters as fit on it", () => {
+        expect([90, 1000, 1250, 100_000].map(labelOf)).toEqual(["90", "1K", "1,250", "100K"]);
+    });
+
+    test("the profile shows the stops around the player, the goal left out", () => {
+        const near = (goal: number, digits: number) => {
+            const { near, isCut } = nearOf(steps(goal), digits);
+
+            return [near.map(({ at }) => at), isCut];
+        };
+
+        expect(near(500, 0)).toEqual([[10, 20, 30], true]);
+        expect(near(500, 134)).toEqual([[130, 140, 150], true]);
+        expect(near(500, 480)).toEqual([[425, 450, 475], false]);
+        expect(near(500, 600)).toEqual([[425, 450, 475], false]);
+        expect(near(7, 0)).toEqual([[], false]);
     });
 });

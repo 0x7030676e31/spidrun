@@ -79,7 +79,7 @@
     width: 78px;
     height: 74px;
 
-    svg {
+    > svg:not(.ring) {
         display: block;
         width: 86px;
         margin: -4px;
