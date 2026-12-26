@@ -3,7 +3,7 @@ import { aimOf, type Overview, type Prefs } from "@spidrun/core";
 import { count } from "../../lib/format";
 import { Flag } from "../../ui/Flag";
 import { NextIcon } from "../../ui/icons";
-import { Road } from "../journey/Road";
+import { Strip } from "../journey/Strip";
 import styles from "./Profile.module.scss";
 
 interface GoalRowProps {
@@ -31,13 +31,11 @@ export function GoalRow(props: GoalRowProps) {
                 </span>
                 <NextIcon />
             </span>
-            <Road
+            <Strip
                 stops={props.overview.stops}
                 goal={aim().at}
                 reached={props.prefs.flags}
                 learned={props.learned}
-                today={props.overview.today.day}
-                digits={props.overview.best.ranked}
                 mood={aim().left > 0 ? "happy" : "proud"}
             />
         </button>

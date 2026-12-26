@@ -6,6 +6,7 @@
     border-bottom: 2px solid var(--line);
 
     > :not(header) {
+        width: auto;
         margin-left: 60px;
     }
 

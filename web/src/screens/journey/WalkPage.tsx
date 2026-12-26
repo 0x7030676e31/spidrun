@@ -1,5 +1,5 @@
 import { digitsLearned, MOST_GOAL, nextGoal, type Plans } from "@spidrun/core";
-import { createSignal, onCleanup, onMount } from "solid-js";
+import { createMemo, createSignal, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
@@ -8,12 +8,13 @@ import { part, play, smooth } from "../../lib/timeline";
 import { Actions } from "../result/Actions";
 import type { ResultProps } from "../result/endings";
 import { onResultKeys } from "../result/keys";
+import { climbOf } from "./climb";
 import { Road } from "./Road";
 import styles from "./WalkPage.module.scss";
 import { knownWords } from "./words";
 
 /** When Rho sets off, and how long he walks. In ms. */
-const [WAIT, WALK] = [650, 1900];
+const [WAIT, WALK] = [800, 1900];
 
 interface WalkPageProps extends ResultProps {
     from: number;
@@ -33,10 +34,19 @@ export function WalkPage(props: WalkPageProps) {
     const { stops, learning, today } = props.outcome.after;
     const learned = digitsLearned(learning, props.plans);
     const next = nextGoal(to, MOST_GOAL);
-    const [digits, setDigits] = createSignal(from);
     const [there, setThere] = createSignal(false);
     const [goal, setGoal] = createSignal(first);
     const isReached = () => to >= goal();
+    const climb = createMemo(() =>
+        climbOf({ stops, goal: goal(), reached: goal() === first ? reached : [...reached, first] }),
+    );
+    /** From 0 to 1, as he walks. */
+    const [far, setFar] = createSignal(0);
+    const pos = () => {
+        const [start, end] = [climb().posOf(from), climb().posOf(to)];
+
+        return start + (end - start) * far();
+    };
 
     const goOn = (): void => {
         props.onGoal(next);
@@ -47,7 +57,7 @@ export function WalkPage(props: WalkPageProps) {
     onMount(() => {
         const show = play(
             WAIT + WALK,
-            (ms) => setDigits(from + (to - from) * smooth(part(ms, WAIT, WALK))),
+            (ms) => setFar(smooth(part(ms, WAIT, WALK))),
             () => {
                 setThere(true);
                 feedback("score");
@@ -70,15 +80,13 @@ export function WalkPage(props: WalkPageProps) {
             <div class={styles.middle}>
                 <div class={styles.way}>
                     <Road
-                        stops={stops}
-                        goal={goal()}
-                        reached={goal() === first ? reached : [...reached, first]}
+                        climb={climb()}
+                        pos={pos()}
+                        digits={Math.round(from + (to - from) * far())}
                         learned={learned}
                         today={today.day}
-                        digits={digits()}
                         mood={there() ? (isReached() ? "cheer" : "happy") : "running"}
-                        planted={there() && (isReached() || goal() !== first) ? goal() : null}
-                        large
+                        isWon={there() && isReached()}
                     />
                 </div>
                 <div ref={words} class={styles.words} data-there={there() || undefined}>

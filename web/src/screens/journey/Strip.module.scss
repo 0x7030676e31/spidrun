@@ -1,0 +1,88 @@
+.strip {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 0 6px 12px;
+
+    p {
+        position: relative;
+        height: 1.4em;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    b {
+        position: absolute;
+        color: var(--dim);
+        font-weight: 900;
+        line-height: 1.4;
+        white-space: nowrap;
+        translate: -50%;
+
+        &[data-passed],
+        &:last-child {
+            color: var(--text);
+        }
+    }
+}
+
+.road {
+    position: relative;
+
+    > svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+        fill: none;
+        stroke: var(--lock);
+        stroke-linecap: round;
+        stroke-width: 11;
+    }
+
+    circle {
+        fill: var(--lock);
+        stroke: var(--plate);
+        stroke-width: 3;
+
+        &[data-known] {
+            fill: color-mix(in srgb, var(--go) 42%, var(--lock));
+        }
+
+        &[data-passed] {
+            fill: var(--go);
+        }
+    }
+
+    span svg {
+        display: block;
+        width: 100%;
+    }
+}
+
+.known {
+    stroke: color-mix(in srgb, var(--go) 42%, var(--lock));
+}
+
+.walked {
+    stroke: var(--go);
+}
+
+.open {
+    stroke-dasharray: 0.1 15;
+    stroke-width: 8;
+}
+
+.flag {
+    position: absolute;
+    width: 30px;
+    transform: translate(-20%, -100%);
+
+    &[data-old] {
+        width: 20px;
+    }
+}
+
+.rho {
+    position: absolute;
+    width: 54px;
+    transform: translate(-50%, -84%);
+}

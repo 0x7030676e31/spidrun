@@ -1,214 +1,342 @@
-import type { DayKey, Stop } from "@spidrun/core";
-import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
+import type { DayKey } from "@spidrun/core";
+import { createEffect, createMemo, createSignal, Index, on, onCleanup, onMount, Show } from "solid-js";
 
 import { shortDate, yearOf } from "../../lib/calendar";
 import { count } from "../../lib/format";
-import { isCalm } from "../../lib/motion";
-import { part, play, smooth } from "../../lib/timeline";
+import { comeIn, wait } from "../../lib/motion";
+import { play, smooth } from "../../lib/timeline";
+import { whenChanged } from "../../lib/whenChanged";
 import { Flag } from "../../ui/Flag";
+import { TickIcon } from "../../ui/icons";
+import { JumpButton } from "../../ui/JumpButton";
 import { Rho } from "../../ui/Rho";
 import type { RhoMood } from "../../ui/rhoArt";
+import { sparks } from "../../ui/sparks";
+import { appear, cheer } from "../learn/moves";
+import { type Climb, type Station, WIDTH } from "./climb";
 import styles from "./Road.module.scss";
-import { THINGS, type Thing } from "./things";
-import { wayOf } from "./world";
+import { THINGS } from "./things";
 
-const LARGE = 1.3;
-/** Where in the view Rho is, unless the goal is near enough to see both. */
-const EYE = 0.36;
-/** Room for the flag and its number, and for Rho, in px. */
-const [FLAG, RHO] = [34, 52];
-/** The look back as its page opens: when it sets off and how long it takes, in ms, and from how many views back. */
-const [WAIT, GLIDE, BACK] = [260, 1100, 1.6];
+/** How far down the window Rho is, and how much of the road there is above a goal that can be seen with him, in px. */
+const [EYE, ABOVE] = [0.6, 96];
+/** One stop comes in after the other, in ms. */
+const APART = 45;
+/** How long the view takes to the goal or back, in ms: a little more for each px, but nobody waits for long. */
+const glideTime = (px: number): number => Math.min(1300, 420 + Math.abs(px) * 0.5);
+/** The flag stands for this long before the view goes back to Rho, in ms. */
+const LOOK = 750;
 
-export interface RoadProps {
-    stops: readonly Stop[];
-    goal: number;
-    /** Goals reached before this one. */
-    reached: readonly number[];
+interface RoadProps {
+    climb: Climb;
+    /** How far up Rho is, see `posOf`. It may change on every frame, and the view goes with him. */
+    pos: number;
+    /** The number over him. */
+    digits: number;
     learned: number;
     today: DayKey;
-    /** How far Rho is. It may change on every frame. */
-    digits: number;
     mood: RhoMood;
-    /** The goal that was just picked or reached: its flag goes into the ground. */
-    planted?: number | null;
-    /** On a page of its own, with the days, and one can look back along it. */
-    large?: boolean;
-    /** Opens a little way back and comes along the last days up to now. */
-    looksBack?: boolean;
+    /** The goal was reached just now: its flag goes into the ground again. */
+    isWon?: boolean;
+    /** One can look around, and has a way back. */
+    isOpen?: boolean;
 }
 
-/** The player's own way through pi: every day they went further, Rho at their best, and a flag at the goal. */
+/** The player's own way up to their goal: a stop at every round number, Rho at their best run, and the flag at the end. */
 export function Road(props: RoadProps) {
     let view!: HTMLDivElement;
-    const way = createMemo(() =>
-        wayOf({ stops: props.stops, goal: props.goal, reached: props.reached, learned: props.learned }),
-    );
-    const [end, setEnd] = createSignal(Number.POSITIVE_INFINITY);
-    const zoom = () => (props.large ? LARGE : 1);
-    const x = () => way().xOf(props.digits);
-    const look = (): void => {
-        setEnd((view.scrollLeft + view.clientWidth) / zoom());
+    let list!: HTMLOListElement;
+    let lines!: SVGSVGElement;
+    let glide = { stop: (): void => {} };
+    /** Each time the view goes somewhere by itself. A newer one ends those before it. */
+    let trip = 0;
+    const [top, setTop] = createSignal(0);
+    const [height, setHeight] = createSignal(0);
+    /** The flag of a goal that was just picked isn't there before the view is. */
+    const [isBare, setBare] = createSignal(false);
+    const [planted, setPlanted] = createSignal(0);
+    const place = createMemo(() => props.climb.placeOf(props.pos));
+    const goal = () => props.climb.stations[props.climb.goalAt];
+    const goalY = () => goal()?.y ?? 0;
+    const knownTo = () =>
+        props.learned >= (goal()?.at ?? 0)
+            ? props.climb.goalAt
+            : Math.min(props.climb.goalAt, props.climb.posOf(props.learned));
+
+    /** Where the view has to be to see Rho, and the goal too if both fit. */
+    const eyeOnRho = (): number => {
+        const { y } = place();
+        const least = y - view.clientHeight * EYE;
+        const both = goalY() - ABOVE;
+
+        return Math.max(0, both < least && y + 40 - both < view.clientHeight ? both : least);
+    };
+    const eyeOnGoal = (): number => Math.max(0, goalY() - view.clientHeight * 0.36);
+
+    const away = (): "up" | "down" | null => {
+        const y = place().y - top();
+
+        return !props.isOpen || height() === 0 ? null : y < 30 ? "up" : y > height() + 10 ? "down" : null;
     };
 
-    /** Where the view has to be to see Rho, and the flag too if both fit. */
-    const place = (): number => {
-        const wide = view.clientWidth / zoom();
-        const eye = x() - wide * EYE;
-        const { goalX } = way();
-        const withFlag = goalX === null ? eye : goalX + FLAG - wide;
-
-        return Math.max(0, withFlag <= x() - RHO ? Math.max(eye, withFlag) : eye) * zoom();
+    const look = (to: number): void => {
+        view.scrollTop = to;
+        setTop(view.scrollTop);
     };
 
-    const follow = (): void => {
-        view.scrollLeft = place();
-        look();
+    const glideTo = (to: number): Promise<void> =>
+        new Promise((done) => {
+            const from = view.scrollTop;
+            const ms = glideTime(to - from);
+            glide.stop();
+            glide = play(ms, (now) => look(from + (to - from) * smooth(now / ms)), done);
+        });
+
+    /** Whoever takes hold of the road, or asks for another place on it, looks where they want. */
+    const takeOver = (): void => {
+        trip++;
+        glide.stop();
+        setBare(false);
     };
 
-    const dateOf = (day: DayKey): string =>
-        day === props.today
-            ? "Today"
-            : `${shortDate(day)}${yearOf(day) === yearOf(props.today) ? "" : ` ’${day.slice(2, 4)}`}`;
+    const go = (to: number): void => {
+        takeOver();
+        void glideTo(to);
+    };
 
-    onMount(() => {
-        const to = place();
-        const from = Math.max(0, to - view.clientWidth * BACK);
+    /** Up to the goal that was just picked, its flag goes into the ground, and back. */
+    const plant = async (): Promise<void> => {
+        const mine = ++trip;
+        setBare(true);
+        await glideTo(eyeOnGoal());
 
-        if (!props.looksBack || from === to) {
-            follow();
+        if (mine !== trip) {
             return;
         }
 
-        const glide = play(
-            WAIT + GLIDE,
-            (ms) => {
-                view.scrollLeft = from + (to - from) * smooth(part(ms, WAIT, GLIDE));
-            },
-            follow,
-        );
-        // Whoever takes hold of it goes where they want.
-        view.addEventListener("pointerdown", glide.stop, { once: true });
-        onCleanup(glide.stop);
+        setPlanted((times) => times + 1);
+        setBare(false);
+        await wait(LOOK);
+
+        if (mine === trip) {
+            await glideTo(eyeOnRho());
+        }
+    };
+
+    onMount(() => {
+        const watcher = new ResizeObserver(() => setHeight(view.clientHeight));
+        watcher.observe(view);
+        onCleanup(() => {
+            watcher.disconnect();
+            takeOver();
+        });
+        look(eyeOnRho());
+
+        // From the lowest one that can be seen up.
+        const { top: from, bottom: to } = view.getBoundingClientRect();
+        const seen = [...list.children]
+            .filter((stop) => {
+                const { y } = stop.getBoundingClientRect();
+
+                return y > from - 60 && y < to + 60;
+            })
+            .sort((a, b) => b.getBoundingClientRect().y - a.getBoundingClientRect().y);
+
+        comeIn(lines, 0, "none", 320);
+
+        for (const [i, stop] of seen.entries()) {
+            const at = 60 + APART * i;
+            const [thing, stone, words] = stop.children;
+
+            if (thing && stone instanceof HTMLElement && words) {
+                appear(stone, at);
+                comeIn(words, at + 70, "translateY(8px)", 260);
+                comeIn(thing, at + 110, "translateY(14px) scale(0.7)", 320);
+            }
+        }
     });
-    createEffect(on(x, follow, { defer: true }));
-    // Another goal: the road is a different one, and the view goes along it to where both can be seen.
+
+    // One effect for both, since another goal moves everything and Rho with it.
     createEffect(
-        on(way, () => view.scrollTo({ left: place(), behavior: isCalm() ? "auto" : "smooth" }), {
-            defer: true,
-        }),
+        on(
+            [() => props.climb, place],
+            ([climb, now], before) => {
+                const [was, stood] = before ?? [climb, now];
+
+                if (was.stations[was.goalAt]?.at === climb.stations[climb.goalAt]?.at) {
+                    look(eyeOnRho());
+                    return;
+                }
+
+                // The road grew at its top, and what is seen stays where it is.
+                look(top() + now.y - stood.y);
+                void plant();
+            },
+            { defer: true },
+        ),
+    );
+    whenChanged(
+        () => props.isWon,
+        (isWon) => {
+            if (isWon) {
+                setPlanted((times) => times + 1);
+            }
+        },
     );
 
     return (
-        <div class={styles.road} data-large={props.large || undefined} aria-hidden="true">
-            <div ref={view} class={styles.view} onScroll={look}>
-                <div
-                    class={styles.world}
-                    style={{
-                        width: `max(100%, ${way().width}px)`,
-                        "--x": `${x()}px`,
-                        "--road": `${way().width}px`,
-                        "--known": `${way().known?.x ?? 0}px`,
-                        "--land": way().land,
-                    }}
-                >
-                    <div class={styles.hills} />
-                    <For each={way().plants}>
-                        {(plant) => <Standing {...plant} isPassed={plant.x <= x()} />}
-                    </For>
-                    <For each={way().stops}>
-                        {(stop) => (
-                            <Standing
-                                thing={stop.thing}
-                                x={stop.x + 42}
-                                size={66}
-                                isPassed={stop.at <= props.digits}
-                            />
-                        )}
-                    </For>
-                    <div class={styles.ground} />
-                    <Show when={way().known}>
-                        <div class={styles.known} />
-                    </Show>
-                    <div class={styles.walked} />
-                    <For each={way().stops}>
-                        {({ at, day, x: atX }) => (
-                            <p
-                                class={styles.number}
-                                data-passed={at <= props.digits || undefined}
-                                style={{ left: `${atX}px` }}
-                            >
-                                <b>{count(at)}</b>
-                                <Show when={props.large}>
-                                    <span>{dateOf(day)}</span>
-                                </Show>
-                            </p>
-                        )}
-                    </For>
-                    <Show when={props.large && way().known?.isSign && way().known}>
-                        {(known) => (
-                            <p class={styles.number} style={{ left: `${known().x}px` }}>
-                                <b>{count(known().to)}</b>
-                                <span>learned</span>
-                            </p>
-                        )}
-                    </Show>
-                    <For each={way().flags}>
-                        {({ goal, x: atX }) => (
-                            <span
-                                class={styles.flag}
-                                data-old={goal !== props.planted || undefined}
-                                style={{ left: `${atX}px` }}
-                            >
-                                <Show when={props.large}>
-                                    <b>{count(goal)}</b>
-                                </Show>
-                                <Show when={goal === props.planted} fallback={<Flag />}>
-                                    <Flag planted />
-                                </Show>
-                            </span>
-                        )}
-                    </For>
-                    <Show when={way().goalX}>
-                        {(goalX) => (
-                            <>
-                                <span class={styles.flag} style={{ left: `${goalX() + 9}px` }}>
-                                    <Show when={props.goal === props.planted} fallback={<Flag />}>
-                                        <Flag planted />
-                                    </Show>
-                                </span>
-                                <p class={styles.number} data-goal style={{ left: `${goalX()}px` }}>
-                                    <b>{count(props.goal)}</b>
-                                    <Show when={props.large}>
-                                        <span>goal</span>
-                                    </Show>
-                                </p>
-                            </>
-                        )}
-                    </Show>
-                    <span class={styles.rho} data-walking={props.mood === "running" || undefined}>
+        <div class={styles.road}>
+            <div
+                ref={view}
+                class={styles.view}
+                onScroll={() => setTop(view.scrollTop)}
+                onPointerDown={takeOver}
+                onWheel={takeOver}
+            >
+                <div class={styles.climb} style={{ height: `${props.climb.height}px` }}>
+                    <svg
+                        ref={lines}
+                        class={styles.lines}
+                        viewBox={`0 0 ${WIDTH} ${props.climb.height}`}
+                        aria-hidden="true"
+                    >
+                        <path class={styles.open} d={props.climb.open} />
+                        <path d={props.climb.base} />
+                        <Show when={knownTo() > props.pos}>
+                            <path class={styles.known} d={props.climb.wayTo(knownTo())} />
+                        </Show>
+                        <path class={styles.walked} d={props.climb.wayTo(props.pos)} />
+                    </svg>
+                    <ol ref={list}>
+                        <Index each={props.climb.stations}>
+                            {(station, i) => (
+                                <Stop
+                                    station={station()}
+                                    state={i <= props.pos ? "passed" : i <= knownTo() ? "known" : "ahead"}
+                                    left={i === Math.floor(props.pos) + 1 ? station().at - props.digits : 0}
+                                    today={props.today}
+                                    isBare={isBare()}
+                                    planted={planted()}
+                                />
+                            )}
+                        </Index>
+                    </ol>
+                    <div
+                        class={styles.rho}
+                        data-walking={props.mood === "running" || undefined}
+                        data-side={place().x < WIDTH / 2 ? "right" : "left"}
+                        style={{ "--x": `${place().x}px`, "--y": `${place().y}px` }}
+                    >
+                        <Show when={props.digits}>
+                            <b class={styles.tag}>{count(props.digits)}</b>
+                        </Show>
                         <Rho mood={props.mood} />
-                    </span>
+                    </div>
                 </div>
             </div>
-            <Show when={(way().goalX ?? 0) + FLAG / 2 > end()}>
-                <span class={styles.ahead}>
+            <Show when={props.isOpen}>
+                <button
+                    type="button"
+                    class={styles.ahead}
+                    data-off={height() === 0 || goalY() - top() > 20 || isBare() || undefined}
+                    aria-label="Look at your goal"
+                    onClick={() => go(eyeOnGoal())}
+                >
                     <Flag />
-                    <b>{count(props.goal)}</b>
-                </span>
+                    {count(goal()?.at ?? 0)}
+                </button>
+                <JumpButton away={away()} onJump={() => go(eyeOnRho())} />
             </Show>
         </div>
     );
 }
 
-function Standing(props: { thing: Thing; x: number; size: number; isPassed: boolean }) {
+interface StopProps {
+    station: Station;
+    state: "passed" | "known" | "ahead";
+    /** How many digits it is away, for the next one. */
+    left: number;
+    today: DayKey;
+    isBare: boolean;
+    /** How often its flag was planted, if it is the goal. */
+    planted: number;
+}
+
+function Stop(props: StopProps) {
+    let stone!: HTMLSpanElement;
+    const isGoal = () => props.station.flag === "goal";
+    const dateOf = (day: DayKey): string =>
+        day === props.today
+            ? "Today"
+            : `${shortDate(day)}${yearOf(day) === yearOf(props.today) ? "" : ` ’${day.slice(2, 4)}`}`;
+
+    const about = (): string => {
+        const { at, day } = props.station;
+
+        if (props.state === "passed") {
+            return at === 0 ? "" : day ? dateOf(day) : "";
+        }
+
+        return isGoal()
+            ? "Your goal"
+            : props.left > 0
+              ? `${count(props.left)} to go`
+              : props.state === "known"
+                ? "Learned"
+                : "";
+    };
+
+    // Rho just went past it.
+    whenChanged(
+        () => props.state === "passed",
+        (isPassed) => {
+            if (isPassed) {
+                cheer(stone, 0);
+                sparks(stone, "var(--go)");
+            }
+        },
+    );
+    whenChanged(
+        () => isGoal() && props.planted,
+        (times) => {
+            if (times) {
+                cheer(stone, 180);
+                setTimeout(() => sparks(stone, "#ff5a6e"), 220);
+            }
+        },
+    );
+
     return (
-        <svg
-            class={styles.thing}
-            data-passed={props.isPassed || undefined}
-            style={{ left: `${props.x}px`, width: `${props.size}px` }}
-            viewBox="0 0 100 100"
-            innerHTML={THINGS[props.thing]}
-        />
+        <li
+            data-state={props.state}
+            data-side={props.station.side}
+            data-goal={isGoal() || undefined}
+            style={{ "--x": `${props.station.x}px`, "--y": `${props.station.y}px` }}
+        >
+            <svg
+                class={styles.thing}
+                style={{ left: `${props.station.thing.x}px`, width: `${props.station.thing.size}px` }}
+                viewBox="0 0 100 100"
+                aria-hidden="true"
+                innerHTML={THINGS[props.station.thing.kind]}
+            />
+            <span ref={stone} class={styles.stone}>
+                <Show when={props.state === "passed" && props.station.at > 0}>
+                    <TickIcon />
+                </Show>
+                <Show when={props.station.flag && !(isGoal() && props.isBare)}>
+                    <span class={styles.flag}>
+                        <Show when={isGoal() && props.planted} keyed fallback={<Flag />}>
+                            <Flag planted />
+                        </Show>
+                    </span>
+                </Show>
+            </span>
+            <p>
+                <b>{props.station.at === 0 ? "Start" : count(props.station.at)}</b>
+                <Show when={about()}>
+                    <span>{about()}</span>
+                </Show>
+            </p>
+        </li>
     );
 }

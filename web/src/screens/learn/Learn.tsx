@@ -20,7 +20,8 @@ import type { News } from "../../lib/news";
 import { play, smooth } from "../../lib/timeline";
 import { digitsOf } from "../../lib/words";
 import { Flag } from "../../ui/Flag";
-import { DownIcon, ListIcon } from "../../ui/icons";
+import { ListIcon } from "../../ui/icons";
+import { JumpButton } from "../../ui/JumpButton";
 import { onKey } from "../../ui/onKey";
 import { Rho, Wearing } from "../../ui/Rho";
 import { sceneryOf } from "../../ui/shop/pathLooks";
@@ -324,16 +325,7 @@ export function Learn(props: LearnProps) {
                     </Show>
                 </div>
             </div>
-            <button
-                type="button"
-                class={styles.jump}
-                data-off={away() === null || open() !== null || undefined}
-                data-up={away() === "up" || undefined}
-                aria-label="Go to where you are"
-                onClick={() => go(eyeOn(at()))}
-            >
-                <DownIcon />
-            </button>
+            <JumpButton away={open() === null ? away() : null} onJump={() => go(eyeOn(at()))} />
             <JumpSheet
                 open={listing()}
                 unit={unit()}

@@ -29,16 +29,31 @@ export function stopsOf(runs: readonly Run[]): Stop[] {
     return stops;
 }
 
-/** Leaves out the smallest steps until there are only so many. The first and the last always stay. */
-export function mainStops(stops: readonly Stop[], most: number): readonly Stop[] {
-    const left = [...stops];
+/** Up to each of these the next stop is so many digits further: the first ones are close, so there is always one near. */
+const STEPS: readonly (readonly [upTo: number, step: number])[] = [
+    [100, 25],
+    [500, 50],
+    [1000, 100],
+    [5000, 250],
+    [10_000, 500],
+    [50_000, 2500],
+    [100_000, 5000],
+];
+const FIRST_STOP = 10;
 
-    while (left.length > Math.max(2, most)) {
-        const steps = left.slice(1, -1).map(({ at }, i) => at / (left[i]?.at ?? at));
-        left.splice(steps.indexOf(Math.min(...steps)) + 1, 1);
+/** The round numbers on the way to so many digits, that one included if it is round. */
+export function roundStops(upTo: number): number[] {
+    const stops = [FIRST_STOP];
+    let at = 0;
+
+    for (const [end, step] of STEPS) {
+        while (at < end) {
+            at += step;
+            stops.push(at);
+        }
     }
 
-    return left;
+    return stops.filter((stop) => stop <= upTo);
 }
 
 /** What is left of a round number has to be worth setting out for. */

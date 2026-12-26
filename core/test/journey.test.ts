@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { mainStops, nextGoal, type Run, stopsOf } from "../src";
+import { nextGoal, type Run, roundStops, stopsOf } from "../src";
 
 const ranked = (day: string, at: number, to: number, mode: Run["mode"] = "ranked"): Run => ({
     id: `${day}-${at}`,
@@ -50,14 +50,14 @@ describe("the days the best run went further", () => {
         expect(stopsOf(runs).map(({ at }) => at)).toEqual([20, 60]);
         expect(stopsOf([])).toEqual([]);
     });
+});
 
-    test("the smallest steps are left out first, never the first or the last", () => {
-        const stops = [10, 11, 20, 40, 41].map((at, i) => ({ day: `2026-12-0${i + 1}`, at }));
-
-        expect(mainStops(stops, 5)).toEqual(stops);
-        expect(mainStops(stops, 4).map(({ at }) => at)).toEqual([10, 20, 40, 41]);
-        expect(mainStops(stops, 2).map(({ at }) => at)).toEqual([10, 41]);
-    });
+test("there is always a round number near, and more of them at the start", () => {
+    expect(roundStops(9)).toEqual([]);
+    expect(roundStops(160)).toEqual([10, 25, 50, 75, 100, 150]);
+    expect(roundStops(1500).slice(-4)).toEqual([900, 1000, 1250, 1500]);
+    expect(roundStops(5000)).toHaveLength(34);
+    expect(roundStops(100_000).at(-1)).toBe(100_000);
 });
 
 test("the next goal is a round number well ahead, up to the last digit there is", () => {

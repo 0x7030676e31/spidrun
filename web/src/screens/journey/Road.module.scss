@@ -1,198 +1,266 @@
+@use "../../styles/mixins" as *;
+
 .road {
     position: relative;
-    width: 100%;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .view {
-    --ground: 32px;
-
-    width: 100%;
-    overflow: hidden;
-
-    [data-large] > & {
-        --ground: 50px;
-
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scrollbar-width: none;
-    }
-}
-
-.world {
-    position: relative;
-    height: 122px;
-    overflow: hidden;
-
-    [data-large] & {
-        height: 190px;
-        zoom: 1.3;
-
-        @media (max-height: 700px) {
-            height: 144px;
-        }
-    }
-}
-
-// The goal is further than the view.
-.ahead {
-    position: absolute;
-    top: 6px;
-    right: 14px;
     display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--dim);
-    font-size: 0.8125rem;
-    font-weight: 900;
-    pointer-events: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overflow-anchor: none;
+    scrollbar-width: none;
+}
 
-    svg {
-        width: 1.2em;
-    }
+.climb {
+    position: relative;
+    flex: none;
+    width: 320px;
+    margin: auto;
 
-    [data-large] > & {
-        font-size: 1rem;
+    ol {
+        padding: 0;
+        list-style: none;
     }
 }
 
-.hills {
+.lines {
     position: absolute;
-    right: 0;
-    bottom: var(--ground);
-    left: 0;
-    height: 62px;
-    background: var(--land);
-    opacity: 0.2;
-    mask: radial-gradient(ellipse 130px 62px at 50% 100%, #000 99%, transparent) 0 0 / 208px 100%;
-
-    [data-large] & {
-        height: 104px;
-        mask-image: radial-gradient(ellipse 150px 104px at 50% 100%, #000 99%, transparent);
-        mask-size: 236px 100%;
-
-        @media (max-height: 700px) {
-            height: 78px;
-            mask-image: radial-gradient(ellipse 150px 78px at 50% 100%, #000 99%, transparent);
-        }
-    }
-}
-
-.ground,
-.known,
-.walked {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    height: var(--ground);
-    background: var(--land);
-    background-size: var(--road) 100%;
-}
-
-.ground {
+    inset: 0;
     width: 100%;
-    opacity: 0.26;
+    overflow: visible;
+    fill: none;
+    stroke: var(--lock);
+    stroke-linecap: round;
+    stroke-width: 18;
 }
 
 // Learned already, so it only has to be walked.
 .known {
-    width: var(--known);
-    opacity: 0.36;
+    stroke: color-mix(in srgb, var(--go) 42%, var(--lock));
 }
 
-// What lies behind Rho has its full color, and so has the number under him. Darker, or it couldn't be read.
 .walked {
-    width: calc(var(--x) + 34px);
-    background-image: linear-gradient(rgb(0 0 0 / 20%), rgb(0 0 0 / 20%)), var(--land);
+    stroke: var(--go);
 }
 
-.thing {
+.open {
+    stroke-dasharray: 0.1 24;
+    stroke-width: 12;
+}
+
+// The goal is further up than one can see.
+.ahead {
     position: absolute;
-    bottom: calc(var(--ground) - 4px);
-    overflow: visible;
-    filter: grayscale(1);
-    opacity: 0.38;
-    transform: translateX(-50%) scale(0.9);
-    transform-origin: 50% 96%;
+    top: 12px;
+    right: var(--s4);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 16px 0 14px;
+    border: 2px solid var(--line);
+    border-bottom-width: 4px;
+    border-radius: var(--r-control);
+    background: var(--plate);
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
     transition:
-        filter 320ms,
-        opacity 320ms,
-        transform 420ms var(--ease-settle);
+        opacity 180ms,
+        transform 260ms var(--ease-settle);
 
-    &[data-passed] {
-        filter: none;
-        opacity: 1;
-        transform: translateX(-50%);
+    svg {
+        width: 17px;
+    }
+
+    &[data-off] {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-16px);
+        transition:
+            opacity 180ms,
+            transform 260ms var(--ease-settle),
+            visibility 0s 180ms;
+        visibility: hidden;
     }
 }
 
-.number {
+// A disc seen from a little above, like the chunks of the path.
+.stone {
+    --face: var(--go);
+    --base: var(--go-edge);
+
     position: absolute;
-    bottom: 0;
+    top: calc(var(--y) - 20px);
+    left: calc(var(--x) - 23px);
     display: grid;
-    align-content: center;
-    justify-items: center;
-    height: var(--ground);
-    color: var(--dim);
-    font-size: 0.8125rem;
-    line-height: 1.25;
-    white-space: nowrap;
-    transform: translateX(-50%);
+    place-items: center;
+    width: 46px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--face);
+    box-shadow: 0 6px 0 var(--base);
+    color: #fff;
+    transition:
+        background-color 200ms,
+        box-shadow 200ms;
 
-    b {
-        font-weight: 900;
+    > svg {
+        width: 20px;
     }
 
-    span {
-        font-size: 0.6875rem;
-        font-weight: 800;
+    [data-state="known"] > & {
+        --face: color-mix(in srgb, var(--go) 42%, var(--lock));
+        --base: color-mix(in srgb, var(--face) 78%, #000);
     }
 
-    &[data-passed] {
-        color: #fff;
+    [data-state="ahead"] > & {
+        --face: var(--lock);
+        --base: color-mix(in srgb, var(--lock) 82%, #000);
     }
 
-    &[data-goal] {
-        color: var(--text);
-    }
-}
-
-.rho svg,
-.flag svg {
-    display: block;
-    width: 100%;
-}
-
-.rho {
-    position: absolute;
-    bottom: calc(var(--ground) - 8px);
-    left: var(--x);
-    width: 64px;
-    transform: translateX(-58%);
-
-    &[data-walking] svg {
-        animation: step 190ms ease-in-out infinite alternate;
+    [data-goal] > & {
+        top: calc(var(--y) - 25px);
+        left: calc(var(--x) - 31px);
+        width: 62px;
+        height: 50px;
     }
 }
 
 .flag {
     position: absolute;
-    bottom: calc(var(--ground) - 3px);
-    display: grid;
-    justify-items: center;
-    width: 30px;
-    transform: translateX(-50%);
+    right: -4px;
+    bottom: 58%;
+    width: 26px;
+
+    // In the middle of its stone, and all of it is seen.
+    [data-goal] & {
+        right: auto;
+        bottom: 42%;
+        left: 21px;
+        width: 46px;
+    }
+}
+
+.climb li {
+    > p {
+        position: absolute;
+        top: calc(var(--y) + 2px);
+        display: grid;
+        white-space: nowrap;
+        transform: translateY(-50%);
+    }
+
+    &[data-side="right"] > p {
+        left: calc(var(--x) + 36px);
+    }
+
+    &[data-side="left"] > p {
+        right: calc(320px - var(--x) + 36px);
+        justify-items: end;
+    }
 
     b {
+        font-size: 1.125rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 1000;
+        line-height: 1.2;
+        transition: color 200ms;
+    }
+
+    p > span {
         color: var(--dim);
-        font-size: 0.6875rem;
-        font-weight: 900;
+        font-size: 0.875rem;
+        font-weight: 800;
+        line-height: 1.25;
+    }
+
+    &[data-goal] b {
+        font-size: 1.5rem;
+    }
+
+    &[data-state="ahead"]:not([data-goal]) b {
+        color: var(--dim);
+    }
+
+    &[data-goal] {
+        > p {
+            left: calc(var(--x) + 44px);
+        }
+
+        &[data-side="left"] > p {
+            right: calc(320px - var(--x) + 44px);
+            left: auto;
+        }
+    }
+}
+
+.rho {
+    --beside: 68px;
+
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: 72px;
+    transform: translate(-50%, -84%);
+
+    > svg {
+        position: relative;
+        display: block;
+        width: 100%;
+    }
+
+    // Where the road leaves room for it. It slips past behind him when he crosses the middle.
+    > .tag {
+        position: absolute;
+        top: 22px;
+        left: 50%;
+        padding: 3px 10px;
+        border-radius: 11px;
+        background: var(--go);
+        color: #fff;
+        font-size: 1rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 1000;
         line-height: 1.3;
+        text-shadow: 0 1px 0 var(--go-low);
+        transform: translateX(calc(-50% + var(--beside)));
+        transition: transform 320ms var(--ease-settle);
         white-space: nowrap;
     }
 
-    &[data-old] svg {
-        width: 22px;
+    &[data-side="left"] {
+        --beside: -68px;
     }
+}
+
+.thing {
+    position: absolute;
+    top: calc(var(--y) + 24px);
+    overflow: visible;
+    transform-origin: 50% 96%;
+    transition:
+        filter 420ms,
+        opacity 420ms,
+        scale 520ms var(--ease-settle);
+    translate: -50% -100%;
+
+    li:not([data-state="passed"]) > & {
+        filter: grayscale(1);
+        opacity: 0.4;
+        scale: 0.9;
+    }
+}
+
+.rho[data-walking] > svg {
+    animation: step 190ms ease-in-out infinite alternate;
 }
 
 @keyframes step {
@@ -202,7 +270,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .thing {
+    .thing,
+    .stone,
+    .ahead,
+    .ahead[data-off] {
         transition: none;
+    }
+
+    .rho > .tag {
+        transition: none;
+    }
+
+    .rho[data-walking] > svg {
+        animation: none;
     }
 }

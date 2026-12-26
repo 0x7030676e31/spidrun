@@ -5,13 +5,26 @@
 }
 
 .middle {
-    display: grid;
+    display: flex;
     flex: 1 1 0;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: center;
-    gap: 28px;
+    flex-direction: column;
+    gap: var(--s4);
     min-height: 0;
     text-align: center;
+}
+
+// It goes on above and below.
+.way {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    mask-image: linear-gradient(transparent, #000 30px, #000 calc(100% - 56px), transparent);
+}
+
+.words {
+    flex: none;
+    padding: 0 var(--s5) var(--s3);
 
     h1 {
         @include result-title;
@@ -21,14 +34,6 @@
     p {
         @include result-text;
     }
-}
-
-.way {
-    overflow: clip;
-}
-
-.words {
-    padding: 0 var(--s5);
 
     // Its room is there from the start.
     &:not([data-there]) {
