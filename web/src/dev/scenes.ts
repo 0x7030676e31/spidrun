@@ -16,6 +16,7 @@ import {
 } from "@spidrun/core";
 
 import { INTROS, type IntroId } from "../lib/intros";
+import type { Update } from "../lib/updates";
 import type { Place, Tab } from "../screens/home/Home";
 import { INTRO_NAMES } from "../screens/intro/slides";
 import type { SignInProblem } from "../sync/identity";
@@ -61,6 +62,8 @@ export interface Scene {
     intro?: IntroId;
     /** Shows the end of the last streak. */
     lost?: boolean;
+    /** A newer version of the app. */
+    update?: Update;
     /** Taps the only chest had before. */
     tapped?: number;
     activity?: Activity;
@@ -136,6 +139,12 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Pi Day", player: "month", piDay: true },
         { name: "Pi Day, three slices", player: "snack", piDay: true },
         { name: "Pi Day, the whole pie", player: "played", piDay: true },
+        {
+            name: "Update required",
+            player: "month",
+            update: { version: "9.0.0", isRequired: true },
+        },
+        { name: "Update offered", player: "month", update: { version: "9.0.0", isRequired: false } },
         { name: "Path", player: "month", tab: "learn" },
         { name: "Path, ready for the pass", player: "ready", tab: "learn" },
         { name: "Path, checkpoint next", player: "checkpoint", tab: "learn" },

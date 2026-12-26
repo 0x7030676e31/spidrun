@@ -38,6 +38,7 @@ import { input, theme } from "./lib/settings";
 import { saveText } from "./lib/share";
 import { syncWords } from "./lib/syncWords";
 import { applyTheme } from "./lib/theme";
+import { findUpdate, type Update } from "./lib/updates";
 import { nextStep } from "./lib/words";
 import { startOutside } from "./outside/keep";
 import { outside } from "./outside/plugin";
@@ -65,6 +66,7 @@ import { RunScreen } from "./screens/run/RunScreen";
 import { Sharing } from "./screens/share/ShareSheet";
 import { lookAt } from "./screens/stats/Chart";
 import { LostPage } from "./screens/streak/LostPage";
+import { UpdateSheet } from "./screens/UpdateSheet";
 import type { Membership } from "./sync/membership";
 import type { Sync, SyncState } from "./sync/sync";
 import { Button } from "./ui/Button";
@@ -93,6 +95,8 @@ export interface Where {
     intro?: IntroId;
     /** And for a streak that ended, however often it was shown. */
     lost?: boolean;
+    /** And for a newer version. */
+    update?: Update;
 }
 
 /** A kind of run being explained. */
@@ -142,6 +146,12 @@ export function App(props: AppProps) {
     const [lost, setLost] = createSignal<Overview["ended"]>(null);
     /** The day that ended the last streak this device showed the end of. */
     const [mourned, setMourned] = rememberAs("lost", "", (kept) => (typeof kept === "string" ? kept : null));
+    const [update, setUpdate] = createSignal<Update | null>(null);
+    /** The newer version the player was offered and didn't take. One that is required is asked for at every start. */
+    const [skipped, setSkipped] = rememberAs("update", "", (kept) =>
+        typeof kept === "string" ? kept : null,
+    );
+    const [isPutOff, setPutOff] = createSignal(false);
     /** Nothing from another device is missing, which could still keep a streak. */
     const [isCurrent, setCurrent] = createSignal(sync === null);
     const wantsInvite = () =>
@@ -356,6 +366,30 @@ export function App(props: AppProps) {
             : null;
     });
 
+    /** What to say about a newer version, once nothing is being typed or shown. */
+    const newer = createMemo((): Update | null => {
+        const found = update();
+        const isBusy =
+            account.session() !== null ||
+            showing() ||
+            intro() !== null ||
+            chests() !== null ||
+            lost() !== null ||
+            deleted();
+        const isAnswered = found?.isRequired ? isPutOff() : skipped() === found?.version;
+
+        return isBusy || isAnswered ? null : found;
+    });
+
+    const putUpdateOff = (): void => {
+        const found = newer();
+        setPutOff(true);
+
+        if (found && !found.isRequired) {
+            setSkipped(found.version);
+        }
+    };
+
     const settle = async (): Promise<void> => {
         const now = ending();
 
@@ -541,6 +575,7 @@ export function App(props: AppProps) {
         let looked = props.now();
         const look = (): void => {
             looked = props.now();
+            void findUpdate().then((found) => found && setUpdate(found));
             void sync?.refresh().then(() => setCurrent(sync.state() === "saved"));
         };
         const notice = (): void => {
@@ -567,6 +602,10 @@ export function App(props: AppProps) {
 
         if (__DEV_UI__ && where.lost) {
             setLost(account.overview().ended);
+        }
+
+        if (__DEV_UI__ && where.update) {
+            setUpdate(where.update);
         }
 
         look();
@@ -847,6 +886,7 @@ export function App(props: AppProps) {
                             OK
                         </Button>
                     </Sheet>
+                    <UpdateSheet update={newer()} onClose={putUpdateOff} />
                 </Sharing.Provider>
             </Party.Provider>
         </Wearing.Provider>

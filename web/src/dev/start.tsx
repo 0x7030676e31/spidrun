@@ -35,6 +35,7 @@ const INTROS = "spidrun:intros";
 /** What was chosen for the last shared picture. */
 const PICTURE = "spidrun:share";
 const PIE = "spidrun:pie";
+const UPDATE = "spidrun:update";
 /** Until the first screen has come in. */
 const SETTLE = 450;
 
@@ -112,6 +113,7 @@ async function writeRecord(
     localStorage.removeItem(INVITED);
     localStorage.removeItem(DARE);
     localStorage.removeItem(INTROS);
+    localStorage.removeItem(UPDATE);
 
     const store = openStore(account.signedIn ? NAMES.account + UID : NAMES.guest);
     const runs = PLAYERS[player].runs(dayKeyFor(new Date(now), 0), now);
@@ -198,6 +200,7 @@ export async function startDev(now: number): Promise<Dev> {
             chests: scene.chests,
             intro: scene.intro,
             lost: scene.lost,
+            update: scene.update,
         },
         identity: pretend,
         names: player === null ? undefined : NAMES,

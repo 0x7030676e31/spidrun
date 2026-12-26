@@ -11,29 +11,25 @@ export function linger<T>(
     const [going, setGoing] = createSignal(false);
 
     createEffect(
-        on(
-            value,
-            (now) => {
-                if (now !== null || isCalm()) {
-                    batch(() => {
-                        setGoing(false);
-                        setShown(() => now);
-                    });
-                    return;
-                }
+        on(value, (now) => {
+            if (now !== null || shown() === null || isCalm()) {
+                batch(() => {
+                    setGoing(false);
+                    setShown(() => now);
+                });
+                return;
+            }
 
-                setGoing(true);
-                const timer = setTimeout(() => {
-                    batch(() => {
-                        setGoing(false);
-                        setShown(null);
-                    });
-                }, ms);
+            setGoing(true);
+            const timer = setTimeout(() => {
+                batch(() => {
+                    setGoing(false);
+                    setShown(null);
+                });
+            }, ms);
 
-                onCleanup(() => clearTimeout(timer));
-            },
-            { defer: true },
-        ),
+            onCleanup(() => clearTimeout(timer));
+        }),
     );
 
     return { shown, going };

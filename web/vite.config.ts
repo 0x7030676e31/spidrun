@@ -3,12 +3,12 @@ import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import solid from "vite-plugin-solid";
 
-import { appVersion, buildDefines } from "./buildInfo";
+import { buildDefines, release } from "./buildInfo";
 import { robotsTxt, sitemapXml } from "./site/pages";
 import { PAGE_FILES, renderHtml } from "./site/render";
 import { headersFile, redirectsFile } from "./site/routes";
 
-/** Writes /version.json, which the Android app reads to offer a newer APK. */
+/** Writes /version.json, which the app reads to offer a newer version or ask for it. */
 function versionFile(): Plugin {
     return {
         name: "spidrun-version-file",
@@ -16,7 +16,7 @@ function versionFile(): Plugin {
             this.emitFile({
                 type: "asset",
                 fileName: "version.json",
-                source: `${JSON.stringify({ version: appVersion() })}\n`,
+                source: `${JSON.stringify(release())}\n`,
             });
         },
     };
