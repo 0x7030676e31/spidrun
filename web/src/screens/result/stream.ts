@@ -5,11 +5,18 @@ import { part, settle, smooth } from "../../lib/timeline";
 type Thing = "coin" | "chest";
 
 /** How long all of them take to come out, how long they hang there and how soon one flies off after another, in ms. */
-const [OUT, HANG, NEXT] = [420, 90, 75];
-/** How large each is in px, how long it flies in ms, and how often it turns around on the way. */
-const FLIGHT = {
-    coin: { size: 28, fly: 540, turns: 1.5 },
-    chest: { size: 60, fly: 600, turns: 0 },
+const PACES = {
+    whole: { out: 420, hang: 90, next: 75, fly: 540 },
+    /** While more of them follow. */
+    brief: { out: 260, hang: 0, next: 45, fly: 460 },
+} as const;
+
+export type Pace = keyof typeof PACES;
+
+/** How large each is in px, and how often it turns around on the way. */
+const LOOK = {
+    coin: { size: 28, turns: 1.5 },
+    chest: { size: 60, turns: 0 },
 } as const;
 const FRAMES = 40;
 /** What each leaves behind it: how much later it is in the same place in ms, and how large in px. */
@@ -42,6 +49,7 @@ interface Stream {
     from: Element;
     /** They come out from behind this. */
     behind: Element;
+    pace: Pace;
 }
 
 /** The coins fill a fan this wide to each side, and a chest above the middle needs so much of it, in radians. */
@@ -59,15 +67,16 @@ function placeOf({ thing, many }: Kind, i: number, reach: number, hasChests: boo
 
     return [
         (across < 0 ? -1 : 1) * (least + Math.abs(across) * (FAN - least)) + between(-0.1, 0.1),
-        reach * between(0.15, 0.6),
+        reach * between(0.16, 0.6),
     ];
 }
 
 /**
- * Everything bursts out around `from` at once, hangs there for a moment and swoops in one after another without a
- * break, each with a short tail. Returns what takes back those still on their way.
+ * Everything bursts out around `from` at once and swoops in one after another without a break, each with a short tail.
+ * Returns what takes back those still on their way.
  */
-export function stream({ kinds, from, behind }: Stream): () => void {
+export function stream({ kinds, from, behind, pace }: Stream): () => void {
+    const { out: opens, hang, next, fly } = PACES[pace];
     const [x, y] = middle(from);
     const reach = from.clientWidth / 2;
     const flights: Animation[] = [];
@@ -106,21 +115,21 @@ export function stream({ kinds, from, behind }: Stream): () => void {
 
     const launch = (kind: Kind, i: number, nth: number): void => {
         const { thing, art, to, land } = kind;
-        const { size, fly, turns } = FLIGHT[thing];
-        const isChest = thing === "chest";
+        const { size, turns } = LOOK[thing];
         const [endX, endY] = middle(to);
         const [lean, out] = placeOf(kind, i, reach, hasChests);
         const far = reach + out;
         const [outX, outY] = [x + far * Math.sin(lean), y - far * Math.cos(lean)];
         const [bendX, bendY] = [outX + (endX - outX) * 0.25, Math.min(outY, y) - reach * 0.9];
-        const waits = OUT + HANG + nth * NEXT;
+        const waits = opens + hang + nth * next;
         const whole = waits + fly;
+        const sway = thing === "coin" ? 3 : 0;
 
         const where = (ms: number): Point => {
-            const open = settle(part(ms, 0, OUT));
+            const open = settle(part(ms, 0, opens));
             const k = part(ms, waits, fly);
             const t = k ** 2 * (1.6 - 0.6 * k);
-            const float = Math.sin((ms / 260 + i) * 2) * 3 * open * (1 - k);
+            const float = Math.sin((ms / 260 + i) * 2) * sway * open * (1 - k);
             const [a, b, c] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
 
             return [
@@ -133,15 +142,14 @@ export function stream({ kinds, from, behind }: Stream): () => void {
         copy.append(art.cloneNode(true));
         const flight = send(copy, size, whole, 0, (ms) => {
             const [atX, atY] = where(ms);
-            const open = part(ms, 0, OUT);
+            const open = part(ms, 0, opens);
             const k = part(ms, waits, fly);
             const scale = (0.3 + 0.7 * settle(open) + 0.22 * Math.sin(Math.PI * open)) * (1 - 0.5 * k ** 2);
             // Never quite from the side.
             const across = Math.max(0.2, Math.abs(Math.cos(2 * Math.PI * turns * smooth(k))));
-            const tilt = isChest ? 9 * Math.sin(ms / 70) * open * (1 - k) : 0;
 
             return {
-                transform: `translate(${atX - size / 2}px, ${atY - size / 2}px) rotate(${tilt}deg) scale(${scale * across}, ${scale})`,
+                transform: `translate(${atX - size / 2}px, ${atY - size / 2}px) scale(${scale * across}, ${scale})`,
             };
         });
         void flight.finished.then(
@@ -184,7 +192,7 @@ export function stream({ kinds, from, behind }: Stream): () => void {
 }
 
 /** How long so many of them keep landing, in ms. */
-export const landing = (many: number): number => (many - 1) * NEXT;
+export const landing = (many: number, pace: Pace): number => (many - 1) * PACES[pace].next;
 
 /** Lets something shrink and swell once, as it takes something in or gives it away. */
 export function gulp(el: Element, most: number, ms: number): void {

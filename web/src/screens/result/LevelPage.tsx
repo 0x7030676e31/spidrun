@@ -3,9 +3,11 @@ import {
     fillsBetween,
     gemFor,
     type Level,
+    type LevelFill,
     type LevelPay,
     levelPay,
     type PiDigits,
+    type Tier,
 } from "@spidrun/core";
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 
@@ -24,19 +26,17 @@ import type { ResultProps } from "./endings";
 import { type Flood, flood, type Rank } from "./flood";
 import { onResultKeys } from "./keys";
 import styles from "./LevelPage.module.scss";
-import { Pocket } from "./Pocket";
+import { type Pay, Pocket } from "./Pocket";
 import { gulp } from "./stream";
+import { type Beat, beatsOf } from "./tempo";
 
-/** How long a bar fills for that stops on the way, in ms. */
-const FILL = 900;
-/** With more levels than this at once each one goes by quickly. */
-const FEW = 2;
-/** All the quick ones together, in ms. */
-const QUICK = 5000;
-/** How long a level is looked at before the next bar fills, by its rank. */
-const HOLD = [1000, 1600, 2200, 2700] as const;
-/** The same for the last one, before the XP that is left goes into its bar and what the levels bring comes. */
-const LAST_HOLD = [640, 1100, 1700, 2100] as const;
+/** The bar goes on for what is left so long after the last level came, and takes that long, in ms. */
+const [LEFT_AFTER, LEFT] = [240, 760];
+/** Levels that come sooner than this after each other pay together. */
+const APART = 170;
+/** The flash of a level with its whole moment, and how much of the time until the next one a brief one has, in ms. */
+const FLASH = 900;
+const BRIEF = 0.8;
 /** Circles of digits around the gem, and how many a level of any rank lights up. */
 const CIRCLES = { usual: 2, big: 6 } as const;
 
@@ -56,7 +56,7 @@ const both = (a: LevelPay, b: LevelPay): LevelPay => ({
 
 /**
  * The XP a session earned. The level changes at the moment its bar is full, as often as it takes, and what it
- * brings comes after it. Every level has the same moment, only more of it for a tenth, a hundredth and a
+ * brings flies out of it right then. Every level has the same moment, only more of it for a tenth, a hundredth and a
  * thousandth. Everything is saved already, so hurrying or closing it changes nothing.
  */
 export function LevelPage(
@@ -75,14 +75,19 @@ export function LevelPage(
         { length: after.level.level - before.level.level },
         (_, i) => before.level.level + i + 1,
     );
-    /** All that these levels bring. It comes once the last level is there. */
+    /** All that these levels bring. */
     const whole = reached.map(levelPay).reduce(both, NOTHING);
-    const tier = whole.chests.at(-1);
     const owns = !props.again &&
         after.coins !== undefined && {
             coins: after.coins,
-            chests: after.chests?.filter((one) => one.tier === tier).length ?? 0,
+            chests: (tier: Tier) => after.chests?.filter((one) => one.tier === tier).length ?? 0,
         };
+    /** One for each level that is reached. What is left after them fills for a level that isn't. */
+    const beats = beatsOf(
+        fills
+            .slice(0, reached.length)
+            .map(({ level, from, to, needs }) => ({ rank: rankOf(level + 1), share: (to - from) / needs })),
+    );
     const show = startShow();
     const [level, setLevel] = createSignal(before.level.level);
     /** The level its bar leads to. It stays a moment after that is there, with nothing left. */
@@ -91,9 +96,8 @@ export function LevelPage(
     const [bar, setBar] = createSignal({ into: before.level.into, needs: before.level.needs, given: 0 });
     const [phase, setPhase] = createSignal<"rest" | "charge" | "up">("rest");
     const [rank, setRank] = createSignal<Rank | 0>(0);
-    const [color, setColor] = createSignal("");
+    const [color, setColor] = createSignal(gemColor(gemFor(before.level.level)));
     const [charge, setCharge] = createSignal(0);
-    const [brings, setBrings] = createSignal(false);
     const [ready, setReady] = createSignal(false);
     let around!: HTMLDivElement;
     let lift!: HTMLDivElement;
@@ -105,6 +109,7 @@ export function LevelPage(
     let sea!: HTMLCanvasElement;
     let back: Aura | undefined;
     let tide: Flood | undefined;
+    let pay: Pay | undefined;
 
     /** The page around the gem takes part in a larger level. */
     const rise = (next: Rank | 0): void => {
@@ -123,9 +128,10 @@ export function LevelPage(
         prop.style.transform = `scale(${1 - 0.1 * smooth(k)})`;
     };
 
-    /** The light takes the new shape, and the color comes back. */
-    const change = (next: number): void => {
+    /** The light takes the new shape, and the color comes back. `brief` is the time there is for it when more follow. */
+    const change = (next: number, brief?: number): void => {
         setLevel(next);
+        setColor(gemColor(gemFor(next)));
         light.style.opacity = "0";
         prop.style.transform = "";
 
@@ -133,11 +139,26 @@ export function LevelPage(
             return;
         }
 
-        light.animate({ opacity: [1, 0.6, 0], offset: [0, 0.2, 1] }, { duration: 900, easing: "ease-out" });
+        const most = 0.03 * rankOf(next);
+
+        if (brief !== undefined) {
+            const time = { duration: Math.min(420, brief), easing: "ease-out" };
+            light.animate({ opacity: [0.75, 0] }, time);
+            prop.animate({ transform: ["none", `scale(${1.07 + most})`, "none"], offset: [0, 0.3, 1] }, time);
+            title.animate(
+                { transform: ["none", `scale(${1.08 + most})`, "none"], offset: [0, 0.3, 1] },
+                time,
+            );
+            back?.burst(color(), true);
+            feedback("level");
+            return;
+        }
+
+        light.animate({ opacity: [1, 0.6, 0], offset: [0, 0.2, 1] }, { duration: FLASH, easing: "ease-out" });
         prop.animate(
             [
                 { transform: "scale(0.9)", easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
-                { transform: `scale(${1.09 + 0.03 * rankOf(next)})`, offset: 0.38, easing: "ease-in-out" },
+                { transform: `scale(${1.09 + most})`, offset: 0.38, easing: "ease-in-out" },
                 { transform: "scale(0.99)", offset: 0.74, easing: "ease-in-out" },
                 { transform: "none" },
             ],
@@ -151,7 +172,6 @@ export function LevelPage(
             ],
             { duration: 560 },
         );
-        spent?.animate({ opacity: [0.7, 0] }, { duration: 520, easing: "ease-out" });
         back?.burst(color());
         feedback("level");
     };
@@ -169,72 +189,98 @@ export function LevelPage(
         setBar({ into: next.into, needs: next.needs, given });
     };
 
+    /** Fills the bar of one level, and gathers light before the last one. */
+    const fillUp = async (
+        fill: LevelFill,
+        { fill: long, isBrief }: Beat,
+        isFirst: boolean,
+        given: number,
+    ) => {
+        const added = fill.to - fill.from;
+        const next = fill.level + 1;
+        const last = isBrief ? 0 : Math.min(long * 0.8, 1000 + 120 * rankOf(next));
+        // In a row the bar keeps its speed from one level to the next.
+        const pace = beats.length > 2 && !isFirst ? (k: number) => k : speedUp;
+        let isCharging = false;
+
+        await show.move(long, (k) => {
+            const now = added * pace(k);
+            setBar({ into: fill.from + now, needs: fill.needs, given: given + Math.round(now) });
+            const near = last > 0 ? part(k * long, long - last, last) : 0;
+
+            if (near > 0) {
+                if (!isCharging) {
+                    isCharging = true;
+                    setCharge(last);
+                    rise(0);
+                    setPhase("charge");
+                    back?.gather(last, gemColor(gemFor(next)));
+                }
+
+                glow(near);
+            }
+        });
+    };
+
     const run = async (): Promise<void> => {
+        const paid: Promise<void>[] = [];
         let given = 0;
+        let owed = NOTHING;
+        let paidAt = Number.NEGATIVE_INFINITY;
         await show.rest(420);
 
-        for (const fill of fills) {
-            const next = fill.level + 1;
-            const added = fill.to - fill.from;
-            const isFull = next <= after.level.level;
-            const isBrief = reached.length > FEW && next !== after.level.level && rankOf(next) === 0;
-            // Only one that brings a new level takes longer, for its gem to gather light.
-            const long = isBrief
-                ? Math.min(FILL, QUICK / reached.length)
-                : isFull
-                  ? FILL + (1100 * added) / fill.needs
-                  : FILL;
-            const last = isBrief ? long * 0.6 : Math.min(long * 0.8, 1000 + 120 * rankOf(next));
-            let isCharging = false;
-            start({ level: fill.level, into: fill.from, needs: fill.needs }, given);
+        for (const [i, beat] of beats.entries()) {
+            const fill = fills[i];
 
-            await show.move(long, (k) => {
-                const now = added * (isFull ? speedUp(k) : settle(k));
-                setBar({ into: fill.from + now, needs: fill.needs, given: given + Math.round(now) });
-                const near = part(k * long, long - last, last);
-
-                if (isFull && near > 0) {
-                    if (!isCharging) {
-                        isCharging = true;
-                        setColor(gemColor(gemFor(next)));
-                        setCharge(last);
-                        rise(0);
-                        setPhase("charge");
-                        back?.gather(last, color());
-                    }
-
-                    glow(near);
-                }
-            });
-            given += added;
-
-            if (!isFull) {
+            if (!fill) {
                 break;
             }
 
-            change(next);
+            const next = fill.level + 1;
+            const isLast = i === beats.length - 1;
+            start({ level: fill.level, into: fill.from, needs: fill.needs }, given);
+            await fillUp(fill, beat, i === 0, given);
+            given += fill.to - fill.from;
+
+            change(next, beat.isBrief ? BRIEF * (beat.hold + (beats[i + 1]?.fill ?? FLASH)) : undefined);
             rise(rankOf(next));
             setPhase("up");
+            owed = both(owed, levelPay(next));
+
+            if (pay && (isLast || rankOf(next) > 0 || performance.now() - paidAt > APART)) {
+                paid.push(pay(owed, isLast ? "whole" : "brief"));
+                owed = NOTHING;
+                paidAt = performance.now();
+            }
 
             if (rankOf(next) > 1 && !show.isFast) {
                 void show.rest(520).then(() => back?.burst(color()));
             }
 
-            const holds = next === after.level.level ? LAST_HOLD : HOLD;
-            await show.rest(isBrief ? 90 : holds[rankOf(next)]);
+            if (!isLast) {
+                await show.rest(beat.hold);
+            }
         }
 
-        start(after.level, given);
+        const left = fills[beats.length];
+        const fillRest = async (): Promise<void> => {
+            await show.rest(beats.length > 0 ? LEFT_AFTER : 0);
+            start({ ...after.level, into: left?.from ?? after.level.into }, given);
+
+            if (left) {
+                await show.move(LEFT, (k) => {
+                    const now = (left.to - left.from) * settle(k);
+                    setBar({ into: left.from + now, needs: left.needs, given: given + Math.round(now) });
+                });
+            }
+        };
+        await Promise.all([...paid, fillRest(), show.rest(beats.at(-1)?.hold ?? 0)]);
 
         if (reached.length === 0) {
             gulp(prop, 1.06, 460);
         }
 
-        if (whole.coins > 0) {
-            setBrings(true);
-        } else {
-            setReady(true);
-        }
+        setReady(true);
     };
 
     onMount(() => {
@@ -282,14 +328,17 @@ export function LevelPage(
             onClick={() => show.hurry()}
         >
             <canvas ref={sea} class={styles.flood} />
-            <Show when={brings()}>
+            <Show when={whole.coins > 0}>
                 <Pocket
-                    pay={whole}
-                    gem={prop}
-                    behind={lift}
+                    ref={(bring) => {
+                        pay = bring;
+                    }}
+                    whole={whole}
+                    gem={() => prop}
+                    behind={() => lift}
                     owns={owns || undefined}
                     show={show}
-                    onIn={() => setReady(true)}
+                    done={ready()}
                 />
             </Show>
             <Show when={props.again || reached.length > 0}>

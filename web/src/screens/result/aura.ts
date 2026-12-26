@@ -45,8 +45,8 @@ export interface Drift {
 export interface Aura {
     /** Light is drawn in for `ms`. */
     gather(ms: number, color: string): void;
-    /** And bursts out: the circles light up one after another. */
-    burst(color: string): void;
+    /** And bursts out: the circles light up one after another. A brief one is over before the next can follow. */
+    burst(color: string, isBrief?: boolean): void;
     drift(drift: Drift, colors: readonly string[]): void;
     stop(): void;
 }
@@ -274,7 +274,7 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
             );
         },
 
-        burst(color) {
+        burst(color, isBrief = false) {
             for (const [i, ring] of rings.entries()) {
                 const long = (i + 3.2) / 5.5;
                 ring.animate(
@@ -285,7 +285,7 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
                 );
             }
 
-            const shards = Array.from({ length: 24 }, (_, i): Speck => {
+            const shards = Array.from({ length: isBrief ? 12 : 24 }, (_, i): Speck => {
                 const angle = between(0, 2 * Math.PI);
                 const far = reach * between(1.1, 2.4);
                 const size = between(0.6, 1.3);
@@ -295,7 +295,7 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
                     color: pick(color, i),
                     shape: i % 3 !== 0 ? "star" : "dot",
                     born: now(),
-                    life: between(0.7, 1.2),
+                    life: isBrief ? between(0.4, 0.7) : between(0.7, 1.2),
                     at(k) {
                         const d = reach * 0.5 + (far - reach * 0.5) * (1 - (1 - k) ** 3);
 
@@ -310,7 +310,7 @@ export function aura(holder: HTMLElement, digits: string, reach: number, circles
                 };
             });
 
-            const stars = Array.from({ length: STARS }, (_, i): Speck => {
+            const stars = Array.from({ length: isBrief ? 0 : STARS }, (_, i): Speck => {
                 const angle = between(0, 2 * Math.PI);
                 const far = between(1, 1.65) * reach;
                 const size = between(0.7, 1.7);

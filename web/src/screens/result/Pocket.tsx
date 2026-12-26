@@ -1,5 +1,5 @@
-import type { LevelPay } from "@spidrun/core";
-import { createSignal, onCleanup, onMount, Show } from "solid-js";
+import type { LevelPay, Tier } from "@spidrun/core";
+import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
@@ -11,46 +11,50 @@ import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon } from "../../ui/icons";
 import { sparks } from "../../ui/sparks";
 import styles from "./Pocket.module.scss";
-import { gulp, type Kind, landing, stream } from "./stream";
+import { gulp, type Kind, landing, type Pace, stream } from "./stream";
 
-/** As many coins fly as can still be told apart. */
-const COINS = { least: 7, most: 12, worth: 12 } as const;
+/** As many coins fly for one level as can still be told apart, and fewer when more levels follow. */
+const COINS: Record<Pace, number> = { whole: 8, brief: 4 };
 /** The number comes to rest so long after the last coin, in ms. */
 const RESTS = 180;
-/** How long what came is written under it, in ms. */
-const MORE = 1900;
-/** It is there before the first coin comes. */
-const THERE = 220;
+/** How long what came is written under it once all of it is in, in ms. */
+const MORE = 1300;
+
+/** Brings what a level pays from the gem to the top. It is over when all of it is counted in. */
+export type Pay = (pay: LevelPay, pace: Pace) => Promise<void>;
 
 interface PocketProps {
     /** All that the levels bring. */
-    pay: LevelPay;
+    whole: LevelPay;
     /** What it comes out of, and what it comes out from behind of. */
-    gem: Element;
-    behind: Element;
-    /** What the player has by now, with these: coins, and chests of the kind that comes. Left out when looking back. */
-    owns?: { coins: number; chests: number };
+    gem: () => Element;
+    behind: () => Element;
+    /** What the player has by now, with these. Left out when looking back. */
+    owns?: { coins: number; chests: (tier: Tier) => number };
     /** The page's own. Hurried, everything is in at once. */
     show: Moments;
-    onIn: () => void;
+    /** All of it is in. */
+    done: boolean;
+    ref: (pay: Pay) => void;
 }
 
-/** What the player has, at the top. All that a level brings flies there in a stream and is counted in. */
+/** What the player has, at the top. What each level brings flies there as the level comes. */
 export function Pocket(props: PocketProps) {
-    const { pay, owns, show } = props;
+    const { whole, owns, show } = props;
+    const tiers = [...new Set(whole.chests)];
     const [coins, setCoins] = createSignal(0);
-    const [chests, setChests] = createSignal(0);
-    /** The first coin is in, so it can say how many there are. */
-    const [isComing, setComing] = createSignal(false);
+    const [chests, setChests] = createSignal<readonly Tier[]>([]);
+    /** One came, of all that there will be in the end. */
+    const come = (tier: Tier): number => chests().filter((one) => one === tier).length;
+    const inEnd = (tier: Tier): number => whole.chests.filter((one) => one === tier).length;
+    const hadCoins = (owns?.coins ?? whole.coins) - whole.coins;
+    const hadChests = (tier: Tier): number => (owns ? owns.chests(tier) - inEnd(tier) : 0);
+    const shelves = new Map<Tier, HTMLElement>();
+    /** What was counted in of each, which can overlap. */
+    const parts: number[] = [];
+    const taken: (() => void)[] = [];
     let pocket!: HTMLDivElement;
     let purse!: HTMLSpanElement;
-    let shelf: HTMLSpanElement | undefined;
-
-    /** What was there before any of it. */
-    const had = {
-        coins: (owns?.coins ?? pay.coins) - pay.coins,
-        chests: (owns?.chests ?? pay.chests.length) - pay.chests.length,
-    };
 
     /** The last one, with a light around it. */
     const takeIn = (icon: Element): void => {
@@ -69,42 +73,56 @@ export function Pocket(props: PocketProps) {
             );
     };
 
-    const run = async (): Promise<void> => {
-        const taken: (() => void)[] = [];
-        const { gem, behind } = props;
-        const many = Math.min(COINS.most, Math.max(COINS.least, Math.round(pay.coins / COINS.worth)));
+    const takeBackAll = (): void => {
+        for (const takeBack of taken.splice(0)) {
+            takeBack();
+        }
+    };
+
+    const countIn = (part: number, now: number): void => {
+        parts[part] = now;
+        setCoins(Math.round(parts.reduce((sum, one) => sum + one, 0)));
+    };
+
+    const pay: Pay = async (pay, pace) => {
+        const part = parts.push(0) - 1;
         const coin = purse.querySelector("svg");
-        const chest = shelf?.querySelector("svg");
-        onCleanup(() => {
-            for (const takeBack of taken) {
-                takeBack();
-            }
-        });
+        const many = COINS[pace];
 
-        comeIn(pocket, 0, "translateY(-14px)", 300);
-        await show.rest(THERE);
+        if (!show.isFast && coin) {
+            await new Promise<void>((done) => {
+                let left = many + pay.chests.length;
+                const isIn = (): void => {
+                    left--;
 
-        await new Promise<void>((done) => {
-            if (show.isFast || !coin) {
-                done();
-                return;
-            }
+                    if (left === 0) {
+                        void show.rest(RESTS).then(done);
+                    }
+                };
+                // Hurried, it doesn't wait for them to land.
+                void show.rest(60_000).then(done);
 
-            const boxes = pay.chests.length;
-            let left = many + (chest ? boxes : 0);
-            const isIn = (): void => {
-                left--;
+                const boxes = pay.chests.flatMap((tier): Kind[] => {
+                    const chest = shelves.get(tier)?.querySelector("svg");
 
-                if (left === 0) {
-                    void show.rest(RESTS).then(done);
-                }
-            };
-            // Hurried, it doesn't wait for them to land.
-            void show.rest(60_000).then(done);
-            gulp(gem, 1.06, 320);
-
-            const kinds: Kind[] = [
-                {
+                    return chest
+                        ? [
+                              {
+                                  thing: "chest",
+                                  many: 1,
+                                  art: chest,
+                                  to: chest,
+                                  land() {
+                                      setChests([...chests(), tier]);
+                                      takeIn(chest);
+                                      feedback("claim");
+                                      isIn();
+                                  },
+                              },
+                          ]
+                        : [];
+                });
+                const money: Kind = {
                     thing: "coin",
                     many,
                     art: coin,
@@ -112,14 +130,13 @@ export function Pocket(props: PocketProps) {
                     land(nth) {
                         if (nth === 1) {
                             feedback("coin");
-                            setComing(true);
                             // It runs for as long as coins come in, in one go.
-                            void show.move(landing(many) + RESTS, (k) =>
-                                setCoins(Math.round(pay.coins * smooth(k))),
+                            void show.move(landing(many, pace) + RESTS, (k) =>
+                                countIn(part, pay.coins * smooth(k)),
                             );
                         }
 
-                        if (nth < many) {
+                        if (nth < many || pace === "brief") {
                             gulp(coin, 1.14, 150);
                         } else {
                             takeIn(coin);
@@ -127,84 +144,73 @@ export function Pocket(props: PocketProps) {
 
                         isIn();
                     },
-                },
-            ];
+                };
 
-            if (chest) {
-                kinds.push({
-                    thing: "chest",
-                    many: boxes,
-                    art: chest,
-                    to: chest,
-                    land(nth) {
-                        setChests(nth);
-
-                        if (nth < boxes) {
-                            gulp(chest, 1.14, 150);
-                        } else {
-                            takeIn(chest);
-                            feedback("claim");
-                        }
-
-                        isIn();
-                    },
-                });
-            }
-
-            taken.push(stream({ kinds, from: gem, behind }));
-        });
-
-        for (const takeBack of taken) {
-            takeBack();
+                taken.push(
+                    stream({ kinds: [...boxes, money], from: props.gem(), behind: props.behind(), pace }),
+                );
+            });
         }
 
-        setComing(true);
-        setCoins(pay.coins);
-        setChests(pay.chests.length);
-        props.onIn();
+        countIn(part, pay.coins);
+
+        if (show.isFast) {
+            takeBackAll();
+        }
     };
 
-    onMount(() => void run());
+    createEffect(() => {
+        if (props.done) {
+            setCoins(whole.coins);
+            setChests(whole.chests);
+        }
+    });
+
+    onMount(() => {
+        comeIn(pocket, 120, "translateY(-14px)", 300);
+        props.ref(pay);
+        onCleanup(takeBackAll);
+    });
 
     return (
         <div ref={pocket} class={styles.pocket}>
-            <Show when={pay.chests.at(-1)}>
+            <For each={tiers}>
                 {(tier) => (
                     <span
-                        ref={(el) => (shelf = el)}
+                        ref={(el) => shelves.set(tier, el)}
                         role="img"
-                        aria-label={chestName(tier(), had.chests + chests())}
+                        aria-label={chestName(tier, hadChests(tier) + come(tier))}
                     >
                         <span class={styles.art}>
                             <i />
-                            <ChestArt tier={tier()} />
+                            <ChestArt tier={tier} />
                         </span>
-                        <b data-most={count(had.chests + pay.chests.length)}>
-                            {count(had.chests + chests())}
+                        <b data-most={count(hadChests(tier) + inEnd(tier))}>
+                            {count(hadChests(tier) + come(tier))}
                         </b>
-                        <Show when={owns && chests() > 0}>
-                            <More many={pay.chests.length} />
+                        <Show when={owns && come(tier) > 0}>
+                            <More many={come(tier)} done={props.done} />
                         </Show>
                     </span>
                 )}
-            </Show>
+            </For>
             <span
                 ref={purse}
                 role="img"
                 aria-label={
-                    owns ? `${count(had.coins + coins())} decimals` : `${count(coins())} decimals more`
+                    owns ? `${count(hadCoins + coins())} decimals` : `${count(coins())} decimals more`
                 }
             >
                 <span class={styles.art}>
                     <i />
                     <CoinIcon />
                 </span>
-                <b data-most={`${owns ? "" : "+"}${count(had.coins + pay.coins)}`}>
+                <b data-most={`${owns ? "" : "+"}${count(hadCoins + whole.coins)}`}>
                     {owns ? "" : "+"}
-                    {count(had.coins + coins())}
+                    {count(hadCoins + coins())}
                 </b>
-                <Show when={owns && isComing()}>
-                    <More many={pay.coins} />
+                <Show when={owns && coins() > 0}>
+                    <More many={coins()} done={props.done} />
                 </Show>
             </span>
         </div>
@@ -212,15 +218,17 @@ export function Pocket(props: PocketProps) {
 }
 
 /** What came, under what there is. Once that is read it goes, and the number above stays. */
-function More(props: { many: number }) {
+function More(props: { many: number; done: boolean }) {
     let line!: HTMLElement;
 
-    onMount(() => {
-        comeIn(line, 0, "translateY(-6px)", 300);
-        line.animate(
-            { opacity: [1, 0], transform: ["none", isCalm() ? "none" : "translateY(-8px)"] },
-            { delay: MORE, duration: 320, easing: "ease-in", fill: "forwards" },
-        );
+    onMount(() => comeIn(line, 0, "translateY(-6px)", 300));
+    createEffect(() => {
+        if (props.done) {
+            line.animate(
+                { opacity: [1, 0], transform: ["none", isCalm() ? "none" : "translateY(-8px)"] },
+                { delay: MORE, duration: 320, easing: "ease-in", fill: "forwards" },
+            );
+        }
     });
 
     return <small ref={line}>+{count(props.many)}</small>;
