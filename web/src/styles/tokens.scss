@@ -11,6 +11,8 @@
     --text: #eef3f6;
     --dim: #93a3ac;
     --track: #243038;
+    // Under an icon. Only the icon has a color, so what a row pays stands out.
+    --tile-ground: #222d34;
     --key: #2d3b44;
     --key-edge: #1c262c;
     // Something locked, spent or not earned yet, and the ink on it.
@@ -112,6 +114,7 @@
     --text: #27343b;
     --dim: #536570;
     --track: #dbe4ea;
+    --tile-ground: #e9eff3;
     --key: #dbe4ea;
     --key-edge: #b4c3cd;
     --lock: #d3dee5;

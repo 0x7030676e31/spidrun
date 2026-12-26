@@ -67,6 +67,7 @@
 .icon {
     @include icon-tile(var(--track-color));
     grid-area: icon;
+    background: color-mix(in srgb, var(--track-color) 16%, transparent);
     animation: bump 420ms calc(var(--full) - 80ms);
 }
 

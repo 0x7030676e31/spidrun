@@ -63,7 +63,6 @@ export function QuestBar(props: { quest: Quest; still?: boolean; shines?: boolea
             <Bar
                 share={props.quest.share}
                 of={props.quest.kind}
-                color="var(--quest)"
                 still={props.still}
                 shines={props.shines}
                 class={styles.bar}
@@ -123,7 +122,6 @@ export function QuestRow(props: QuestRowProps) {
             ref={row}
             class={styles.quest}
             data-claimed={quest().claimed || undefined}
-            data-due={pays() || undefined}
             data-fresh={isFresh() || undefined}
             style={{ "--quest": color() }}
         >

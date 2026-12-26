@@ -74,11 +74,6 @@
         --name: var(--dim);
     }
 
-    // Ready to claim.
-    &[data-due] {
-        background: color-mix(in srgb, var(--quest) 9%, transparent);
-    }
-
     @media (max-width: 350px) {
         > div,
         > button {
@@ -90,8 +85,6 @@
 
 // The name and the count next to what it brings, and the bar as long as all of it.
 .quest {
-    transition: background-color 360ms ease-out;
-
     > div,
     > button {
         grid-template-areas: "icon name side" "icon count side" "bar bar bar";
@@ -223,9 +216,5 @@
     [data-fresh] .claim,
     [data-fresh] .claim::before {
         animation: none;
-    }
-
-    .quest {
-        transition: none;
     }
 }

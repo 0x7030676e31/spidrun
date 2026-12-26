@@ -6,7 +6,7 @@
     width: 42px;
     height: 42px;
     border-radius: 12px;
-    background: color-mix(in srgb, var(--tile) 16%, transparent);
+    background: var(--tile-ground);
     color: var(--tile);
 
     svg {

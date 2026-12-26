@@ -26,11 +26,6 @@
         pointer-events: none;
     }
 
-    // Ready to claim.
-    &[data-due] {
-        background: color-mix(in srgb, var(--track-color) 9%, transparent);
-    }
-
     @media (max-width: 360px) {
         column-gap: 10px;
         padding-inline: 12px;
@@ -186,7 +181,7 @@
             }
 
             &::after {
-                background: var(--track-color);
+                background: var(--go);
                 transform: scaleY(var(--filled, 0));
                 transform-origin: top;
                 transition: transform 420ms var(--ease-settle);
@@ -229,8 +224,8 @@
         --filled: 1;
 
         i {
-            border-color: var(--track-color);
-            background: var(--track-color);
+            border-color: var(--go);
+            background: var(--go);
         }
     }
 
