@@ -115,14 +115,15 @@ test("a goal and a color picked on two devices are on both", async () => {
     const who = someone();
     const [a, b] = [await device(who), await device(who)];
     await Promise.all([a.sync.refresh(), b.sync.refresh()]);
-    await a.store.changePrefs((all) => ({ ...all, prefs: { ...all.prefs, goal: 700 } }));
+    await a.store.changePrefs((all) => ({ ...all, prefs: { ...all.prefs, goal: 700, flags: [100] } }));
     await b.store.changePrefs((all) => ({ ...all, prefs: { ...all.prefs, color: "rose" } }));
     await a.sync.send();
     await b.sync.send();
     await a.sync.refresh();
 
-    expect((await a.store.load()).prefs.prefs).toEqual({ goal: 700, color: "rose", worn: FIRST_WORN });
-    expect((await b.store.load()).prefs.prefs).toEqual({ goal: 700, color: "rose", worn: FIRST_WORN });
+    const both = { goal: 700, flags: [100], color: "rose", worn: FIRST_WORN };
+    expect((await a.store.load()).prefs.prefs).toEqual(both);
+    expect((await b.store.load()).prefs.prefs).toEqual(both);
 });
 
 test("nothing answers without a connection, so it waits", async () => {
