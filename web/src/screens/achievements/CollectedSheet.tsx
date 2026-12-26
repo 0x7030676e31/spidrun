@@ -1,5 +1,5 @@
 import { type Chest, claimedChests, type Entry, ledgerOf } from "@spidrun/core";
-import { onCleanup, onMount } from "solid-js";
+import { onCleanup, onMount, Show } from "solid-js";
 
 import { linger } from "../../lib/linger";
 import { comeIn } from "../../lib/motion";
@@ -84,6 +84,11 @@ function Collected(props: CollectedSheetProps & { entries: readonly Entry[] }) {
                         ? "Go to the wardrobe"
                         : "Continue"}
             </Button>
+            <Show when={opening().length > 0 || hasClothes()}>
+                <Button kind="quiet" onClick={() => props.onClose()}>
+                    Not now
+                </Button>
+            </Show>
         </>
     );
 }
