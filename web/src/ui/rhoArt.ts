@@ -44,6 +44,15 @@ const paw = (x: number, y: number, angle: number): string =>
 const arm = (d: string, x: number, y: number, angle: number): string =>
     line(d, 11, SHADE) + line(d, 8.4, FUR) + paw(x, y, angle);
 
+/** A paw in front of him, or a raised arm behind him. */
+interface Limb {
+    front?: string;
+    behind?: string;
+}
+
+/** The same in every mood, out at his side, so nothing he holds gets in front of his face. */
+const HOLDING = paw(21, 84, -24);
+
 export interface Band {
     face: string;
     shade: string;
@@ -90,70 +99,66 @@ export interface Costume {
     neck?: string;
     /** Behind his body. */
     back?: string;
-    /** In the paw at the right of the picture. */
+    /** In the paw at the left of the picture, drawn for `HOLDING`. */
     paw?: string;
     /** Its color, also when a mood has one of its own. */
     band?: Band;
 }
 
 interface Mood {
-    behind?: string;
     face: string;
-    front?: string;
+    /** What his paw at the left of the picture does while it's empty. */
+    left: Limb;
+    right: Limb;
     around?: string;
     band?: Band;
-    /** Moves what is in his paw to where the paw is. */
-    hold?: string;
-    /** That paw once more, when it isn't in front of him already. */
-    grip?: string;
 }
 
 const MOODS: Record<RhoMood, Mood> = {
     happy: {
         face: eyes() + line("M54 77Q60 83 66 76.5", 2.7),
-        front: paw(36, 85, 44) + paw(84, 85, 136),
+        left: { front: paw(36, 85, 44) },
+        right: { front: paw(84, 85, 136) },
     },
     waving: {
-        behind: arm("M93 75C103 69 109 59 110 48", 110, 46, 70),
         face: eyes(1, -1) + area("M53 76Q60 90 67 76Z", INK),
-        front: paw(37, 85, 44),
-        // The other paw is the one that waves.
-        hold: "translate(121 0) scale(-1 1)",
+        left: { front: paw(37, 85, 44) },
+        right: { behind: arm("M93 75C103 69 109 59 110 48", 110, 46, 70) },
     },
     running: {
         face: eyes(1.5, 0, 5) + line("M39 53L50 55M71 55L82 53M55 77Q61 80 67 75", 2.9),
-        front: paw(37, 86, 16) + paw(80, 85, -31),
-        hold: "translate(-3 0)",
+        left: { front: paw(37, 86, 16) },
+        right: { front: paw(80, 85, -31) },
     },
     thinking: {
         face: eyes(1.5, -2) + line("M56 78Q61 76 65 78", 2.5),
-        front: paw(37, 86, 46) + paw(73, 86, -31),
-        hold: "translate(-9 1)",
+        left: { front: paw(37, 86, 46) },
+        right: { front: paw(73, 86, -31) },
     },
     worried: {
         face: eyes(0, 1) + line("M39 56.5L49 52.5M71 52.5L81 56.5M52 79Q56 75.5 60 78.3Q64 81 68 77", 2.7),
-        front: paw(47, 87, 30) + paw(73, 87, 150),
-        hold: "translate(-9 2)",
+        left: { front: paw(47, 87, 30) },
+        right: { front: paw(73, 87, 150) },
     },
     sleepy: {
         face:
             line("M40 64Q46 67 52 63M68 63Q74 67 80 64", 3) +
             `<ellipse cx="60" cy="78.6" rx="3.3" ry="3.5" fill="${INK}"/>`,
-        front: paw(37, 86, 42) + paw(83, 86, 138),
+        left: { front: paw(37, 86, 42) },
+        right: { front: paw(83, 86, 138) },
     },
     angry: {
         face: eyes(0, 1, 5) + line("M38 52L51 57M69 57L82 52M53 80Q60 75 67 80", 3.3),
-        front: paw(52, 91, 20) + paw(68, 90, 158),
-        hold: "translate(-12 5)",
+        left: { front: paw(52, 91, 20) },
+        right: { front: paw(68, 90, 158) },
         band: RED,
     },
     proud: {
         face: line("M40 63Q46 67 52 63M68 63Q74 67 80 63", 3.3) + line("M53 76Q60 84 67 76"),
-        front: paw(36, 85, 44) + paw(84, 85, 136),
+        left: { front: paw(36, 85, 44) },
+        right: { front: paw(84, 85, 136) },
     },
     cheer: {
-        behind:
-            arm("M27 74C17 68 11 58 11 47", 11, 45, 78) + arm("M93 74C103 68 109 58 109 47", 109, 45, 102),
         face:
             line("M40 64Q46 56 52 64M68 64Q74 56 80 64", 3.3) +
             area("M51 76Q60 93 69 76Z", INK) +
@@ -162,8 +167,8 @@ const MOODS: Record<RhoMood, Mood> = {
             area("M15 22l1.5 4.5L21 28l-4.5 1.5L15 34l-1.5-4.5L9 28l4.5-1.5Z", "#ffb629") +
             area("M103 12l1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2Z", "#8f87ee") +
             '<circle cx="34" cy="9" r="2.4" fill="#ff866f"/>',
-        hold: "translate(22 -39)",
-        grip: paw(109, 45, 102),
+        left: { behind: arm("M27 74C17 68 11 58 11 47", 11, 45, 78) },
+        right: { behind: arm("M93 74C103 68 109 58 109 47", 109, 45, 102) },
     },
 };
 
@@ -174,23 +179,19 @@ const RUNNING_FEET =
 
 /** What goes inside Rho's `<svg viewBox="0 0 120 120">`, for the app and the public pages alike. */
 export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
-    const {
-        behind = "",
-        face,
-        front = "",
-        around = "",
-        band: own = GREEN,
-        hold = "",
-        grip = "",
-    } = MOODS[mood];
-    const { head = "", eyes: glasses = "", neck = "", back = "", paw: held = "", band = own } = costume;
+    const { face, left, right, around = "", band: own = GREEN } = MOODS[mood];
+    const { head = "", eyes: glasses = "", neck = "", back = "", paw: held, band = own } = costume;
+    // The paw closes over what it holds.
+    const limbs: Limb[] = [held ? { front: held + HOLDING } : left, right];
+    const front = limbs.map((limb) => limb.front ?? "").join("");
+    const behind = limbs.map((limb) => limb.behind ?? "").join("");
     const running = mood === "running";
 
     return [
         '<ellipse cx="60" cy="108" rx="31" ry="4" fill="rgb(17 23 27 / 23%)"/>',
         around,
         running ? `<g opacity="0.55">${line("M7 72H16M4 82H14", 3, "var(--dim)")}</g>` : "",
-        running ? '<g transform="translate(-4 0) rotate(7 60 68)">' : "<g>",
+        running ? `<g transform="translate(${held ? 1 : -4} 0) rotate(7 60 68)">` : "<g>",
         back,
         ear(27) + ear(93),
         area("M98 49C104 44 110 42 116.5 42.5L112.5 47L117 50.5C110 52.5 104 53.5 98 54Z", band.shade),
@@ -207,14 +208,7 @@ export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
         area(BAND_EDGE, band.shade) + (band.stripes ? stripesOf(band.stripes) : area(HEADBAND, band.face)),
         line("M55 41.5Q60 40.7 66 41.5M57.8 41.2L57.1 45M63.3 41.2V44Q63.3 45 64.5 44.8", 1.7, band.pi),
         `<ellipse cx="99.6" cy="51.6" rx="3.6" ry="4.6" fill="${band.shade}"/>`,
-        // The paw closes over what it holds.
-        face +
-            glasses +
-            neck +
-            head +
-            (held && `<g transform="${hold}">${held}</g>`) +
-            front +
-            (held && grip),
+        face + glasses + neck + head + front,
         "</g>",
     ].join("");
 }

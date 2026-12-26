@@ -66,7 +66,7 @@ export const ITEM_NAMES: Record<ItemId, string> = {
     lei: "Flower garland",
     pencil: "Pencil",
     balloon: "Balloon",
-    pie: "Slice of pie",
+    pie: "Pie",
     cocoa: "Cocoa",
     flag: "Little flag",
     magnifier: "Magnifying glass",

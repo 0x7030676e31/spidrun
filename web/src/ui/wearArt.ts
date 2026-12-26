@@ -22,20 +22,23 @@ const cup = (x: number, face: number, lean: number): string =>
  */
 const HEAD: Record<Exclude<ItemFor<"head">, keyof typeof HATS>, string> = {
     cap:
+        area(
+            "M33.5 38.4C31 20 43 9.5 59 9.5C75 9.5 87.4 19.5 88 34L88 37.4C70 33.8 49 34.4 33.5 38.4Z",
+            "#2f9fe0",
+        ) +
+        // The front of it, turned the way its visor points.
+        area(
+            "M59 9.5C75 9.5 87.4 19.5 88 34L88 37.4C78 35.4 67 34.7 57 35C53.4 25 54 15 59 9.5Z",
+            "#4bb4ee",
+        ) +
+        line("M59 10C48.6 14.6 43.6 23.4 43.8 35.4", 1.7, "#1b80bd") +
+        dot(59, 9.6, 2.9, "#1b6ea3") +
         raised(
-            "M66 33C80 28.5 101 29.5 109.5 36.5Q113 40.5 108 41.2C96 37.5 82 36.6 67 37.8Z",
+            "M56.6 34.8C69 29.6 88 28.4 101 32.6C108.6 35 113 38.4 111.6 40.6C110.4 42.4 106.4 40.8 101 39.4C87 36 70 36 57.6 38.6Q54.4 38.2 56.6 34.8Z",
             "#2583bd",
             "#155a88",
-            1.8,
-        ) +
-        raised(
-            "M32.5 38.5C31 20 43 9.5 58.5 9.5C74 9.5 86.5 20 86.5 36.8C70 33.8 48 34.6 32.5 38.5Z",
-            "#2f9fe0",
-            "#1b6ea3",
-            1.2,
-        ) +
-        line("M58.5 10C48 15 43 24 43.5 35M58.5 10C69 15 74.5 23 75.5 33.8", 1.8, "#1b80bd") +
-        `<ellipse cx="58.5" cy="9.4" rx="3.6" ry="2" fill="#1b6ea3"/>`,
+            1.7,
+        ),
     beanie:
         dot(60, 7.8, 6.4, "#b93a35") +
         dot(60, 6.8, 6.2, "#ff8a80") +
@@ -64,7 +67,7 @@ const HEAD: Record<Exclude<ItemFor<"head">, keyof typeof HATS>, string> = {
         )
     }</g>`,
     grad:
-        area("M37 20V37.6C51 33.8 69 33.8 83 37.6V20Z", "#2b3a44") +
+        area("M37.6 22L38.6 37.2C52 33.8 68 33.8 81.4 37.2L82.4 22Z", "#2b3a44") +
         raised("M60 6L96 18.2Q98 19 96 19.8L60 31.8L24 19.8Q22 19 24 18.2Z", "#3d5260", "#24323b") +
         line("M60 19L88 24.5V33", 2.2, "#ffc21a") +
         area("M85.4 32.5H90.6L91.4 40Q88 41.5 84.6 40Z", "#ffc21a") +
@@ -105,8 +108,8 @@ const BOW =
 /** Hangs from one side of his body to the other, where the links turn away. */
 const LINKS = Array.from({ length: 15 }, (_, i) => {
     const turn = Math.PI * (i / 14);
-    const [x, y] = [60 - 41.2 * Math.cos(turn), 76.5 + 17 * Math.sin(turn)];
-    const lean = (Math.atan2(17 * Math.cos(turn), 41.2 * Math.sin(turn)) * 180) / Math.PI;
+    const [x, y] = [60 - 38 * Math.cos(turn), 76.5 + 17 * Math.sin(turn)];
+    const lean = (Math.atan2(17 * Math.cos(turn), 38 * Math.sin(turn)) * 180) / Math.PI;
     const link = (color: string, width: number, drop: number) =>
         `<ellipse rx="${(2.2 + 2.2 * Math.sin(turn) ** 0.5).toFixed(2)}" ry="2.8" fill="none" stroke="${color}" stroke-width="${width}" transform="translate(${x.toFixed(2)} ${(y + drop).toFixed(2)}) rotate(${lean.toFixed(1)})"/>`;
 

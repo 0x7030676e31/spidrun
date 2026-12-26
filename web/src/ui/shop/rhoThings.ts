@@ -60,8 +60,15 @@ export const HATS: Record<
     bunny: {
         head:
             raised("M39 32C32 19 32 2 39 2C46 2 48 19 49 31Z", WHITE, "#cbbfac") +
-            raised("M69 31L70 10C70 1 77 0 81 5L91 16Q94 22 88 23L79 17L80 32Z", WHITE, "#cbbfac") +
-            line("M40 9L43 25M76 10L85 18", 5, "#f6a0ad") +
+            raised("M71 31C70 22 70 15 72 9C74 2.6 81 1.6 85 5.6C81.6 13 81 22 81 32Z", WHITE, "#cbbfac") +
+            line("M40 9.6L43 25M76 25.5V17.5", 5, "#f6a0ad") +
+            // The tip of the other one hangs over.
+            raised(
+                "M74 5.4C79-.4 88 1.6 93.6 9.4Q98.4 17 95.4 22.4Q92.6 25.6 89 21.4C86.4 15.6 80.6 12.4 74.2 13.4Q70.8 10 74 5.4Z",
+                WHITE,
+                "#cbbfac",
+                1.6,
+            ) +
             raised("M34 34Q60 28 86 34L85 38Q60 33 35 38Z", WHITE, "#cbbfac", 1),
     },
     chef: {
@@ -181,68 +188,113 @@ export const NECKWEAR: Record<"scarf" | "cape" | "tie" | "bandana" | "lei", Cost
     },
     lei: {
         neck: [
-            [21, 79],
-            [32, 89.5],
-            [45, 95.5],
-            [59, 97.5],
-            [73, 95.5],
-            [86, 89.5],
-            [97, 79],
+            [25, 80],
+            [34.5, 89],
+            [46.5, 94.5],
+            [60, 96.5],
+            [73.5, 94.5],
+            [85.5, 89],
+            [95, 80],
         ]
             .map(([x = 0, y = 0], i) => flower(x, y, i % 2 ? WHITE : "#ff8593"))
             .join(""),
     },
 };
 
-/** Drawn for the paw at the right of the picture, the way he stands. */
+/** Leans what is upright away from his face, around the paw that holds it. */
+const leaning = (angle: number, art: string): string => `<g transform="rotate(${angle} 21 84)">${art}</g>`;
+
+/** Drawn for the paw at his side, which is at 21, 84 and covers what is there. */
 export const IN_PAW: Record<ItemFor<"paw">, Costume> = {
     pencil: {
-        paw: `<g transform="rotate(22 91 83)">${
-            raised("M87 61H97V96L92 105L87 96Z", "#ffd34f", "#c58a16") +
-            area("M87 94H97L92 105Z", "#ffe4b9") +
-            area("M89.5 101H94.5L92 105Z", "#35241d") +
-            area("M87 61Q92 57 97 61V68H87Z", "#ef5960") +
-            area("M87 68H97V72H87Z", "#e4edf0")
-        }</g>`,
+        paw: leaning(
+            -11,
+            raised("M16.5 47L21 36.5L25.5 47Z", "#ffe4b9", "#d9b27c", 0) +
+                area("M19.4 40.2L21 36.5L22.6 40.2Q21 41.6 19.4 40.2Z", "#35241d") +
+                area("M16.5 47Q18 45.4 19.5 47Q21 45.4 22.5 47Q24 45.4 25.5 47V92H16.5Z", "#ffd34f") +
+                area("M22.5 47Q24 45.4 25.5 47V92H22.5Z", "#e0a126") +
+                area("M16.5 47Q18 45.4 19.5 47V92H16.5Z", "#ffe693") +
+                area("M16.5 90H25.5V95H16.5Z", "#c8d6de") +
+                line("M16.5 92.5H25.5", 1, "#93a7b3") +
+                area("M16.5 95H25.5V97.5Q25.5 101 21 101Q16.5 101 16.5 97.5Z", "#ff8593"),
+        ),
     },
     balloon: {
         paw:
-            line("M102 39C117 55 84 66 89 85", 1.8, "#c58a16") +
-            raised("M101 41L97 46H106Z", "#ef5960", "#b33246") +
-            raised("M85 24C85 3 117 3 117 24C117 35 108 43 101 43C94 43 85 35 85 24Z", "#ef5960", "#b33246"),
+            line("M12.5 29.5C6 42 18 54 13 66Q11.5 74 20.5 86", 1.6, "#e9f1f4") +
+            area("M12.5 26.5L9.4 31.4H15.6Z", "#b33246") +
+            raised(
+                "M2 13.6C2 6 6.6 1.5 12.5 1.5C18.4 1.5 23 6 23 13.6C23 21 17.5 27.5 12.5 27.5C7.5 27.5 2 21 2 13.6Z",
+                "#ef5960",
+                "#b33246",
+                1.2,
+            ) +
+            line("M6 12.6Q6.4 7.6 10 5.8", 2.4, "#ffb0b2"),
     },
     pie: {
         paw:
-            raised("M80 86L114 79L110 98L83 101Z", "#e8aa51", "#b77535") +
-            area("M83 88L112 82L110 93L84 97Z", "#c94b55") +
-            raised("M78 83L106 73Q113 73 115 79L84 91Z", "#ef5960", "#b77535") +
-            line("M85 81L94 87M95 77L105 83M84 86L109 77", 3, "#ffd487") +
-            line("M106 74Q112 74 114 79", 4, "#ffd487"),
+            raised("M3 72H34L30.4 86Q29.8 88 27.6 88H9.4Q7.2 88 6.6 86Z", "#c8d6de", "#7f95a2", 1.6) +
+            line("M9.8 77L11.6 84.6M15.8 77L16.6 84.6M21.4 77L20.8 84.6M27.4 77L25.8 84.6", 1.4, "#93a7b3") +
+            `<ellipse cx="18.5" cy="71.6" rx="17.6" ry="7.6" fill="#b77535"/>` +
+            `<ellipse cx="18.5" cy="69.6" rx="17.6" ry="7.6" fill="#e8aa51"/>` +
+            `<ellipse cx="18.5" cy="68.9" rx="13.8" ry="5.4" fill="#ffd487"/>` +
+            line(
+                "M12 67.2Q18.5 65.4 25.2 67.2M16 66.6L14.6 71.8M21.2 66.6V70.2Q21.4 72 23.8 71.6",
+                2.2,
+                "#c94b55",
+            ),
     },
     flag: {
-        paw:
-            line("M85 95V58", 4, "#91633f") +
-            raised("M87 58L110 64L87 75Z", "#49c0f8", "#2186b4") +
-            dot(85, 57, 3, GOLD),
+        paw: leaning(
+            -9,
+            line("M21 97V9", 3.6, "#91633f") +
+                line("M20.2 96V10", 1.2, "#bd8a5e") +
+                raised(
+                    "M22.6 11C28 7.6 33 14 39.5 11.4Q45 9 49 11.4L44.6 19.2L49 27.4Q44 25.2 39.5 27.2C33 30 28 23.4 22.6 27Z",
+                    "#49c0f8",
+                    "#2186b4",
+                    1.6,
+                ) +
+                line(
+                    "M28.4 15.8Q33.4 17.6 38.8 16.2M31.4 16.8L30.8 22.4M36 16.8V21Q36.2 22.6 37.8 22.2",
+                    2,
+                    WHITE,
+                ) +
+                dot(21, 7.4, 3, GOLD_EDGE) +
+                dot(21, 6.6, 2.8, GOLD),
+        ),
     },
     cocoa: {
         paw:
-            '<rect x="99" y="78" width="14" height="15" rx="6" fill="none" stroke="#2677ae" stroke-width="5"/>' +
-            raised("M80 76H103V95Q91 102 80 95Z", "#49b6ef", "#2677ae") +
-            '<ellipse cx="91.5" cy="76" rx="11.5" ry="4" fill="#75452d"/>' +
-            raised("M87 70Q91 68 96 70V76Q91 78 87 76Z", WHITE, "#d2c2ac", 1),
+            line("M9 63Q6.6 60 9 57T9 51M15.4 63Q13 60 15.4 57T15.4 51", 1.8, "#dfe9ee") +
+            `<rect x="17" y="75.5" width="11" height="14" rx="5.5" fill="none" stroke="#2677ae" stroke-width="4"/>` +
+            raised("M1.6 70H22.4V88Q22.4 94 16.4 94H7.6Q1.6 94 1.6 88Z", "#49b6ef", "#2677ae") +
+            area("M1.6 80H22.4V84.6H1.6Z", "#c6ecff") +
+            `<ellipse cx="12" cy="70" rx="10.4" ry="3.8" fill="#c6ecff"/>` +
+            `<ellipse cx="12" cy="70.4" rx="8.6" ry="2.7" fill="#75452d"/>` +
+            raised("M5.6 67.4Q8.4 65.8 11.2 67.4V70.6Q8.4 72 5.6 70.6Z", WHITE, "#d2c2ac", 0.8) +
+            raised("M12.4 68.4Q15 67 17.6 68.4V71Q15 72.4 12.4 71Z", WHITE, "#d2c2ac", 0.8),
     },
     magnifier: {
-        paw:
-            line("M84 94L96 77", 7, "#2677ae") +
-            '<circle cx="99" cy="67" r="12" fill="#b5efff" fill-opacity="0.25" stroke="#2677ae" stroke-width="5"/>' +
-            '<circle cx="99" cy="66" r="12" fill="none" stroke="#49c0f8" stroke-width="3"/>' +
-            line("M94 61L98 59", 2.5, WHITE),
+        paw: leaning(
+            -9,
+            line("M21 71V97", 6.6, "#1b5c88") +
+                line("M20.2 73V96", 3.4, "#2f9fe0") +
+                line("M21 69V73", 4.6, "#c58a16") +
+                `<circle cx="21" cy="57.4" r="11.4" fill="#c8f1ff" fill-opacity="0.5" stroke="#c58a16" stroke-width="3.8"/>` +
+                `<circle cx="21" cy="56.4" r="11.4" fill="none" stroke="#ffd34f" stroke-width="3.4"/>` +
+                line("M14.8 55Q15.6 51 19.4 50", 2.4, WHITE),
+        ),
     },
     wand: {
-        paw:
-            line("M83 96L99 66", 5, "#7145bd") +
-            line("M87 88L90 82", 5, WHITE) +
-            `<g transform="translate(101 61)">${raised(STAR, GOLD, GOLD_EDGE)}</g>`,
+        paw: leaning(
+            -13,
+            line("M21 98V54", 4.6, "#4b2c92") +
+                line("M20.2 97V54", 2, "#8f66f7") +
+                line("M21 98.4V95M21 60V57", 4.6, GOLD) +
+                `<g transform="translate(21 44.5) scale(0.98)">${raised(STAR, GOLD, GOLD_EDGE)}${line("M-3.4-2.6Q-2.4-5-.6-6.6", 1.8, WHITE)}</g>` +
+                dot(33.4, 53, 1.3, "#c4adff") +
+                dot(9.4, 57.4, 1.6, "#c4adff"),
+        ),
     },
 };
