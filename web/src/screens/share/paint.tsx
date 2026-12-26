@@ -302,20 +302,23 @@ export function painter(pi: PiDigits, worn: Worn) {
             return canvas;
         });
 
-    /** The circles of pi. A frame has none under it. */
-    const drawPi = async (g: CanvasRenderingContext2D, { ink, ground, behind }: Card, isTall: boolean) => {
+    /** The circles of pi: the digits typed in color, and dots for those to come. A frame has none under it. */
+    const drawPi = async (g: CanvasRenderingContext2D, card: Card, isTall: boolean): Promise<void> => {
+        const { ink, ground, behind } = card;
         const { middle, scale } = placesOf({ isNumber: true }, isTall);
-        const circles = await layer("pi", isTall, (on) =>
-            drawCircles(on, pi, { x: WIDE / 2, y: middle, scale }),
-        );
+        const circles = (what: "digits" | "dots") =>
+            layer(what, isTall, (on) => drawCircles(on, pi, what, card, { x: WIDE / 2, y: middle, scale }));
+        const [dots, digits] = [await circles("dots"), await circles("digits")];
+        const isPale = isLight(rgbOf(behind?.ground ?? ground));
         const frame = behind?.frame ?? 0;
 
         g.save();
         g.beginPath();
         g.rect(frame, frame, WIDE - 2 * frame, g.canvas.height - 2 * frame);
         g.clip();
-        g.globalAlpha = isLight(rgbOf(behind?.ground ?? ground)) ? 0.8 : 1;
-        g.drawImage(tinted(circles, behind?.ink ?? css(blend(rgbOf(ink), WHITE, 0.6))), 0, 0);
+        g.globalAlpha = isPale ? 0.85 : 1;
+        g.drawImage(tinted(dots, behind?.ink ?? css(blend(rgbOf(ink), WHITE, 0.6))), 0, 0);
+        g.drawImage(tinted(digits, behind?.link ?? css(blend(rgbOf(ink), WHITE, 0.15))), 0, 0);
         g.restore();
     };
 

@@ -20,7 +20,7 @@ import { ITEM_NAMES } from "../../lib/rewardWords";
 import { gemColor } from "../../ui/gemArt";
 import type { RhoMood } from "../../ui/rhoArt";
 import { groundOf, type ShareLook, shareInk, shareLook } from "../../ui/shop/shareLooks";
-import { progressOf } from "./progress";
+import { digitsIn, progressOf } from "./progress";
 
 /** What a share button is about. */
 export type Shareable =
@@ -72,7 +72,9 @@ export interface Card {
     /** From the shop, in place of the plain ground. */
     behind: ShareLook | null;
     art: Art;
-    /** From 0 to 1, for the circles of pi behind everything. */
+    /** The digits it is about, for the circles of pi behind everything. Null when it is about something else. */
+    typed: number | null;
+    /** From 0 to 1, for the circles when there are no digits. */
     progress: number;
     big: string;
     /** The big line is a number in the digits' own font. */
@@ -279,6 +281,7 @@ export function cardOf(
         ground: ink ? groundOf(ink) : isParty ? PARTY.ground : look.ground,
         behind,
         art: look.art,
+        typed: digitsIn(what),
         progress: progressOf(what),
         big: look.big,
         isNumber: !look.isWord,
