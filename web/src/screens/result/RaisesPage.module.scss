@@ -147,12 +147,13 @@
 .list {
     --now: 64px;
     --old: 42px;
+    // As wide as the page, or the light around the medals would end at an edge nobody can see.
+    --side: max(calc(var(--s4) + 6px), calc((100% - 380px) / 2));
 
-    width: 100%;
-    max-width: 392px;
-    margin-top: 10px;
+    width: calc(100% + 2 * var(--s4));
+    margin: -4px calc(-1 * var(--s4)) 0;
     overflow: hidden auto;
-    padding: 14px 6px 18px;
+    padding: 28px var(--side) 36px;
     list-style: none;
     mask: linear-gradient(transparent, #000 14px calc(100% - 18px), transparent);
 
@@ -169,15 +170,15 @@
         border-top: 2px solid var(--line);
     }
 
-    // The light of the new medal falls on its row.
+    // The light of the new medal falls on its row, and is gone before it reaches an edge.
     li::after {
         content: "";
         position: absolute;
-        inset: 0;
-        background: linear-gradient(
-            90deg,
-            transparent,
-            color-mix(in srgb, var(--metal) 34%, transparent) 88%
+        inset: -22px -30px -22px 20%;
+        background: radial-gradient(
+            closest-side,
+            color-mix(in srgb, var(--metal) 38%, transparent),
+            transparent
         );
         opacity: 0;
         pointer-events: none;
@@ -211,6 +212,7 @@
         --old: min(62px, 15vw);
 
         margin-top: 16px;
+        padding-block: 14px 18px;
         overflow: visible;
         mask: none;
 

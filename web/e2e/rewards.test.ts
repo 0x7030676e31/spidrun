@@ -314,7 +314,7 @@ test("something to wear is tried on and bought, stays on, and is still on after 
     await earn(page, [{ id: "earned", kind: "claim", coins: 1000, items: [] }]);
     const before = await coins(page);
     await page.getByRole("button", { name: /^Profile/ }).click();
-    await button(page, "Wardrobe and shop").click();
+    await button(page, "Wardrobe").click();
 
     const tile = (name: RegExp) => page.getByRole("radio", { name });
     const worn = () =>

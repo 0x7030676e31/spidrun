@@ -107,6 +107,7 @@ export function AchievementRow(props: { achievement: Achievement; onClaim: () =>
                 </b>
                 <Bar
                     share={due().length > 0 ? 1 : stepShare(props.achievement)}
+                    color="var(--track-color)"
                     of={(due().at(-1) ?? ahead() ?? props.achievement.steps.at(-1))?.at}
                     class={styles.bar}
                 />

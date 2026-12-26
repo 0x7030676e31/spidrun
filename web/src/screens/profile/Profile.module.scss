@@ -62,36 +62,18 @@
     }
 }
 
-// All of it opens the wardrobe, and the shirt at his side says so.
+// It opens the wardrobe, as the row further down does.
 .stage {
-    position: relative;
     margin-top: 20px;
     transition: transform var(--t-press) var(--ease);
 
     @include pressed {
-        transform: scale(0.97);
+        transform: scale(0.95);
     }
 
     > svg {
         display: block;
         width: 148px;
-    }
-
-    span {
-        position: absolute;
-        right: -6px;
-        bottom: 6px;
-        display: grid;
-        place-items: center;
-        width: 40px;
-        height: 40px;
-        border: 3px solid var(--plate);
-        border-radius: 50%;
-        background: var(--key);
-    }
-
-    :where(span) svg {
-        width: 20px;
     }
 }
 

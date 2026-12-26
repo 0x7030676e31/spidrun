@@ -181,7 +181,7 @@
             }
 
             &::after {
-                background: var(--go);
+                background: var(--track-color);
                 transform: scaleY(var(--filled, 0));
                 transform-origin: top;
                 transition: transform 420ms var(--ease-settle);
@@ -224,8 +224,8 @@
         --filled: 1;
 
         i {
-            border-color: var(--go);
-            background: var(--go);
+            border-color: var(--track-color);
+            background: var(--track-color);
         }
     }
 

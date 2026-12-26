@@ -105,13 +105,10 @@ export function Profile(props: ProfileProps) {
                 <button
                     type="button"
                     class={styles.stage}
-                    aria-label="Wardrobe and shop"
+                    aria-label="Dress Rho"
                     onClick={() => props.onOpen("wardrobe")}
                 >
                     <Rho mood="happy" />
-                    <span>
-                        <ShirtIcon />
-                    </span>
                 </button>
                 <h1 data-long={name().length > SHORT || undefined}>{name()}</h1>
                 <p>{count(learned())} digits learned</p>
@@ -142,6 +139,13 @@ export function Profile(props: ProfileProps) {
                         <b>Achievements</b>
                         <Show when={toClaim()}>{(steps) => <em>{count(steps())} to claim</em>}</Show>
                     </span>
+                    <NextIcon />
+                </button>
+                <button type="button" onClick={() => props.onOpen("wardrobe")}>
+                    <Tile color="#ff6fa8">
+                        <ShirtIcon />
+                    </Tile>
+                    <b class={rows.two}>Wardrobe</b>
                     <NextIcon />
                 </button>
                 <button type="button" onClick={() => props.onOpen("inventory")}>

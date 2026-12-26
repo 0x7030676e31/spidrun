@@ -63,6 +63,7 @@ export function QuestBar(props: { quest: Quest; still?: boolean; shines?: boolea
             <Bar
                 share={props.quest.share}
                 of={props.quest.kind}
+                color="var(--quest)"
                 still={props.still}
                 shines={props.shines}
                 class={styles.bar}
