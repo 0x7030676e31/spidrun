@@ -5,7 +5,6 @@ import com.spidrun.app.outside.Pen.Companion.PAD
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -338,8 +337,7 @@ private fun captionOf(metric: String): String =
 private fun Pen.drawProgress(shape: Shape, scene: Scene) {
     val choice = scene.choice
     val isWide = shape == Shape.WIDE
-    // Thirty bars don't fit into a square.
-    val chart = chartOf(scene, if (!isWide && choice.days == 30) 14 else choice.days)
+    val chart = chartOf(scene, choice.days)
     val all = chart.all
 
     if (all == null) {
@@ -357,11 +355,7 @@ private fun Pen.drawProgress(shape: Shape, scene: Scene) {
     }
 
     val many = chart.points.size
-    val span = when {
-        choice.days == YEAR && many > 50 -> nameOfSpan(YEAR)
-        ChronoUnit.DAYS.between(chart.from, scene.day.day) >= many -> "$many weeks"
-        else -> "$many days"
-    }
+    val span = nameOfSpan(choice.days)
     val number = amountOf(choice.metric, all)
     val top: Float
     val foot: Float
@@ -384,8 +378,8 @@ private fun Pen.drawProgress(shape: Shape, scene: Scene) {
 
     when {
         choice.metric == "pace" || choice.metric == "accuracy" -> drawRates(chart, top, foot)
-        // Neither do the weeks of a year.
-        !isWide && many > 14 -> drawBars(joined(chart, 4, choice.metric), top, foot)
+        // Neither thirty days nor the weeks of a year fit into a square one by one.
+        !isWide && many > 14 -> drawBars(joined(chart, if (many > 30) 4 else 2, choice.metric), top, foot)
         else -> drawBars(chart.points, top, foot)
     }
 }
@@ -405,11 +399,9 @@ private fun Pen.drawBars(points: List<Double?>, top: Float, foot: Float) {
     val old = mix(GREEN, if (look == Look.LIGHT) 0.58f else 0.48f, look.ground)
 
     points.forEachIndexed { i, value ->
-        if (value != null) {
-            val tall = maxOf(3f, ((foot - top) * value / most).toFloat())
-            val color = if (i == points.lastIndex) GREEN else old
-            box(PAD + step * i, foot - tall, step - gap, tall, minOf(3.5f, (step - gap) / 2), color)
-        }
+        val tall = maxOf(3f, ((foot - top) * (value ?: 0.0) / most).toFloat())
+        val color = if (value == null) look.key else if (i == points.lastIndex) GREEN else old
+        box(PAD + step * i, foot - tall, step - gap, tall, minOf(3.5f, (step - gap) / 2, tall / 2), color)
     }
 }
 

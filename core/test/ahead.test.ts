@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { DAYS_AHEAD, daysAhead, type Entry, type Mode, type Run } from "../src";
+import { DAYS_AHEAD, daysAhead, type Entry, type Mode, type Run, STRETCHES } from "../src";
 
 let made = 0;
 
@@ -79,33 +79,28 @@ describe("the days ahead", () => {
         });
         expect(week[1]?.points.at(-2)).toBe(40);
         expect(week[7]).toMatchObject({ all: null });
-        expect(ahead[0]?.charts.pace[14].points).toHaveLength(14);
-        expect(ahead[0]?.charts.pace[14].all).toBe(2);
+        expect(ahead[0]?.charts.pace[30].points).toHaveLength(30);
+        expect(ahead[0]?.charts.pace[30].all).toBe(2);
         expect(ahead[0]?.charts.digits[90].points).toHaveLength(12);
     });
 
-    test("charts begin with the first day there is, with a week of points at least", () => {
-        const { distance } =
+    test("someone new gets a chart of every length too", () => {
+        const { digits } =
             daysAhead([run("2026-12-20", "ranked", 25), run("2026-12-30", "ranked", 40)], [], "2026-12-30")[0]
                 ?.charts ?? {};
 
-        expect(distance?.[7]).toMatchObject({ from: "2026-12-24" });
-        expect(distance?.[30]).toMatchObject({ from: "2026-12-20", all: 40 });
-        expect(distance?.[30].points).toHaveLength(11);
-        expect(distance?.[14].points).toHaveLength(11);
-        expect(distance?.[365]).toEqual(distance?.[30]);
+        expect(STRETCHES.map((span) => digits?.[span].points.length)).toEqual([7, 30, 12, 52]);
+        expect(STRETCHES.map((span) => digits?.[span].all)).toEqual([40, 65, 65, 65]);
+        expect(digits?.[30].from).toBe("2026-12-01");
     });
 
-    test("weeks begin with the week of the first day", () => {
-        const { distance } =
-            daysAhead([run("2026-11-20", "ranked", 25), run("2026-12-30", "ranked", 40)], [], "2026-12-30")[0]
+    test("the number is of all the days, also of those before the first whole week", () => {
+        const { digits } =
+            daysAhead([run("2026-10-02", "ranked", 25), run("2026-12-30", "ranked", 40)], [], "2026-12-30")[0]
                 ?.charts ?? {};
 
-        expect(distance?.[365]).toMatchObject({
-            points: [25, null, null, null, null, 40],
-            from: "2026-11-19",
-        });
-        expect(distance?.[365]).toEqual(distance?.[90]);
+        expect(digits?.[90].from).toBe("2026-10-08");
+        expect(digits?.[90].all).toBe(65);
     });
 
     test("a year has a point for each of its weeks", () => {

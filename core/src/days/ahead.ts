@@ -9,8 +9,8 @@ import { streakOf } from "./streak";
 /** How far home-screen widgets and reminders can go on while the app stays closed, today included. */
 export const DAYS_AHEAD = 8;
 
-/** The stretches a widget can show, in days. The last two have a point for each week, once there are enough of them. */
-export const STRETCHES = [7, 14, 30, 90, 365] as const;
+/** The stretches a widget can show, in days. The last two have a point for each week. */
+export const STRETCHES = [7, 30, 90, 365] as const;
 export type Stretch = (typeof STRETCHES)[number];
 
 export interface Glance {
@@ -36,18 +36,15 @@ export interface DayAhead {
     charts: Readonly<Record<Metric, Readonly<Record<Stretch, Glance>>>>;
 }
 
-/** Someone new gets a chart of only the days they have been here, but of a week at least. */
 function glanceOf(log: DayLog, metric: Metric, span: Stretch, day: DayKey): Glance {
-    const first = log.first ?? day;
-    // Weeks would be only a few bars.
-    const isShort = first > addDays(day, -30);
-    const range = span === 7 ? span : span === 14 || isShort ? 30 : span;
-    const points = chartOf(log, metric, range, day)
-        .slice(-span)
-        .filter(({ to }) => to >= first || to > addDays(day, -7));
-    const from = points[0]?.from ?? day;
+    const points = chartOf(log, metric, span, day);
 
-    return { points: points.map(({ value }) => value), all: measure(log.days, metric, from, day), from };
+    return {
+        points: points.map(({ value }) => value),
+        // Whole weeks leave out the first days.
+        all: measure(log.days, metric, addDays(day, 1 - span), day),
+        from: points[0]?.from ?? day,
+    };
 }
 
 const byKey = <Key extends string | number, T>(keys: readonly Key[], of: (key: Key) => T): Record<Key, T> =>
