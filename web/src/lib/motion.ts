@@ -30,6 +30,24 @@ export function comeIn(el: Element, delay = 0, from = "translateY(14px)", ms = 4
     }
 }
 
+/** Brings in the rows of a list one after another: all that can be seen of it, and none that can't. */
+export function rowsIn(
+    list: Element,
+    rows: Iterable<Element>,
+    delay: number,
+    step: number,
+    ms: number,
+): number {
+    const { bottom } = list.getBoundingClientRect();
+    const seen = [...rows].filter((row) => row.getBoundingClientRect().top < bottom);
+
+    for (const [i, row] of seen.entries()) {
+        comeIn(row, delay + step * i, "translateY(14px)", ms);
+    }
+
+    return seen.length;
+}
+
 /** The screen goes, before the next one comes in its place. Call what it returns once that has happened. */
 export async function goAway(screen: Element): Promise<() => void> {
     if (isCalm()) {

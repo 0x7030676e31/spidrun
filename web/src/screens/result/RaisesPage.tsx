@@ -4,7 +4,7 @@ import { createSignal, For, onCleanup, onMount } from "solid-js";
 import { feedback } from "../../lib/feedback";
 import { count } from "../../lib/format";
 import { MEDAL_NAMES, metalOf } from "../../lib/medalLook";
-import { comeIn } from "../../lib/motion";
+import { comeIn, rowsIn } from "../../lib/motion";
 import { startShow } from "../../lib/show";
 import { burst } from "../../ui/burst";
 import { NextIcon } from "../../ui/icons";
@@ -18,8 +18,6 @@ import { Gifts } from "./Gifts";
 import { onResultKeys } from "./keys";
 import styles from "./RaisesPage.module.scss";
 
-/** Rows that can be seen at once: the ones after them are there from the start. */
-const SEEN = 8;
 const ROW = 60;
 /** All of them change in this time, one after another, and none waits longer than `STEP` for the next, in ms. */
 const ROUND = 1700;
@@ -153,9 +151,7 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[]; pi: 
 
         comeIn(title, 100, "translateY(14px)", 420);
 
-        for (const [i, row] of [...list.children].slice(0, SEEN).entries()) {
-            comeIn(row, 200 + ROW * i, "translateY(14px)", 380);
-        }
+        const seen = rowsIn(list, list.children, 200, ROW, 380);
 
         const last = news.at(-1);
 
@@ -171,7 +167,7 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[]; pi: 
             }
         }
 
-        await show.rest(860 + ROW * Math.min(raises.length, SEEN));
+        await show.rest(860 + ROW * seen);
         feedback("score");
 
         if (!show.isFast) {

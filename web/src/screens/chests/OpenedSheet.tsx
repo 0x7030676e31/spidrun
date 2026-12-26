@@ -4,7 +4,7 @@ import { For, onMount, Show } from "solid-js";
 import type { Opened, Reply } from "../../account/account";
 import { count } from "../../lib/format";
 import { linger } from "../../lib/linger";
-import { comeIn } from "../../lib/motion";
+import { comeIn, rowsIn } from "../../lib/motion";
 import { chestCount, TIER_NAMES } from "../../lib/rewardWords";
 import { Button } from "../../ui/Button";
 import { ChestArt } from "../../ui/chestArt";
@@ -19,19 +19,16 @@ interface OpenedSheetProps {
     onClose: () => void;
 }
 
-/** What it comes to first, then as many rows as are seen. */
+/** What it comes to first, then what was in each. */
 function arrive(all: HTMLDivElement): void {
     onMount(() => {
         const tiles = all.querySelectorAll(`:scope > ul:first-child > li`);
-        const rows = [...all.querySelectorAll(`.${styles.each} > li`)].slice(0, 9);
 
         for (const [i, tile] of tiles.entries()) {
             comeIn(tile, 140 + 70 * i, "scale(0.6)", 300);
         }
 
-        for (const [i, row] of rows.entries()) {
-            comeIn(row, 220 + 70 * tiles.length + 45 * i, "translateY(12px)", 260);
-        }
+        rowsIn(all, all.querySelectorAll(`.${styles.each} > li`), 220 + 70 * tiles.length, 45, 260);
     });
 }
 
@@ -72,7 +69,9 @@ export function OpenedSheet(props: OpenedSheetProps) {
                                         <For each={loot}>
                                             {(one) => (
                                                 <span>
-                                                    <LootArt loot={one} />
+                                                    <i>
+                                                        <LootArt loot={one} />
+                                                    </i>
                                                     {one.kind === "coins" ? count(one.coins) : lootName(one)}
                                                 </span>
                                             )}
