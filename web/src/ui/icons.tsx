@@ -201,6 +201,25 @@ export const SunIcon = () => (
     </Stroke>
 );
 
+export const HourglassIcon = () => (
+    <Stroke width={2.5}>
+        <path d="M6 3h12M6 21h12M7.5 3v3.2c0 3.3 4.5 4 4.5 5.8s-4.5 2.5-4.5 5.8V21M16.5 3v3.2c0 3.3-4.5 4-4.5 5.8s4.5 2.5 4.5 5.8V21" />
+    </Stroke>
+);
+
+export const PinIcon = () => (
+    <Stroke width={2.5}>
+        <path d="M12 21.5S4.8 15.4 4.8 9.8a7.2 7.2 0 0 1 14.4 0c0 5.6-7.2 11.7-7.2 11.7Z" />
+        <circle cx="12" cy="9.8" r="2.4" />
+    </Stroke>
+);
+
+export const SparkIcon = () => (
+    <Stroke width={2.5}>
+        <path d="M12 3c.9 5.6 3.4 8.1 9 9-5.6.9-8.1 3.4-9 9-.9-5.6-3.4-8.1-9-9 5.6-.9 8.1-3.4 9-9Z" />
+    </Stroke>
+);
+
 export const AwardIcon = () => (
     <Stroke>
         <circle cx="12" cy="8" r="6" />

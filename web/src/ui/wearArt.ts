@@ -1,4 +1,4 @@
-import type { ItemFor, Worn } from "@spidrun/core";
+import type { ItemFor, ItemId, Worn } from "@spidrun/core";
 
 import type { Band, Costume } from "./rhoArt";
 import { area, dot, line } from "./shapes";
@@ -166,3 +166,10 @@ const PIECES: ReadonlyMap<string, Costume> = new Map([
 /** Everything Rho has on. */
 export const costumeOf = ({ head, eyes, neck, paw, band }: Worn): Costume =>
     Object.assign({}, ...[head, eyes, neck, paw, band].map((id) => id && PIECES.get(id)));
+
+/** One of the things he wears, without him. Empty for a headband, which is only a color. */
+export function drawingOf(item: ItemId): string {
+    const { head = "", eyes = "", neck = "", back = "", paw = "" } = PIECES.get(item) ?? {};
+
+    return back + neck + eyes + head + paw;
+}

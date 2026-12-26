@@ -6,7 +6,6 @@ import { comeIn } from "../../lib/motion";
 import { chestCount } from "../../lib/rewardWords";
 import { Button } from "../../ui/Button";
 import { burst } from "../../ui/burst";
-import { Rho } from "../../ui/Rho";
 import { Sheet } from "../../ui/Sheet";
 import { LootTiles } from "../chests/LootTiles";
 import { lootOfAll } from "../chests/loot";
@@ -34,7 +33,6 @@ export function CollectedSheet(props: CollectedSheetProps) {
 }
 
 function Collected(props: CollectedSheetProps & { entries: readonly Entry[] }) {
-    let art!: HTMLDivElement;
     let tiles!: HTMLDivElement;
     const loot = () => lootOfAll(props.entries);
     const given = () => {
@@ -57,11 +55,10 @@ function Collected(props: CollectedSheetProps & { entries: readonly Entry[] }) {
     };
 
     onMount(() => {
-        const timer = setTimeout(() => burst(art), 160);
-        comeIn(art, 60, "translateY(18px) scale(0.8)", 380);
+        const timer = setTimeout(() => burst(tiles), 200);
 
         for (const [i, tile] of [...tiles.querySelectorAll("li")].entries()) {
-            comeIn(tile, 160 + 90 * i, "scale(0.6)", 320);
+            comeIn(tile, 60 + 90 * i, "scale(0.6)", 320);
         }
 
         onCleanup(() => clearTimeout(timer));
@@ -69,9 +66,6 @@ function Collected(props: CollectedSheetProps & { entries: readonly Entry[] }) {
 
     return (
         <>
-            <div ref={art} class={styles.art}>
-                <Rho mood="cheer" />
-            </div>
             <div ref={tiles} class={styles.tiles}>
                 <LootTiles loot={loot()} freezes={0} />
             </div>

@@ -1,5 +1,5 @@
 import { FIRST_WORN, type ItemId, itemOf, type Slot, type Worn } from "@spidrun/core";
-import { For, type JSX, Match, Show, Switch, useContext } from "solid-js";
+import { For, type JSX, Match, onMount, Show, Switch, useContext } from "solid-js";
 
 import { Rho, Wearing } from "../../ui/Rho";
 import { Glyphs } from "../../ui/shop/Glyphs";
@@ -7,6 +7,7 @@ import { keyColors, oneKey } from "../../ui/shop/keyLooks";
 import { pathIcon } from "../../ui/shop/pathIcons";
 import { sceneryOf } from "../../ui/shop/pathLooks";
 import { groundOf, plateIn, plateOn, shareInk, shareLook, skyOf } from "../../ui/shop/shareLooks";
+import { drawingOf } from "../../ui/wearArt";
 import { ChunkFace } from "../learn/Node";
 import styles from "./WearArt.module.scss";
 
@@ -50,7 +51,8 @@ export function ShareArt(props: { item: ItemId | null; children?: JSX.Element; w
                   "--face": plate.face,
                   "--edge": plate.edge,
                   "--low": plate.low,
-                  "--lower": look.hasLand || look.endsAtPlate ? "42%" : "0%",
+                  "--lower": look.land || look.endsAtPlate ? "42%" : "0%",
+                  "--land": look.land,
               }
             : {};
     };
@@ -62,6 +64,30 @@ export function ShareArt(props: { item: ItemId | null; children?: JSX.Element; w
         </span>
     );
 }
+
+/** Something Rho wears, by itself and as large as there is room. */
+function Alone(props: { drawing: string }) {
+    let all!: SVGSVGElement;
+    let thing!: SVGGElement;
+
+    onMount(() => {
+        const { x, y, width, height } = thing.getBBox();
+        all.setAttribute("viewBox", `${x - 2} ${y - 2} ${width + 4} ${height + 4}`);
+    });
+
+    return (
+        <svg ref={all} viewBox="0 0 120 120" aria-hidden="true">
+            <g ref={thing} innerHTML={props.drawing} />
+        </svg>
+    );
+}
+
+/** One thing from the wardrobe as a reward: without Rho, when it can be drawn without him. */
+export const RewardArt = (props: { item: ItemId }) => (
+    <Show when={drawingOf(props.item)} fallback={<WearArt item={props.item} />}>
+        {(drawing) => <Alone drawing={drawing()} />}
+    </Show>
+);
 
 /** One thing from the wardrobe: on Rho, with nothing else on, or as a small piece of the app. */
 export function WearArt(props: { item: ItemId }) {

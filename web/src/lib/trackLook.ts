@@ -6,8 +6,11 @@ import {
     BoltIcon,
     BookIcon,
     HeartIcon,
+    HourglassIcon,
     KeysIcon,
+    PinIcon,
     RowIcon,
+    SparkIcon,
     SunIcon,
     TrophyIcon,
 } from "../ui/icons";
@@ -40,6 +43,18 @@ export const TRACK_LOOK: Record<TrackId, Look> = {
         color: OWN,
         icon: AgainIcon,
     },
+    kept: {
+        name: "Still there",
+        about: "Chunks typed without a mistake after 30 days or more away from them.",
+        color: OWN,
+        icon: HourglassIcon,
+    },
+    places: {
+        name: "Any place",
+        about: "Different places in Sequences you got right the first time.",
+        color: OWN,
+        icon: PinIcon,
+    },
     day: {
         name: "Most in a day",
         about: "The most digits you've typed from memory in one day.",
@@ -63,6 +78,12 @@ export const TRACK_LOOK: Record<TrackId, Look> = {
         about: "The most digits you've typed in a row, in any mode.",
         color: BEAT,
         icon: RowIcon,
+    },
+    thousands: {
+        name: "Clean thousands",
+        about: "Digits 1 to 1,000, 1,001 to 2,000 and so on, each typed in one go without a mistake.",
+        color: BEAT,
+        icon: SparkIcon,
     },
     speed: {
         name: "Fastest 100",

@@ -11,8 +11,8 @@ export interface ShareLook {
     soft: string;
     /** For the site's name. */
     link: string;
-    /** Land or sea along the lower edge, down to the end of the picture. */
-    hasLand?: true;
+    /** The color of the land or sea along the lower edge, which goes on down to the end of the picture. */
+    land?: string;
     /** What is drawn at the lower edge stands above the plate with the words. */
     endsAtPlate?: true;
     /** How much a drawing differs from the ground at least, when that is less than usual. */
@@ -95,7 +95,7 @@ export const SHARE_LOOKS: Record<Exclude<ItemFor<"share">, InkId>, ShareLook> = 
         ink: "#f4f8fa",
         soft: "#e3dce8",
         link: "#ffe09a",
-        hasLand: true,
+        land: "#423345",
         corner: "0 100%",
     },
     "share-stars": {
@@ -104,7 +104,7 @@ export const SHARE_LOOKS: Record<Exclude<ItemFor<"share">, InkId>, ShareLook> = 
         ink: "#f4f8fa",
         soft: "#e3dce8",
         link: "#ffe09a",
-        hasLand: true,
+        land: "#112138",
     },
     "share-waves": {
         file: new URL("../../assets/shop/share-waves.webp", import.meta.url).href,
@@ -112,7 +112,7 @@ export const SHARE_LOOKS: Record<Exclude<ItemFor<"share">, InkId>, ShareLook> = 
         ink: "#f4f8fa",
         soft: "#e3dce8",
         link: "#ffe09a",
-        hasLand: true,
+        land: "#035560",
         corner: "100% 100%",
     },
 };

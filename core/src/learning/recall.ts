@@ -1,10 +1,12 @@
 import type { Run } from "../account/run";
-import { addDays, type DayKey } from "../util/day";
+import { addDays, type DayKey, daysBetween } from "../util/day";
 import { covers, type Span, without } from "../util/span";
 import { chunkOf, chunkSpan } from "./plan";
 
 /** Days until a chunk comes back, after one flawless recall, two on different days, and so on. */
 const INTERVALS = [1, 3, 7, 14, 30] as const;
+/** Days without a chunk after which it is worth something to still know it. */
+const LONG = 30;
 
 /** A place that went wrong and wasn't typed right since. */
 export interface Weak {
@@ -33,6 +35,8 @@ export interface Recall {
     reviews: number;
     /** The day of the latest of those. */
     reviewed: DayKey | null;
+    /** Different chunks typed whole without a mistake after a month or more without any digit of them. */
+    kept: number;
 }
 
 /** Whether a run is a review that got through all of the chunk. */
@@ -74,6 +78,7 @@ export function recallOf(runs: readonly Run[]): Recall {
     /** Positions in the order they last went wrong. */
     const weak = new Map<number, Weak>();
     const known = new Map<number, { last: DayKey; due: DayKey; level: number; raised: DayKey | null }>();
+    const kept = new Set<number>();
     let reviews = 0;
     let reviewed: DayKey | null = null;
 
@@ -117,12 +122,18 @@ export function recallOf(runs: readonly Run[]): Recall {
                 reviewed = run.day;
             }
 
+            const isClean = run.clean.some((one) => covers(one, span));
+
+            if (isClean && daysBetween(at.last, run.day) >= LONG) {
+                kept.add(chunk);
+            }
+
             at.last = run.day;
 
             if (wrong.some((one) => overlaps(one, span))) {
                 at.level = 0;
                 at.due = tomorrow;
-            } else if (at.raised !== run.day && run.clean.some((one) => covers(one, span))) {
+            } else if (at.raised !== run.day && isClean) {
                 at.level = Math.min(at.level + 1, INTERVALS.length);
                 at.due = addDays(run.day, INTERVALS[at.level - 1] ?? 1);
                 at.raised = run.day;
@@ -151,5 +162,5 @@ export function recallOf(runs: readonly Run[]): Recall {
                 a.chunk - b.chunk,
         );
 
-    return { chunks, weak: latest, reviews, reviewed };
+    return { chunks, weak: latest, reviews, reviewed, kept: kept.size };
 }

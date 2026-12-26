@@ -6,7 +6,7 @@ import { boostMinutes, boostName, ITEM_NAMES, TIER_NAMES } from "../../lib/rewar
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon } from "../../ui/icons";
 import { BoostArt, FreezeArt } from "../../ui/rewardArt";
-import { WearArt } from "../wardrobe/WearArt";
+import { RewardArt } from "../wardrobe/WearArt";
 import styles from "./LootTiles.module.scss";
 import type { Loot } from "./loot";
 
@@ -23,7 +23,7 @@ export function LootArt(props: { loot: Loot }) {
         case "boost":
             return <BoostArt boost={loot.boost} />;
         case "wear":
-            return <WearArt item={loot.item} />;
+            return <RewardArt item={loot.item} />;
     }
 }
 

@@ -17,7 +17,7 @@ import { Bar } from "../../ui/Bar";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon, NextIcon, TickIcon } from "../../ui/icons";
 import { Unfold } from "../../ui/Unfold";
-import { WearArt } from "../wardrobe/WearArt";
+import { RewardArt } from "../wardrobe/WearArt";
 import styles from "./Achievements.module.scss";
 
 /** What reaching some steps pays, all of it together. */
@@ -36,7 +36,7 @@ function Pay(props: { steps: readonly Target[] }) {
             <For each={props.steps.flatMap(({ item }) => item ?? [])}>
                 {(item) => (
                     <span role="img" aria-label={ITEM_NAMES[item]}>
-                        <WearArt item={item} />
+                        <RewardArt item={item} />
                     </span>
                 )}
             </For>

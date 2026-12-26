@@ -32,6 +32,7 @@ const EYE = 0.55;
  */
 export function RaisesPage(props: ResultProps & { raises: readonly Raise[]; pi: PiDigits }) {
     const { raises } = props;
+    const isAlone = raises.length === 1;
     const step = Math.min(STEP, ROUND / raises.length);
     const best = raises.at(-1)?.to ?? "bronze";
     const [light, deep] = metalOf(best);
@@ -94,14 +95,25 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[]; pi: 
             [
                 { transform: "scale(0.5)", opacity: 0 },
                 { transform: "scale(0.9)", opacity: 1, offset: 0.25 },
-                { transform: `scale(${raises.length > 1 ? 1.5 : 1.9})`, opacity: 0 },
+                { transform: `scale(${isAlone ? 1.9 : 1.15})`, opacity: 0 },
             ],
             { duration: 700, delay: 130, easing: "ease-out" },
         );
-        now.animate(
-            { opacity: [0, 1, 0], transform: ["scale(0.6)", "none", "none"] },
-            { duration: 900, delay: 130, easing: "ease-out", pseudoElement: "::after" },
-        );
+
+        const light = { duration: 900, delay: 130, easing: "ease-out" };
+
+        if (isAlone) {
+            now.animate(
+                { opacity: [0, 1, 0], transform: ["scale(0.6)", "none", "none"] },
+                { ...light, pseudoElement: "::after" },
+            );
+        } else {
+            now.closest("li")?.animate(
+                { opacity: [0, 1, 0.5] },
+                { ...light, fill: "backwards", pseudoElement: "::before" },
+            );
+        }
+
         sparks(now, metalOf(raise.to)[0]);
     };
 
@@ -125,7 +137,7 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[]; pi: 
         back?.burst(light);
         feedback("level");
 
-        if (raises.length > 1) {
+        if (!isAlone) {
             burst(medal, light);
         }
 
@@ -156,7 +168,6 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[]; pi: 
         const last = news.at(-1);
 
         if (last) {
-            const isAlone = raises.length === 1;
             const { left, top, width, height } = last.getBoundingClientRect();
             around.style.translate = `${left + width / 2}px ${top + height / 2}px`;
             // Circles of digits only around one that has the page to itself.
@@ -213,14 +224,12 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[]; pi: 
             onClick={() => show.hurry()}
         >
             <div class={styles.wash} />
-            <div class={styles.sky} data-over={raises.length > 1 || undefined} aria-hidden="true">
+            <div class={styles.sky} data-over={!isAlone || undefined} aria-hidden="true">
                 <div ref={around} class={styles.around} />
             </div>
             <ShareButton corner="right" ready={ready()} what={{ kind: "raises", raises }} />
             <div class={styles.middle}>
-                <h1 ref={title}>
-                    {raises.length === 1 ? "A better medal!" : `${count(raises.length)} better medals!`}
-                </h1>
+                <h1 ref={title}>{isAlone ? "A better medal!" : `${count(raises.length)} better medals!`}</h1>
                 <ul ref={list} class={styles.list} data-many={Math.min(4, raises.length)}>
                     <For each={raises}>
                         {({ chunk, from, to }, i) => {

@@ -136,7 +136,7 @@ const reviewsIn = (runs: readonly Run[], due: readonly number[]): number =>
     due.filter((chunk) => runs.some((run) => isReviewOf(run, chunk))).length;
 
 /** Different places that were right the first time. A slip or a Peek leaves less than the whole prompt clean. */
-const placesIn = (runs: readonly Run[]): number =>
+export const placesIn = (runs: readonly Run[]): number =>
     new Set(
         runs
             .filter((run) => run.mode === "sequence")

@@ -66,6 +66,8 @@
 }
 
 .words {
+    position: relative;
+
     b {
         display: block;
         font-size: 1.0625rem;
@@ -110,12 +112,13 @@
         opacity: 0;
     }
 
+    // It ends where its row does, so nothing ever cuts it.
     &::before {
-        inset: -34%;
+        inset: var(--reach);
         background: radial-gradient(
-            circle,
+            closest-side,
             color-mix(in srgb, var(--metal) 60%, transparent),
-            transparent 66%
+            transparent
         );
         transition: opacity 700ms ease-out;
 
@@ -124,7 +127,7 @@
         }
     }
 
-    // The flash as it comes: round, and gone well before the ends of the list.
+    // The flash of one that has the page to itself. In a list the whole row lights up.
     &::after {
         inset: -60%;
         background: radial-gradient(
@@ -169,7 +172,11 @@
 .list {
     --now: 64px;
     --old: 42px;
-    // As wide as the page, or the light around the medals would end at an edge nobody can see.
+    // Around the medal, so the light of its row reaches as far to the right as up and down.
+    --pad: 14px;
+    --apart: 4px;
+    --reach: calc(var(--apart) - var(--pad));
+    // As wide as the page, or what flies off the medals would end at an edge nobody can see.
     --side: max(calc(var(--s4) + 6px), calc((100% - 380px) / 2));
 
     width: calc(100% + 2 * var(--s4));
@@ -185,7 +192,25 @@
         grid-template-columns: minmax(0, 1fr) var(--old) 20px var(--now);
         align-items: center;
         gap: 10px;
-        padding: 12px 6px;
+        padding: var(--pad);
+    }
+
+    // The light of the new medal falls on its row, and stays.
+    li::before {
+        content: "";
+        position: absolute;
+        inset: var(--apart) 0;
+        border-radius: 18px;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            color-mix(in srgb, var(--metal) 38%, transparent) 88%
+        );
+        opacity: 0;
+    }
+
+    li[data-new]::before {
+        opacity: 0.5;
     }
 
     li + li {
@@ -208,16 +233,15 @@
     &[data-many="4"] {
         --now: 46px;
         --old: 32px;
-
-        li {
-            padding-block: 6px;
-        }
+        --pad: 10px;
+        --apart: 3px;
     }
 
     // One has the page to itself.
     &[data-many="1"] {
         --now: min(132px, 32vw);
         --old: min(62px, 15vw);
+        --reach: -34%;
 
         margin-top: 16px;
         padding-block: 14px 18px;
@@ -229,6 +253,11 @@
             grid-template-columns: var(--old) 20px var(--now) 20px var(--old);
             justify-content: center;
             gap: 26px min(10px, 2vw);
+            padding: 12px 6px;
+        }
+
+        li::before {
+            display: none;
         }
 
         .words {
@@ -249,12 +278,10 @@
     @media (max-height: 620px) {
         --now: 46px;
         --old: 32px;
+        --pad: 8px;
+        --apart: 2px;
 
         margin-top: 0;
-
-        li {
-            padding-block: 6px;
-        }
 
         &[data-many="1"] {
             --now: 96px;

@@ -3,7 +3,7 @@ import { digitsIn } from "../days/dayLog";
 import type { DayKey } from "../util/day";
 import { chestItem, type Tier } from "./chests";
 import type { Entry, Ledger } from "./ledger";
-import { quickestIn, rowIn } from "./quests";
+import { placesIn, quickestIn, rowIn } from "./quests";
 import { type ItemId, wearItem } from "./wardrobe";
 
 /** One target of an achievement and what reaching it pays, once. */
@@ -48,6 +48,7 @@ export const TRACKS = [
             { at: 50, coins: 250, chest: "gold" },
             { at: 100, coins: 500, chest: "prism" },
             { at: 250, coins: 500, chest: "prism" },
+            { at: 500, coins: 1000, chest: "prism" },
             { at: 1000, coins: 2500, chest: "crown" },
         ],
     },
@@ -61,6 +62,28 @@ export const TRACKS = [
             { at: 150, chest: "gold" },
             { at: 365, coins: 250, chest: "gold" },
             { at: 1000, coins: 500, chest: "prism" },
+            { at: 2000, coins: 1000, chest: "prism" },
+        ],
+    },
+    {
+        id: "kept",
+        group: "learning",
+        steps: [
+            { at: 1, coins: 50 },
+            { at: 5, chest: "silver" },
+            { at: 15, chest: "gold" },
+            { at: 40, coins: 250, chest: "gold" },
+            { at: 100, coins: 500, chest: "prism" },
+        ],
+    },
+    {
+        id: "places",
+        group: "learning",
+        steps: [
+            { at: 25, coins: 25 },
+            { at: 100, coins: 50 },
+            { at: 250, chest: "silver" },
+            { at: 1000, coins: 250, chest: "gold" },
         ],
     },
     {
@@ -85,6 +108,8 @@ export const TRACKS = [
             { at: 2500, chest: "prism" },
             { at: 5000, item: "crown" },
             { at: 10_000, coins: 1000, chest: "crown" },
+            { at: 25_000, coins: 1500, chest: "crown" },
+            { at: 50_000, coins: 2500, chest: "crown" },
         ],
     },
     {
@@ -112,6 +137,15 @@ export const TRACKS = [
         ],
     },
     {
+        id: "thousands",
+        group: "records",
+        steps: [
+            { at: 1, coins: 100, chest: "gold" },
+            { at: 3, coins: 250, chest: "prism" },
+            { at: 10, coins: 1000, chest: "crown" },
+        ],
+    },
+    {
         id: "speed",
         group: "records",
         isTime: true,
@@ -122,6 +156,8 @@ export const TRACKS = [
             { at: 28_000, chest: "silver" },
             { at: 22_000, chest: "gold" },
             { at: 17_000, chest: "prism" },
+            { at: 14_000, coins: 250, chest: "prism" },
+            { at: 12_000, coins: 500, chest: "prism" },
         ],
     },
 ] as const satisfies readonly Track[];
@@ -136,7 +172,7 @@ export interface AchievementStep extends Target {
 export interface Achievement {
     id: TrackId;
     group: Track["group"];
-    /** Digits, chunks, reviews, or ms for a hundred digits. Null without a time. */
+    /** Digits, chunks, reviews, places, thousands, or ms for a hundred digits. Null without a time. */
     now: number | null;
     steps: readonly AchievementStep[];
 }
@@ -146,6 +182,8 @@ interface Known {
     learned: number;
     /** Finished reviews of chunks that were due. */
     reviews: number;
+    /** Chunks that were still known after a long time without them. */
+    kept: number;
 }
 
 const most = (values: Iterable<number>): number => {
@@ -168,22 +206,40 @@ function busiestDay(runs: readonly Run[]): number {
     return most(days.values());
 }
 
+const THOUSAND = 1000;
+
+/** Different stretches from digit 1 to 1,000, from 1,001 to 2,000 and so on that were typed whole without a mistake. */
+function thousandsIn(runs: readonly Run[]): number {
+    const done = new Set<number>();
+
+    for (const [from, to] of runs.flatMap((run) => run.clean)) {
+        for (let nth = Math.ceil((from - 1) / THOUSAND); (nth + 1) * THOUSAND <= to; nth++) {
+            done.add(nth);
+        }
+    }
+
+    return done.size;
+}
+
 const stepId = (track: TrackId, { at }: Target): string => `feat:${track}:${at}`;
 
 export function achievementsOf(
     runs: readonly Run[],
     ledger: Ledger,
-    { learned, reviews }: Known,
+    { learned, reviews, kept }: Known,
 ): Achievement[] {
     const furthest = (of: (run: Run) => boolean): number => most(runs.filter(of).map((run) => run.to));
     const now: Record<TrackId, number | null> = {
         digits: runs.reduce((sum, run) => sum + digitsIn(run), 0),
         chunks: learned,
         reviews,
+        kept,
+        places: placesIn(runs),
         day: busiestDay(runs),
         run: furthest((run) => isRanked(run.mode)),
         mercy: furthest((run) => run.mode === "mercy"),
         row: rowIn(runs),
+        thousands: thousandsIn(runs),
         speed: quickestIn(runs),
     };
     const tracks: readonly (Track & { id: TrackId })[] = TRACKS;

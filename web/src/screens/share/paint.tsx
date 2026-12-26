@@ -121,7 +121,7 @@ interface Rings {
 /** Only what is drawn on a background from the shop, without its ground. */
 function cutOut(
     source: CanvasRenderingContext2D,
-    { ground, hasLand, drawn = DRAWN }: ShareLook,
+    { ground, land, drawn = DRAWN }: ShareLook,
     floor: number,
 ): HTMLCanvasElement {
     const { width, height } = source.canvas;
@@ -131,13 +131,13 @@ function cutOut(
     const [red, green, blue] = rgbOf(ground);
 
     for (let i = 0; i < data.length; i += 4) {
-        const isLow = hasLand && i / 4 / width > floor - HIGHEST;
+        const isLow = land && i / 4 / width > floor - HIGHEST;
         const far = Math.hypot((data[i] ?? 0) - red, (data[i + 1] ?? 0) - green, (data[i + 2] ?? 0) - blue);
         data[i + 3] = 255 * Math.min(1, Math.max(0, far / (isLow ? LAND : drawn) - 0.6) / 0.6);
     }
 
     // Under its upper edge there is only land, whatever its color.
-    for (let x = 0; hasLand && x < width; x++) {
+    for (let x = 0; land && x < width; x++) {
         let thick = 0;
 
         for (let y = floor - HIGHEST; y < height; y++) {
@@ -325,9 +325,9 @@ async function drawArt(
  * on the ground ends with the plate's upper edge, and the ground goes on under it.
  */
 async function drawBehind(g: CanvasRenderingContext2D, look: ShareLook, floor: number): Promise<void> {
-    const { file, hasLand, endsAtPlate } = look;
+    const { file, land, endsAtPlate } = look;
     const whole = g.canvas.height;
-    const height = hasLand || endsAtPlate ? floor + 30 : whole;
+    const height = land || endsAtPlate ? floor + 30 : whole;
     const picture = new Image();
     picture.src = file;
     await picture.decode();
@@ -349,9 +349,8 @@ async function drawBehind(g: CanvasRenderingContext2D, look: ShareLook, floor: n
         return;
     }
 
-    if (hasLand) {
-        const [red, green, blue] = g.getImageData(WIDE / 2, height - 4, 1, 1).data;
-        g.fillStyle = `rgb(${red} ${green} ${blue})`;
+    if (land) {
+        g.fillStyle = land;
         g.fillRect(0, height - 4, WIDE, whole - height + 4);
     } else {
         // From where nothing but the ground is drawn.

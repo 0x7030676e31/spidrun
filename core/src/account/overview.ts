@@ -163,6 +163,7 @@ export function overview(runs: readonly Run[], today: DayKey, entries: readonly 
         achievements: achievementsOf(runs, ledger, {
             learned: learning.learned,
             reviews: recall.reviews,
+            kept: recall.kept,
         }),
         chests: chestsLeft({ runs, level: level.level, longest }, ledger),
         boosters: boostersOf(runs, ledger),

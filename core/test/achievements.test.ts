@@ -136,6 +136,58 @@ describe("what counts", () => {
         expect(recallOf([taught, review("2026-12-11", { earned: [[1, 60]] })]).reviews).toBe(0);
         expect(recallOf([taught, { ...review("2026-12-11"), mode: "practice" }]).reviews).toBe(0);
     });
+
+    test("a chunk is still there after a month without any digit of it, each one once", () => {
+        const taught = run(1, 200, { mode: "place", day: "2026-09-01", learned: [1, 2] });
+        const again = (day: string, over: Partial<Run> = {}) =>
+            run(1, 100, { mode: "practice", day, ...over });
+        const slip: Partial<Run> = {
+            slips: [50],
+            clean: [
+                [1, 49],
+                [51, 100],
+            ],
+        };
+
+        expect(nowOf("kept", [taught, again("2026-09-30")])).toBe(0);
+        expect(nowOf("kept", [taught, again("2026-10-01")])).toBe(1);
+        expect(nowOf("kept", [taught, again("2026-10-01"), again("2026-11-01")])).toBe(1);
+        expect(nowOf("kept", [taught, again("2026-10-01", slip), again("2026-10-02")])).toBe(0);
+        expect(
+            nowOf("kept", [
+                taught,
+                run(40, 49, { mode: "sequence", day: "2026-09-20" }),
+                again("2026-10-01"),
+            ]),
+        ).toBe(0);
+        expect(nowOf("kept", [taught, run(1, 200, { day: "2026-10-01" })])).toBe(2);
+        expect(nowOf("kept", [again("2026-09-01"), again("2026-10-20")])).toBe(0);
+    });
+
+    test("each place in Sequences once, and only when it was right the first time", () => {
+        const round = (clean: Span[]) => run(11, 60, { mode: "sequence", clean });
+
+        expect(
+            nowOf("places", [
+                round([
+                    [11, 20],
+                    [31, 40],
+                ]),
+                round([
+                    [31, 40],
+                    [51, 57],
+                ]),
+            ]),
+        ).toBe(2);
+        expect(nowOf("places", [run(11, 20)])).toBe(0);
+    });
+
+    test("whole stretches of a thousand without a mistake, each once", () => {
+        expect(nowOf("thousands", [run(1, 999)])).toBe(0);
+        expect(nowOf("thousands", [run(1, 1000), run(1, 1700)])).toBe(1);
+        expect(nowOf("thousands", [run(2, 2999, { mode: "practice" })])).toBe(1);
+        expect(nowOf("thousands", [run(1, 1000), run(1001, 3000, { mode: "practice" })])).toBe(3);
+    });
 });
 
 describe("claiming", () => {
@@ -162,7 +214,7 @@ describe("claiming", () => {
     });
 
     test("nothing is left when every step is reached", () => {
-        const [top] = achievementsOf([], ledgerOf([]), { learned: 1000, reviews: 0 }).filter(
+        const [top] = achievementsOf([], ledgerOf([]), { learned: 1000, reviews: 0, kept: 0 }).filter(
             ({ id }) => id === "chunks",
         );
 
@@ -171,6 +223,7 @@ describe("claiming", () => {
         expect(claimedChests(ledgerOf(top ? rewardsOf(top) : [])).map(({ tier }) => tier)).toEqual([
             "silver",
             "gold",
+            "prism",
             "prism",
             "prism",
             "crown",

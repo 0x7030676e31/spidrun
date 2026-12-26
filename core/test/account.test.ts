@@ -132,7 +132,7 @@ describe("the overview", () => {
             level: { level: 1, into: 0, needs: 400 },
             coins: 0,
             learning: { learned: 0, checkpoints: 0, clean: [], furthest: 0 },
-            recall: { chunks: [], weak: [], reviews: 0, reviewed: null },
+            recall: { chunks: [], weak: [], reviews: 0, reviewed: null, kept: 0 },
             fresh: true,
             best: { ranked: 0, mercy: 0 },
             recent: { ranked: [], mercy: [] },
