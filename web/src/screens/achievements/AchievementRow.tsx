@@ -20,37 +20,37 @@ import { Unfold } from "../../ui/Unfold";
 import { RewardArt } from "../wardrobe/WearArt";
 import styles from "./Achievements.module.scss";
 
-/** What reaching some steps pays, all of it together. */
-function Pay(props: { steps: readonly Target[] }) {
-    const coins = () => props.steps.reduce((sum, { coins = 0 }) => sum + coins, 0);
-
+/** What reaching a step pays. */
+function Pay(props: { step: Target /** Only the best of it. */; short?: boolean }) {
     return (
         <span class={styles.pay}>
-            <For each={props.steps.flatMap(({ chest }) => chest ?? [])}>
+            <Show when={props.step.chest}>
                 {(tier) => (
-                    <span role="img" aria-label={chestName(tier)}>
-                        <ChestArt tier={tier} />
+                    <span role="img" aria-label={chestName(tier())}>
+                        <ChestArt tier={tier()} />
                     </span>
                 )}
-            </For>
-            <For each={props.steps.flatMap(({ item }) => item ?? [])}>
+            </Show>
+            <Show when={props.step.item}>
                 {(item) => (
-                    <span role="img" aria-label={ITEM_NAMES[item]}>
-                        <RewardArt item={item} />
+                    <span role="img" aria-label={ITEM_NAMES[item()]}>
+                        <RewardArt item={item()} />
                     </span>
                 )}
-            </For>
-            <Show when={coins()}>
-                <span class={styles.coins}>
-                    <CoinIcon />
-                    {written(coins())}
-                </span>
+            </Show>
+            <Show when={!(props.short && (props.step.chest || props.step.item)) && props.step.coins}>
+                {(coins) => (
+                    <span class={styles.coins}>
+                        <CoinIcon />
+                        {written(coins())}
+                    </span>
+                )}
             </Show>
         </span>
     );
 }
 
-/** One achievement. Its head is always as tall, also with something to claim, and opens to every step. */
+/** One achievement. Closed, it is one calm line and a bar. It opens to every step and all that each one pays. */
 export function AchievementRow(props: { achievement: Achievement; onClaim: () => void }) {
     const [open, setOpen] = createSignal(false);
     const id = () => props.achievement.id;
@@ -111,25 +111,22 @@ export function AchievementRow(props: { achievement: Achievement; onClaim: () =>
                     of={(due().at(-1) ?? ahead() ?? props.achievement.steps.at(-1))?.at}
                     class={styles.bar}
                 />
+                <span ref={count} class={styles.count}>
+                    <b>{now()}</b>
+                    <Show when={due().length === 0 && ahead()}>
+                        {(one) => <> / {trackTarget(id(), one().at)}</>}
+                    </Show>
+                </span>
                 <Show
                     when={due().length > 0}
                     fallback={
-                        <>
-                            <span ref={count} class={styles.count}>
-                                <b>{now()}</b>
-                                <Show when={ahead()}>{(one) => <> / {trackTarget(id(), one().at)}</>}</Show>
-                            </span>
-                            <span ref={next} class={styles.next}>
-                                <Show when={ahead()} fallback="All done">
-                                    {(one) => <Pay steps={[one()]} />}
-                                </Show>
-                            </span>
-                        </>
+                        <span ref={next} class={styles.next}>
+                            <Show when={ahead()} fallback="All done">
+                                {(one) => <Pay step={one()} short />}
+                            </Show>
+                        </span>
                     }
                 >
-                    <span class={styles.due}>
-                        <Pay steps={due()} />
-                    </span>
                     <button
                         type="button"
                         class={styles.claim}
@@ -162,7 +159,7 @@ export function AchievementRow(props: { achievement: Achievement; onClaim: () =>
                                             </Show>
                                         </i>
                                         <b>{trackTarget(id(), one.at)}</b>
-                                        <Pay steps={[one]} />
+                                        <Pay step={one} />
                                     </li>
                                 )}
                             </For>
