@@ -35,6 +35,10 @@ export function stopsBetween(start: number, goal: number): number[] {
 export const roadFrom = (goal: number, reached: readonly number[]): number =>
     Math.max(0, ...reached.filter((at) => at < goal));
 
+/** Whether a run that fell short of the best one got at least half as far on the road, which is worth a look at it. */
+export const isGoodTry = (run: number, best: number, start: number): boolean =>
+    run <= best && best > start && run - start >= (best - start) / 2;
+
 /** What is left of a round number has to be worth setting out for. */
 const WELL_AHEAD = 1.15;
 const ROUND = [1, 1.5, 2, 2.5, 3, 4, 5, 7.5];

@@ -13,6 +13,8 @@ interface RoadMapProps {
     best: number;
     /** The best run before, for Rho to go on from. Without one he is where he is. */
     before?: number;
+    /** How far a run got that fell short of the best one, for him to run again. */
+    run?: number;
     /** Every time that changes, also while he walks. */
     onSeen: (seen: Seen) => void;
     /** He has got there, or to the start of another road. */
@@ -29,7 +31,7 @@ export function RoadMap(props: RoadMapProps) {
     let canvas!: HTMLCanvasElement;
     const wearing = useContext(Wearing);
     const party = useContext(Party);
-    const { trip, before } = props;
+    const { trip, before, run } = props;
 
     onMount(() => {
         const map = new JourneyMap(canvas, trip, before ?? props.best);
@@ -51,7 +53,9 @@ export function RoadMap(props: RoadMapProps) {
         });
 
         if (before !== undefined) {
-            void map.walk(props.best).then((isThere) => isThere && props.onThere?.());
+            void (run === undefined ? map.walk(props.best) : map.again(run)).then(
+                (isThere) => isThere && props.onThere?.(),
+            );
         }
 
         createEffect(

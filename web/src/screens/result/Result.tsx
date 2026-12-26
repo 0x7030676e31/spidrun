@@ -134,6 +134,7 @@ export function Result(props: Props) {
                                     {...own}
                                     from={page.from}
                                     to={page.to}
+                                    run={page.run}
                                     goal={page.at}
                                     reached={props.prefs.flags}
                                     onGoal={(goal) => props.onPrefer(setGoal(props.prefs, goal, page.to))}

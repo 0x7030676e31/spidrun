@@ -27,7 +27,7 @@ export function GoalRow(props: GoalRowProps) {
                     Goal <span data-stat="goal">{count(aim().at)}</span>
                 </b>
                 <em>{aim().left > 0 ? `${count(aim().left)} to go` : "Reached!"}</em>
-                <Show when={next()}>{(stop) => <small>Next stop: {count(stop())}</small>}</Show>
+                <Show when={next()}>{(stop) => <small>Checkpoint at {count(stop())}</small>}</Show>
             </span>
         </button>
     );

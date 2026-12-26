@@ -69,7 +69,7 @@ export interface Scene {
     input?: Input;
     /** One page of a result on its own, with made-up numbers. */
     page?:
-        | { kind: "goal"; at: number; from: number; to: number }
+        | { kind: "goal"; at: number; from: number; to: number; run?: number }
         | { kind: "level"; xp: readonly [before: number, after: number] }
         | { kind: "streak"; days: number; frozen?: number[] };
     /** A link that opens the app. */
@@ -499,6 +499,13 @@ export const SCENES: Record<string, readonly Scene[]> = {
             goal: 2500,
             flags: [100, 500],
             page: { kind: "goal", at: 2500, from: 1604, to: 1612 },
+        },
+        {
+            name: "Your goal, a shorter run",
+            player: "week",
+            goal: 200,
+            flags: [50],
+            page: { kind: "goal", at: 200, from: 130, to: 130, run: 112 },
         },
         {
             name: "Your goal, far closer",

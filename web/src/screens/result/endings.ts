@@ -6,6 +6,7 @@ import {
     type Challenge,
     chunkOf,
     digitsLearned,
+    isGoodTry,
     isPrompt,
     isRanked,
     nextReview,
@@ -16,6 +17,7 @@ import {
     ranOut,
     retryable,
     rightFirst,
+    roadFrom,
     type Session,
     type Span,
     sizeOf,
@@ -92,7 +94,8 @@ export type Ending =
 export type ResultPage =
     | Exclude<Ending, { kind: "back" }>
     | { kind: "reached"; steps: readonly Reached[] }
-    | { kind: "goal"; at: number; from: number; to: number }
+    /** `run` is how far a run got that fell short of the best one. */
+    | { kind: "goal"; at: number; from: number; to: number; run?: number }
     | { kind: "level" }
     | { kind: "raises"; raises: readonly Raise[] }
     | { kind: "streak" }
@@ -520,13 +523,26 @@ function hasNewQuest({ before, after }: Outcome): boolean {
 
 /**
  * Everything worth a page, in order. A page with nothing to say is left out, so there may be none. `aim` is the goal the
- * player picked, in digits.
+ * player picked, in digits, and `flags` the ones reached before it.
  */
-export function pagesOf(outcome: Outcome, ending: Ending, aim: number | null): ResultPage[] {
-    const { before, after } = outcome;
+export function pagesOf(
+    outcome: Outcome,
+    ending: Ending,
+    aim: number | null,
+    flags: readonly number[] = [],
+): ResultPage[] {
+    const { before, after, run } = outcome;
     const [from, to] = [before.best.ranked, after.best.ranked];
-    const goal: ResultPage[] =
-        aim !== null && from < aim && to > from ? [{ kind: "goal", at: aim, from, to }] : [];
+    const goal: ResultPage[] = [];
+
+    if (aim !== null && from < aim) {
+        if (to > from) {
+            goal.push({ kind: "goal", at: aim, from, to });
+        } else if (run?.mode === "ranked" && isGoodTry(run.to, to, roadFrom(aim, flags))) {
+            goal.push({ kind: "goal", at: aim, from, to, run: run.to });
+        }
+    }
+
     const steps = reachedIn(before.achievements, after.achievements);
     const reached: ResultPage[] = steps.length > 0 ? [{ kind: "reached", steps }] : [];
     const isUp = after.level.level > before.level.level;

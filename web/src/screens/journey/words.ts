@@ -17,7 +17,7 @@ function nextWords({ trip }: Seen, best: number): string {
     return land === trip.land ? "The road goes on." : `Next: ${lower(land.name)}`;
 }
 
-/** What the map shows, in words: how far it still is, and how far it was. */
+/** What the map shows, in words: how far the goal is, and how far the next checkpoint. */
 export function wordsOf(seen: Seen, best: number): [title: string, text: string] {
     const { trip, digits } = seen;
 
@@ -28,16 +28,7 @@ export function wordsOf(seen: Seen, best: number): [title: string, text: string]
     const next = trip.stops.find((stop) => stop > digits);
 
     return [
-        next === undefined
-            ? `${count(trip.goal - digits)} to your goal`
-            : `${count(next - digits)} to the next stop`,
-        `${count(digits)} of ${count(trip.goal)} digits`,
+        `${count(trip.goal - digits)} to your goal`,
+        next === undefined ? "The flag is next" : `${count(next - digits)} to the next checkpoint`,
     ];
-}
-
-/** The stops a run got past, as something to be glad about. Empty without any. */
-export function passedWords(passed: readonly number[]): string {
-    return passed.length === 0
-        ? ""
-        : `You passed ${passed.length > 2 ? `${passed.length} stops` : passed.map(count).join(" and ")}!`;
 }

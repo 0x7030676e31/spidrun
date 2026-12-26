@@ -1,3 +1,5 @@
+import { feedback } from "../../lib/feedback";
+import { count } from "../../lib/format";
 import { isCalm } from "../../lib/motion";
 import { between } from "../../lib/random";
 import { settle } from "../../lib/timeline";
@@ -14,7 +16,18 @@ import {
     soft,
     UNDRESSED,
 } from "../../ui/rhoRig";
-import { drawAir, drawFlag, drawLand, drawStops, type FlagPose, GRIP, stripe } from "./drawRoad";
+import {
+    drawAir,
+    drawFlag,
+    drawLand,
+    drawNote,
+    drawRing,
+    drawStops,
+    type FlagPose,
+    GRIP,
+    SINK,
+    stripe,
+} from "./drawRoad";
 import { artOf } from "./landArt";
 import type { Trip } from "./lands";
 import { frameOn, Way } from "./way";
@@ -25,6 +38,12 @@ const [RHO, BESIDE] = [58, 27];
 const [PACE, LONGEST] = [10.5, 3400];
 /** How much faster it all goes once the player doesn't want to wait. */
 const HURRY = 4;
+/** How far before a stop he jumps, and how far behind it he lands again. In px at a scale of 1. */
+const [LEAP, DOWN] = [44, 34];
+/** How much of a run that fell short he runs again at most. In px. */
+const AGAIN = 400;
+/** How long a ring on the ground and a number over him last, in ms. */
+const [RING, NOTE] = [520, 900];
 const STARS = ["#ffc21a", "#ffffff", "#8fe04a"];
 const DARK = "#11171b";
 
@@ -46,6 +65,20 @@ interface Star {
     far: number;
     size: number;
     color: string;
+    from: number;
+}
+
+interface Ring {
+    x: number;
+    y: number;
+    scale: number;
+    from: number;
+}
+
+/** A number over where he is, or over where he was. */
+interface Note {
+    text: string;
+    digits: number | null;
     from: number;
 }
 
@@ -79,6 +112,8 @@ export class JourneyMap {
     #waits = new Set<() => void>();
 
     #digits: number;
+    /** How far the player has got while he runs a shorter run again. */
+    #best = 0;
     #pose: Pose = { ...STANDING };
     #dressed: Dressed = UNDRESSED;
     #look = 0;
@@ -94,6 +129,8 @@ export class JourneyMap {
     #light: number | null = null;
     #stars: Star[] = [];
     #puffs: Puff[] = [];
+    #rings: Ring[] = [];
+    #notes: Note[] = [];
     #hole: { x: number; y: number; radius: number } | null = null;
 
     constructor(canvas: HTMLCanvasElement, trip: Trip, digits: number) {
@@ -147,6 +184,37 @@ export class JourneyMap {
             } else {
                 await this.#hop();
             }
+        });
+    }
+
+    /** He runs the end of a run again that fell short, and goes back to where the best one got. */
+    again(run: number): Promise<boolean> {
+        return this.#run(async () => {
+            const best = this.#digits;
+            const { start } = this.#trip;
+            const from = Math.max(start, run - AGAIN * this.#perPx());
+            this.#best = best;
+            this.#digits = from;
+            await this.#during(260);
+            await this.#stride(from, run, 0.2, true, true);
+            this.#isWalking = false;
+            this.#look = 0;
+            this.#say(run, run);
+            await this.#during(170, (k) => {
+                this.#pose.squash = 0.1 * hump(k);
+            });
+
+            if (run < best) {
+                await this.#during(360);
+                await this.#stride(run, best, 0.16, true, true);
+                this.#isWalking = false;
+                this.#look = 0;
+            }
+
+            await this.#during(200, (k) => {
+                this.#pose.squash = 0.08 * hump(k);
+            });
+            this.#best = 0;
         });
     }
 
@@ -213,6 +281,7 @@ export class JourneyMap {
         this.#aside = this.#digits >= this.#trip.goal ? -BESIDE : 0;
         this.#flag = { ...PLANTED, wave: this.#flag.wave };
         this.#held = 0;
+        this.#best = 0;
         this.#light = null;
         this.#hole = null;
     }
@@ -279,60 +348,127 @@ export class JourneyMap {
         this.#look = clamp(((ahead.x - here.x) / length) * 1.25, -1, 1);
     }
 
+    /** How many digits a px of the road is. */
+    #perPx(): number {
+        const { start, goal } = this.#trip;
+
+        return (goal - start) / Math.max(1, this.#way.between(start, goal));
+    }
+
     async #walkTo(to: number): Promise<void> {
         const from = this.#digits;
         const px = this.#way.between(from, to);
-        const ms = clamp(Math.min(px * PACE, 1500 + px * 1.75), 650, LONGEST);
-        const soften = Math.min(0.24, 260 / ms);
-        const top = 1 / (1 - soften);
-        /** Sets off and slows down softly, and is as fast all the way in between. */
-        const pace = (k: number): number =>
-            k < soften
-                ? (top * k * k) / (2 * soften)
-                : k > 1 - soften
-                  ? 1 - (top * (1 - k) ** 2) / (2 * soften)
-                  : top * (k - soften / 2);
+        const speed = px / clamp(Math.min(px * PACE, 1500 + px * 1.75), 650, LONGEST);
+        const perPx = this.#perPx();
+        let here = from;
 
-        this.#pace = clamp(px / ms / 0.105, 0.9, 1.9);
         this.#face();
         await this.#during(180);
-        this.#isWalking = true;
 
-        await this.#during(ms, (k) => {
-            this.#digits = mix(from, to, clamp(pace(k)));
+        for (const stop of this.#trip.stops.filter((at) => at > from && at <= to)) {
+            const { scale } = this.#way.spotOf(stop);
+            const near = Math.max(here, stop - LEAP * scale * perPx);
+            await this.#stride(here, near, speed, here === from, false);
+            await this.#land(near, stop);
+            here = Math.min(to, stop + DOWN * scale * perPx);
+            await this.#leave(stop, here);
+        }
 
-            if (k < 0.97) {
-                this.#face();
-            }
-
-            this.#pass(from);
-            this.#tell();
-        });
-
+        await this.#stride(here, to, speed, here === from, true);
         this.#digits = to;
         this.#tell();
     }
 
-    #tell(): void {
-        this.onSeen({ trip: this.#trip, digits: Math.floor(this.#digits) });
+    /** Walks so many px in a ms, and sets off or stops softly. */
+    async #stride(from: number, to: number, speed: number, isFirst: boolean, isLast: boolean): Promise<void> {
+        const px = this.#way.between(from, to);
+
+        if (px < 1) {
+            return;
+        }
+
+        const share = Math.min(0.45, (260 * speed) / px);
+        const [rise, fall] = [isFirst ? share : 0, isLast ? share : 0];
+        const top = 1 / (1 - (rise + fall) / 2);
+        const pace = (k: number): number =>
+            k < rise
+                ? (top * k * k) / (2 * rise)
+                : k > 1 - fall
+                  ? 1 - (top * (1 - k) ** 2) / (2 * fall)
+                  : top * (k - rise / 2);
+
+        this.#pace = clamp(speed / 0.105, 0.9, 1.9);
+        this.#isWalking = true;
+        await this.#during((px / speed) * top, (k) => {
+            this.#go(mix(from, to, clamp(pace(k))), k < 0.97);
+        });
     }
 
-    /** The stops he has left behind come up again. */
-    #pass(from: number): void {
-        const here = this.#way.spotOf(this.#digits);
+    #go(digits: number, looks = true): void {
+        this.#digits = digits;
+        this.#tell();
 
-        for (const stop of this.#trip.stops) {
-            const { x, y, scale } = this.#way.spotOf(stop);
-
-            if (
-                stop > from &&
-                stop < this.#digits &&
-                !this.#passed.has(stop) &&
-                Math.hypot(x - here.x, y - here.y) > 24 * scale
-            ) {
-                this.#passed.set(stop, this.#now);
-            }
+        if (looks) {
+            this.#face();
         }
+    }
+
+    /** Onto a stop, which gives way and turns green under him. */
+    async #land(from: number, stop: number): Promise<void> {
+        const pose = this.#pose;
+        this.#isWalking = false;
+        // Still white until it is all the way down.
+        this.#passed.set(stop, Number.POSITIVE_INFINITY);
+        await this.#during(360, (k) => {
+            const up = clamp((k - 0.16) / 0.84);
+            this.#go(mix(from, stop, up), k < 0.9);
+            pose.lift = 30 * hump(up);
+            pose.squash = up === 0 ? 0.12 * hump(k / 0.32) : -0.07 * hump(up);
+        });
+        this.#digits = stop;
+        this.#tell();
+        pose.lift = 0;
+        feedback("knock");
+        await this.#during(130, (k) => {
+            pose.squash = 0.18 * settle(k);
+        });
+
+        const { x, y, scale } = this.#way.spotOf(stop);
+        this.#passed.set(stop, this.#now);
+        this.#say(stop);
+        this.#burst(x, y - 14 * scale, 7, 0.8);
+
+        if (!isCalm()) {
+            this.#rings.push({ x, y, scale, from: this.#now });
+        }
+
+        await this.#during(210, (k) => {
+            pose.squash = mix(0.18, 0, settle(k)) - 0.05 * hump(k);
+        });
+    }
+
+    /** Off it again. Without room to go on he stays. */
+    async #leave(stop: number, to: number): Promise<void> {
+        if (to > stop) {
+            await this.#during(250, (k) => {
+                this.#go(mix(stop, to, k));
+                this.#pose.lift = 15 * hump(k);
+            });
+        }
+
+        this.#pose.lift = 0;
+        this.#pose.squash = 0;
+    }
+
+    /** A number rises over him. It goes with him, or stays at `digits`. */
+    #say(number: number, digits: number | null = null): void {
+        if (!isCalm()) {
+            this.#notes.push({ text: count(number), digits, from: this.#now });
+        }
+    }
+
+    #tell(): void {
+        this.onSeen({ trip: this.#trip, digits: Math.floor(Math.max(this.#digits, this.#best)) });
     }
 
     async #hop(): Promise<void> {
@@ -378,7 +514,8 @@ export class JourneyMap {
 
             if (k > 0.4 && !isLit) {
                 isLit = true;
-                this.#burst();
+                const { x, y } = this.#way.end;
+                this.#burst(x + 8, y - 62, 14);
             }
         });
         await this.#during(1500, (k) => {
@@ -403,20 +540,18 @@ export class JourneyMap {
         });
     }
 
-    #burst(): void {
+    #burst(x: number, y: number, many: number, wide = 1): void {
         if (isCalm()) {
             return;
         }
 
-        const { x, y } = this.#way.end;
-
-        for (let i = 0; i < 14; i++) {
+        for (let i = 0; i < many; i++) {
             this.#stars.push({
-                x: x + 8,
-                y: y - 62,
-                angle: ((i + between(0, 0.5)) / 14) * 2 * Math.PI,
-                far: between(46, 80),
-                size: between(5, 9),
+                x,
+                y,
+                angle: ((i + between(0, 0.5)) / many) * 2 * Math.PI,
+                far: between(46, 80) * wide,
+                size: between(5, 9) * wide,
                 color: STARS[i % STARS.length] as string,
                 from: this.#now,
             });
@@ -484,6 +619,8 @@ export class JourneyMap {
 
         this.#puffs = this.#puffs.filter(({ from }) => this.#now - from < 380);
         this.#stars = this.#stars.filter(({ from }) => this.#now - from < 760);
+        this.#rings = this.#rings.filter(({ from }) => this.#now - from < RING);
+        this.#notes = this.#notes.filter(({ from }) => this.#now - from < NOTE);
     }
 
     #paint(): void {
@@ -495,7 +632,9 @@ export class JourneyMap {
         const [way, width, height] = [this.#way, this.#width, this.#height];
         c.fillStyle = this.#trip.land.sky;
         c.fillRect(0, 0, width, height);
-        drawLand(c, way, this.#art, this.#digits > this.#trip.start ? way.farOf(this.#digits) : 0);
+        const best = Math.max(this.#digits, this.#best);
+        const farOf = (digits: number): number => (digits > this.#trip.start ? way.farOf(digits) : 0);
+        drawLand(c, way, this.#art, farOf(best), farOf(this.#digits));
 
         // The title is written over it.
         const shade = c.createLinearGradient(0, 0, 0, 78);
@@ -512,16 +651,29 @@ export class JourneyMap {
 
         drawStops(c, way, {
             digits: this.#digits,
+            lift: this.#pose.lift,
+            best,
             popped: (stop) => {
                 const at = this.#passed.get(stop);
 
-                return at === undefined ? 1 : clamp((this.#now - at) / 380);
+                return at === undefined ? 1 : clamp((this.#now - at) / 420);
             },
             light: this.#light,
         });
+
+        for (const { x, y, scale, from } of this.#rings) {
+            drawRing(c, x, y, scale, clamp((this.#now - from) / RING));
+        }
+
         this.#paintRho();
         drawAir(c, this.#trip.land, width, height, isCalm() ? 0 : this.#now / 1000);
         this.#paintStars();
+
+        for (const { text, digits, from } of this.#notes) {
+            const { x, y, scale } = way.spotOf(digits ?? this.#digits);
+            const up = 47 + (digits === null ? this.#pose.lift : 0);
+            drawNote(c, text, x, y - up * scale, scale, clamp((this.#now - from) / NOTE));
+        }
 
         if (this.#hole) {
             const { x, y, radius } = this.#hole;
@@ -537,7 +689,9 @@ export class JourneyMap {
         const c = this.#pen;
         const { end } = this.#way;
         const { x: road, y, scale } = this.#way.spotOf(this.#digits);
-        const [x, size, foot] = [road + this.#aside * scale, RHO * scale, y + 4 * scale];
+        /** The stop he is on takes him down with it. */
+        const low = this.#passed.has(this.#digits) ? SINK * scale * clamp(this.#pose.squash / 0.18) : 0;
+        const [x, size, foot] = [road + this.#aside * scale, RHO * scale, y + 4 * scale + low];
         const breath = isCalm() ? 0 : 0.009 * Math.sin(this.#now / 620);
         const pose = { ...this.#pose, squash: this.#pose.squash + breath, lift: this.#pose.lift * scale };
         const paw = pawOf(size, pose);

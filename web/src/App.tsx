@@ -170,9 +170,9 @@ export function App(props: AppProps) {
         const [outcome, end] = [account.outcome(), ending()];
 
         // A goal set on another device meanwhile must not change the pages.
-        const aim = untrack(() => account.prefs().goal);
+        const { goal, flags } = untrack(account.prefs);
 
-        return outcome && end ? pagesOf(outcome, end, aim) : [];
+        return outcome && end ? pagesOf(outcome, end, goal, flags) : [];
     });
     const [showing, setShowing] = createSignal(ending() !== null);
 

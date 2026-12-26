@@ -38,8 +38,8 @@ test("the portrait opens the profile, and the goal picked there is kept and show
     await page.getByRole("dialog").waitFor({ state: "detached" });
 
     // The road there has its first stop at 200 digits.
-    await page.getByRole("heading", { name: "188 to the next stop" }).waitFor();
-    await page.getByText("12 of 750 digits").waitFor();
+    await page.getByRole("heading", { name: "738 to your goal" }).waitFor();
+    await page.getByText("188 to the next checkpoint").waitFor();
 
     await button(page, "Learn").click();
     await page.getByRole("button", { name: "Chunk 8, locked, your goal" }).waitFor();
@@ -81,7 +81,7 @@ test("the run that reaches the goal ends at its flag, where the next one can be 
     await nextPage(page);
     await page.getByRole("heading", { name: "You reached 5!" }).waitFor();
     await button(page, "Next goal: 100").click();
-    await page.getByRole("heading", { name: "12 to the next stop" }).waitFor();
+    await page.getByRole("heading", { name: "92 to your goal" }).waitFor();
     expect(errors).toEqual([]);
 });
 

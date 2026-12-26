@@ -67,8 +67,17 @@ export function stripe(c: Pen, way: Way, from: number, to: number, color: string
     }
 }
 
-/** The land and its road, green up to so far along it. */
-export function drawLand(c: Pen, way: Way, art: HTMLImageElement | null, done: number): void {
+/** Two colors as one, `k` of the second. */
+function blend(first: string, second: string, k: number): string {
+    const parts = (color: string): number[] =>
+        [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
+    const other = parts(second);
+
+    return `rgb(${parts(first).map((part, i) => Math.round(mix(part, other[i] ?? part, k)))})`;
+}
+
+/** The land and its road, green up to so far along it. From `faint` on, that green is only a trace. */
+export function drawLand(c: Pen, way: Way, art: HTMLImageElement | null, done: number, faint = done): void {
     const { trip, frame, end } = way;
     const [face, edge, mark] = trip.land.road;
 
@@ -101,7 +110,11 @@ export function drawLand(c: Pen, way: Way, art: HTMLImageElement | null, done: n
         }
     }
 
-    stripe(c, way, 0, done, GO);
+    if (faint < done) {
+        stripe(c, way, 0, done, blend(GO, face, 0.6));
+    }
+
+    stripe(c, way, 0, Math.min(done, faint), GO);
 }
 
 type StoneLook = "ahead" | "next" | "passed";
@@ -112,6 +125,9 @@ const STONES: Record<StoneLook, readonly [face: string, edge: string, ink: strin
     passed: [GO, GO_EDGE, "#ffffff"],
 };
 
+/** How far a stop gives way under him. */
+export const SINK = 3;
+
 interface Stone {
     label: string;
     look: StoneLook;
@@ -121,23 +137,25 @@ interface Stone {
     grown: number;
     /** From 0 to 1. */
     clear: number;
+    /** How much of its tick is there, from 0 to 1. */
+    ticked: number;
 }
 
 function drawStone(c: Pen, x: number, y: number, scale: number, stone: Stone): void {
-    const { label, look, pressed, grown, clear } = stone;
+    const { label, look, pressed, grown, clear, ticked } = stone;
     const [face, edge, ink] = STONES[look];
     const isPassed = look === "passed";
     c.font = fontOf(13);
     const wide = isPassed ? 27 : Math.max(31, c.measureText(label).width + 15);
     const high = isPassed ? 24 : 25;
-    const low = 2.5 * pressed;
+    const low = SINK * pressed;
 
     c.save();
     c.translate(x, y);
     c.scale(scale * grown, scale * grown);
     c.globalAlpha = clear;
     c.fillStyle = edge;
-    box(c, -wide / 2, -high / 2 + 2.5, wide, high, 13);
+    box(c, -wide / 2, -high / 2 + SINK, wide, high, 13);
     c.fillStyle = face;
     box(c, -wide / 2, -high / 2 + low, wide, high, 13);
 
@@ -146,6 +164,7 @@ function drawStone(c: Pen, x: number, y: number, scale: number, stone: Stone): v
         c.lineWidth = 3.4;
         c.lineCap = "round";
         c.lineJoin = "round";
+        c.setLineDash([20 * ticked, 20]);
         c.beginPath();
         c.moveTo(-5.4, 0.4 + low);
         c.lineTo(-1.6, 4 + low);
@@ -159,38 +178,74 @@ function drawStone(c: Pen, x: number, y: number, scale: number, stone: Stone): v
 }
 
 interface Stops {
-    /** How many digits are done, for Rho to stand there. */
+    /** Where Rho is, in digits, and how high over the road. */
     digits: number;
-    /** How much each stop has come up again after he passed it, from 0 to 1. */
+    lift: number;
+    /** How far the player has got, which can be further. */
+    best: number;
+    /** How much each stop has turned green since he landed on it, from 0 to 1. */
     popped: (stop: number) => number;
     /** Where the light on the road is, if one runs. */
     light: number | null;
 }
 
-/** The stops lie on the road and never move. Rho walks over them, and they come up green behind him. */
-export function drawStops(c: Pen, way: Way, { digits, popped, light }: Stops): void {
+/** The stops lie on the road and never move. They are green once Rho was on them. */
+export function drawStops(c: Pen, way: Way, { digits, lift, best, popped, light }: Stops): void {
     const rho = way.spotOf(digits);
     const { stops, goal } = way.trip;
-    const next = stops.find((stop) => stop > digits);
+    const next = stops.find((stop) => stop > best || popped(stop) === 0);
+    const isUp = lift > 0;
 
     for (const stop of stops) {
         const { x, y, scale } = way.spotOf(stop);
-        const look: StoneLook = stop <= digits ? "passed" : stop === next ? "next" : "ahead";
+        const look: StoneLook =
+            stop <= best && popped(stop) > 0 ? "passed" : stop === next ? "next" : "ahead";
         const label = count(stop);
         const [aside, down] = [Math.abs(x - rho.x), y - rho.y];
         // A number he covers in part would read as another one.
-        const isBehind = look !== "passed" && down < 12 && down > -7 - 48 * rho.scale;
+        const isBehind =
+            !isUp && popped(stop) > 0 && look !== "passed" && down < 12 && down > -7 - 48 * rho.scale;
         const room = aside - 23 * rho.scale - 4.1 * label.length * scale;
         const glow = light === null ? 0 : hump((light - way.farOf(stop)) / 0.13);
 
         drawStone(c, x, y - 1.5 * scale, scale * (look === "next" ? 1.1 : 1), {
             label,
             look,
-            pressed: digits >= goal ? 0 : soft(1.6 - Math.hypot(aside, down) / (17 * scale)),
+            pressed: isUp || digits >= goal ? 0 : soft(1.6 - Math.hypot(aside, down) / (17 * scale)),
             grown: 1 + 0.16 * Math.max(glow, hump(popped(stop))),
             clear: isBehind ? clamp(1 + room / 8) : 1,
+            ticked: soft(popped(stop) * 1.4 - 0.2),
         });
     }
+}
+
+/** A number that rises over Rho and is gone again, `k` from 0 to 1. */
+export function drawNote(c: Pen, text: string, x: number, y: number, scale: number, k: number): void {
+    const [come, leave] = [soft(k / 0.16), soft((k - 0.72) / 0.28)];
+    const size = 21 * scale * (0.6 + 0.4 * come + 0.18 * hump(k / 0.3));
+    c.save();
+    c.globalAlpha = come * (1 - leave);
+    c.font = fontOf(size);
+    c.textAlign = "center";
+    c.lineJoin = "round";
+    c.lineWidth = 6 * scale;
+    c.strokeStyle = "#16212a";
+    const at = y - scale * (7 * soft(k * 2.2) + 5 * leave);
+    c.strokeText(text, x, at);
+    write(c, text, x, at, size, "#ffffff");
+    c.restore();
+}
+
+/** A ring on the ground that grows and is gone, `k` from 0 to 1. */
+export function drawRing(c: Pen, x: number, y: number, scale: number, k: number): void {
+    const size = (16 + 30 * (1 - (1 - k) ** 2)) * scale;
+    c.globalAlpha = 1 - k;
+    c.strokeStyle = "#d9ffb0";
+    c.lineWidth = 5 * scale * (1 - k) + 0.5;
+    c.beginPath();
+    c.ellipse(x, y, size, 0.5 * size, 0, 0, 7);
+    c.stroke();
+    c.globalAlpha = 1;
 }
 
 const PRINT = 4;

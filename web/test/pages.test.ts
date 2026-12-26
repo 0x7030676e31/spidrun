@@ -1,4 +1,4 @@
-import { levelAt, overview, type Run, startSession } from "@spidrun/core";
+import { levelAt, type Mode, overview, type Run, startSession } from "@spidrun/core";
 import { describe, expect, test } from "vitest";
 
 import type { Outcome } from "../src/account/account";
@@ -96,6 +96,22 @@ describe("the pages of a result", () => {
         expect(kinds({ best: [80, 99] }, TALLY, 100)).toEqual(["tally", "goal"]);
         expect(kinds({ best: [80, 100] }, TALLY, 100)).toEqual(["tally", "goal"]);
         expect(kinds({ best: [100, 140] }, TALLY, 100)).toEqual(["tally"]);
+    });
+
+    test("a ranked run that comes close to the best one is run again on the way to the goal", () => {
+        const pages = (to: number, by: Mode = "ranked", flags: number[] = []) => {
+            const short = outcome({ best: [80, 80] });
+
+            return pagesOf({ ...short, run: { ...(short.run as Run), mode: by, to } }, TALLY, 100, flags);
+        };
+
+        expect(pages(60)[1]).toEqual({ kind: "goal", at: 100, from: 80, to: 80, run: 60 });
+        expect(pages(80)[1]).toMatchObject({ run: 80 });
+        expect(pages(39)).toHaveLength(1);
+        // The road starts at the last flag, so that is further.
+        expect(pages(60, "ranked", [50])).toHaveLength(1);
+        expect(pages(70, "ranked", [50])).toHaveLength(2);
+        expect(pages(60, "mercy")).toHaveLength(1);
     });
 
     test("a goal nobody picked is nothing to reach", () => {
