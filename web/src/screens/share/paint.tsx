@@ -414,6 +414,9 @@ export const isAtSide = (card: Card, part: Part): boolean =>
 /** The words on a plain ground. */
 const PLAIN = { ink: "#fff", soft: "rgb(255 255 255 / 74%)", link: "#58cc02" } as const;
 
+/** What color the lines are written in. */
+export const inkOf = ({ behind }: Card): string => (behind ?? PLAIN).ink;
+
 /** One line of text on a clear strip, so it can come and go without the rest being drawn again. */
 export function strip(card: Card, part: Part, isTall: boolean): HTMLCanvasElement {
     const [canvas, g] = sheetOf(WIDE, STRIP);

@@ -2,6 +2,7 @@ import { EASE_OUT, isCalm } from "../../lib/motion";
 import type { Card } from "./card";
 import {
     heightOf,
+    inkOf,
     isAtSide,
     lookOf,
     PARTS,
@@ -25,6 +26,8 @@ interface Shown {
     isTall: boolean;
     /** The colors its ground was drawn in. */
     look: string;
+    /** The color of its lines. */
+    ink: string;
     says: Partial<Record<Part, string>>;
 }
 
@@ -53,18 +56,24 @@ export function cardView(host: HTMLElement, painter: Painter) {
         return canvas;
     };
 
-    const setLines = ({ element, isTall, says }: Shown, card: Card, isTyping: boolean): void => {
+    const setLines = (now: Shown, card: Card, isTyping: boolean): void => {
+        const { element, isTall, says } = now;
+        const isRecolored = now.ink !== inkOf(card);
+        now.ink = inkOf(card);
+
         for (const part of PARTS) {
             const text = lineOf(card, part);
             const before = says[part] ?? "";
 
-            if (text === before) {
+            if (text === before && !(isRecolored && text)) {
                 continue;
             }
 
             says[part] = text;
             const old = element.querySelector<HTMLElement>(`[data-part="${part}"]:not([data-going])`);
             const isOther = before !== "" && text !== "";
+            // The same words in another color only fade over.
+            const by = text === before ? 0 : isOther ? 45 : AWAY;
             // Letters appear as they are typed.
             const isStill = isCalm() || (isTyping && isOther);
 
@@ -74,7 +83,7 @@ export function cardView(host: HTMLElement, painter: Painter) {
                 old.dataset.going = "";
                 void old
                     .animate(
-                        { opacity: 0, transform: `translateY(${isOther ? -45 : AWAY}%)` },
+                        { opacity: 0, transform: `translateY(${isOther ? -by : by}%)` },
                         { duration: isOther ? 130 : 180, easing: "ease-in", fill: "forwards" },
                     )
                     .finished.then(() => old.remove());
@@ -90,7 +99,7 @@ export function cardView(host: HTMLElement, painter: Painter) {
             if (!isStill) {
                 next.animate(
                     [
-                        { opacity: 0, transform: `translateY(${isOther ? 45 : AWAY}%)` },
+                        { opacity: 0, transform: `translateY(${by}%)` },
                         { opacity: 1, transform: "none" },
                     ],
                     { duration: 280, delay: isOther ? 90 : 0, fill: "backwards", easing: EASE_OUT },
@@ -156,7 +165,7 @@ export function cardView(host: HTMLElement, painter: Painter) {
         }
 
         host.append(element);
-        shown = { element, isTall, look: lookOf(card), says };
+        shown = { element, isTall, look: lookOf(card), ink: inkOf(card), says };
 
         if (isCalm()) {
             old?.element.remove();
