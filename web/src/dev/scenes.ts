@@ -469,6 +469,7 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Level 100", player: "month", page: towards(100, 900) },
         { name: "Level 1,000", player: "month", page: towards(1000, 900) },
         { name: "Seven levels", player: "month", page: towards(4, 4200) },
+        { name: "Past level 100", player: "month", page: towards(97, 38_000) },
         { name: "Thirty levels", player: "month", page: towards(4, 40_000) },
         ...[1, 2, 7, 30, 100, 365, 1000].map(
             (days): Scene => ({ name: `Day ${days}`, player: "month", page: { kind: "streak", days } }),
