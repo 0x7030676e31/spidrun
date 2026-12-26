@@ -3,6 +3,7 @@ import { type Accessor, createSignal, For, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
 import { comeIn, isCalm } from "../../lib/motion";
+import { inColors } from "../../lib/questLook";
 import { startShow } from "../../lib/show";
 import { BAR } from "../../ui/Bar";
 import { Rho } from "../../ui/Rho";
@@ -36,7 +37,7 @@ export function QuestPage(
             share: 0,
             done: false,
         };
-    const moved = after.quests.today.filter((quest) => quest.share > was(quest).share);
+    const moved = inColors(after.quests.today.filter((quest) => quest.share > was(quest).share));
     const done = moved.filter((quest) => quest.done).length;
     const show = startShow();
     /** Rows that have filled up, and rows that can be claimed: one after another. */

@@ -13,37 +13,43 @@ import {
     TrophyIcon,
 } from "../ui/icons";
 import { count } from "./format";
+import { BEAT, OWN } from "./tones";
 
 interface Look {
     name: (target: number) => string;
-    /** Belongs to the kind, whatever color the player picked. */
     color: string;
     icon: () => JSX.Element;
 }
 
 export const QUEST_LOOK: Record<QuestKind, Look> = {
-    learn: { name: (n) => `Learn ${count(n)} new digits`, color: "#a560ff", icon: BookIcon },
-    digits: { name: (n) => `Type ${count(n)} digits from memory`, color: "#1cb0f6", icon: KeysIcon },
+    learn: { name: (n) => `Learn ${count(n)} new digits`, color: OWN, icon: BookIcon },
+    digits: { name: (n) => `Type ${count(n)} digits from memory`, color: OWN, icon: KeysIcon },
     run: {
         name: (n) => `Reach ${count(n)} in one run`,
-        color: "#ffb000",
+        color: BEAT,
         icon: () => TrophyIcon({ plain: true }),
     },
-    mercy: { name: (n) => `Reach ${count(n)} in No Mercy`, color: "#ff4b2b", icon: TargetIcon },
-    row: { name: (n) => `${count(n)} in a row, no mistakes`, color: "#12aa96", icon: RowIcon },
-    speed: { name: (n) => `Type 100 digits in ${n} seconds`, color: "#ff6fa8", icon: BoltIcon },
+    mercy: { name: (n) => `Reach ${count(n)} in No Mercy`, color: BEAT, icon: TargetIcon },
+    row: { name: (n) => `${count(n)} in a row, no mistakes`, color: BEAT, icon: RowIcon },
+    speed: { name: (n) => `Type 100 digits in ${n} seconds`, color: BEAT, icon: BoltIcon },
     review: {
         name: (n) => `Finish ${n} ${n === 1 ? "review" : "reviews"}`,
-        color: "#58cc02",
+        color: OWN,
         icon: AgainIcon,
     },
     sequence: {
         name: (n) => `Get ${count(n)} sequences right first try`,
-        color: "#ee7d22",
+        color: OWN,
         icon: BlanksIcon,
     },
-    chunks: { name: (n) => `Type ${n} whole chunks`, color: "#7b8f9a", icon: MapIcon },
+    chunks: { name: (n) => `Type ${n} whole chunks`, color: OWN, icon: MapIcon },
 };
+
+/** Those about learning first, then those about beating a number, so each color stands together. */
+export const inColors = <Q extends Pick<Quest, "kind">>(quests: readonly Q[]): readonly Q[] =>
+    [...quests].sort((a, b) => Number(isRecord(a)) - Number(isRecord(b)));
+
+const isRecord = ({ kind }: Pick<Quest, "kind">): boolean => QUEST_LOOK[kind].color === BEAT;
 
 export const questName = ({ kind, target }: Pick<Quest, "kind" | "target">): string =>
     QUEST_LOOK[kind].name(target);

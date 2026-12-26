@@ -27,6 +27,8 @@
     // Typed ahead in Runway and not checked yet.
     --unchecked: #49c0f8;
     --gold: #ffc21a;
+    // What is about beating a number, in quests and achievements. The rest has the color that was picked.
+    --beat: #ffb000;
     // The light inside neon digits.
     --tube: #d8ffff;
 
@@ -102,6 +104,11 @@
             --quiet: #{map.get($p, link)};
         }
     }
+}
+
+// Gold would look the same next to orange.
+:root[data-palette="ember"] {
+    --beat: #1cb0f6;
 }
 
 // The light values, applied when chosen or, under "system", when the OS prefers light.

@@ -3,7 +3,9 @@ import { createSignal, Index } from "solid-js";
 
 import type { Reply } from "../../account/account";
 import { feedback } from "../../lib/feedback";
+import { inColors } from "../../lib/questLook";
 import { payOfAll } from "../../lib/questWords";
+import { BEAT } from "../../lib/tones";
 import { burst } from "../../ui/burst";
 import { GiftIcon } from "../../ui/icons";
 import { Unfold } from "../../ui/Unfold";
@@ -41,7 +43,7 @@ export function Quests(props: QuestsProps) {
                 {(earlier) => <Earlier quests={earlier()} onClaim={props.onClaimAll} />}
             </Unfold>
             <ul class={styles.list}>
-                <Index each={quests().today}>
+                <Index each={inColors(quests().today)}>
                     {(quest) => <QuestRow quest={quest()} onClaim={props.onClaim} onOpen={setLooking} />}
                 </Index>
             </ul>
@@ -61,7 +63,7 @@ export function Quests(props: QuestsProps) {
 
 function Earlier(props: { quests: readonly Quest[]; onClaim: QuestActions["onClaimAll"] }) {
     return (
-        <div class={styles.earlier} style={{ "--quest": "#ffb000" }}>
+        <div class={styles.earlier} style={{ "--quest": BEAT }}>
             <div>
                 <span class={styles.icon} aria-hidden="true">
                     <GiftIcon />

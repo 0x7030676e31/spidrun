@@ -12,11 +12,11 @@ import {
     TrophyIcon,
 } from "../ui/icons";
 import { count } from "./format";
+import { BEAT, OWN } from "./tones";
 
 interface Look {
     name: string;
     about: string;
-    /** Belongs to the kind, whatever color the player picked. */
     color: string;
     icon: () => JSX.Element;
 }
@@ -25,49 +25,49 @@ export const TRACK_LOOK: Record<TrackId, Look> = {
     digits: {
         name: "Digits typed",
         about: "Every digit you type from memory, in any mode.",
-        color: "#1cb0f6",
+        color: OWN,
         icon: KeysIcon,
     },
     chunks: {
         name: "Chunks learned",
         about: "A chunk is 100 digits of pi, learned on the path.",
-        color: "#a560ff",
+        color: OWN,
         icon: BookIcon,
     },
     reviews: {
         name: "Reviews done",
         about: "Finish a review of a chunk that's due.",
-        color: "#58cc02",
+        color: OWN,
         icon: AgainIcon,
     },
     day: {
         name: "Most in a day",
         about: "The most digits you've typed from memory in one day.",
-        color: "#ffb000",
+        color: OWN,
         icon: SunIcon,
     },
     run: {
         name: "Longest run",
         about: "The furthest you've got from digit 1, in Ranked or No Mercy.",
-        color: "#1cb0f6",
+        color: BEAT,
         icon: () => TrophyIcon({ plain: true }),
     },
     mercy: {
         name: "No Mercy run",
         about: "The furthest you've got in No Mercy, where one mistake ends it.",
-        color: "#ff4b2b",
+        color: BEAT,
         icon: HeartIcon,
     },
     row: {
         name: "Without a mistake",
         about: "The most digits you've typed in a row, in any mode.",
-        color: "#58cc02",
+        color: BEAT,
         icon: RowIcon,
     },
     speed: {
         name: "Fastest 100",
         about: "Your fastest 100 digits in a row. Reviews don't count.",
-        color: "#ffb000",
+        color: BEAT,
         icon: BoltIcon,
     },
 };

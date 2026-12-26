@@ -23,8 +23,6 @@ const ROW = 60;
 const ROUND = 1700;
 const STEP = 260;
 const ASIDE = 380;
-/** How large the ring of a new medal gets in a card. It is gone before it reaches the edge. */
-const IN_CARD = 1.2;
 /** How far down the list the one that changes is kept, as a share of what can be seen of it. */
 const EYE = 0.55;
 
@@ -96,12 +94,12 @@ export function RaisesPage(props: ResultProps & { raises: readonly Raise[]; pi: 
             [
                 { transform: "scale(0.5)", opacity: 0 },
                 { transform: "scale(0.9)", opacity: 1, offset: 0.25 },
-                { transform: `scale(${raises.length > 1 ? IN_CARD : 1.9})`, opacity: 0 },
+                { transform: `scale(${raises.length > 1 ? 1.5 : 1.9})`, opacity: 0 },
             ],
             { duration: 700, delay: 130, easing: "ease-out" },
         );
-        now.closest("li")?.animate(
-            { opacity: [0, 1, 0] },
+        now.animate(
+            { opacity: [0, 1, 0], transform: ["scale(0.6)", "none", "none"] },
             { duration: 900, delay: 130, easing: "ease-out", pseudoElement: "::after" },
         );
         sparks(now, metalOf(raise.to)[0]);
