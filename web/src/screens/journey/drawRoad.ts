@@ -181,6 +181,8 @@ interface Stops {
     /** Where Rho is, in digits, and how high over the road. */
     digits: number;
     lift: number;
+    /** How much he is walking, from 0 to 1. */
+    go: number;
     /** How far the player has got, which can be further. */
     best: number;
     /** How much each stop has turned green since he landed on it, from 0 to 1. */
@@ -190,7 +192,7 @@ interface Stops {
 }
 
 /** The stops lie on the road and never move. They are green once Rho was on them. */
-export function drawStops(c: Pen, way: Way, { digits, lift, best, popped, light }: Stops): void {
+export function drawStops(c: Pen, way: Way, { digits, lift, go, best, popped, light }: Stops): void {
     const rho = way.spotOf(digits);
     const { stops, goal } = way.trip;
     const next = stops.find((stop) => stop > best || popped(stop) === 0);
@@ -202,7 +204,7 @@ export function drawStops(c: Pen, way: Way, { digits, lift, best, popped, light 
             stop <= best && popped(stop) > 0 ? "passed" : stop === next ? "next" : "ahead";
         const label = count(stop);
         const [aside, down] = [Math.abs(x - rho.x), y - rho.y];
-        // A number he covers in part would read as another one.
+        // A number he covers in part while he stands there would read as another one.
         const isBehind =
             !isUp && popped(stop) > 0 && look !== "passed" && down < 12 && down > -7 - 48 * rho.scale;
         const room = aside - 23 * rho.scale - 4.1 * label.length * scale;
@@ -213,26 +215,27 @@ export function drawStops(c: Pen, way: Way, { digits, lift, best, popped, light 
             look,
             pressed: isUp || digits >= goal ? 0 : soft(1.6 - Math.hypot(aside, down) / (17 * scale)),
             grown: 1 + 0.16 * Math.max(glow, hump(popped(stop))),
-            clear: isBehind ? clamp(1 + room / 8) : 1,
+            clear: isBehind ? mix(clamp(1 + room / 8), 1, go) : 1,
             ticked: soft(popped(stop) * 1.4 - 0.2),
         });
     }
 }
 
-/** A number that rises over Rho and is gone again, `k` from 0 to 1. */
+/** A number that rises over Rho on a stone of its own and is gone again, `k` from 0 to 1. */
 export function drawNote(c: Pen, text: string, x: number, y: number, scale: number, k: number): void {
-    const [come, leave] = [soft(k / 0.16), soft((k - 0.72) / 0.28)];
-    const size = 21 * scale * (0.6 + 0.4 * come + 0.18 * hump(k / 0.3));
+    const [come, leave] = [soft(k / 0.18), soft((k - 0.76) / 0.24)];
+    const [face, edge, ink] = STONES.passed;
     c.save();
     c.globalAlpha = come * (1 - leave);
-    c.font = fontOf(size);
-    c.textAlign = "center";
-    c.lineJoin = "round";
-    c.lineWidth = 6 * scale;
-    c.strokeStyle = "#16212a";
-    const at = y - scale * (7 * soft(k * 2.2) + 5 * leave);
-    c.strokeText(text, x, at);
-    write(c, text, x, at, size, "#ffffff");
+    c.translate(x, y - scale * (13 + 6 * come + 5 * leave));
+    c.scale(scale * mix(0.7, 1, come), scale * mix(0.7, 1, come));
+    c.font = fontOf(15);
+    const wide = c.measureText(text).width + 19;
+    c.fillStyle = edge;
+    box(c, -wide / 2, -11, wide, 27, 14);
+    c.fillStyle = face;
+    box(c, -wide / 2, -13.5, wide, 27, 14);
+    write(c, text, 0, 5.3, 15, ink);
     c.restore();
 }
 

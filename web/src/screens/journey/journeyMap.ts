@@ -652,6 +652,7 @@ export class JourneyMap {
         drawStops(c, way, {
             digits: this.#digits,
             lift: this.#pose.lift,
+            go: this.#pose.go,
             best,
             popped: (stop) => {
                 const at = this.#passed.get(stop);
@@ -671,7 +672,7 @@ export class JourneyMap {
 
         for (const { text, digits, from } of this.#notes) {
             const { x, y, scale } = way.spotOf(digits ?? this.#digits);
-            const up = 47 + (digits === null ? this.#pose.lift : 0);
+            const up = 42 + (digits === null ? this.#pose.lift : 0);
             drawNote(c, text, x, y - up * scale, scale, clamp((this.#now - from) / NOTE));
         }
 
