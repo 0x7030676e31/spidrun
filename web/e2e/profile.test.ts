@@ -1,8 +1,8 @@
 import type { BrowserContext } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 
-import { openApp, openSite, type Site } from "./browser";
-import { button, cell, endRun, firstRun, goHome, pastResult } from "./steps";
+import { openApp, openSite, type Site, type } from "./browser";
+import { button, cell, endRun, firstRun, goHome, nextPage, pastResult, toRanked } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -50,6 +50,28 @@ test("the portrait opens the profile, and the goal picked there is kept and show
     await page.getByRole("radio", { name: "Your goal 750" }).click();
     await button(page, "Start").click();
     expect(await cell(page, "to go").textContent()).toBe("750");
+    expect(errors).toEqual([]);
+});
+
+test("the run that reaches the goal ends with a page for it, once", async () => {
+    const { page, errors } = await openApp(site, context);
+    await goHome(page);
+    await page.getByRole("button", { name: /^Profile/ }).click();
+    await button(page, "Change your goal").click();
+    await page.getByText("Type how many digits you want to recite.").waitFor();
+    await page.keyboard.type("5");
+    await page.keyboard.press("Enter");
+    await page.getByText("5 to go").waitFor();
+    await page.keyboard.press("Escape");
+
+    await toRanked(page);
+    await button(page, "Start a run").click();
+    await button(page, "Start").click();
+    await page.getByLabel("3 of 3 lives left").waitFor();
+    await type(page, 1, 8);
+    await endRun(page);
+    await nextPage(page);
+    await page.getByRole("heading", { name: "5 digits!" }).waitFor();
     expect(errors).toEqual([]);
 });
 

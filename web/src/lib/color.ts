@@ -9,6 +9,9 @@ export const rgbOf = (hex: string): Rgb => [
     Number.parseInt(hex.slice(5, 7), 16),
 ];
 
+/** Whether dark words are easier to read on it. */
+export const isLight = ([red, green, blue]: Rgb): boolean => red + green + blue > 380;
+
 /** `k` of the way from `a` to `b`. */
 export const blend = (a: Rgb, b: Rgb, k: number): Rgb => [
     a[0] + (b[0] - a[0]) * k,

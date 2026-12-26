@@ -43,13 +43,15 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
     const at = (isAfter: boolean): Overview =>
         page.kind === "level"
             ? withXp(page.xp[isAfter ? 1 : 0])
-            : {
-                  ...me,
-                  streak: isAfter ? page.days : page.days - 1,
-                  longest: isAfter ? page.days : page.days - 1,
-                  forgiven: new Set(page.frozen?.map((back) => addDays(me.today.day, -back))),
-                  today: { ...me.today, done: isAfter },
-              };
+            : page.kind === "goal"
+              ? me
+              : {
+                    ...me,
+                    streak: isAfter ? page.days : page.days - 1,
+                    longest: isAfter ? page.days : page.days - 1,
+                    forgiven: new Set(page.frozen?.map((back) => addDays(me.today.day, -back))),
+                    today: { ...me.today, done: isAfter },
+                };
 
     return (
         <Wearing.Provider value={account.worn}>
@@ -58,7 +60,7 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
                     <div style={{ position: "fixed", inset: 0, "z-index": 50, background: "var(--bg)" }}>
                         <Result
                             outcome={{ session, run: null, before: at(false), after: at(true) }}
-                            pages={[{ kind: page.kind }]}
+                            pages={[page.kind === "goal" ? page : { kind: page.kind }]}
                             actions={NEXT}
                             plans={account.plans()}
                             pi={props.pi}

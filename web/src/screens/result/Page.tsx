@@ -14,6 +14,8 @@ const READY = 620;
 interface PageProps extends ResultProps {
     words: PageWords;
     art: JSX.Element;
+    /** The numbers of the session were on the page before. */
+    plain?: boolean;
     /** Under the words. */
     children?: JSX.Element;
 }
@@ -63,7 +65,7 @@ export function Page(props: PageProps) {
                     {props.children}
                 </div>
                 <div ref={facts} class={styles.facts}>
-                    <Facts outcome={props.outcome} />
+                    {props.plain ? null : <Facts outcome={props.outcome} />}
                 </div>
             </div>
             <Actions {...props} ready={ready()} />

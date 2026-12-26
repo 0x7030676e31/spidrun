@@ -1,9 +1,10 @@
 import type { Activity, Chest, Overview, PiDigits, Plans, Quest } from "@spidrun/core";
-import { createSignal, Show } from "solid-js";
+import { createSignal, Show, useContext } from "solid-js";
 
 import type { Outcome } from "../../account/account";
+import { count } from "../../lib/format";
 import { goAway } from "../../lib/motion";
-import { Rho } from "../../ui/Rho";
+import { Rho, Wearing } from "../../ui/Rho";
 import { type Action, NEXT, type ResultPage, type ResultProps } from "./endings";
 import { LearnedPage } from "./LearnedPage";
 import { LevelPage } from "./LevelPage";
@@ -39,6 +40,7 @@ interface Props {
 export function Result(props: Props) {
     const { outcome, pages, plans } = props;
     const [at, setAt] = createSignal(0);
+    const wearing = useContext(Wearing);
     let holder!: HTMLDivElement;
     let isGoing = false;
 
@@ -114,6 +116,19 @@ export function Result(props: Props) {
                                     chests={props.overview.chests}
                                     onChests={props.onChests}
                                     opening={props.opening}
+                                />
+                            );
+                        case "goal":
+                            return (
+                                <Page
+                                    {...own}
+                                    plain
+                                    words={{
+                                        title: `${count(page.at)} digits!`,
+                                        text: "You reached your goal.",
+                                        actions: own.actions,
+                                    }}
+                                    art={<Rho mood="cheer" worn={{ ...wearing(), paw: "flag" }} />}
                                 />
                             );
                         case "level":

@@ -21,6 +21,7 @@ import {
     onCleanup,
     onMount,
     Switch,
+    untrack,
 } from "solid-js";
 
 import type { Account } from "./account/account";
@@ -168,7 +169,10 @@ export function App(props: AppProps) {
     const pages = createMemo((): ResultPage[] => {
         const [outcome, end] = [account.outcome(), ending()];
 
-        return outcome && end ? pagesOf(outcome, end) : [];
+        // A goal set on another device meanwhile must not change the pages.
+        const aim = untrack(() => account.prefs().goal);
+
+        return outcome && end ? pagesOf(outcome, end, aim) : [];
     });
     const [showing, setShowing] = createSignal(ending() !== null);
 

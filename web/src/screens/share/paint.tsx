@@ -1,6 +1,6 @@
 import type { PiDigits, Worn } from "@spidrun/core";
 
-import { blend, css, rgbOf, WHITE } from "../../lib/color";
+import { blend, css, isLight, rgbOf, WHITE } from "../../lib/color";
 import { heatOf } from "../../lib/heat";
 import { engrave, fontsReady, pictureOf } from "../../lib/picture";
 import { Bunting } from "../../ui/Bunting";
@@ -11,6 +11,8 @@ import { type Plate, plateIn, plateOn, type ShareLook, skyOf } from "../../ui/sh
 import { costumeOf, PARTY_HAT } from "../../ui/wearArt";
 import { LAYERS } from "../streak/flame";
 import type { Art, Card } from "./card";
+import { drawCircles } from "./circles";
+import { drawLight } from "./light";
 
 export const WIDE = 1080;
 /** Room for one line of text. */
@@ -18,17 +20,6 @@ export const STRIP = 96;
 const SMALLEST = 26;
 /** How high the flags of Pi Day are over the whole width. */
 const BUNTING = 150;
-/** Of each other, so a line of digits is never crowded. */
-const ROW = 1.62;
-const [ROOMY, TIGHT] = [30, 9];
-/** The first circle, next to the size of what it is around. */
-const FIRST_RING = 1.27;
-/** How much a drawing has to stand out from its ground to be in front of the digits, of 441 at most. */
-const DRAWN = 45;
-/** The same for land and sea, and how far above their lower end they can begin, in px. */
-const [LAND, HIGHEST] = [16, 240];
-/** In px. Anything less thick has the sky under it. */
-const DEEP = 14;
 /** The plate with the words: how far it is from the edges, its corners, its border and how thick it is, in px. */
 const [OUTSIDE, CORNER, BORDER, THICK] = [64, 44, 8, 14];
 /** From the edge of the picture to the words that stand at a side, in px. */
@@ -113,121 +104,18 @@ function write(g: CanvasRenderingContext2D, text: string, y: number, words: Word
     g.fillText(said, WIDE / 2, y);
 }
 
-interface Rings {
-    lit: HTMLCanvasElement;
-    dim: HTMLCanvasElement;
-}
+/** Lets the page move on between two parts of the work. */
+const rest = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
-/** Only what is drawn on a background from the shop, without its ground. */
-function cutOut(
-    source: CanvasRenderingContext2D,
-    { ground, land, drawn = DRAWN }: ShareLook,
-    floor: number,
-): HTMLCanvasElement {
-    const { width, height } = source.canvas;
-    const [canvas, g] = sheetOf(width, height);
-    const picture = source.getImageData(0, 0, width, height);
-    const { data } = picture;
-    const [red, green, blue] = rgbOf(ground);
-
-    for (let i = 0; i < data.length; i += 4) {
-        const isLow = land && i / 4 / width > floor - HIGHEST;
-        const far = Math.hypot((data[i] ?? 0) - red, (data[i + 1] ?? 0) - green, (data[i + 2] ?? 0) - blue);
-        data[i + 3] = 255 * Math.min(1, Math.max(0, far / (isLow ? LAND : drawn) - 0.6) / 0.6);
-    }
-
-    // Under its upper edge there is only land, whatever its color.
-    for (let x = 0; land && x < width; x++) {
-        let thick = 0;
-
-        for (let y = floor - HIGHEST; y < height; y++) {
-            const i = 4 * (y * width + x) + 3;
-            thick = thick >= DEEP || data[i] === 255 ? thick + 1 : 0;
-
-            if (thick >= DEEP) {
-                data[i] = 255;
-            }
-        }
-    }
-
-    g.putImageData(picture, 0, 0);
+/** A drawing in white, in another color. */
+function tinted(layer: HTMLCanvasElement, color: string): HTMLCanvasElement {
+    const [canvas, g] = sheetOf(layer.width, layer.height);
+    g.drawImage(layer, 0, 0);
+    g.globalCompositeOperation = "source-in";
+    g.fillStyle = color;
+    g.fillRect(0, 0, layer.width, layer.height);
 
     return canvas;
-}
-
-/**
- * The places of digits this close together, on whole circles around the middle out to every corner. Each begins at the
- * bottom and goes over the left. None is where the plate would hide it.
- */
-function* ringPlaces(card: Card, isTall: boolean, pitch: number) {
-    const { middle, radius, floor, end } = placesOf(card, isTall);
-    const [height, frame] = [heightOf(isTall), card.behind?.frame ?? -pitch / 2];
-    const far = Math.hypot(WIDE / 2, Math.max(middle, height - middle));
-    const step = pitch * ROW;
-    const first = radius * FIRST_RING;
-
-    for (let ring = first - step * Math.floor((first - 2 * pitch) / step); ring < far; ring += step) {
-        const many = Math.floor((2 * Math.PI * ring) / pitch);
-
-        for (let i = 0; i < many; i++) {
-            const angle = (2 * Math.PI * (i + 0.5)) / many - Math.PI;
-            const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
-            const [x, y] = [WIDE / 2 + ring * sin, middle - ring * cos];
-            const isIn = x > frame && x < WIDE - frame && y > frame && y < height - frame;
-            const isHidden = y > floor && y < end && x > OUTSIDE && x < WIDE - OUTSIDE;
-
-            if (isIn && !isHidden) {
-                yield { sin, cos, x, y, isInside: ring < first - 1, isUnder: y > end };
-            }
-        }
-    }
-}
-
-/**
- * Circles of pi, behind everything. As many digits as a run reached are lit, first where neither Rho nor the plate is
- * in the way, and they get finer so that all of them fit.
- */
-function ringsOf(card: Card, isTall: boolean, pi: PiDigits): Rings {
-    const [lit, on] = sheetOf(WIDE, heightOf(isTall));
-    const [dim, off] = sheetOf(WIDE, heightOf(isTall));
-    const reached = card.lit ?? 0;
-    const placesFor = (pitch: number) => {
-        const all = [...ringPlaces(card, isTall, pitch)];
-
-        if (card.lit === null) {
-            return all;
-        }
-
-        const isSeen = ({ isInside, isUnder }: (typeof all)[number]): boolean => !isInside && !isUnder;
-
-        return [...all.filter(isSeen), ...all.filter((place) => !isSeen(place))];
-    };
-
-    let pitch = ROOMY;
-    let places = placesFor(pitch);
-
-    while (pitch > TIGHT && places.length < reached) {
-        pitch--;
-        places = placesFor(pitch);
-    }
-
-    const weak = card.lit === null ? 0.2 : 0.13;
-
-    for (const g of [on, off]) {
-        g.fillStyle = "#fff";
-        g.font = `800 ${Math.round(pitch * 1.18)}px 'JetBrains Mono', monospace`;
-    }
-
-    off.globalAlpha = weak;
-
-    for (const [i, { sin, cos, x, y }] of places.entries()) {
-        const g = i < reached ? on : off;
-
-        g.setTransform(cos, sin, -sin, cos, x, y);
-        g.fillText(String(pi.at((i % pi.length) + 1)), 0, 0);
-    }
-
-    return { lit, dim };
 }
 
 /** How the big line is written. */
@@ -235,17 +123,6 @@ const bigWords = ({ isNumber, bigInk }: Card, scale: number): Words =>
     isNumber
         ? { size: 176 * scale, weight: 800, ink: bigInk, face: "'JetBrains Mono', monospace" }
         : { size: 128 * scale, weight: 1000, ink: bigInk };
-
-/** Makes everything that is drawn on it one color. */
-function tinted(source: HTMLCanvasElement, ink: string): HTMLCanvasElement {
-    const [canvas, g] = sheetOf(source.width, source.height);
-    g.fillStyle = ink;
-    g.fillRect(0, 0, source.width, source.height);
-    g.globalCompositeOperation = "destination-in";
-    g.drawImage(source, 0, 0);
-
-    return canvas;
-}
 
 function drawFlame(g: CanvasRenderingContext2D, days: number, y: number, radius: number): void {
     g.save();
@@ -324,8 +201,12 @@ async function drawArt(
  * The upper and the lower half of a background as they are, and what is missing between them drawn longer. What stands
  * on the ground ends with the plate's upper edge, and the ground goes on under it.
  */
-async function drawBehind(g: CanvasRenderingContext2D, look: ShareLook, floor: number): Promise<void> {
-    const { file, land, endsAtPlate } = look;
+async function drawBehind(
+    g: CanvasRenderingContext2D,
+    { land, endsAtPlate }: ShareLook,
+    file: string,
+    floor: number,
+): Promise<void> {
     const whole = g.canvas.height;
     const height = land || endsAtPlate ? floor + 30 : whole;
     const picture = new Image();
@@ -385,76 +266,111 @@ function drawPlate(
     plate(face, BORDER, 0);
 }
 
-/** Draws the cards of one sheet. Turning thousands of digits is the slow part, so cards of other colors share them. */
+/** What only a new drawing of everything but the lines can change. */
+export const lookOf = ({ ink, ground, bigInk, behind }: Card): string =>
+    [ink, ground, bigInk, behind?.file].join();
+
+/** Keeps what was made for each key. What went wrong is made again. */
+function keeper<T>() {
+    const kept = new Map<string, Promise<T>>();
+
+    return (key: string, make: () => Promise<T>): Promise<T> => {
+        const made = kept.get(key) ?? make();
+        kept.set(key, made);
+        made.catch(() => kept.delete(key));
+
+        return made;
+    };
+}
+
+/** Draws the pictures of one sheet, each of them and what they have in common only once. */
 export function painter(pi: PiDigits, worn: Worn) {
-    const rings = new Map<string, Rings>();
+    const layerFor = keeper<HTMLCanvasElement>();
+    const backFor = keeper<HTMLCanvasElement>();
+    let last: { key: string; picture: Promise<Blob> } | null = null;
 
-    const ringsFor = (card: Card, isTall: boolean): Rings => {
-        const key = `${isTall} ${card.behind?.frame}`;
-        const known = rings.get(key) ?? ringsOf(card, isTall, pi);
-        rings.set(key, known);
+    const layer = (
+        key: string,
+        isTall: boolean,
+        draw: (g: CanvasRenderingContext2D) => void | Promise<void>,
+    ): Promise<HTMLCanvasElement> =>
+        layerFor(`${key} ${isTall}`, async () => {
+            const [canvas, g] = sheetOf(WIDE, heightOf(isTall));
+            await draw(g);
+            await rest();
 
-        return known;
+            return canvas;
+        });
+
+    /** The circles of pi. A frame has none under it. */
+    const drawPi = async (g: CanvasRenderingContext2D, { ink, ground, behind }: Card, isTall: boolean) => {
+        const { middle, scale } = placesOf({ isNumber: true }, isTall);
+        const circles = await layer("pi", isTall, (on) =>
+            drawCircles(on, pi, { x: WIDE / 2, y: middle, scale }),
+        );
+        const frame = behind?.frame ?? 0;
+
+        g.save();
+        g.beginPath();
+        g.rect(frame, frame, WIDE - 2 * frame, g.canvas.height - 2 * frame);
+        g.clip();
+        g.globalAlpha = isLight(rgbOf(behind?.ground ?? ground)) ? 0.8 : 1;
+        g.drawImage(tinted(circles, behind?.ink ?? css(blend(rgbOf(ink), WHITE, 0.6))), 0, 0);
+        g.restore();
     };
 
-    /** Everything that isn't text a player can change: the ground, the digits, the picture, the plate and the big line. */
-    const back = async (card: Card, isTall: boolean): Promise<HTMLCanvasElement> => {
+    const drawBack = async (card: Card, isTall: boolean): Promise<HTMLCanvasElement> => {
         await fontsReady();
 
         const height = heightOf(isTall);
         const [canvas, g] = sheetOf(WIDE, height);
         const { middle, radius, floor, end, scale, big } = placesOf(card, isTall);
-        const ink = rgbOf(card.ink);
-        const { behind } = card;
+        const { behind, art, isParty } = card;
 
         if (behind) {
-            await drawBehind(g, behind, floor);
+            await drawBehind(g, behind, behind.file, floor);
         } else {
             g.fillStyle = skyOf(card.ink, card.ground);
             g.fillRect(0, 0, WIDE, height);
         }
 
-        const front = behind && cutOut(g, behind, floor);
-        const { lit, dim } = ringsFor(card, isTall);
-        g.drawImage(behind ? tinted(dim, behind.ink) : dim, 0, 0);
+        drawLight(g, card, { x: WIDE / 2, y: middle, scale });
+        await drawPi(g, card, isTall);
 
-        if (card.lit !== null) {
-            const shade = behind ? rgbOf(behind.ink) : WHITE;
-            g.globalAlpha = 0.8;
-            g.drawImage(tinted(lit, css(blend(ink, shade, 0.35))), 0, 0);
-            g.globalAlpha = 1;
-        }
-
-        if (front) {
-            g.save();
-            g.shadowColor = "rgb(0 0 0 / 30%)";
-            g.shadowOffsetY = 9;
+        if (behind) {
+            const front = await layer(behind.front, isTall, (on) =>
+                drawBehind(on, behind, behind.front, floor),
+            );
             g.drawImage(front, 0, 0);
-            g.restore();
         }
 
-        if (card.isParty) {
+        if (isParty) {
             g.drawImage(await pictureOf(() => <Bunting />, WIDE, BUNTING), 0, 0, WIDE, BUNTING);
         }
 
         drawPlate(g, plateOf(card), floor, end);
-        await drawArt(g, card.art, middle, radius, {
-            ...costumeOf(worn),
-            ...(card.isParty ? PARTY_HAT : {}),
-        });
+        const drawn = await layer(`${JSON.stringify(art)} ${isParty}`, isTall, (on) =>
+            drawArt(on, art, middle, radius, { ...costumeOf(worn), ...(isParty ? PARTY_HAT : {}) }),
+        );
+        g.drawImage(drawn, 0, 0);
         write(g, card.big, big, bigWords(card, scale));
 
         return canvas;
     };
 
-    const whole = async (card: Card, isTall: boolean): Promise<Blob> => {
-        const canvas = await back(card, isTall);
-        const g = canvas.getContext("2d");
+    /** Everything that isn't text a player can change: the ground, the digits, the picture, the plate and the big line. */
+    const back = (card: Card, isTall: boolean): Promise<HTMLCanvasElement> =>
+        backFor(`${isTall} ${lookOf(card)}`, () => drawBack(card, isTall));
+
+    const drawWhole = async (card: Card, isTall: boolean): Promise<Blob> => {
+        const ground = await back(card, isTall);
+        const [canvas, g] = sheetOf(WIDE, ground.height);
         const { parts } = placesOf(card, isTall);
+        g.drawImage(ground, 0, 0);
 
         for (const part of PARTS) {
             if (saysOf(card, part)) {
-                g?.drawImage(strip(card, part, isTall), 0, parts[part] - STRIP / 2);
+                g.drawImage(strip(card, part, isTall), 0, parts[part] - STRIP / 2);
             }
         }
 
@@ -464,6 +380,21 @@ export function painter(pi: PiDigits, worn: Worn) {
                 "image/png",
             ),
         );
+    };
+
+    /** As it will be sent. The last one is kept, so it can be made before anyone asks for it. */
+    const whole = (card: Card, isTall: boolean): Promise<Blob> => {
+        const key = [isTall, lookOf(card), ...PARTS.map((part) => saysOf(card, part))].join("\n");
+
+        if (last?.key !== key) {
+            const picture = drawWhole(card, isTall);
+            last = { key, picture };
+            picture.catch(() => {
+                last = null;
+            });
+        }
+
+        return last.picture;
     };
 
     return { back, whole };

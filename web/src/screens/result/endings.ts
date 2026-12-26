@@ -90,6 +90,7 @@ export type Ending =
 export type ResultPage =
     | Exclude<Ending, { kind: "back" }>
     | { kind: "reached"; steps: readonly Reached[] }
+    | { kind: "goal"; at: number }
     | { kind: "level" }
     | { kind: "raises"; raises: readonly Raise[] }
     | { kind: "streak" }
@@ -515,9 +516,14 @@ function hasNewQuest({ before, after }: Outcome): boolean {
     return after.quests.today.some(({ id, done }) => done && !were.has(id));
 }
 
-/** Everything worth a page, in order. A page with nothing to say is left out, so there may be none. */
-export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
+/**
+ * Everything worth a page, in order. A page with nothing to say is left out, so there may be none. `aim` is the goal the
+ * player picked, in digits.
+ */
+export function pagesOf(outcome: Outcome, ending: Ending, aim: number | null): ResultPage[] {
     const { before, after } = outcome;
+    const isThere = aim !== null && before.best.ranked < aim && after.best.ranked >= aim;
+    const goal: ResultPage[] = isThere ? [{ kind: "goal", at: aim }] : [];
     const steps = reachedIn(before.achievements, after.achievements);
     const reached: ResultPage[] = steps.length > 0 ? [{ kind: "reached", steps }] : [];
     const isUp = after.level.level > before.level.level;
@@ -529,7 +535,7 @@ export function pagesOf(outcome: Outcome, ending: Ending): ResultPage[] {
     const medals: ResultPage[] = raises.length > 0 ? [{ kind: "raises", raises }] : [];
     const streak: ResultPage[] = after.today.done && !before.today.done ? [{ kind: "streak" }] : [];
     const quests: ResultPage[] = hasNewQuest(outcome) ? [{ kind: "quests" }] : [];
-    const all = [...reached, ...level, ...medals, ...streak, ...quests];
+    const all = [...goal, ...reached, ...level, ...medals, ...streak, ...quests];
 
     switch (ending.kind) {
         // Nothing was finished.

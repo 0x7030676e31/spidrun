@@ -25,9 +25,18 @@ interface Change {
     /** Digits typed without a slip, from the first one. */
     typed?: number;
     mode?: Run["mode"];
+    /** The best ranked run before and after. */
+    best?: [number, number];
 }
 
-function outcome({ xp = [0, 0], lit = false, learned = [], typed = 0, mode = "ranked" }: Change): Outcome {
+function outcome({
+    xp = [0, 0],
+    lit = false,
+    learned = [],
+    typed = 0,
+    mode = "ranked",
+    best = [0, 0],
+}: Change): Outcome {
     const me = overview([], "2026-12-23");
     const run: Run = {
         id: "a",
@@ -56,12 +65,19 @@ function outcome({ xp = [0, 0], lit = false, learned = [], typed = 0, mode = "ra
     return {
         session: startSession({ id: "a", mode, lives: 3, steps: [{ kind: "type", from: 1, to: null }] }),
         run,
-        before: { ...me, level: levelAt(xp[0]) },
-        after: { ...me, level: levelAt(xp[1]), today: { ...me.today, done: lit }, achievements },
+        before: { ...me, level: levelAt(xp[0]), best: { ...me.best, ranked: best[0] } },
+        after: {
+            ...me,
+            level: levelAt(xp[1]),
+            best: { ...me.best, ranked: best[1] },
+            today: { ...me.today, done: lit },
+            achievements,
+        },
     };
 }
 
-const kinds = (change: Change, ending: Ending) => pagesOf(outcome(change), ending).map(({ kind }) => kind);
+const kinds = (change: Change, ending: Ending, aim: number | null = null) =>
+    pagesOf(outcome(change), ending, aim).map(({ kind }) => kind);
 
 describe("the pages of a result", () => {
     test("only what happened gets one", () => {
@@ -75,9 +91,19 @@ describe("the pages of a result", () => {
         expect(kinds({ xp: [0, 400] }, TALLY)).toEqual(["tally", "level"]);
     });
 
+    test("the run that reaches the goal says so, and none after it", () => {
+        expect(kinds({ best: [80, 99] }, TALLY, 100)).toEqual(["tally"]);
+        expect(kinds({ best: [80, 100] }, TALLY, 100)).toEqual(["tally", "goal"]);
+        expect(kinds({ best: [100, 140] }, TALLY, 100)).toEqual(["tally"]);
+    });
+
+    test("a goal nobody picked is nothing to reach", () => {
+        expect(kinds({ best: [80, 100] }, TALLY)).toEqual(["tally"]);
+    });
+
     test("achievements come right after what was done, all on one page", () => {
         const change: Change = { typed: 1000, xp: [390, 402] };
-        const [, reached] = pagesOf(outcome(change), TALLY);
+        const [, reached] = pagesOf(outcome(change), TALLY, null);
 
         expect(kinds(change, TALLY)).toEqual(["tally", "reached", "level"]);
         expect(kinds(change, { kind: "back" })).toEqual(["reached", "level"]);

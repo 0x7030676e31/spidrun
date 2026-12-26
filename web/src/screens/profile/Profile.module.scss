@@ -102,9 +102,14 @@
         width: 20px;
         color: var(--dim);
     }
+
+    & + & {
+        margin-top: 0;
+    }
 }
 
-.gem {
+.gem,
+.flag {
     flex: none;
     width: 44px;
 
@@ -112,6 +117,11 @@
         display: block;
         width: 100%;
     }
+}
+
+// It is narrow and stands in the middle of the same column.
+.flag {
+    padding-inline: 9px 7px;
 }
 
 .named {

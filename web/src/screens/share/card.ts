@@ -20,6 +20,7 @@ import { ITEM_NAMES } from "../../lib/rewardWords";
 import { gemColor } from "../../ui/gemArt";
 import type { RhoMood } from "../../ui/rhoArt";
 import { groundOf, type ShareLook, shareInk, shareLook } from "../../ui/shop/shareLooks";
+import { progressOf } from "./progress";
 
 /** What a share button is about. */
 export type Shareable =
@@ -71,8 +72,8 @@ export interface Card {
     /** From the shop, in place of the plain ground. */
     behind: ShareLook | null;
     art: Art;
-    /** The first digits of pi that are lit, when it is about how many there are. */
-    lit: number | null;
+    /** From 0 to 1, for the circles of pi behind everything. */
+    progress: number;
     big: string;
     /** The big line is a number in the digits' own font. */
     isNumber: boolean;
@@ -91,7 +92,6 @@ export interface Card {
 
 /** What each kind says, before the player's choices. */
 interface Look extends Pick<Card, "ink" | "ground" | "art" | "big" | "line"> {
-    lit?: number;
     isWord?: boolean;
     bigInk?: string;
     facts?: string;
@@ -115,7 +115,6 @@ function lookOf(what: Shareable, today: DayKey): Look {
                 ink: isHard ? "#ff3d1f" : GO,
                 ground: isHard ? "#1d0b08" : NIGHT,
                 art: { kind: "rho", mood: "cheer" },
-                lit: what.digits,
                 big: count(what.digits),
                 line: `${digits(what.digits)} of pi from memory`,
                 facts: listed([isHard && "No Mercy", what.isBest && "New best"]),
@@ -188,7 +187,6 @@ function lookOf(what: Shareable, today: DayKey): Look {
                 ink: GO,
                 ground: NIGHT,
                 art: { kind: "rho", mood: "happy" },
-                lit: many,
                 big: count(many),
                 line: `${digits(many)} of pi ${what.best ? "from memory" : "learned"}`,
                 facts: listed([
@@ -281,7 +279,7 @@ export function cardOf(
         ground: ink ? groundOf(ink) : isParty ? PARTY.ground : look.ground,
         behind,
         art: look.art,
-        lit: look.lit ?? null,
+        progress: progressOf(what),
         big: look.big,
         isNumber: !look.isWord,
         bigInk: ink || isParty ? "#ffffff" : (behind?.ink ?? look.bigInk ?? "#ffffff"),

@@ -133,7 +133,6 @@ test("a profile shows the best run, or what was learned before there is one", ()
 
     expect(cardOf({ ...me, best: 250 }, FIRST_CHOICES, own())).toMatchObject({
         big: "250",
-        lit: 250,
         facts: "300 learned  ·  Level 7  ·  4-day streak",
     });
     expect(cardOf({ ...me, best: 0 }, FIRST_CHOICES, own())).toMatchObject({

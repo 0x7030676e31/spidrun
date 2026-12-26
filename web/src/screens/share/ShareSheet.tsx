@@ -137,23 +137,30 @@ function Share(props: ShareSheetProps) {
     /** Those next to the picked one. Every one of them would be a lot to keep. */
     const nearby = () => looks.slice(Math.max(0, pickedAt() - 2), pickedAt() + 4);
 
-    /** The pictures one tap away, one after the other and only while nothing else goes on. */
+    /** The picture as it is sent, and those one tap away, one after the other and only while nothing else goes on. */
     const lookAhead = async (): Promise<void> => {
         const mine = ++turn;
         const now = choices();
+        const isMine = async (): Promise<boolean> => {
+            await wait(IDLE);
+
+            return mine === turn;
+        };
         const next: Choices[] = [
             { ...now, isTall: !now.isTall },
             ...(isOpen() ? nearby().map(({ id }) => ({ ...now, look: id })) : []),
         ];
 
-        for (const one of next) {
-            await wait(IDLE);
+        if (await isMine()) {
+            await painted.whole(card(), now.isTall);
+        }
 
-            if (mine !== turn) {
+        for (const one of next) {
+            if (!(await isMine())) {
                 return;
             }
 
-            await view?.prepare(cardOf(what, one, own()), one.isTall);
+            await painted.back(cardOf(what, one, own()), one.isTall);
         }
     };
 

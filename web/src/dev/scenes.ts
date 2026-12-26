@@ -67,6 +67,7 @@ export interface Scene {
     input?: Input;
     /** One page of a result on its own, with made-up numbers. */
     page?:
+        | { kind: "goal"; at: number }
         | { kind: "level"; xp: readonly [before: number, after: number] }
         | { kind: "streak"; days: number; frozen?: number[] };
     /** A link that opens the app. */
@@ -468,6 +469,7 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Level 20", player: "month", page: towards(20, 400) },
         { name: "Level 100", player: "month", page: towards(100, 900) },
         { name: "Level 1,000", player: "month", page: towards(1000, 900) },
+        { name: "Your goal, just reached", player: "month", page: { kind: "goal", at: 1600 } },
         { name: "Seven levels", player: "month", page: towards(4, 4200) },
         { name: "Past level 100", player: "month", page: towards(97, 38_000) },
         { name: "Thirty levels", player: "month", page: towards(4, 40_000) },

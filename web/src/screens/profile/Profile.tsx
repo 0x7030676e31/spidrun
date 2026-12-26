@@ -123,14 +123,14 @@ export function Profile(props: ProfileProps) {
                     </span>
                     <NextIcon />
                 </button>
-            </section>
-            <Medals medals={props.overview.medals} pi={props.pi} onVisit={props.onVisit} />
-            <section class={rows.rows}>
                 <GoalRow
                     prefs={props.prefs}
                     best={props.overview.best.ranked}
                     onPick={(goal) => props.onPrefer({ goal })}
                 />
+            </section>
+            <Medals medals={props.overview.medals} pi={props.pi} onVisit={props.onVisit} />
+            <section class={rows.rows}>
                 <button type="button" onClick={() => props.onOpen("achievements")}>
                     <Tile color="#ffb000">
                         <AwardIcon />

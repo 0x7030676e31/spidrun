@@ -1,10 +1,24 @@
 import { EASE_OUT, isCalm } from "../../lib/motion";
 import type { Card } from "./card";
-import { heightOf, isAtSide, PARTS, type Painter, type Part, placesOf, STRIP, saysOf, strip } from "./paint";
+import {
+    heightOf,
+    isAtSide,
+    lookOf,
+    PARTS,
+    type Painter,
+    type Part,
+    placesOf,
+    STRIP,
+    saysOf,
+    strip,
+} from "./paint";
 import styles from "./ShareSheet.module.scss";
 
 /** How far a line slides when it comes or goes, in percent of its height. */
 const AWAY = 60;
+
+const twoFrames = (): Promise<unknown> =>
+    new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 interface Shown {
     element: HTMLDivElement;
@@ -13,9 +27,6 @@ interface Shown {
     look: string;
     says: Partial<Record<Part, string>>;
 }
-
-/** What else only a new drawing can change. */
-const lookOf = ({ ink, ground, bigInk, behind }: Card): string => [ink, ground, bigInk, behind?.file].join();
 
 /** What a line says and where. It is empty without the line. */
 function lineOf(card: Card, part: Part): string {
@@ -29,19 +40,9 @@ function lineOf(card: Card, part: Part): string {
  * comes slides in, one with other words turns over, a color runs out from the middle and the other shape comes from its side.
  */
 export function cardView(host: HTMLElement, painter: Painter) {
-    const grounds = new Map<string, Promise<HTMLCanvasElement>>();
     let shown: Shown | null = null;
     let work: Promise<void> = Promise.resolve();
     let isGone = false;
-
-    /** Each is drawn once while the sheet is open. */
-    const groundFor = (card: Card, isTall: boolean): Promise<HTMLCanvasElement> => {
-        const key = `${isTall} ${lookOf(card)}`;
-        const ground = grounds.get(key) ?? painter.back(card, isTall);
-        grounds.set(key, ground);
-
-        return ground;
-    };
 
     const stripFor = (card: Card, part: Part, isTall: boolean): HTMLCanvasElement => {
         const canvas = strip(card, part, isTall);
@@ -99,7 +100,7 @@ export function cardView(host: HTMLElement, painter: Painter) {
     };
 
     const recolor = async (now: Shown, card: Card): Promise<void> => {
-        const next = await groundFor(card, now.isTall);
+        const next = await painter.back(card, now.isTall);
         const old = [...now.element.querySelectorAll<HTMLElement>("[data-ground]")].filter(
             (one) => one !== next,
         );
@@ -108,6 +109,10 @@ export function cardView(host: HTMLElement, painter: Painter) {
         old.at(-1)?.after(next);
 
         if (!isCalm()) {
+            // Its first frame is the costly one, so it passes before anything moves.
+            next.style.clipPath = "circle(0)";
+            await twoFrames();
+            next.style.clipPath = "";
             const y = (100 * placesOf(card, now.isTall).middle) / heightOf(now.isTall);
             await next.animate(
                 {
@@ -127,7 +132,13 @@ export function cardView(host: HTMLElement, painter: Painter) {
 
     const reshape = async (card: Card, isTall: boolean): Promise<void> => {
         const old = shown;
-        const ground = await groundFor(card, isTall);
+
+        // The sheet is on its way up by then.
+        if (!old) {
+            await twoFrames();
+        }
+
+        const ground = await painter.back(card, isTall);
         const element = document.createElement("div");
         const says: Shown["says"] = {};
         ground.dataset.ground = "";
@@ -190,8 +201,6 @@ export function cardView(host: HTMLElement, painter: Painter) {
 
     return {
         show,
-        /** Draws what the next tap may ask for. */
-        prepare: (card: Card, isTall: boolean): Promise<unknown> => groundFor(card, isTall),
         stop: (): void => {
             isGone = true;
         },
