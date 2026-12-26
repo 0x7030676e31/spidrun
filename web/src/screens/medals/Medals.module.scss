@@ -48,6 +48,22 @@
     }
 }
 
+// The one to get next.
+.best > .next {
+    background: none;
+}
+
+.next {
+    svg {
+        filter: grayscale(1);
+        opacity: 0.35;
+    }
+
+    b {
+        color: var(--dim);
+    }
+}
+
 .all {
     display: grid;
     // Three, or two when the words are large.

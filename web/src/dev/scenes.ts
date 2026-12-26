@@ -348,6 +348,15 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Profile", player: "month", place: "profile", goal: 2500 },
         { name: "Profile, goal reached", player: "month", place: "profile", goal: 100 },
         { name: "Profile, first week", player: "week", place: "profile" },
+        { name: "Profile, no run yet", player: "first", place: "profile" },
+        {
+            name: "Profile, everything owned",
+            player: "month",
+            place: "profile",
+            goal: 2500,
+            ledger: () => EVERYTHING,
+        },
+        { name: "Profile, large numbers", player: "all", place: "profile", goal: 100_000 },
         {
             name: "Profile, signed in",
             player: "month",

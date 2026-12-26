@@ -31,6 +31,12 @@ export function Medals(props: MedalsProps) {
         BEST_FIRST.map(({ id }) => ({ id, many: chunksWith(id).length }))
             .filter(({ many }) => many > 0)
             .slice(0, SHOWN);
+    /** The ones to get next, where there are fewer than fit. */
+    const next = () => {
+        const top = MEDALS.findIndex(({ id }) => id === best()[0]?.id);
+
+        return MEDALS.slice(top + 1, top + 1 + SHOWN - best().length);
+    };
 
     return (
         <section class={styles.medals}>
@@ -50,6 +56,15 @@ export function Medals(props: MedalsProps) {
                         >
                             <Medal medal={id} />
                             <b>{count(many)}</b>
+                            <small>{MEDAL_NAMES[id]}</small>
+                        </button>
+                    )}
+                </For>
+                <For each={next()}>
+                    {({ id }) => (
+                        <button type="button" class={styles.next} onClick={() => setAll(true)}>
+                            <Medal medal={id} />
+                            <b>0</b>
                             <small>{MEDAL_NAMES[id]}</small>
                         </button>
                     )}

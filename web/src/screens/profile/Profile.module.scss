@@ -10,88 +10,130 @@
     }
 }
 
-.pole svg {
-    width: 31px;
-}
-
-.mark {
+.card {
+    position: relative;
     display: grid;
-    flex: none;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    width: 44px;
-}
-
-.me {
-    display: flex;
-    align-items: center;
-    gap: var(--s4);
-
-    > span {
-        display: grid;
-        flex: none;
-        place-items: center;
-        width: 76px;
-        height: 76px;
-        overflow: hidden;
-        border-radius: 50%;
-        background: var(--key);
-    }
-
-    > span svg {
-        width: 70px;
-        transform: translateY(5px);
-    }
-
-    > button {
-        display: grid;
-        flex: none;
-        place-items: center;
-        width: 48px;
-        height: 48px;
-        margin-right: -10px;
-        color: var(--dim);
-
-        svg {
-            width: 26px;
-        }
-    }
-
-    > div {
-        flex: 1;
-        min-width: 0;
-    }
+    overflow: clip;
+    border: 2px solid var(--line);
+    border-radius: 24px;
+    background: radial-gradient(
+        circle at 50% 104px,
+        color-mix(in srgb, var(--go) 22%, var(--plate)),
+        var(--plate) 176px
+    );
 
     h1 {
+        max-width: 100%;
+        margin-top: 14px;
+        padding: 0 var(--s4);
         overflow-wrap: anywhere;
+        text-align: center;
+
+        &[data-long] {
+            font-size: 1.3125rem;
+        }
     }
 
     p {
-        margin-top: 2px;
         color: var(--dim);
         font-weight: 800;
     }
+}
 
-    @media (max-width: 350px) {
-        gap: 10px;
+.tools {
+    position: absolute;
+    z-index: 1;
+    top: 4px;
+    right: 6px;
+    display: flex;
 
-        > span {
-            width: 60px;
-            height: 60px;
-        }
+    > * {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        color: var(--dim);
+    }
 
-        > span svg {
-            width: 55px;
-        }
-
-        h1 {
-            font-size: 1.5rem;
-        }
+    svg {
+        width: 26px;
     }
 }
 
-// It belongs to the player above it.
-.me + section {
-    margin-top: -16px;
+// All of it opens the wardrobe, and the words under him say so.
+.stage {
+    display: grid;
+    justify-items: center;
+    max-width: calc(100% - 16px);
+    margin-top: 20px;
+    transition: transform var(--t-press) var(--ease);
+
+    @include pressed {
+        transform: scale(0.97);
+    }
+
+    > svg {
+        width: 148px;
+    }
+
+    span {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        min-height: 34px;
+        margin-top: -2px;
+        padding: 2px 8px 2px 14px;
+        border-radius: 17px;
+        background: var(--key);
+        font-size: 0.9375rem;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    :where(span) svg {
+        flex: none;
+        width: 17px;
+        color: var(--dim);
+    }
+}
+
+.level {
+    @include row-button;
+
+    margin-top: var(--s4);
+    padding: 12px 14px;
+    border-top: 2px solid var(--line);
+
+    b {
+        font-size: 1.0625rem;
+        font-weight: 900;
+    }
+
+    em {
+        color: var(--quiet);
+        font-size: 0.9375rem;
+        font-style: normal;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    > svg {
+        flex: none;
+        width: 20px;
+        color: var(--dim);
+    }
+}
+
+.gem {
+    flex: none;
+    width: 44px;
+
+    svg {
+        display: block;
+        width: 100%;
+    }
 }
 
 .named {

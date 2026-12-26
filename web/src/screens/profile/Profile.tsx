@@ -16,7 +16,7 @@ import { outside } from "../../outside/plugin";
 import { type Person, PROVIDERS } from "../../sync/identity";
 import { Bar } from "../../ui/Bar";
 import { Gem } from "../../ui/Gem";
-import { AwardIcon, GearIcon, GiftIcon, NextIcon, PersonIcon, ShirtIcon, WidgetsIcon } from "../../ui/icons";
+import { AwardIcon, GearIcon, GiftIcon, NextIcon, PersonIcon, WidgetsIcon } from "../../ui/icons";
 import { onEscape } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import { Tile } from "../../ui/Tile";
@@ -26,6 +26,9 @@ import { ShareButton } from "../share/ShareButton";
 import { GoalRow } from "./GoalRow";
 import styles from "./Profile.module.scss";
 import rows from "./Rows.module.scss";
+
+/** Names with more letters are written smaller. */
+const SHORT = 14;
 
 interface ProfileProps {
     overview: Overview;
@@ -56,6 +59,7 @@ interface ProfileProps {
 /** Everything about the player that isn't about one day or one run. */
 export function Profile(props: ProfileProps) {
     let page!: HTMLElement;
+    const name = () => props.person?.name ?? "Your profile";
     const level = () => props.overview.level;
     const learned = () => digitsLearned(props.overview.learning, props.plans);
     /** What the inventory is worth opening for. */
@@ -81,32 +85,34 @@ export function Profile(props: ProfileProps) {
 
     return (
         <main ref={page} class={`${scroll.page} ${styles.profile}`}>
-            <section class={styles.me}>
-                <span>
-                    <Rho mood="happy" />
-                </span>
-                <div>
-                    <h1>{props.person?.name ?? "Your profile"}</h1>
-                    <p>{count(learned())} digits learned</p>
+            <section class={styles.card}>
+                <div class={styles.tools}>
+                    <Show when={props.overview.best.ranked + learned() > 0}>
+                        <ShareButton
+                            what={{
+                                kind: "me",
+                                best: props.overview.best.ranked,
+                                learned: learned(),
+                                level: level().level,
+                                streak: props.overview.streak,
+                            }}
+                        />
+                    </Show>
+                    <button type="button" aria-label="Settings" onClick={() => props.onOpen("settings")}>
+                        <GearIcon />
+                    </button>
                 </div>
-                <Show when={props.overview.best.ranked + learned() > 0}>
-                    <ShareButton
-                        what={{
-                            kind: "me",
-                            best: props.overview.best.ranked,
-                            learned: learned(),
-                            level: level().level,
-                            streak: props.overview.streak,
-                        }}
-                    />
-                </Show>
-                <button type="button" aria-label="Settings" onClick={() => props.onOpen("settings")}>
-                    <GearIcon />
+                <button type="button" class={styles.stage} onClick={() => props.onOpen("wardrobe")}>
+                    <Rho mood="happy" />
+                    <span>
+                        Wardrobe and shop
+                        <NextIcon />
+                    </span>
                 </button>
-            </section>
-            <section class={rows.rows}>
+                <h1 data-long={name().length > SHORT || undefined}>{name()}</h1>
+                <p>{count(learned())} digits learned</p>
                 <button type="button" class={styles.level} onClick={() => props.onOpen("levels")}>
-                    <span class={styles.mark}>
+                    <span class={styles.gem}>
                         <Gem level={level().level} />
                     </span>
                     <span class={styles.far}>
@@ -116,16 +122,14 @@ export function Profile(props: ProfileProps) {
                     </span>
                     <NextIcon />
                 </button>
+            </section>
+            <Medals medals={props.overview.medals} pi={props.pi} onVisit={props.onVisit} />
+            <section class={rows.rows}>
                 <GoalRow
                     prefs={props.prefs}
                     best={props.overview.best.ranked}
                     onPick={(goal) => props.onPrefer({ goal })}
                 />
-            </section>
-            <Show when={props.overview.medals.length > 0}>
-                <Medals medals={props.overview.medals} pi={props.pi} onVisit={props.onVisit} />
-            </Show>
-            <section class={rows.rows}>
                 <button type="button" onClick={() => props.onOpen("achievements")}>
                     <Tile color="#ffb000">
                         <AwardIcon />
@@ -144,13 +148,6 @@ export function Profile(props: ProfileProps) {
                         <b>Inventory</b>
                         <Show when={inside()}>{(words) => <em>{words()}</em>}</Show>
                     </span>
-                    <NextIcon />
-                </button>
-                <button type="button" onClick={() => props.onOpen("wardrobe")}>
-                    <Tile color="#a560ff">
-                        <ShirtIcon />
-                    </Tile>
-                    <b class={rows.two}>Wardrobe and shop</b>
                     <NextIcon />
                 </button>
                 <Show when={outside()}>

@@ -2,10 +2,10 @@ import { aimOf, MOST_GOAL, type Prefs } from "@spidrun/core";
 import { createSignal, Show } from "solid-js";
 
 import { count } from "../../lib/format";
-import { Bar } from "../../ui/Bar";
 import { Flag } from "../../ui/Flag";
 import { NextIcon } from "../../ui/icons";
 import { NumberSheet } from "../../ui/NumberSheet";
+import { Tile } from "../../ui/Tile";
 import styles from "./Profile.module.scss";
 
 interface GoalRowProps {
@@ -15,7 +15,7 @@ interface GoalRowProps {
     onPick: (goal: number) => void;
 }
 
-/** How many digits the player wants to recite in one run, under their level. */
+/** How many digits the player wants to recite in one run. */
 export function GoalRow(props: GoalRowProps) {
     const [asking, setAsking] = createSignal(false);
     const [planted, setPlanted] = createSignal<number | null>(null);
@@ -38,17 +38,16 @@ export function GoalRow(props: GoalRowProps) {
     return (
         <>
             <button type="button" aria-label="Change your goal" onClick={() => setAsking(true)}>
-                <span class={`${styles.mark} ${styles.pole}`}>
+                <Tile color="#ff5a6e">
                     <Show when={planted()} keyed fallback={<Flag />}>
                         <Flag planted />
                     </Show>
-                </span>
-                <span class={styles.far}>
+                </Tile>
+                <span class={styles.named}>
                     <b>
                         Goal <span data-stat="goal">{count(aim().at)}</span>
                     </b>
                     <em>{aim().left > 0 ? `${count(aim().left)} to go` : "Reached!"}</em>
-                    <Bar share={aim().share} color="#ff5a6e" />
                 </span>
                 <NextIcon />
             </button>

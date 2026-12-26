@@ -237,6 +237,7 @@ const MONTH = upTo(23).map((day) => Math.round(900 + 700 * Math.sin(day * 1.7) *
 
 export const PLAYERS = {
     new: { name: "First visit", runs: () => [] },
+    first: player("One lesson in", { learned: 0, sections: 1 }),
     week: player("First week, chunk 4", {
         learned: 3,
         sections: 1,
