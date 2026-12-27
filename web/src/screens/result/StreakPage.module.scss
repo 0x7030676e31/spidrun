@@ -85,6 +85,11 @@
         text-shadow: 0 0.04em 0 var(--hot-edge);
     }
 
+    // Kept by a freeze until now.
+    [data-thaws] & > :first-child {
+        color: #45b4ee;
+    }
+
     i {
         display: inline-block;
         font-style: normal;

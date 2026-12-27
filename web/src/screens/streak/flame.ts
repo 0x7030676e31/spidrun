@@ -1,6 +1,8 @@
 import type { Heat } from "../../lib/heat";
 import { isCalm } from "../../lib/motion";
+import { pointsOn } from "../../lib/outline";
 import { between } from "../../lib/random";
+import { FROZEN, hitFrom, ice, iceOutline } from "./ice";
 
 const { sin, cos, exp, PI, min, max } = Math;
 
@@ -22,6 +24,9 @@ const STRENGTH = [1, 0.9, 0.75] as const;
 const POINTS = 120;
 /** By then nothing is left of how it caught, in seconds. */
 const SETTLED = 3;
+
+/** How large it is in its ice, and where it stands in there. */
+const IN_ICE = { scale: 0.744, foot: 208 } as const;
 
 /** How long it takes to fall asleep, in seconds. */
 export const ASLEEP = 2;
@@ -51,15 +56,12 @@ interface OutlinePoint {
 }
 
 function outlineOf(path: string): OutlinePoint[] {
-    const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    el.setAttribute("d", path);
-    const length = el.getTotalLength();
-
-    return Array.from({ length: POINTS }, (_, i) => {
-        const { x, y } = el.getPointAtLength((length * i) / POINTS);
-
-        return { x, y, high: max(0, (FOOT - y) / HEIGHT), side: (x - 100) / 82 };
-    });
+    return pointsOn(path, POINTS).map(({ x, y }) => ({
+        x,
+        y,
+        high: max(0, (FOOT - y) / HEIGHT),
+        side: (x - 100) / 82,
+    }));
 }
 
 /** A digit drawn once, so a frame only moves and fades pictures. */
@@ -105,13 +107,15 @@ export interface Flame {
 
 /**
  * Digits float in loosely, gather on a slowly turning ring around the gray flame and are drawn into it one by one, until
- * it catches. A longer streak brings more digits and a bigger flare.
+ * it catches. A longer streak brings more digits and a bigger flare. One that a freeze kept stands in ice instead: each
+ * digit cracks it, and then the flame bursts out.
  */
 export function flame(
     canvas: HTMLCanvasElement,
     heat: Heat,
     streak: number,
     digitsOf: (n: number) => string = () => "",
+    isFrozen = false,
 ): Flame {
     const power = min(1, Math.log10(max(1, streak)) / 3);
     const g = canvas.getContext("2d");
@@ -209,20 +213,60 @@ export function flame(
     // Each digit has its own size, tilt, wobble and pull, so the ring never looks stamped out.
     const digits = [...digitsOf(total)].map((digit, i) => ({
         i,
+        to: HEART,
         gray: stamp(digit, size, isLight ? color("--dim") : ember),
         lit: stamp(digit, size, hot, isLight ? heat.edge : undefined),
         scale: between(0.82, 1.18),
         tilt: between(-0.2, 0.2),
         wobble: between(4, 11),
         pace: between(0.8, 1.3),
-        reach: between(-14, 14) - (isCrowded && i % 2 === 1 ? 24 : 0),
+        // Between the ice and the top of the picture there is less room.
+        reach: isFrozen
+            ? between(-7, 7) - (isCrowded ? (i % 2) * 6 : 0)
+            : between(-14, 14) - (isCrowded ? (i % 2) * 24 : 0),
         pull: between(0.34, 0.5),
         angle: -PI * 1.12 + (i / (total - 1)) * PI * 1.24,
         born: between(0, 0.75),
         /** When it is in the flame. */
         at: 1.85 + turns.indexOf(i) * step + between(-0.3, 0.3) * step,
     }));
-    const lit = max(0, ...digits.map(({ at }) => at)) + 0.03;
+
+    /** Where one floats before it is drawn in. */
+    const floating = (one: (typeof digits)[number], s: number): { x: number; y: number } => {
+        const coming = 1 - (1 - min(1, max(0, (s - one.born) / 1.2))) ** 2;
+        const r =
+            205 +
+            one.reach +
+            70 * (1 - coming) -
+            55 * ease(s, 0, 1.4) +
+            one.wobble * sin(s * 2.3 * one.pace + one.i * 1.7);
+        const a = one.angle + 0.1 * s;
+        const wave = 0.6 * one.wobble * cos(s * 1.9 * one.pace + one.i);
+
+        // The ice is larger than the flame, all around.
+        return isFrozen
+            ? { x: HEART.x + cos(a) * (r + 24), y: HEART.y - 66 + sin(a) * min(186, r + 24) * 0.84 + wave }
+            : { x: HEART.x + cos(a) * r, y: HEART.y - 30 + sin(a) * r * 0.78 + wave };
+    };
+
+    const outline = isFrozen ? iceOutline() : [];
+
+    if (isFrozen) {
+        for (const one of digits) {
+            one.to = hitFrom(outline, floating(one, one.at));
+        }
+    }
+
+    // The last crack needs a moment to be seen.
+    const lit = max(0, ...digits.map(({ at }) => at)) + (isFrozen ? 0.3 : 0.03);
+    const block = isFrozen
+        ? ice(
+              g,
+              outline,
+              digits.map(({ to, at }) => ({ ...to, at })),
+              VIEW.height - VIEW.top,
+          )
+        : null;
 
     const bits = Array.from({ length: Math.round(12 + 26 * power) }, (_, i) => ({
         angle: between(-2.9, -0.24),
@@ -249,16 +293,7 @@ export function flame(
             const pulled = max(0, min(1, (s - one.at + one.pull) / one.pull));
             const near = ease(pulled * pulled, 0, 1);
             const left = 1 - near;
-            const coming = 1 - (1 - min(1, max(0, (s - one.born) / 1.2))) ** 2;
-            const r =
-                205 +
-                one.reach +
-                70 * (1 - coming) -
-                55 * ease(s, 0, 1.4) +
-                one.wobble * sin(s * 2.3 * one.pace + one.i * 1.7);
-            const a = one.angle + 0.1 * s;
-            const x = HEART.x + cos(a) * r;
-            const y = HEART.y - 30 + sin(a) * r * 0.78 + 0.6 * one.wobble * cos(s * 1.9 * one.pace + one.i);
+            const { x, y } = floating(one, s);
             const wide =
                 size *
                 one.scale *
@@ -269,7 +304,7 @@ export function flame(
             const there = shown * ease(left, 0, 0.1);
 
             g.save();
-            g.translate(x + (HEART.x - x) * near, y + (HEART.y - y) * near);
+            g.translate(x + (one.to.x - x) * near, y + (one.to.y - y) * near);
             g.rotate(one.tilt * left + 0.08 * sin(s * 2 * one.pace + one.i));
             g.globalAlpha = there * (1 - warm);
             g.drawImage(one.gray, -wide / 2, -wide / 2, wide, wide);
@@ -298,6 +333,54 @@ export function flame(
         layer(CORE, ember, shape);
         g.globalAlpha = (there * (isLight ? 0.5 : 0.85) * fed.length) / total;
         layer(CORE, paint[CORE] ?? hot, shape);
+    };
+
+    /** Still and blue in its ice, with its colors coming back as digits hit it. */
+    const drawFrozen = (s: number, age: number): void => {
+        const warm = digits.reduce((sum, { at }) => sum + ease(s, at, at + 0.16), 0) / total;
+        const { x, y } = block?.shake(s, age) ?? { x: 0, y: 0 };
+
+        g.save();
+        g.translate(x, y);
+        block?.back();
+        g.save();
+        g.translate(100, IN_ICE.foot);
+        g.scale(IN_ICE.scale, IN_ICE.scale);
+        g.translate(-100, -FOOT);
+
+        for (const [i, cool] of FROZEN.entries()) {
+            g.globalAlpha = 1;
+            layer(i, cool, {});
+            // From its heart out.
+            g.globalAlpha = ease(warm, 0.25 * (CORE - i), 0.25 * (CORE - i) + 0.5);
+            layer(i, paint[i] ?? hot, {});
+        }
+
+        g.restore();
+        g.globalAlpha = 1;
+        block?.front(s, age, warm, heat.sparks[1]);
+        g.restore();
+    };
+
+    /** Out of its ice it grows to its full size, past it and back, and starts to move. */
+    const drawFreed = (s: number, age: number): void => {
+        const up = spring(age);
+        const size = IN_ICE.scale + (1 - IN_ICE.scale) * up;
+        const leap = 0.3 * (1 + 0.6 * power) * exp(-4.4 * age) * sin(8 * age);
+
+        g.save();
+        g.translate(0, (IN_ICE.foot - FOOT) * (1 - ease(age, 0, 0.3)));
+
+        for (const [i, strength] of STRENGTH.entries()) {
+            layer(i, paint[i] ?? hot, {
+                s: s - i * 0.1,
+                sway: ease(age, 0, 0.5) * strength,
+                width: size * (1 - 0.45 * leap),
+                tall: size * (1 + leap),
+            });
+        }
+
+        g.restore();
     };
 
     const drawRing = (age: number): void => {
@@ -341,7 +424,11 @@ export function flame(
 
         g.globalAlpha = 1;
 
-        for (const [i, strength] of STRENGTH.entries()) {
+        if (block && age < SETTLED && !isCalm()) {
+            drawFreed(s, age);
+        }
+
+        for (const [i, strength] of block && age < SETTLED && !isCalm() ? [] : STRENGTH.entries()) {
             const t = age - i * 0.05;
             const up = spring(t);
             const tall = 1 + 1.7 * (1 + 0.6 * power) * (up - 1);
@@ -429,14 +516,18 @@ export function flame(
             const age = s - lit;
             wipe();
 
-            if (age < 0.24) {
-                drawCold(s, age);
+            if (block ? age <= 0 : age < 0.24) {
+                (block ? drawFrozen : drawCold)(s, age);
             }
 
             if (age > 0) {
                 drawLit(s, age);
             } else if (!isCalm()) {
                 gather(s);
+            }
+
+            if (age > 0 && !isCalm()) {
+                block?.burst(age);
             }
 
             g.globalAlpha = 1;

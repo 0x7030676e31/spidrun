@@ -495,6 +495,8 @@ test("a missed day takes a freeze, the seventh day pays, and the next freeze is 
     }
 
     await page.getByRole("heading", { name: "7 day streak" }).waitFor();
+    // Yesterday took a freeze, so the flame came out of ice.
+    expect(await page.locator("main[data-thaws]").count()).toBe(1);
     await pastResult(page, "Done");
 
     await button(page, "Streak: 7 days, done today").click();

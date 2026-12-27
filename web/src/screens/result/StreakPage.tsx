@@ -61,6 +61,8 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
     const heat = heatOf(streak);
     const weekday = daysBetween(MONDAY, today.day) % 7;
     const isFrozen = (i: number): boolean => forgiven.has(addDays(today.day, i - weekday));
+    /** A freeze kept it until today, so the flame comes out of ice. */
+    const wasFrozen = isFrozen(weekday - 1);
     /** Also a day from before the streak, as it was still played. */
     const isDone = (i: number): boolean => i < weekday && played.has(addDays(today.day, i - weekday));
     /** Only this week counts here, however long the streak is. */
@@ -142,11 +144,12 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
     };
 
     onMount(() => {
-        const { draw, lit, power } = flame(canvas, heat, streak, (n) => {
+        const digitsOf = (n: number): string => {
             const from = Math.floor(between(1, 2000));
 
             return props.pi.slice(from, from + n - 1);
-        });
+        };
+        const { draw, lit, power } = flame(canvas, heat, streak, digitsOf, wasFrozen);
         const below = week.offsetHeight > 0 ? week.offsetHeight + 22 : 0;
         const drop = (below + (gifts ? gifts.offsetHeight + 16 : 0)) / 2;
         const long = lit + (gifts ? GIFTS.at + GIFTS.long + 0.2 : AFTER);
@@ -227,6 +230,7 @@ export function StreakPage(props: ResultProps & { pi: PiDigits }) {
         <main
             class={styles.page}
             data-gifts={step ? "" : undefined}
+            data-thaws={wasFrozen || undefined}
             data-many={heat.paint[0].length > 2 || undefined}
             style={{
                 "--hot": heat.ink,
