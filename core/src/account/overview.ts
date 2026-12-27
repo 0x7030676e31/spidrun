@@ -4,7 +4,14 @@ import { type Streak, streakChests, streakCoins, streakOf } from "../days/streak
 import { type Learning, learningOf } from "../learning/progress";
 import { type Recall, recallOf } from "../learning/recall";
 import { type Level, levelAt, levelCoins, levelPay } from "../progression/level";
-import { bestRank, type ChunkMedal, medalCoins, medalsOf, passChests } from "../progression/medals";
+import {
+    bestRank,
+    type ChunkMedal,
+    checkpointChests,
+    medalCoins,
+    medalsOf,
+    passChests,
+} from "../progression/medals";
 import { type Achievement, achievementsOf } from "../rewards/achievements";
 import { type BoosterOffer, type Boosters, boosterOffer, boostersOf } from "../rewards/boosters";
 import { type Chest, chestsFrom, claimedChests, openingId, TIERS } from "../rewards/chests";
@@ -76,7 +83,12 @@ interface Reached {
 
 /** Every chest the player was given and didn't open. Only those of quests and achievements have to be claimed. */
 function chestsLeft({ runs, level, longest }: Reached, ledger: Ledger): Chest[] {
-    const given = [...claimedChests(ledger), ...passChests(runs), ...streakChests(longest)];
+    const given = [
+        ...claimedChests(ledger),
+        ...passChests(runs),
+        ...checkpointChests(runs),
+        ...streakChests(longest),
+    ];
 
     for (let ten = 10; ten <= level; ten += 10) {
         given.push(...chestsFrom(`level:${ten}`, levelPay(ten).chests));

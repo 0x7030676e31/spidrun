@@ -75,6 +75,7 @@ export interface Scene {
         | { kind: "goal"; at: number; from: number; to: number; run?: number }
         | { kind: "level"; xp: readonly [before: number, after: number] }
         | { kind: "earned"; items: readonly ItemId[] }
+        | { kind: "checkpoint"; index: number }
         | { kind: "streak"; days: number; frozen?: number[] };
     /** A link that opens the app. */
     link?: string;
@@ -586,6 +587,9 @@ export const SCENES: Record<string, readonly Scene[]> = {
             activity: { mode: "checkpoint", index: 0 },
             typing: { to: 30, slips: 3 },
         },
+        { name: "The first 1,000", player: "month", page: { kind: "checkpoint", index: 0 } },
+        { name: "The second 1,000", player: "month", page: { kind: "checkpoint", index: 1 } },
+        { name: "All 100,000", player: "all", page: { kind: "checkpoint", index: 99 } },
     ],
     "No Mercy": [
         { name: "Room, Ranked", player: "month", place: "room" },

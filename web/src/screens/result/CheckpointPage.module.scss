@@ -1,0 +1,167 @@
+@use "../../styles/mixins" as *;
+
+.page {
+    @include result-shell(none);
+    // The checkpoint as on the path, only this many times larger. The chunks stand around it on a circle.
+    --times: 2;
+    --far: calc(66px * var(--times));
+    --small: calc(0.32 * var(--times));
+
+    overflow: clip;
+
+    @media (max-height: 760px) {
+        --times: 1.6;
+    }
+
+    @media (max-height: 620px) {
+        --times: 1.2;
+    }
+
+    @media (min-height: 860px) and (min-width: 700px) {
+        --times: 2.5;
+    }
+}
+
+.field {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--text);
+    pointer-events: none;
+}
+
+.middle {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: safe center;
+    gap: calc(6px * var(--times));
+    min-height: 0;
+    padding: 12px 20px;
+
+    @include low {
+        flex-direction: row;
+        align-items: center;
+        gap: 48px;
+    }
+}
+
+.stage {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    height: calc(var(--far) * 2 + 24px * var(--times));
+
+    @include low {
+        width: calc(var(--far) * 2 + 24px * var(--times));
+    }
+}
+
+.prop {
+    position: relative;
+    display: grid;
+    width: calc(78px * var(--times));
+    height: calc(74px * var(--times));
+    place-items: center;
+
+    > :first-child,
+    > .fill > :first-child {
+        scale: var(--times);
+    }
+}
+
+// It fills up from below, a tenth at a time.
+.fill {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    clip-path: inset(calc(104% - 108% * var(--filled)) -10% -10%);
+    transition: clip-path 200ms ease-out;
+
+    &[data-over] {
+        visibility: hidden;
+    }
+}
+
+.stone {
+    --x: calc(var(--far) * sin(var(--turn) * 360deg));
+    --y: calc(var(--far) * -1 * cos(var(--turn) * 360deg));
+
+    position: absolute;
+    scale: var(--small);
+    translate: var(--x) var(--y);
+
+    .page[data-passed] & {
+        visibility: hidden;
+    }
+}
+
+.say {
+    --gift: 84px;
+    // Grey is hard to read on green.
+    --dim: color-mix(in srgb, var(--text) 74%, transparent);
+    --line: color-mix(in srgb, var(--text) 22%, transparent);
+
+    position: relative;
+    width: 100%;
+    max-width: var(--page-width);
+    margin-inline: auto;
+    text-align: center;
+
+    .page:not([data-passed]) & {
+        visibility: hidden;
+    }
+
+    h1 {
+        @include result-title;
+        font-size: min(2.125rem, 8.6vw);
+        text-wrap: balance;
+
+        @media (max-height: 620px) {
+            font-size: 1.625rem;
+        }
+    }
+
+    p {
+        @include result-text(none, 6px 0 18px, inherit);
+        font-weight: 800;
+    }
+
+    > :last-child {
+        margin-top: 30px;
+    }
+
+    @media (max-height: 760px) {
+        --gift: 72px;
+
+        > :last-child {
+            margin-top: 22px;
+        }
+    }
+
+    @media (max-height: 620px) {
+        --gift: 44px;
+
+        p {
+            margin: 4px 0 8px;
+        }
+
+        > :last-child {
+            margin-top: 8px;
+        }
+    }
+
+    @include low {
+        margin-inline: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fill {
+        transition: none;
+    }
+}

@@ -14,6 +14,7 @@ import type { Outcome } from "../../account/account";
 import { goAway } from "../../lib/motion";
 import { Rho } from "../../ui/Rho";
 import { WalkPage } from "../journey/WalkPage";
+import { CheckpointPage } from "./CheckpointPage";
 import { EarnedPage } from "./EarnedPage";
 import { type Action, NEXT, type ResultPage, type ResultProps } from "./endings";
 import { LearnedPage } from "./LearnedPage";
@@ -123,6 +124,18 @@ export function Result(props: Props) {
                                     {...own}
                                     chunk={page.chunk}
                                     text={page.text}
+                                    pi={props.pi}
+                                    chests={props.overview.chests}
+                                    onChests={props.onChests}
+                                    opening={props.opening}
+                                />
+                            );
+                        case "checkpoint":
+                            return (
+                                <CheckpointPage
+                                    {...own}
+                                    index={page.index}
+                                    words={page}
                                     pi={props.pi}
                                     chests={props.overview.chests}
                                     onChests={props.onChests}

@@ -118,6 +118,28 @@ describe("the pages of a result", () => {
         expect(kinds({ best: [80, 100] }, TALLY)).toEqual(["tally"]);
     });
 
+    test("a checkpoint has a moment of its own the first time, and a short page after that", () => {
+        const { run, before, after } = outcome({ mode: "checkpoint" });
+        const session = {
+            ...startSession({
+                id: "a",
+                mode: "checkpoint",
+                lives: 3,
+                steps: [{ kind: "type", from: 1101, to: 1105 }],
+            }),
+            complete: true,
+        };
+        const ending = (checkpoints: number[]) =>
+            endingOf({ session, run: { ...(run as Run), checkpoints }, before, after }, {});
+
+        expect(ending([1])).toMatchObject({
+            kind: "checkpoint",
+            index: 1,
+            text: "Digits 2,001–3,000 are open.",
+        });
+        expect(ending([])).toMatchObject({ kind: "page", text: "Digits 1,001–2,000 still hold." });
+    });
+
     test("achievements come right after what was done, all on one page", () => {
         const change: Change = { typed: 1000, xp: [390, 402] };
         const [, reached] = pagesOf(outcome(change), TALLY, null);

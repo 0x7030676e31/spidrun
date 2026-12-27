@@ -96,8 +96,8 @@ export function Inventory(props: InventoryProps) {
                         <div class={styles.none}>
                             <Rho mood="sleepy" />
                             <p>
-                                Nothing to open right now. Harder quests, perfect passes, achievements and
-                                every tenth level bring chests.
+                                Nothing to open right now. Harder quests, perfect passes, checkpoints,
+                                achievements and every tenth level bring chests.
                             </p>
                         </div>
                     }

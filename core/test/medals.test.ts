@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
+    checkpointChests,
     chunkSpan,
     type Mode,
     medalAfter,
@@ -194,5 +195,36 @@ describe("the chest of a perfect pass", () => {
 
         expect(overview([learn(1)], TODAY).chests).toEqual([first]);
         expect(overview([learn(1)], TODAY, [opened]).chests).toEqual([]);
+    });
+});
+
+describe("the chest of a checkpoint", () => {
+    const passed = (index: number, mode: Mode = "checkpoint") =>
+        run(mode, [[index * 1000 + 1, index * 1000 + 250]], { checkpoints: [index] });
+    const chest = (index: number) => ({ id: `checkpoint:${index}`, tier: "silver" });
+
+    test("each one that was passed brings one, once", () => {
+        expect(checkpointChests([passed(0), passed(1), passed(0)])).toEqual([chest(0), chest(1)]);
+    });
+
+    test("one that was failed or run again brings none", () => {
+        expect(checkpointChests([run("checkpoint", [[1, 120]])])).toEqual([]);
+    });
+
+    test("showing what was known before brings none", () => {
+        expect(checkpointChests([passed(0, "place"), passed(1)])).toEqual([chest(1)]);
+    });
+
+    test("it waits with the other chests until it is opened", () => {
+        const [first] = checkpointChests([passed(0)]);
+
+        if (!first) {
+            throw new Error("there is no chest");
+        }
+
+        const opened = openingOf(first, { ups: [], coins: 90, extras: [] }, TODAY);
+
+        expect(overview([passed(0)], TODAY).chests).toEqual([first]);
+        expect(overview([passed(0)], TODAY, [opened]).chests).toEqual([]);
     });
 });

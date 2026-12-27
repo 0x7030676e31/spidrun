@@ -1,22 +1,67 @@
 import {
     addDays,
+    checkpointChest,
     chestsFrom,
     levelAt,
     levelPay,
     type Overview,
     type PiDigits,
+    type Run,
     startSession,
 } from "@spidrun/core";
 import { createSignal, Show } from "solid-js";
 
 import type { Account } from "../account/account";
-import { NEXT } from "../screens/result/endings";
+import { digitsOf } from "../lib/words";
+import { NEXT, type ResultPage } from "../screens/result/endings";
 import { Result } from "../screens/result/Result";
 import { Sharing } from "../screens/share/ShareSheet";
 import { Wearing } from "../ui/Rho";
 import type { Scene } from "./scenes";
 
 const nothing = (): void => {};
+
+function pageOf(page: NonNullable<Scene["page"]>): ResultPage {
+    switch (page.kind) {
+        case "goal":
+        case "earned":
+            return page;
+        case "checkpoint":
+            return {
+                ...page,
+                title: "Checkpoint passed!",
+                text:
+                    page.index === 99
+                        ? "That's every digit there is here."
+                        : `${digitsOf([page.index * 1000 + 1001, page.index * 1000 + 2000])} are open.`,
+                actions: NEXT,
+            };
+        default:
+            return { kind: page.kind };
+    }
+}
+
+/** A checkpoint that was just passed. */
+const passedRun = (index: number, day: string): Run => ({
+    id: "dev",
+    mode: "checkpoint",
+    day,
+    at: 0,
+    from: index * 1000 + 1,
+    to: (index + 1) * 1000,
+    ms: 118_000,
+    slips: [],
+    splits: [],
+    goal: null,
+    earned: [[index * 1000 + 1, index * 1000 + 250]],
+    clean: [],
+    aided: [],
+    bonus: [],
+    learned: [],
+    checkpoints: [index],
+    xp: 50_000,
+    coins: 1250,
+});
 
 /** One page of a result over the app, from numbers that were never earned. */
 export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Account; pi: PiDigits }) {
@@ -43,7 +88,7 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
     const at = (isAfter: boolean): Overview =>
         page.kind === "level"
             ? withXp(page.xp[isAfter ? 1 : 0])
-            : page.kind === "goal" || page.kind === "earned"
+            : page.kind !== "streak"
               ? me
               : {
                     ...me,
@@ -59,14 +104,21 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
                 <Show when={open()}>
                     <div style={{ position: "fixed", inset: 0, "z-index": 50, background: "var(--bg)" }}>
                         <Result
-                            outcome={{ session, run: null, before: at(false), after: at(true) }}
-                            pages={[
-                                page.kind === "goal" || page.kind === "earned" ? page : { kind: page.kind },
-                            ]}
+                            outcome={{
+                                session,
+                                run: page.kind === "checkpoint" ? passedRun(page.index, me.today.day) : null,
+                                before: at(false),
+                                after: at(true),
+                            }}
+                            pages={[pageOf(page)]}
                             actions={NEXT}
                             plans={account.plans()}
                             pi={props.pi}
-                            overview={me}
+                            overview={
+                                page.kind === "checkpoint"
+                                    ? { ...me, chests: [checkpointChest(page.index)] }
+                                    : me
+                            }
                             prefs={account.prefs()}
                             onPrefer={account.prefer}
                             onClaim={nothing}

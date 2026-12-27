@@ -84,6 +84,7 @@ export interface PageWords {
  * - `page`: Rho and a few words.
  * - `offer`: the chunk that is ready for its perfect pass, and the lesson that got it there if it was one.
  * - `learned`: a chunk was learned.
+ * - `checkpoint`: a thousand digits were proven for the first time.
  */
 export type Ending =
     | { kind: "back" }
@@ -91,7 +92,8 @@ export type Ending =
     | ({ kind: "tally" } & TallyWords)
     | ({ kind: "page"; mood: RhoMood } & PageWords)
     | { kind: "offer"; chunk: number; lesson: TallyWords | null; actions: readonly Action[] }
-    | { kind: "learned"; chunk: number; text: string };
+    | { kind: "learned"; chunk: number; text: string }
+    | ({ kind: "checkpoint"; index: number } & PageWords);
 
 /** One screen of a result. */
 export type ResultPage =
@@ -410,17 +412,21 @@ function afterCheckpoint({ session, run }: Outcome): Ending {
         const range = digitsOf([from, from + digits - 1]);
         const isLast = from > CHUNKS * CHUNK;
 
-        return {
-            kind: "page",
-            mood: "cheer",
-            title: isFirst ? "Checkpoint passed!" : "Passed again!",
-            text: isLast
-                ? "That's every digit there is here."
-                : isFirst
-                  ? `${range} are open.`
-                  : `${range} still hold.`,
-            actions: NEXT,
-        };
+        return isFirst
+            ? {
+                  kind: "checkpoint",
+                  index,
+                  title: "Checkpoint passed!",
+                  text: isLast ? "That's every digit there is here." : `${range} are open.`,
+                  actions: NEXT,
+              }
+            : {
+                  kind: "page",
+                  mood: "cheer",
+                  title: "Passed again!",
+                  text: `${range} still hold.`,
+                  actions: NEXT,
+              };
     }
 
     if (session.lives !== 0) {

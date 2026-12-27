@@ -100,6 +100,17 @@ export const passChest = (chunk: number): Chest => ({ id: `pass:${chunk}`, tier:
 export const passChests = (runs: readonly Run[]): Chest[] =>
     [...new Set(runs.filter(({ mode }) => mode === "pass").flatMap(({ learned }) => learned))].map(passChest);
 
+/** The chest for proving a thousand digits. `index` counts the checkpoints from 0. */
+export const checkpointChest = (index: number): Chest => ({ id: `checkpoint:${index}`, tier: "silver" });
+
+/** One for each checkpoint that was passed by its own run, and none for those known before. */
+export const checkpointChests = (runs: readonly Run[]): Chest[] =>
+    [
+        ...new Set(
+            runs.filter(({ mode }) => mode === "checkpoint").flatMap(({ checkpoints }) => checkpoints),
+        ),
+    ].map(checkpointChest);
+
 /** A chunk that went up. */
 export interface Raise {
     chunk: number;
