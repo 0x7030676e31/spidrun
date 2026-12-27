@@ -1,0 +1,27 @@
+.page {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 20px;
+    text-align: center;
+    // Not seen at all when it takes no time.
+    animation: show 260ms 200ms ease-out backwards;
+
+    svg {
+        width: 140px;
+        overflow: visible;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+        font-weight: 1000;
+    }
+}
+
+@keyframes show {
+    from {
+        opacity: 0;
+    }
+}

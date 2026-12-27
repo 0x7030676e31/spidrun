@@ -17,6 +17,22 @@
     }
 }
 
+.skip {
+    position: absolute;
+    z-index: 1;
+    top: calc(8px + env(safe-area-inset-top));
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    color: var(--dim);
+
+    svg {
+        width: 26px;
+    }
+}
+
 .middle {
     display: grid;
     flex: 1;

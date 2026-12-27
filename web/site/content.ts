@@ -12,6 +12,11 @@ const SOURCE = "https://github.com/0x7030676e31/spidrun";
 const DIGITS_SHOWN = 10_000;
 /** Skips the welcome, for someone who already pressed Start on another page. */
 const START = "/?start";
+/** The same, straight to where one signs in. */
+const SIGN_IN = "/?signin";
+/** Starts the app from the welcome. A guest who was here before goes on where they were. */
+const START_BUTTON =
+    '<button type="button" class="button" data-variant="primary" data-welcome-start><span data-for="new">Start learning</span><span data-for="back">Continue</span></button>';
 
 const NAV = [
     { path: PAGES.guide.path, label: "How to memorize pi" },
@@ -27,7 +32,7 @@ function frame(current: string, main: string): string {
 
     return `<header class="bar">
     <a class="wordmark" href="/" aria-label="Spidrun home"><img src="/favicon.svg" width="36" height="36" alt="" /><span>s<span class="pi">pi</span>drun</span></a>
-    <nav aria-label="Pages">${links}</nav>
+    <nav aria-label="Pages">${links}<a class="enter" href="${SIGN_IN}">Sign in</a></nav>
 </header>
 <main class="page">
 ${main}
@@ -71,7 +76,7 @@ function welcome(pi: string): string {
         <h1>Learn the digits of pi, a few each day</h1>
         <p class="lead">Follow the path on the keypad, then type the digits back from memory. Try the first five here.</p>
         <div class="actions">
-            <button type="button" class="button" data-variant="primary" data-welcome-start>Start learning</button>
+            ${START_BUTTON}
             <a href="${APK_URL}">Get the Android app</a>
         </div>
         <p class="note">Free, and you don't need an account.</p>
@@ -107,7 +112,7 @@ function welcome(pi: string): string {
         <p>The Android app adds home screen widgets and reminders, and works without a connection.</p>
     </div>
     <div class="actions">
-        <button type="button" class="button" data-variant="primary" data-welcome-start>Start learning</button>
+        ${START_BUTTON}
         <a href="${APK_URL}">Get the Android app</a>
     </div>
 </section>`;

@@ -40,7 +40,8 @@
             color: var(--text-2);
         }
 
-        nav a[aria-current="page"] {
+        nav a[aria-current="page"],
+        nav .enter {
             color: var(--text);
         }
     }

@@ -44,6 +44,7 @@ import { startOutside } from "./outside/keep";
 import { outside } from "./outside/plugin";
 import { remindersMet, setRemindersMet } from "./outside/reminders";
 import { AccountPage } from "./screens/account/AccountPage";
+import { Arriving } from "./screens/account/Arriving";
 import { ClashSheet } from "./screens/account/ClashSheet";
 import { InvitePage } from "./screens/account/Invite";
 import { NudgePage } from "./screens/account/Nudge";
@@ -67,7 +68,7 @@ import { Sharing } from "./screens/share/ShareSheet";
 import { lookAt } from "./screens/stats/Chart";
 import { LostPage } from "./screens/streak/LostPage";
 import { UpdateSheet } from "./screens/UpdateSheet";
-import type { Membership } from "./sync/membership";
+import type { Leaving, Membership } from "./sync/membership";
 import type { Sync, SyncState } from "./sync/sync";
 import { Button } from "./ui/Button";
 import { Party, Wearing } from "./ui/Rho";
@@ -79,6 +80,8 @@ const LAST_LOOK = 520;
 const FADE = 130;
 /** Coming back sooner than this doesn't ask the cloud for news again. */
 const FRESH = 60_000;
+/** With a slow connection the app doesn't wait any longer than this for what is in the account. */
+const ARRIVAL = 6000;
 /** With this many days there is a streak worth a reminder. */
 const NUDGE_FROM = 2;
 /** A streak shorter than this ends without a word. */
@@ -115,8 +118,8 @@ interface AppProps {
     now: () => number;
     /** Where to begin. It is kept up to date. */
     where: Where;
-    /** The account was deleted on another device, which is why the app started again. */
-    deleted: boolean;
+    /** Why the app started again, if an account left this device. */
+    left: Leaving | null;
     /** What holds the app, to fade one screen out before the next. */
     root: Element;
 }
@@ -124,9 +127,16 @@ interface AppProps {
 /** Which screen shows follows from the account; only the pauses between them and the open tab are kept here. */
 export function App(props: AppProps) {
     const { account, member, sync, where } = props;
-    const [greeted, setGreeted] = createSignal(false);
-    // Progress can also come from the account, after signing in on a new device.
-    const isNew = () => !greeted() && account.overview().fresh;
+    const [greeted, setGreeted] = remember("greeted", false);
+    const isNew = () => !greeted() && member.person === null && account.overview().fresh;
+    /** Signed in on a device that has nothing yet, so what there is in the account comes first. */
+    const [isArriving, setArriving] = createSignal(member.person !== null && account.overview().fresh);
+
+    // Whoever plays here next is greeted again.
+    if (props.left) {
+        setGreeted(false);
+    }
+
     const [tab, setTab] = createSignal<Tab>(where.tab);
     const [place, setPlace] = createSignal(where.place);
     const [isHot, setHot] = createSignal(false);
@@ -139,7 +149,7 @@ export function App(props: AppProps) {
     const [isDareNew, setDareNew] = createSignal(false);
     const [clashing, setClashing] = createSignal<Activity | null>(null);
     const [intro, setIntro] = createSignal<Explained | null>(null);
-    const [deleted, setDeleted] = createSignal(props.deleted);
+    const [deleted, setDeleted] = createSignal(props.left === "deleted");
     const [chests, setChests] = createSignal<readonly Chest[] | null>(null);
     const [kept, setKept] = createSignal<readonly Chest[]>([]);
     const [isOpening, setOpening] = createSignal(false);
@@ -441,7 +451,9 @@ export function App(props: AppProps) {
 
         return session
             ? `run: ${session.mode}`
-            : (place() ?? (lost() ? "lost streak" : isNew() ? "hello" : tab()));
+            : isArriving()
+              ? "arriving"
+              : (place() ?? (lost() ? "lost streak" : isNew() ? "hello" : tab()));
     });
 
     createEffect(() => log("screen", () => `${shown()}${isRed() ? ", red" : ""}`));
@@ -454,7 +466,8 @@ export function App(props: AppProps) {
 
     createEffect(() => {
         where.tab = tab();
-        where.place = place() === "account" ? "account" : null;
+        // Whoever signs in for the first time begins with their day, and signing in again goes on from there.
+        where.place = place() === "account" && member.person ? "account" : null;
     });
 
     createEffect(on(account.outcome, () => void settle(), { defer: true }));
@@ -576,7 +589,10 @@ export function App(props: AppProps) {
         const look = (): void => {
             looked = props.now();
             void findUpdate().then((found) => found && setUpdate(found));
-            void sync?.refresh().then(() => setCurrent(sync.state() === "saved"));
+            void sync?.refresh().then(() => {
+                setCurrent(sync.state() === "saved");
+                setArriving(false);
+            });
         };
         const notice = (): void => {
             if (document.visibilityState === "visible") {
@@ -591,6 +607,7 @@ export function App(props: AppProps) {
             }
         };
         const timer = setInterval(notice, 30_000);
+        const arrival = setTimeout(() => setArriving(false), ARRIVAL);
 
         if (__DEV_UI__ && where.chests) {
             setChests(account.overview().chests.slice(0, where.chests === "first" ? 1 : undefined));
@@ -613,6 +630,7 @@ export function App(props: AppProps) {
         window.addEventListener("online", look);
         onCleanup(() => {
             clearInterval(timer);
+            clearTimeout(arrival);
             document.removeEventListener("visibilitychange", comeBack);
             window.removeEventListener("online", look);
         });
@@ -686,6 +704,9 @@ export function App(props: AppProps) {
                             />
                         }
                     >
+                        <Match when={isArriving()}>
+                            <Arriving />
+                        </Match>
                         <Match when={intro()} keyed>
                             {(explained) => (
                                 <Intro
@@ -855,9 +876,8 @@ export function App(props: AppProps) {
                             <Hello
                                 onStart={() => start({ mode: "learn", chunk: 1, section: 0 })}
                                 onShowKnown={() => open("known")}
-                                onSignIn={
-                                    member.canSignIn && !member.person ? () => open("account") : undefined
-                                }
+                                onSkip={() => void leave(() => setGreeted(true))}
+                                onSignIn={member.canSignIn ? () => open("account") : undefined}
                             />
                         </Match>
                     </Switch>

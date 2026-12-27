@@ -77,6 +77,21 @@ test("the welcome teaches ten digits without moving, and then starts the app", a
     expect(await page.locator("#welcome").count()).toBe(0);
 });
 
+test("a guest meets the welcome again in a new tab, and this one stays in the app", async () => {
+    await page.goto(site.url);
+    await page.getByRole("button", { name: "Start learning" }).first().click();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("button", { name: "I already know some digits" }).waitFor();
+
+    await page.reload();
+    await page.getByRole("button", { name: "I already know some digits" }).waitFor();
+
+    const other = await page.context().newPage();
+    await other.goto(site.url);
+    await other.getByRole("button", { name: "Continue" }).first().click();
+    await other.getByRole("button", { name: "I already know some digits" }).waitFor();
+});
+
 test("Start learning on another page opens the app at once", async () => {
     await page.goto(`${site.url}how-to-memorize-pi.html`);
     await page.getByRole("link", { name: "Start learning" }).click();

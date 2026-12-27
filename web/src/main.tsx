@@ -15,7 +15,7 @@ import { forgetOldApp } from "./lib/oldApp";
 import { loadPi } from "./lib/pi";
 import { isNative } from "./lib/platform";
 import { watchPresses } from "./lib/press";
-import { afterWelcome } from "./lib/welcome";
+import { afterWelcome, goToWelcome } from "./lib/welcome";
 import { Failed } from "./screens/Failed";
 import "./styles/global.scss";
 
@@ -56,6 +56,11 @@ async function start(why?: Leaving): Promise<void> {
             names: dev?.names,
             restart: (again) => {
                 void goAway(root).then((back) => {
+                    if (again === "left" && !isNative() && !dev) {
+                        goToWelcome();
+                        return;
+                    }
+
                     clear();
                     void start(again).then(back);
                 });
@@ -86,7 +91,7 @@ async function start(why?: Leaving): Promise<void> {
                     pi={pi}
                     now={now}
                     where={where}
-                    deleted={why === "deleted"}
+                    left={why ?? null}
                     root={root}
                 />
             ),
@@ -126,7 +131,10 @@ watchPresses();
 watchFocusRing();
 readAddress();
 afterWelcome(
-    () => void start(),
+    (way) => {
+        where = { ...BEGINNING, place: way === "sign-in" ? "account" : null };
+        void start();
+    },
     (welcome) => {
         const trial = welcome.querySelector<HTMLElement>("[data-try]");
 

@@ -88,28 +88,21 @@ describe("crawler files", () => {
 });
 
 describe("the welcome page", () => {
-    it("greets a first visit to the home page", () => {
-        expect(showWelcome({ path: "/", visited: false, native: false, asked: false, started: false })).toBe(
-            true,
-        );
+    const visit = { path: "/", member: false, playing: false, app: false, asked: false, started: false };
+
+    it("greets whoever isn't signed in, on every visit", () => {
+        expect(showWelcome(visit)).toBe(true);
     });
 
-    it("shows again to a player who asks for it from the logo", () => {
-        expect(showWelcome({ path: "/", visited: true, native: false, asked: true, started: false })).toBe(
-            true,
-        );
+    it("shows to a player who asks for it from the logo", () => {
+        expect(showWelcome({ ...visit, member: true, asked: true })).toBe(true);
     });
 
-    it("stays out of the way of players, other pages and the Android app", () => {
-        expect(showWelcome({ path: "/", visited: true, native: false, asked: false, started: false })).toBe(
-            false,
-        );
-        expect(
-            showWelcome({ path: "/stats", visited: false, native: false, asked: false, started: false }),
-        ).toBe(false);
-        expect(showWelcome({ path: "/", visited: false, native: true, asked: true, started: false })).toBe(
-            false,
-        );
+    it("stays out of the way of members, a tab that already plays, other pages and the installed app", () => {
+        expect(showWelcome({ ...visit, member: true })).toBe(false);
+        expect(showWelcome({ ...visit, playing: true })).toBe(false);
+        expect(showWelcome({ ...visit, path: "/stats" })).toBe(false);
+        expect(showWelcome({ ...visit, app: true, asked: true })).toBe(false);
     });
 });
 
@@ -135,6 +128,7 @@ describe("page bodies", () => {
         const home = pageBody("home", PI);
 
         expect(home).toContain("data-welcome-start");
+        expect(home).toContain('href="/?signin"');
         expect(home).toContain(`href="${APK_URL}"`);
     });
 
@@ -162,7 +156,7 @@ describe("filling a page template", () => {
         const html = renderHtml(template, "/index.html", PI);
         const gate = html.match(/<script>([^<]+)<\/script>/)?.[1] ?? "";
 
-        expect(gate).toContain("spidrun:visited");
+        expect(gate).toContain("spidrun:person");
         expect(html).toContain("html[data-welcome] #root");
         expect(() => new Function(gate)).not.toThrow();
     });
@@ -184,10 +178,11 @@ describe("the link preview image", () => {
 describe("the gate", () => {
     const gate =
         renderHtml("<!--site:gate-->", "/index.html", PI).match(/<script>([^<]+)<\/script>/)?.[1] ?? "";
-    const shown = (): boolean => {
+    /** What the page is marked with, or null when the app comes at once. */
+    const shown = (): string | null => {
         delete document.documentElement.dataset.welcome;
         new Function(gate)();
-        const welcome = document.documentElement.dataset.welcome !== undefined;
+        const welcome = document.documentElement.dataset.welcome ?? null;
         delete document.documentElement.dataset.welcome;
 
         return welcome;
@@ -195,18 +190,30 @@ describe("the gate", () => {
 
     beforeEach(() => {
         localStorage.clear();
+        sessionStorage.clear();
         history.replaceState(null, "", "/");
+        window.matchMedia = () => ({ matches: false }) as MediaQueryList;
     });
 
-    it("greets a new visitor, but not a player from before the welcome existed", () => {
-        expect(shown()).toBe(true);
-        localStorage.setItem("spidrun:snapshot", "{}");
-        expect(shown()).toBe(false);
+    it("greets a new visitor and a guest who comes back, each in their own words", () => {
+        expect(shown()).toBe("new");
+        localStorage.setItem("spidrun:visited", "1");
+        expect(shown()).toBe("back");
     });
 
-    it("goes straight to the app from another page's Start learning", () => {
+    it("lets members and a tab that already plays through", () => {
+        sessionStorage.setItem("spidrun:playing", "1");
+        expect(shown()).toBeNull();
+        sessionStorage.clear();
+        localStorage.setItem("spidrun:person", "{}");
+        expect(shown()).toBeNull();
+    });
+
+    it("goes straight to the app from Start learning and Sign in on another page", () => {
         history.replaceState(null, "", "/?start");
-        expect(shown()).toBe(false);
+        expect(shown()).toBeNull();
+        history.replaceState(null, "", "/?signin");
+        expect(shown()).toBeNull();
     });
 });
 

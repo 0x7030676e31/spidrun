@@ -2,6 +2,7 @@ import { onMount, Show } from "solid-js";
 
 import { comeIn, isCalm } from "../lib/motion";
 import { Button } from "../ui/Button";
+import { CloseIcon } from "../ui/icons";
 import { Rho } from "../ui/Rho";
 import styles from "./Hello.module.scss";
 
@@ -13,6 +14,8 @@ let isKnown = false;
 interface HelloProps {
     onStart: () => void;
     onShowKnown: () => void;
+    /** To look around first. */
+    onSkip: () => void;
     /** For someone who played on another device. Missing where there is nothing to sign in to. */
     onSignIn?: () => void;
 }
@@ -60,6 +63,9 @@ export function Hello(props: HelloProps) {
 
     return (
         <main ref={page} class={styles.page}>
+            <button type="button" class={styles.skip} aria-label="Skip" onClick={() => props.onSkip()}>
+                <CloseIcon />
+            </button>
             <div class={styles.middle}>
                 <div ref={rho} class={styles.rho}>
                     <Rho mood="waving" />

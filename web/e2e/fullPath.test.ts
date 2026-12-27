@@ -233,7 +233,7 @@ test("a second tab leaves the first one's run alone and hears when it is done", 
     expect([...first.errors, ...second.errors]).toEqual([]);
 });
 
-test("what the old app kept is cleared, and its player still skips the website's welcome", async () => {
+test("what the old app kept is cleared", async () => {
     await context.addInitScript(() => {
         if (!localStorage.getItem("seeded")) {
             localStorage.setItem("seeded", "1");
