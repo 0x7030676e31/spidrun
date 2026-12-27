@@ -1,5 +1,5 @@
 import type { Quest } from "@spidrun/core";
-import { createSignal, Match, Show, Switch } from "solid-js";
+import { createSignal, Match, onCleanup, Show, Switch } from "solid-js";
 
 import { counting } from "../../lib/counting";
 import { feedback } from "../../lib/feedback";
@@ -9,11 +9,12 @@ import { QUEST_LOOK, questName, questPlace } from "../../lib/questLook";
 import { payOf } from "../../lib/questWords";
 import { smooth } from "../../lib/timeline";
 import { whenChanged } from "../../lib/whenChanged";
-import { BAR, Bar } from "../../ui/Bar";
+import { BAR, Bar, SHINE } from "../../ui/Bar";
 import { burst } from "../../ui/burst";
 import { ChestArt } from "../../ui/chestArt";
 import { CoinIcon, TickIcon } from "../../ui/icons";
 import { sparks } from "../../ui/sparks";
+import { Unfold } from "../../ui/Unfold";
 import styles from "./Quests.module.scss";
 
 /** The button is at its largest this long after the bar is full, in ms. */
@@ -51,8 +52,8 @@ const QuestGift = (props: { quest: Quest }) => (
     </span>
 );
 
-/** How far it is. */
-export function QuestBar(props: { quest: Quest; still?: boolean; shines?: boolean }) {
+/** How far it is. One that is done has nothing left to show on a bar. */
+export function QuestBar(props: { quest: Quest; still?: boolean; shines?: boolean; bare?: boolean }) {
     const now = counting(() => props.quest.now, BAR, smooth);
     const place = () =>
         questPlace(props.quest.kind === "speed" ? props.quest : { ...props.quest, now: now() });
@@ -60,14 +61,19 @@ export function QuestBar(props: { quest: Quest; still?: boolean; shines?: boolea
     return (
         <>
             <em>{place()}</em>
-            <Bar
-                share={props.quest.share}
-                of={props.quest.kind}
-                color="var(--quest)"
-                still={props.still}
-                shines={props.shines}
-                class={styles.bar}
-            />
+            <div class={styles.bar}>
+                <Unfold when={props.bare ? null : true}>
+                    {() => (
+                        <Bar
+                            share={props.quest.share}
+                            of={props.quest.kind}
+                            color="var(--quest)"
+                            still={props.still}
+                            shines={props.shines}
+                        />
+                    )}
+                </Unfold>
+            </div>
         </>
     );
 }
@@ -81,6 +87,9 @@ export function QuestRow(props: QuestRowProps) {
     const pays = () => quest().done && !quest().claimed;
     /** It got done in front of the player. */
     const [isFresh, setFresh] = createSignal(false);
+    /** The bar is gone, once its light ran along it. */
+    const [isBare, setBare] = createSignal(quest().done);
+    let shining: ReturnType<typeof setTimeout> | undefined;
 
     const claim = (button: HTMLElement): void => {
         feedback("claim");
@@ -96,6 +105,20 @@ export function QuestRow(props: QuestRowProps) {
         () => quest().kind,
         () => comeIn(row, 0, "translateX(18px)", 300),
     );
+
+    whenChanged(
+        () => quest().done,
+        (isDone) => {
+            clearTimeout(shining);
+
+            if (isDone && !isCalm()) {
+                shining = setTimeout(() => setBare(true), SHINE);
+            } else {
+                setBare(isDone);
+            }
+        },
+    );
+    onCleanup(() => clearTimeout(shining));
 
     // Full: a light runs along the bar, the icon jumps, and what it brings opens into its button.
     whenChanged(pays, (isDue) => {
@@ -132,7 +155,7 @@ export function QuestRow(props: QuestRowProps) {
                     <div>
                         <QuestIcon quest={quest()} />
                         <b class={styles.name}>{questName(quest())}</b>
-                        <QuestBar quest={quest()} still={props.still} shines={isFresh()} />
+                        <QuestBar quest={quest()} still={props.still} shines={isFresh()} bare={isBare()} />
                         <Switch fallback={<QuestGift quest={quest()} />}>
                             <Match when={quest().claimed}>
                                 <span class={styles.tick} role="img" aria-label="Done">

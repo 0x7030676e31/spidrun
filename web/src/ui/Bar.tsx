@@ -10,6 +10,8 @@ import styles from "./Bar.module.scss";
  * `smooth`. A page that opens fills its bars in a shorter time of its own: that only shows where things are.
  */
 export const BAR = 600;
+/** How long a light takes to run along one, in ms. The styles have it too. */
+export const SHINE = 620;
 /** How long bars take as their page opens, in ms, and how much of what they show is there from the start. */
 const OPEN = 380;
 const THERE = 0.65;

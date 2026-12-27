@@ -50,7 +50,7 @@ function Pay(props: { step: Target /** Only the best of it. */; short?: boolean 
     );
 }
 
-/** One achievement. Closed, it is one calm line and a bar. It opens to every step and all that each one pays. */
+/** One achievement. Closed, it is one calm line, and a bar until every step is reached. It opens to every step and all that each one pays. */
 export function AchievementRow(props: { achievement: Achievement; onClaim: () => void }) {
     const [open, setOpen] = createSignal(false);
     const id = () => props.achievement.id;
@@ -105,12 +105,16 @@ export function AchievementRow(props: { achievement: Achievement; onClaim: () =>
                         </span>
                     </span>
                 </b>
-                <Bar
-                    share={due().length > 0 ? 1 : stepShare(props.achievement)}
-                    color="var(--track-color)"
-                    of={(due().at(-1) ?? ahead() ?? props.achievement.steps.at(-1))?.at}
-                    class={styles.bar}
-                />
+                <Show when={ahead()}>
+                    {(one) => (
+                        <Bar
+                            share={due().length > 0 ? 1 : stepShare(props.achievement)}
+                            color="var(--track-color)"
+                            of={(due().at(-1) ?? one()).at}
+                            class={styles.bar}
+                        />
+                    )}
+                </Show>
                 <span ref={count} class={styles.count}>
                     <b>{now()}</b>
                     <Show when={due().length === 0 && ahead()}>
