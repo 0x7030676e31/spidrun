@@ -8,8 +8,8 @@ import styles from "./Facts.module.scss";
 
 type Fact = readonly [value: string, label: string];
 
-/** One slip ends these, so how much was right says nothing. */
-const FLAWLESS: ReadonlySet<Mode> = new Set(["pass", "mercy"]);
+/** These go on after any mistake, over digits that were chosen before, so how much was right tells how it went. */
+const TELLS_RIGHT: ReadonlySet<Mode> = new Set(["practice", "review", "sequence"]);
 
 /**
  * How a session went, always as a number over what it is, like the row above the digits while typing. Two at most, the
@@ -27,9 +27,11 @@ export function factsOf(run: Run): Fact[] {
               ? [[pace(digits, run.ms), "per second"] as const]
               : [];
 
-    return right === null || FLAWLESS.has(run.mode)
-        ? [...time, ...speed]
-        : [...speed, [percent(right), "correct"]];
+    return right !== null && right < 100 && TELLS_RIGHT.has(run.mode)
+        ? [...speed, [percent(right), "correct"]]
+        : run.mode === "learn"
+          ? [...speed, ...time]
+          : [...time, ...speed];
 }
 
 /** The numbers of a session, and the coins it earned. */

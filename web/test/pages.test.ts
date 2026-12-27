@@ -177,17 +177,26 @@ describe("the numbers of a session", () => {
 
     test("there are two, each with what it is", () => {
         expect(played("ranked", [7])).toEqual([
+            ["0:50", "time"],
             ["2.0", "per second"],
-            ["99.0%", "correct"],
         ]);
         expect(played("learn")).toEqual([
             ["100", "from memory"],
-            ["100%", "correct"],
+            ["0:50", "time"],
         ]);
     });
 
-    test("where one slip ends it, how much was right goes without saying", () => {
-        expect(played("pass").map(([, label]) => label)).toEqual(["time", "per second"]);
-        expect(played("mercy", [101]).map(([, label]) => label)).toEqual(["time", "per second"]);
+    test("how much was right is only told after a mistake, where mistakes never end it", () => {
+        const labels = (mode: Run["mode"], slips = [7]) => played(mode, slips).map(([, label]) => label);
+
+        expect(labels("review", [])).toEqual(["time", "per second"]);
+
+        for (const mode of ["practice", "review", "sequence"] as const) {
+            expect(labels(mode)).toEqual(["per second", "correct"]);
+        }
+
+        for (const mode of ["ranked", "mercy", "pass", "place", "checkpoint", "learn"] as const) {
+            expect(labels(mode)).not.toContain("correct");
+        }
     });
 });
