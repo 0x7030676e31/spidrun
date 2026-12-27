@@ -17,6 +17,7 @@ import type { GuideProps } from "./Guide";
 import { Hearts } from "./Hearts";
 import { Keypad } from "./Keypad";
 import { LeaveSheet } from "./LeaveSheet";
+import { lightOf } from "./light";
 import { PassMeter } from "./PassMeter";
 import { PeekButton } from "./PeekButton";
 import { usePeek } from "./peeking";
@@ -65,10 +66,11 @@ export function RunScreen(props: RunScreenProps) {
     const [isLow, setLow] = createSignal(false);
     const mode = () => props.session.mode;
     const typed = () => props.session.reached - props.session.from + 1;
-    const aim = () =>
-        props.dare?.digits ??
-        props.session.aim ??
-        (mode() === "ranked" && showsGoal() ? props.goal : undefined);
+    const aim = () => props.dare?.digits ?? props.session.aim ?? undefined;
+
+    const light = createMemo(() => lightOf(props.session));
+    /** Light that goes out keeps its color while it does. */
+    const color = createMemo((last: number) => light().step || last, 1);
 
     const guide = createMemo((): GuideProps | null => {
         const group = peeking.group();
@@ -100,11 +102,13 @@ export function RunScreen(props: RunScreenProps) {
             class={styles.run}
             data-leaving={props.leaving || undefined}
             data-mercy={mode() === "mercy" || undefined}
+            data-light={color()}
         >
             <RunHeader
                 session={props.session}
                 typed={typed()}
                 furthest={props.furthest}
+                light={light()}
                 onLeave={typing.leave}
             >
                 <Show when={props.session.lives !== null && mode() !== "pass" && mode() !== "mercy"}>
@@ -129,13 +133,20 @@ export function RunScreen(props: RunScreenProps) {
                     session={props.session}
                     typed={typed()}
                     aim={aim()}
+                    goal={mode() === "ranked" && showsGoal() ? props.goal : undefined}
                     dare={props.dare}
                     passed={showsTime() ? passed() : null}
                     low={isLow()}
                     now={props.now}
                 />
             </Show>
-            <Tape session={props.session} pi={props.pi} wrong={typing.wrong()} peeked={peeking.group()} />
+            <Tape
+                session={props.session}
+                pi={props.pi}
+                wrong={typing.wrong()}
+                peeked={peeking.group()}
+                trail={light().trail}
+            />
             <div class={styles.hold} data-over={waits(props.session) ? "late" : undefined}>
                 <Keypad
                     down={typing.down()}

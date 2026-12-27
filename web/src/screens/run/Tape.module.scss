@@ -157,6 +157,12 @@
         animation: typed 130ms ease-out;
     }
 
+    // The last digits of a run without a slip.
+    [data-look="typed"] {
+        color: color-mix(in srgb, var(--lit-ink) calc(var(--near, 0) * 85%), var(--text));
+        transition: color 260ms;
+    }
+
     // A place that was missed keeps a red line under it.
     [data-look="fixed"]::after {
         position: absolute;
@@ -209,6 +215,42 @@
     }
 }
 
+// One light for all of the last digits. It moves with the caret, out of one line and into the next, so it is
+// longer than what is seen of it, and soft at both ends of a line.
+.glow {
+    --soft: 12px;
+
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(var(--soft) * -1);
+    overflow: hidden;
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--soft) calc(100% - var(--soft)),
+        transparent
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms;
+
+    .tape[data-lit] & {
+        opacity: var(--shine);
+    }
+
+    u {
+        position: absolute;
+        top: 0;
+        right: 100%;
+        width: calc(var(--long) * var(--digit) + var(--soft));
+        height: 100%;
+        background: linear-gradient(to right, transparent, var(--lit) calc(100% - var(--soft)), transparent);
+        mask-image: linear-gradient(transparent 6%, #000 42% 58%, transparent 94%);
+        transform: translateX(calc(var(--at) * var(--digit) + var(--gaps) * var(--gap) + 2 * var(--soft)));
+        transition: transform 90ms ease-out;
+    }
+}
+
 .caret {
     position: absolute;
     top: 0;
@@ -236,6 +278,11 @@
         border-radius: 3px;
         background: var(--go);
         content: "";
+        transition: background 260ms;
+    }
+
+    .tape[data-lit] &::after {
+        background: var(--lit);
     }
 
     b {
@@ -309,6 +356,8 @@
     .tape[data-scrolls],
     .roll,
     .caret,
+    .glow,
+    .glow u,
     .tape[data-short][data-done] {
         transition: none;
     }
@@ -316,5 +365,6 @@
     .line i[data-look],
     .line i[data-look]::after {
         animation: none;
+        transition: none;
     }
 }

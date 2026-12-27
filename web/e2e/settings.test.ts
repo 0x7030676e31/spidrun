@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 
 import { openApp, openSite, type Site, type } from "./browser";
-import { button, cell, endRun, firstRun, goHome, pastResult, toRanked } from "./steps";
+import { button, endRun, firstRun, goHome, pastResult, toRanked } from "./steps";
 
 let site: Site;
 let context: BrowserContext;
@@ -84,13 +84,13 @@ test("the color and the theme change at once and are kept", async () => {
     expect(errors).toEqual([]);
 });
 
-test("a run shows the goal instead of the time when asked to", async () => {
+test("a run shows the way to the goal and the time, unless told not to", async () => {
     const { page, errors } = await openApp(site, context);
     await playOnce(page);
     await startRanked(page);
     await type(page, 1, 3);
     expect(await page.getByText("0:0").count()).toBeGreaterThan(0);
-    expect(await page.getByText("to go", { exact: false }).count()).toBe(0);
+    expect(await page.locator("main [data-size='line']").count()).toBe(1);
     await endRun(page);
     await pastResult(page, "Done");
 
@@ -99,7 +99,7 @@ test("a run shows the goal instead of the time when asked to", async () => {
     await page.getByRole("switch", { name: /^Show goal progress/ }).click();
     await startRanked(page);
     await type(page, 1, 10);
-    expect(await cell(page, "to go").textContent()).toBe("90");
+    expect(await page.locator("main [data-size='line']").count()).toBe(0);
     expect(await page.getByText("0:0").count()).toBe(0);
     expect(errors).toEqual([]);
 });

@@ -25,8 +25,8 @@ interface BarProps {
     share: number;
     class?: string;
     fillRef?: (element: HTMLElement) => void;
-    /** `thin` in a card or a header, `tall` where it is the main thing. */
-    size?: "thin" | "tall";
+    /** `thin` in a card or a header, `tall` where it is the main thing, `line` where it is only on the side. */
+    size?: "line" | "thin" | "tall";
     /** What it measures. When that is something else, the bar begins again from empty instead of going back. */
     of?: string | number;
     /** By default the color of the main buttons. */
@@ -107,7 +107,7 @@ export function Bar(props: BarProps) {
             data-shines={props.shines || undefined}
         >
             <i ref={props.fillRef} />
-            <Show when={props.size !== "thin"}>
+            <Show when={props.size === undefined || props.size === "tall"}>
                 <u>
                     <i ref={props.fillRef} />
                 </u>

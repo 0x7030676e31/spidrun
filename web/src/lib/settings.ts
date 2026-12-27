@@ -22,8 +22,8 @@ export const [buzzStrength, setBuzzStrength] = rememberAs("vibration", NORMAL_BU
 
 /** The time and the pace while typing. A result always has them. */
 export const [showsTime, setShowsTime] = remember("show-time", true);
-/** How far the player's goal still is, in Ranked. */
-export const [showsGoal, setShowsGoal] = remember("show-goal", false);
+/** A thin bar on the way to the player's goal, in Ranked. */
+export const [showsGoal, setShowsGoal] = remember("show-goal", true);
 
 /** A new group's whole way over the keypad, and not only the next key. Picked in a lesson. */
 export const [showsPath, setShowsPath] = remember("show-path", false);

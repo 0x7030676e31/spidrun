@@ -1,7 +1,28 @@
+@use "sass:list";
 @use "../../styles/mixins" as *;
+
+// The light of digits typed in a row, one color for each step in light.ts.
+$lights: (var(--go), #1cb0f6, #a560ff, #ff4fa3, #ff8a00, #ffc21a);
+$hot: (#ff7a3c, #ff9540, #ffae45, #ffc653, #ffdf80, #fff0bd);
 
 .run {
     --bar: 64px;
+    --lit-ink: color-mix(in srgb, var(--lit) 80%, #fff);
+    --shine: 0.26;
+
+    // No Mercy is dark in both themes.
+    &:not([data-mercy]) {
+        @include in-light {
+            --lit-ink: color-mix(in srgb, var(--lit) 72%, #000);
+            --shine: 0.24;
+        }
+    }
+
+    @for $i from 1 through 6 {
+        &[data-light="#{$i}"] {
+            --lit: #{list.nth($lights, $i)};
+        }
+    }
 
     position: fixed;
     inset: 0;
@@ -34,6 +55,12 @@
         @include heat;
 
         --go: #ff6a3c;
+
+        @for $i from 1 through 6 {
+            &[data-light="#{$i}"] {
+                --lit: #{list.nth($hot, $i)};
+            }
+        }
 
         background: linear-gradient(#4a0f0c, #210909 46%);
         color: var(--text);

@@ -14,6 +14,10 @@
         --gone: calc(var(--height) + 2px);
     }
 
+    &[data-size="line"] {
+        --height: 5px;
+    }
+
     &[data-size="thin"] {
         --height: 8px;
     }

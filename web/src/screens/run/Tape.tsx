@@ -69,6 +69,8 @@ interface TapeProps {
     wrong: number | null;
     /** A group the player peeks at. */
     peeked?: Span | null;
+    /** How many of the last digits are lit. */
+    trail?: number;
 }
 
 /** Modes whose digits all have their place before they are typed. */
@@ -188,6 +190,16 @@ function Lines(props: TapeProps & { start: number }) {
         return within(pos, props.peeked) || within(pos, hint) ? "peeked" : hasSlots ? "slot" : "";
     };
 
+    /** How bright a digit is, from 1 for the last one typed down to 0 at the end of the trail. */
+    const lit = (pos: number): number => {
+        const [behind, trail] = [session().reached - pos, props.trail ?? 0];
+
+        return behind >= 0 && behind < trail ? 1 - behind / trail : 0;
+    };
+
+    /** Light that goes out keeps its length while it does. */
+    const long = createMemo((last: number) => props.trail || last, 0);
+
     /** What a finished line above looks like, if all its digits are alike. Then it needs none of its own for each. */
     const restOf = (line: number): Look | null => {
         if (!scrolls || line >= current() - 1) {
@@ -304,6 +316,7 @@ function Lines(props: TapeProps & { start: number }) {
                 });
             }}
             data-short={isShort || undefined}
+            data-lit={Boolean(props.trail) || undefined}
             data-neon={wearing().digits === "digits-neon" || undefined}
             data-done={(session().reached === session().to && session().endedAt === null) || undefined}
             aria-hidden="true"
@@ -326,6 +339,12 @@ function Lines(props: TapeProps & { start: number }) {
                             pi={props.pi}
                             lookAt={lookAt}
                             ahead={ahead}
+                            lit={lit}
+                            glow={
+                                long() > 0 && line >= current() - 1
+                                    ? { at: session().reached - origin - line * PER_LINE, long: long() }
+                                    : null
+                            }
                             rest={restOf(line)}
                             passed={session().reached >= line * PER_LINE}
                         />
@@ -363,6 +382,9 @@ interface LineProps {
     lookAt: (pos: number) => Look;
     /** The digit typed ahead at a place. */
     ahead: (pos: number) => number | undefined;
+    lit: (pos: number) => number;
+    /** The light behind the digits: the place in this line where it ends, which can be before or after it, and its length. */
+    glow: { at: number; long: number } | null;
 }
 
 function Line(props: LineProps) {
@@ -371,6 +393,19 @@ function Line(props: LineProps) {
 
     return (
         <div class={styles.line} style={{ top: `${topOf(props.line)}px` }}>
+            <Show when={props.glow}>
+                {(glow) => (
+                    <u class={styles.glow}>
+                        <u
+                            style={{
+                                "--at": glow().at,
+                                "--gaps": glow().at > 10 ? 1 : 0,
+                                "--long": glow().long,
+                            }}
+                        />
+                    </u>
+                )}
+            </Show>
             <Show when={first === 1}>
                 <em>3.</em>
             </Show>
@@ -388,6 +423,7 @@ function Line(props: LineProps) {
                                     pi={props.pi}
                                     look={props.lookAt(pos)}
                                     ahead={props.ahead(pos)}
+                                    lit={props.lit(pos)}
                                 />
                             ))}
                         </span>
@@ -404,12 +440,12 @@ function Line(props: LineProps) {
     );
 }
 
-function Digit(props: { pos: number; pi: PiDigits; look: Look; ahead: number | undefined }) {
+function Digit(props: { pos: number; pi: PiDigits; look: Look; ahead: number | undefined; lit: number }) {
     const look = createMemo(() => props.look);
     const isBlank = () => look() === "" || look() === "slot" || props.pos > props.pi.length;
 
     return (
-        <i data-pos={props.pos} data-look={look() || undefined}>
+        <i data-pos={props.pos} data-look={look() || undefined} style={{ "--near": props.lit || undefined }}>
             <Show when={!isBlank()}>
                 <Written digits={String(look() === "ahead" ? props.ahead : props.pi.at(props.pos))} />
             </Show>

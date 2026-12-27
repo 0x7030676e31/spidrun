@@ -82,7 +82,7 @@ export function Settings(props: SettingsProps) {
                         <Switch
                             inRows
                             name="Show goal progress"
-                            text="How far it still is, in Ranked"
+                            text="A thin bar at the top, in Ranked"
                             on={showsGoal()}
                             onChange={setShowsGoal}
                         />

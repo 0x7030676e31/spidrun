@@ -15,6 +15,8 @@ interface RunMeterProps {
     typed: number;
     /** The digit to reach, if there is one. */
     aim: number | undefined;
+    /** The player's own goal, where it is only a thin bar. A digit to reach takes its place. */
+    goal: number | undefined;
     /** Whose run that digit is from, if it is a friend's. */
     dare: Challenge | null;
     /** How long it has been going, in ms, or null when that isn't shown. */
@@ -61,6 +63,17 @@ export function RunMeter(props: RunMeterProps) {
                     pace="quick"
                     color={isPlace() || left() <= 0 ? "var(--go)" : "#ffc21a"}
                 />
+            </Show>
+            <Show when={props.aim === undefined && props.goal}>
+                {(goal) => (
+                    <Bar
+                        share={props.session.reached / goal()}
+                        size="line"
+                        pace="quick"
+                        color={props.session.reached >= goal() ? "#ffc21a" : undefined}
+                        shines={props.session.reached >= goal()}
+                    />
+                )}
             </Show>
             <Show when={isPlace() || props.passed !== null || props.aim !== undefined}>
                 <div class={styles.cells}>

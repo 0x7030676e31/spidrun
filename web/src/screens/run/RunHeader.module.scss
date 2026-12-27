@@ -27,22 +27,19 @@
         font-size: min(var(--most), (100vw - 220px) / (0.61 * var(--letters)));
         font-weight: 800;
         line-height: 1;
-        transition: text-shadow 300ms;
+        position: relative;
+        transition:
+            color 700ms ease-out,
+            text-shadow 700ms ease-out;
 
         @media (max-height: 620px) {
             --most: 1.75rem;
         }
 
-        &[data-glow="1"] {
-            text-shadow: 0 0 8px color-mix(in srgb, var(--go) 70%, transparent);
-        }
-
-        &[data-glow="2"] {
-            text-shadow: 0 0 14px color-mix(in srgb, var(--go) 80%, transparent);
-        }
-
-        &[data-glow="3"] {
-            text-shadow: 0 0 22px color-mix(in srgb, var(--go) 90%, transparent);
+        &[data-lit] {
+            color: color-mix(in srgb, var(--lit-ink) calc(20% + 10% * var(--step)), var(--text));
+            text-shadow: 0 0 calc(6px + 2px * var(--step))
+                color-mix(in srgb, var(--lit) calc(30% + 5% * var(--step)), transparent);
         }
     }
 
@@ -52,6 +49,12 @@
         font-variant-numeric: tabular-nums;
         font-weight: 800;
         line-height: 1.2;
+        white-space: nowrap;
+        transition: color 200ms;
+    }
+
+    [data-named] {
+        color: var(--lit-ink);
     }
 }
 
