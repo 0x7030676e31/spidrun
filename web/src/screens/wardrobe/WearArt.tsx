@@ -71,8 +71,11 @@ export function ShareArt(props: { item: ItemId | null; children?: JSX.Element; w
     );
 }
 
+/** Black all over. Without Rho behind them they need an edge to be seen on a dark page. */
+const BLACK: ReadonlySet<ItemId> = new Set<ItemId>(["shades", "pixel"]);
+
 /** Something Rho wears, by itself and as large as there is room. */
-function Alone(props: { drawing: string }) {
+function Alone(props: { drawing: string; isBlack: boolean }) {
     let all!: SVGSVGElement;
     let thing!: SVGGElement;
 
@@ -82,7 +85,13 @@ function Alone(props: { drawing: string }) {
     });
 
     return (
-        <svg ref={all} viewBox="0 0 120 120" aria-hidden="true">
+        <svg
+            ref={all}
+            class={styles.alone}
+            viewBox="0 0 120 120"
+            data-black={props.isBlack || undefined}
+            aria-hidden="true"
+        >
             <g ref={thing} innerHTML={props.drawing} />
         </svg>
     );
@@ -91,7 +100,7 @@ function Alone(props: { drawing: string }) {
 /** One thing from the wardrobe as a reward: without Rho, when it can be drawn without him. */
 export const RewardArt = (props: { item: ItemId }) => (
     <Show when={drawingOf(props.item)} fallback={<WearArt item={props.item} />}>
-        {(drawing) => <Alone drawing={drawing()} />}
+        {(drawing) => <Alone drawing={drawing()} isBlack={BLACK.has(props.item)} />}
     </Show>
 );
 
