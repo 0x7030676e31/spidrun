@@ -64,7 +64,10 @@ export function wait(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, isCalm() ? 0 : ms));
 }
 
-/** Everything on the page that is still coming in is there at once, and so is what comes later. */
+/**
+ * Everything on the page that is still coming in is there at once, and so is what comes later. What only changes, like a
+ * bar that fills, keeps its pace: the number next to it does too.
+ */
 export function finishEntrances(): void {
     const page = document.querySelector("main");
 
@@ -77,7 +80,12 @@ export function finishEntrances(): void {
     for (const animation of page.getAnimations({ subtree: true })) {
         const timing = animation.effect?.getComputedTiming();
 
-        if (timing && timing.iterations !== Infinity && timing.endTime !== Infinity) {
+        if (
+            !(animation instanceof CSSTransition) &&
+            timing &&
+            timing.iterations !== Infinity &&
+            timing.endTime !== Infinity
+        ) {
             animation.finish();
         }
     }

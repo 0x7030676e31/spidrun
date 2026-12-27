@@ -100,10 +100,11 @@
 
 .bar {
     grid-area: bar;
+}
 
-    > * > * {
-        padding-top: 14px;
-    }
+// Its own margin, because the padding of what folds away would stay to the end.
+.track {
+    margin-top: 14px;
 }
 
 .icon {

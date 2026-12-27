@@ -2,7 +2,7 @@ import type { Overview, Quest } from "@spidrun/core";
 import { type Accessor, createSignal, For, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
-import { comeIn, isCalm } from "../../lib/motion";
+import { comeIn, isCalm, wait } from "../../lib/motion";
 import { inColors } from "../../lib/questLook";
 import { startShow } from "../../lib/show";
 import { BAR, SHINE } from "../../ui/Bar";
@@ -80,8 +80,17 @@ export function QuestPage(
         await show.rest(FIRST_LOOK);
 
         for (const [i, quest] of moved.entries()) {
+            if (show.isFast) {
+                break;
+            }
+
             setFilled(i + 1);
             await show.rest(BAR + (quest.done ? FULL_LOOK : 0));
+
+            if (show.isFast) {
+                break;
+            }
+
             setPaid(i + 1);
 
             if (quest.done) {
@@ -92,6 +101,15 @@ export function QuestPage(
                     await show.rest(PAID_LOOK);
                 }
             }
+        }
+
+        // Hurried: what is left fills together, and then all of it pays.
+        if (show.isFast) {
+            setFilled(moved.length);
+            await wait(BAR + FULL_LOOK);
+            setPaid(moved.length);
+            feedback("score");
+            hop();
         }
     };
 

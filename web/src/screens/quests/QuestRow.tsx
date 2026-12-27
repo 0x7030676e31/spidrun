@@ -65,6 +65,7 @@ export function QuestBar(props: { quest: Quest; still?: boolean; shines?: boolea
                 <Unfold when={props.bare ? null : true}>
                     {() => (
                         <Bar
+                            class={styles.track}
                             share={props.quest.share}
                             of={props.quest.kind}
                             color="var(--quest)"
