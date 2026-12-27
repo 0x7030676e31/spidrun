@@ -232,10 +232,10 @@ function Keys(props: { digits: string; at: number; whole: boolean; held: string 
     );
 }
 
-/** A chunk whose ring fills up to three of its four sections, or that is learned. */
+/** A chunk with one of its four sections done, whose ring fills up to three of them, or one that is learned. */
 export function Node(props: { chunk: number; learned?: boolean }) {
     const isLater = later(400);
-    const parts = () => [1, 1, 1, 0].map((done) => ({ digits: 25, done: isLater() ? done : 0 }));
+    const parts = () => (isLater() ? [1, 1, 1, 0] : [1, 0, 0, 0]).map((done) => ({ digits: 25, done }));
 
     return (
         <span class={styles.node}>

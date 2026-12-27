@@ -1,12 +1,5 @@
 @use "../../styles/mixins" as *;
 
-// Registered names hold for the whole app, so nothing else may use them. An arc grows.
-@property --arc-done {
-    inherits: true;
-    initial-value: 0;
-    syntax: "<number>";
-}
-
 .chunk,
 .check {
     --face: var(--go);
@@ -255,7 +248,6 @@ button {
         opacity: min(1, calc(var(--arc-done) * 99));
         stroke: var(--go);
         stroke-dasharray: calc(var(--arc-done) * (1 - 2 * var(--arc-gap)) * 1px) 2px;
-        transition: --arc-done 900ms cubic-bezier(0.45, 0.05, 0.25, 1);
     }
 }
 
@@ -268,9 +260,5 @@ button {
 @media (prefers-reduced-motion: reduce) {
     .ring[data-lively] {
         animation: none;
-    }
-
-    .ring .arc {
-        transition: none;
     }
 }

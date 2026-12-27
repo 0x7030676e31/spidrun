@@ -2,6 +2,7 @@ import { type MedalId, type Plans, planFor, type Span, sectionsOf, sizeOf, spanO
 import { createUniqueId, Index, Show } from "solid-js";
 
 import { isBright, metalStyle } from "../../lib/medalLook";
+import { oneByOne } from "../../lib/oneByOne";
 import type { StopState } from "./layout";
 import styles from "./Node.module.scss";
 import { Tag } from "./Tag";
@@ -121,20 +122,24 @@ function arcPath(from: number, to: number): string {
     return `M${a}A${RADIUS.join(" ")} 0 ${to - from > Math.PI ? 1 : 0} 1 ${b}`;
 }
 
-/** An arc for each section, as long as its digits. */
+/** How long the ring takes to fill by what is new, in ms. */
+const RING = 900;
+
+/** An arc for each section, as long as its digits. They fill like one bar that goes around. */
 function Ring(props: { parts: readonly Part[]; lively?: boolean }) {
+    const done = oneByOne(() => props.parts.map((part) => part.done), RING);
     const arcs = () => {
         const whole = props.parts.reduce((sum, { digits }) => sum + digits, 0);
         let at = 0;
 
-        return props.parts.map(({ digits, done }) => {
+        return props.parts.map(({ digits }) => {
             const from = at;
             at += (2 * Math.PI * digits) / whole;
             const long = at - from;
             const gap = props.parts.length > 1 ? Math.min(HALF_GAP / long, 0.3) : 0;
 
             // An arc can't end where it starts, so a section that is all of the ring stops just short of it.
-            return { done, gap, path: arcPath(from, Math.min(at, from + 2 * Math.PI - 0.001)) };
+            return { gap, path: arcPath(from, Math.min(at, from + 2 * Math.PI - 0.001)) };
         });
     };
 
@@ -149,12 +154,12 @@ function Ring(props: { parts: readonly Part[]; lively?: boolean }) {
                 {(arc) => <path d={arc().path} pathLength="1" style={{ "--arc-gap": arc().gap }} />}
             </Index>
             <Index each={arcs()}>
-                {(arc) => (
+                {(arc, i) => (
                     <path
                         class={styles.arc}
                         d={arc().path}
                         pathLength="1"
-                        style={{ "--arc-done": arc().done, "--arc-gap": arc().gap }}
+                        style={{ "--arc-done": done()[i] ?? 0, "--arc-gap": arc().gap }}
                     />
                 )}
             </Index>
