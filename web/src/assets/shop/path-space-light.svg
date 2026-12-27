@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="1720" viewBox="0 0 860 1720">
+<title>Space path</title>
+<defs>
+<g id="star"><path fill="#b592ea" d="M0-18Q3-18 5-6L17-1Q20 1 16 3L5 7L1 20Q-1 22-3 17L-7 6L-18 2Q-21 0-16-2L-5-6Z"/></g>
+<g id="orb">
+ <circle r="50" fill="#a681e6"/>
+ <path fill="#8860cf" d="M35-36A50 50 0 1 1-35 36Q18 46 35-36Z"/>
+</g>
+<g id="ringed-orb">
+ <circle r="50" fill="#a681e6"/>
+ <path fill="#8860cf" d="M35.355-35.355A50 50 0 1 1-35.355 35.355Q0 16 35.355-35.355Z"/>
+</g>
+<g id="ringed">
+ <path fill="#c3a0ef" fill-rule="evenodd" d="M-127 0A127 34 0 1 0 127 0A127 34 0 1 0-127 0ZM-99 0A99 17 0 1 1 99 0A99 17 0 1 1-99 0Z" transform="rotate(-14)"/>
+ <use href="#ringed-orb" transform="scale(1.7)"/>
+ <path fill="#d9bdfb" d="M-81.30795 26.11851A127 34 0 0 0 81.30795 26.11851A85.4 85.4 0 0 0 84.95272 8.72897A99 17 0 0 1 -84.95272 8.72897A85.4 85.4 0 0 0 -81.30795 26.11851Z" transform="rotate(-14)"/>
+</g>
+</defs>
+<g transform="translate(807 290)"><use href="#star" transform="translate(18 -65) scale(0.72)"/><use href="#orb" transform="translate(0 0) scale(0.68)"/></g>
+<g transform="translate(2 391)"><use href="#star" transform="translate(59 -112) scale(0.85)"/><use href="#ringed" transform="translate(0 0) scale(0.94)"/><use href="#star" transform="translate(60 91) scale(0.65)"/></g>
+<g transform="translate(850 622)"><use href="#ringed" transform="translate(0 0) scale(1.06)"/><use href="#star" transform="translate(-52 121) scale(0.7)"/></g>
+<g transform="translate(57 785)"><use href="#star" transform="translate(-20 -90) scale(0.7)"/><use href="#orb" transform="translate(0 0) scale(0.73)"/></g>
+<g transform="translate(800 995)"><use href="#star" transform="translate(33 -61) scale(0.66)"/><use href="#orb" transform="translate(0 0) scale(0.55)"/></g>
+<g transform="translate(-4 1168)"><use href="#star" transform="translate(44 -145) scale(0.79)"/><use href="#ringed" transform="translate(0 0) scale(1.16)"/><use href="#star" transform="translate(51 141) scale(0.67)"/></g>
+<g transform="translate(861 1321)"><use href="#star" transform="translate(-38 -132) scale(0.74)"/><use href="#ringed" transform="translate(0 0) scale(1.08)"/><use href="#star" transform="translate(-54 117) scale(0.69)"/></g>
+</svg>

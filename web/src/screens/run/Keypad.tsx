@@ -14,7 +14,7 @@ import { ORDERS, PAD, type Pad } from "../../lib/keypadPath";
 import { linger } from "../../lib/linger";
 import { isCalm } from "../../lib/motion";
 import { padLook } from "../../lib/settings";
-import { DeleteIcon, TickIcon } from "../../ui/icons";
+import { DeleteIcon, KeyTickIcon } from "../../ui/icons";
 import { Wearing } from "../../ui/Rho";
 import { keyColors, oneKey } from "../../ui/shop/keyLooks";
 import { Guide, type GuideProps, useWalk } from "./Guide";
@@ -155,7 +155,7 @@ export function Keypad(props: KeypadProps) {
                         onClick={(event) => event.detail === 0 && pressKey(key)}
                         onContextMenu={(event) => event.preventDefault()}
                     >
-                        {key === "back" ? <DeleteIcon /> : key === "check" ? <TickIcon /> : key}
+                        {key === "back" ? <DeleteIcon /> : key === "check" ? <KeyTickIcon /> : key}
                     </button>
                 )}
             </For>

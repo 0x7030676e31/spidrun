@@ -58,7 +58,7 @@ export const STANDING: Pose = {
 
 /** What he has on, ready to be drawn. */
 export interface Dressed {
-    band: Band;
+    band: Band | null;
     things: Partial<Record<"head" | "eyes" | "neck" | "back" | "paw", HTMLImageElement>>;
 }
 
@@ -318,7 +318,10 @@ export function drawRho(
     put(things.back, -6 * yaw);
     drawFeet(c, pose);
     c.translate(0, (-1.6 - 1.8 * Math.abs(Math.cos(step))) * go);
-    drawKnot(c, pose, band);
+    if (band) {
+        drawKnot(c, pose, band);
+    }
+
     drawEars(c, yaw);
 
     if (left > RAISED && !holds) {
@@ -347,7 +350,11 @@ export function drawRho(
 
     c.restore();
     around(c, 18.5 * yaw, 0, () => fill(c, PARTS.nose, INK));
-    drawBand(c, yaw, band);
+
+    if (band) {
+        drawBand(c, yaw, band);
+    }
+
     drawFace(c, pose);
 
     c.save();

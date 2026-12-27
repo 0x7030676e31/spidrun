@@ -11,6 +11,7 @@
     --most: 72px;
     --deep: calc(5px * var(--deep-by, 1));
     --size: min(var(--most), 11.5dvh, (100vw - 52px) / 3);
+    --u: calc(var(--size) / 72);
 
     position: relative;
     display: grid;
@@ -24,8 +25,6 @@
     @media (prefers-reduced-motion: reduce) {
         transition: none;
     }
-
-    @include key-shapes;
 
     &[data-size="s"] {
         --most: 60px;
@@ -51,12 +50,10 @@
 
     button {
         @include digits;
+        @include key;
 
         height: calc(var(--size) * 68 / 72);
         margin-bottom: calc(var(--size) * 4 / 72);
-        border-radius: var(--round, 16px);
-        background: var(--gleam, none) var(--key);
-        box-shadow: 0 var(--deep) 0 var(--key-edge);
         color: var(--key-ink, inherit);
         font-size: calc(var(--size) * 0.42);
         touch-action: none;
@@ -73,7 +70,8 @@
 
         &[data-pressed],
         &[data-down] {
-            box-shadow: none;
+            @include key-down;
+
             filter: brightness(0.88);
             opacity: 1;
             transform: translateY(var(--deep)) scale(0.97);
@@ -108,29 +106,29 @@
         }
     }
 
+    // As high as a digit, however wide the key is.
     svg:only-child {
         display: block;
-        width: 44%;
+        height: calc(var(--size) * 0.44);
         margin: auto;
     }
 
     [data-tool="check"] {
-        background: var(--gleam, none) var(--go);
-        box-shadow: 0 var(--deep) 0 var(--go-edge);
-        color: #fff;
+        --face: var(--check, var(--go));
+        --edge: var(--check-edge, var(--go-edge));
 
-        svg {
-            filter: drop-shadow(0 1px 0 var(--go-low));
-        }
+        color: var(--key-ink, #fff);
     }
 
     [data-way] {
-        background-color: color-mix(in srgb, var(--guide) 15%, var(--key));
+        --face: color-mix(in srgb, var(--guide) 15%, var(--key));
     }
 
     [data-next] {
-        background-color: color-mix(in srgb, var(--guide) 32%, var(--key));
+        --face: color-mix(in srgb, var(--guide) 32%, var(--key));
     }
+
+    @include key-shapes;
 
     @media (max-height: 700px) {
         --size: min(var(--most), 10dvh, (100vw - 52px) / 3);

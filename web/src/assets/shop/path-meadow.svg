@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="1720" viewBox="0 0 860 1720">
+<title>Meadow path</title>
+<defs>
+<g id="bush">
+ <path fill="#356c4f" d="M-61-6C-83-6-88-33-68-46C-77-77-45-102-20-85C-8-125 48-122 56-79C87-81 101-45 82-24C93-13 75-6 58-6Q0 6-61-6Z"/>
+ <path fill="#224d3f" d="M-61-6C-88-6-92-40-67-54C-46-68-19-58-11-40C12-78 62-68 69-37C96-27 90-6 58-6Q0 6-61-6Z"/>
+</g><g id="flower">
+ <path fill="#eee1b4" d="M0-21C-8-31-18-22-13-14C-28-15-28 0-16 1C-23 13-9 20-2 9C5 23 19 14 13 3C28 4 28-11 15-12C19-25 6-30 0-21Z"/>
+ <circle cy="-5" r="7.5" fill="#d5b77d"/>
+</g><g id="rock"><path fill="#5b7478" d="M-25 0C-27-10-12-27 2-27C17-27 29-12 27-4C23 2-15 4-25 0Z"/>
+ <path fill="#6c8385" d="M-24-5C-21-19-8-27 2-27C8-27 15-24 19-19C5-22-9-17-14-5Z"/></g>
+</defs>
+<g transform="translate(804 437)"><g transform="scale(1)"><ellipse cx="6" cy="0" rx="87" ry="14" fill="#000" opacity=".22"/><use href="#bush" transform="translate(-6 0) scale(0.92)"/><use href="#rock" transform="translate(-68 0) scale(0.72)"/><use href="#flower" transform="translate(-33 -10) scale(0.7)"/><use href="#flower" transform="translate(23 -9) scale(0.64)"/></g></g>
+<g transform="translate(38 542)"><g transform="scale(1.12)"><ellipse cx="6" cy="0" rx="87" ry="14" fill="#000" opacity=".22"/><use href="#bush" transform="translate(-6 0) scale(0.92)"/><use href="#rock" transform="translate(57 0) scale(0.72)"/><use href="#flower" transform="translate(23 -9) scale(0.64)"/></g></g>
+<g transform="translate(834 734)"><g transform="scale(0.68)"><ellipse cx="6" cy="0" rx="87" ry="14" fill="#000" opacity=".22"/><use href="#bush" transform="translate(-6 0) scale(0.92)"/><use href="#rock" transform="translate(-68 0) scale(0.72)"/><use href="#flower" transform="translate(-33 -10) scale(0.7)"/><use href="#flower" transform="translate(0 -9) scale(0.64)"/></g></g>
+<g transform="translate(5 934)"><g transform="scale(0.65)"><ellipse cx="6" cy="0" rx="87" ry="14" fill="#000" opacity=".22"/><use href="#bush" transform="translate(-6 0) scale(0.92)"/><use href="#rock" transform="translate(57 0) scale(0.72)"/><use href="#flower" transform="translate(30 -9) scale(0.64)"/></g></g>
+<g transform="translate(810 1209)"><g transform="scale(1.14)"><ellipse cx="6" cy="0" rx="87" ry="14" fill="#000" opacity=".22"/><use href="#bush" transform="translate(-6 0) scale(0.92)"/><use href="#rock" transform="translate(-68 0) scale(0.72)"/><use href="#flower" transform="translate(-33 -10) scale(0.7)"/><use href="#flower" transform="translate(16 -9) scale(0.64)"/></g></g>
+<g transform="translate(30 1466)"><g transform="scale(1.05)"><ellipse cx="6" cy="0" rx="87" ry="14" fill="#000" opacity=".22"/><use href="#bush" transform="translate(-6 0) scale(0.92)"/><use href="#rock" transform="translate(57 0) scale(0.72)"/><use href="#flower" transform="translate(23 -9) scale(0.64)"/></g></g>
+</svg>

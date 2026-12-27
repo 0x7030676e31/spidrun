@@ -21,24 +21,18 @@ const cup = (x: number, face: number, lean: number): string =>
  * the same place, and what hangs around the neck goes under the paws.
  */
 const HEAD: Record<Exclude<ItemFor<"head">, keyof typeof HATS>, string> = {
+    // The visor comes out from under the dome, so there is no seam to line up.
     cap:
-        area(
-            "M33.5 38.4C31 20 43 9.5 59 9.5C75 9.5 87.4 19.5 88 34L88 37.4C70 33.8 49 34.4 33.5 38.4Z",
-            "#2f9fe0",
-        ) +
-        // The front of it, turned the way its visor points.
-        area(
-            "M59 9.5C75 9.5 87.4 19.5 88 34L88 37.4C78 35.4 67 34.7 57 35C53.4 25 54 15 59 9.5Z",
-            "#4bb4ee",
-        ) +
-        line("M59 10C48.6 14.6 43.6 23.4 43.8 35.4", 1.7, "#1b80bd") +
-        dot(59, 9.6, 2.9, "#1b6ea3") +
         raised(
-            "M56.6 34.8C69 29.6 88 28.4 101 32.6C108.6 35 113 38.4 111.6 40.6C110.4 42.4 106.4 40.8 101 39.4C87 36 70 36 57.6 38.6Q54.4 38.2 56.6 34.8Z",
+            "M42 30.5H86C98 31 108.5 35.6 111.6 40.4C113 43 110.4 44.4 107.4 43.2C90 37 64 37.4 42 30.5Z",
             "#2583bd",
             "#155a88",
             1.7,
-        ),
+        ) +
+        area("M33 38.2C31 20 43 10 59 10C75 10 87 20 88 34.8C74 31 49 32.2 33 38.2Z", "#2f9fe0") +
+        area("M33 38.2C31 20 43 10 59 10C51 16.5 48.6 25 49.6 33.8Q41 35.2 33 38.2Z", "#4bb4ee") +
+        line("M59 10C68 15.4 72.6 23 73.2 32.3", 1.5, "#1b80bd") +
+        dot(59, 9.8, 2.8, "#1b6ea3"),
     beanie:
         dot(60, 7.8, 6.4, "#b93a35") +
         dot(60, 6.8, 6.2, "#ff8a80") +
@@ -137,6 +131,9 @@ const BANDS: Record<Exclude<ItemFor<"band">, "band-green">, Band> = {
         pi: "#ffffff",
         stripes: ["#ff8a1f", "#ff3d5e", "#ff4fa3", "#a560ff", "#1cb0f6"],
     },
+    "band-ice": { face: "#c8efff", shade: "#7db6cf", pi: "#165985" },
+    "band-gold": { face: "#ffe04d", shade: "#d99a00", pi: "#7a4a00" },
+    "band-night": { face: "#34507a", shade: "#1f3354", pi: "#ffd95c" },
 };
 
 const pieces = <T>(drawings: Record<string, T>, make: (drawing: T) => Costume): [string, Costume][] =>
@@ -165,7 +162,10 @@ const PIECES: ReadonlyMap<string, Costume> = new Map([
 
 /** Everything Rho has on. */
 export const costumeOf = ({ head, eyes, neck, paw, band }: Worn): Costume =>
-    Object.assign({}, ...[head, eyes, neck, paw, band].map((id) => id && PIECES.get(id)));
+    Object.assign(
+        band ? {} : { band: null },
+        ...[head, eyes, neck, paw, band].map((id) => id && PIECES.get(id)),
+    );
 
 /** One of the things he wears, without him. Empty for a headband, which is only a color. */
 export function drawingOf(item: ItemId): string {

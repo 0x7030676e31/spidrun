@@ -14,6 +14,7 @@ import type { Outcome } from "../../account/account";
 import { goAway } from "../../lib/motion";
 import { Rho } from "../../ui/Rho";
 import { WalkPage } from "../journey/WalkPage";
+import { EarnedPage } from "./EarnedPage";
 import { type Action, NEXT, type ResultPage, type ResultProps } from "./endings";
 import { LearnedPage } from "./LearnedPage";
 import { LevelPage } from "./LevelPage";
@@ -152,6 +153,8 @@ export function Result(props: Props) {
                             return <ReachedPage {...own} steps={page.steps} />;
                         case "raises":
                             return <RaisesPage {...own} raises={page.raises} pi={props.pi} />;
+                        case "earned":
+                            return <EarnedPage {...own} items={page.items} />;
                         case "streak":
                             return <StreakPage {...own} pi={props.pi} />;
                         case "quests":

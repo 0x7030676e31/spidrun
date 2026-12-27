@@ -4,7 +4,6 @@ import { For, type JSX, Match, onMount, Show, Switch, useContext } from "solid-j
 import { Rho, Wearing } from "../../ui/Rho";
 import { Glyphs } from "../../ui/shop/Glyphs";
 import { keyColors, oneKey } from "../../ui/shop/keyLooks";
-import { pathIcon } from "../../ui/shop/pathIcons";
 import { sceneryOf } from "../../ui/shop/pathLooks";
 import { groundOf, plateIn, plateOn, shareInk, shareLook, skyOf } from "../../ui/shop/shareLooks";
 import { drawingOf } from "../../ui/wearArt";
@@ -13,6 +12,13 @@ import styles from "./WearArt.module.scss";
 
 /** Everything else is something in the app. */
 export const ON_RHO: ReadonlySet<Slot> = new Set<Slot>(["head", "eyes", "neck", "paw", "band"]);
+
+/** Where the stones are in the small view of a path. */
+const STONES = [
+    [54, 16],
+    [66, 38],
+    [54, 60],
+] as const;
 
 /** A few keys. How large they are follows from the width of what is around them. */
 export function KeysArt(props: { item: ItemId | null; shape: ItemId | null; rows: 2 | 3 }) {
@@ -108,12 +114,18 @@ export function WearArt(props: { item: ItemId }) {
                 </span>
             </Match>
             <Match when={slot() === "path"}>
-                <svg
-                    class={styles.view}
-                    viewBox="0 0 120 80"
-                    aria-hidden="true"
-                    innerHTML={pathIcon(props.item)}
-                />
+                <span class={styles.view} style={sceneryOf(props.item)} aria-hidden="true">
+                    <svg viewBox="0 0 120 80" aria-hidden="true">
+                        <For each={STONES}>
+                            {([x, y]) => (
+                                <>
+                                    <ellipse cx={x} cy={y + 3.5} rx="9" ry="6.5" fill="#3f9400" />
+                                    <ellipse cx={x} cy={y} rx="9" ry="6.5" fill="#58cc02" />
+                                </>
+                            )}
+                        </For>
+                    </svg>
+                </span>
             </Match>
             <Match when={slot() === "share"}>
                 <ShareArt item={props.item} words="π" />

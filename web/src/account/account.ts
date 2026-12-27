@@ -8,7 +8,6 @@ import {
     type Chest,
     canBuy,
     carryOn,
-    changePlan,
     check,
     chunkOf,
     claimOf,
@@ -432,9 +431,11 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
     /** Rho puts a new headband on by himself. */
     const dress = (before: Overview, after: Overview): void => {
         const band = after.longest > before.longest ? headbandFor(after.longest) : null;
+        const { worn } = prefs().prefs;
 
-        if (band) {
-            void prefer({ worn: { ...prefs().prefs.worn, band } });
+        // Who took it off wants none.
+        if (band && worn.band) {
+            void prefer({ worn: { ...worn, band } });
         }
     };
 
@@ -634,9 +635,8 @@ export async function openAccount(setup: AccountSetup): Promise<Account> {
         },
 
         async regroup(chunk, plan) {
-            const { learned } = totals().learning;
             const next = await store.changePlans((all) =>
-                settlePlans(all, chunk, changePlan(all.plans, chunk, plan, learned)),
+                settlePlans(all, chunk, { ...all.plans, [chunk]: plan }),
             );
             setPlans(next);
             log("account", () => `new groups for chunk ${chunk}`);

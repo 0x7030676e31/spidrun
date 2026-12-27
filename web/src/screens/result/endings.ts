@@ -6,6 +6,9 @@ import {
     type Challenge,
     chunkOf,
     digitsLearned,
+    ITEMS,
+    type Item,
+    type ItemId,
     isGoodTry,
     isPrompt,
     isRanked,
@@ -98,6 +101,7 @@ export type ResultPage =
     | { kind: "goal"; at: number; from: number; to: number; run?: number }
     | { kind: "level" }
     | { kind: "raises"; raises: readonly Raise[] }
+    | { kind: "earned"; items: readonly ItemId[] }
     | { kind: "streak" }
     | { kind: "quests" };
 
@@ -521,6 +525,17 @@ function hasNewQuest({ before, after }: Outcome): boolean {
     return after.quests.today.some(({ id, done }) => done && !were.has(id));
 }
 
+/** What is only ever earned and wasn't there before. The page about the streak shows its own headbands. */
+function earnedIn({ before, after }: Outcome): ItemId[] {
+    const all: readonly Item[] = ITEMS;
+
+    return all
+        .filter(
+            ({ id, from }) => from && from.kind !== "streak" && after.owned.has(id) && !before.owned.has(id),
+        )
+        .map(({ id }) => id);
+}
+
 /**
  * Everything worth a page, in order. A page with nothing to say is left out, so there may be none. `aim` is the goal the
  * player picked, in digits, and `flags` the ones reached before it.
@@ -552,9 +567,11 @@ export function pagesOf(
         isUp || (!isBrief && after.level.into > before.level.into) ? [{ kind: "level" }] : [];
     const raises = raisedIn(before.medals, after.medals);
     const medals: ResultPage[] = raises.length > 0 ? [{ kind: "raises", raises }] : [];
+    const items = earnedIn(outcome);
+    const earned: ResultPage[] = items.length > 0 ? [{ kind: "earned", items }] : [];
     const streak: ResultPage[] = after.today.done && !before.today.done ? [{ kind: "streak" }] : [];
     const quests: ResultPage[] = hasNewQuest(outcome) ? [{ kind: "quests" }] : [];
-    const all = [...goal, ...reached, ...level, ...medals, ...streak, ...quests];
+    const all = [...goal, ...reached, ...level, ...medals, ...earned, ...streak, ...quests];
 
     switch (ending.kind) {
         // Nothing was finished.

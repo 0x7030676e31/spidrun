@@ -57,6 +57,9 @@ export const ITEM_NAMES: Record<ItemId, string> = {
     patch: "Eye patch",
     hearts: "Heart glasses",
     goggles: "Goggles",
+    threed: "3D glasses",
+    snorkel: "Snorkel",
+    pixel: "Pixel sunglasses",
     bow: "Bow tie",
     scarf: "Scarf",
     chain: "Pi chain",
@@ -64,6 +67,9 @@ export const ITEM_NAMES: Record<ItemId, string> = {
     tie: "Tie",
     bandana: "Bandana",
     lei: "Flower garland",
+    bell: "Bell collar",
+    ribbon: "Medal on a ribbon",
+    wings: "Little wings",
     pencil: "Pencil",
     balloon: "Balloon",
     pie: "Pie",
@@ -71,12 +77,18 @@ export const ITEM_NAMES: Record<ItemId, string> = {
     flag: "Little flag",
     magnifier: "Magnifying glass",
     wand: "Magic wand",
+    icecream: "Ice cream",
+    lollipop: "Lollipop",
+    book: "Book of pi",
     "band-green": "Green headband",
     "band-red-hot": "Red headband",
     "band-pink": "Pink headband",
     "band-violet": "Violet headband",
     "band-blue": "Blue headband",
     "band-rainbow": "Rainbow headband",
+    "band-ice": "Ice headband",
+    "band-gold": "Gold headband",
+    "band-night": "Night headband",
     "keys-slate": "Slate keypad",
     "keys-ocean": "Ocean keypad",
     "keys-berry": "Berry keypad",
@@ -91,6 +103,12 @@ export const ITEM_NAMES: Record<ItemId, string> = {
     "shape-round": "Round keys",
     "shape-square": "Square keys",
     "shape-arcade": "Arcade keys",
+    "shape-pebble": "Pebble keys",
+    "shape-leaf": "Leaf keys",
+    "shape-typewriter": "Typewriter keys",
+    "shape-honeycomb": "Honeycomb keys",
+    "shape-bear": "Bear keys",
+    "shape-gem": "Gem keys",
     "digits-typewriter": "Typewriter digits",
     "digits-chalk": "Chalk digits",
     "digits-calculator": "Calculator digits",
@@ -99,6 +117,11 @@ export const ITEM_NAMES: Record<ItemId, string> = {
     "digits-bubble": "Balloon digits",
     "digits-stitch": "Cross-stitch digits",
     "digits-paper": "Paper digits",
+    "digits-stencil": "Stencil digits",
+    "digits-western": "Western digits",
+    "digits-deco": "Art deco digits",
+    "digits-gothic": "Gothic digits",
+    "digits-brush": "Brush digits",
     "path-meadow": "Meadow path",
     "path-beach": "Beach path",
     "path-city": "City path",
@@ -123,6 +146,13 @@ export const ITEM_NAMES: Record<ItemId, string> = {
     "share-stars": "Night sky picture",
 };
 
+/** "a Gold medal", or "an Emerald medal". */
+function medalName(rank: number): string {
+    const name = MEDAL_NAMES[MEDALS[rank]?.id ?? "bronze"];
+
+    return `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name} medal`;
+}
+
 /** What has to be done first. */
 export function featWords(feat: Feat): string {
     switch (feat.kind) {
@@ -135,6 +165,22 @@ export function featWords(feat: Feat): string {
         case "level":
             return `Reach level ${count(feat.level)}`;
         case "medal":
-            return `Get a ${MEDAL_NAMES[MEDALS[feat.rank]?.id ?? "bronze"]} medal`;
+            return `Get ${medalName(feat.rank)}`;
+    }
+}
+
+/** What was done for it, after "for". */
+export function reachedWords(feat: Feat): string {
+    switch (feat.kind) {
+        case "chunks":
+            return `${count(feat.count)} chunks learned`;
+        case "run":
+            return `${count(feat.digits)} digits in one run`;
+        case "streak":
+            return `a ${count(feat.days)}-day streak`;
+        case "level":
+            return `level ${count(feat.level)}`;
+        case "medal":
+            return medalName(feat.rank);
     }
 }

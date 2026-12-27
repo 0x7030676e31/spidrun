@@ -1,5 +1,7 @@
 import type { ItemFor } from "@spidrun/core";
 
+import { BRUSH, DECO, GOTHIC, STENCIL, WESTERN } from "./digitFonts";
+
 const TUBES: readonly string[] = [
     "M30 17C12 17 12 71 30 71C48 71 48 17 30 17Z",
     "M20 27L30 17V71M20 71H40",
@@ -105,7 +107,7 @@ const CHALK_DUST: readonly string[] = [
     "M39 17l2 .4-.7 1.2-1.7-.4ZM42 37l1 .5-.5 2-1-.2ZM26 71l2-1-.3 1.5-1.8.8Z",
 ];
 
-function printed(paths: readonly string[], chips: readonly string[]): readonly string[] {
+function printed(paths: readonly string[], chips: readonly string[] = []): readonly string[] {
     return paths.map((d, i) => `<path d="${d}${chips[i] ?? ""}" fill="currentColor" fill-rule="evenodd"/>`);
 }
 
@@ -262,4 +264,9 @@ export const DIGIT_LOOKS: Record<ItemFor<"digits">, readonly string[]> = {
 
         return `${strip} stroke="currentColor" stroke-width="16"/>${strip} stroke="black" stroke-width="5" opacity="0.22" transform="translate(0 4)"/>`;
     }),
+    "digits-stencil": printed(STENCIL),
+    "digits-western": printed(WESTERN),
+    "digits-deco": printed(DECO),
+    "digits-gothic": printed(GOTHIC),
+    "digits-brush": printed(BRUSH),
 };

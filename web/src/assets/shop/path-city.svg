@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="1720" viewBox="0 0 860 1720">
+<title>City path</title>
+<defs>
+<g id="bush">
+ <path fill="#356c4f" d="M-61-6C-83-6-88-33-68-46C-77-77-45-102-20-85C-8-125 48-122 56-79C87-81 101-45 82-24C93-13 75-6 58-6Q0 6-61-6Z"/>
+ <path fill="#224d3f" d="M-61-6C-88-6-92-40-67-54C-46-68-19-58-11-40C12-78 62-68 69-37C96-27 90-6 58-6Q0 6-61-6Z"/>
+</g>
+<g id="house">
+ <path fill="#303f60" d="M0-139C0-163 17-180 37-180C59-180 74-163 74-139V-12Q74 0 60 0H14Q0 0 0-12Z"/>
+ <path fill="#283650" d="M58-161Q74-153 74-139V-12Q74 0 60 0H56V-143Z"/>
+ <path fill="#42557d" d="M0-139C0-163 17-180 37-180C59-180 74-163 74-139Q38-135 0-139Z"/>
+ <rect x="22" y="-123" width="20" height="28" rx="7" fill="#f5c354"/>
+ <rect x="22" y="-83" width="20" height="28" rx="7" fill="#f5c354"/>
+</g>
+<g id="house-back"><use href="#house"/><rect x="0" y="-16" width="20" height="16" fill="#303f60"/></g>
+<g id="short-house-back"><use href="#short-house"/><rect x="0" y="-16" width="20" height="16" fill="#303f60"/></g>
+<g id="short-house">
+ <path fill="#303f60" d="M0-80C0-101 18-115 41-115C64-115 80-100 80-80V-12Q80 0 65 0H15Q0 0 0-12Z"/>
+ <path fill="#283650" d="M64-96Q80-91 80-80V-12Q80 0 65 0H62Z"/>
+ <path fill="#42557d" d="M0-80C0-101 18-115 41-115C64-115 80-100 80-80Q41-76 0-80Z"/>
+ <rect x="23" y="-65" width="20" height="28" rx="7" fill="#f5c354"/>
+</g>
+<g id="short-house-clear-window"><use href="#short-house"/><rect x="22" y="-66" width="22" height="30" rx="8" fill="#303f60"/><rect x="23" y="-76" width="20" height="28" rx="7" fill="#f5c354"/></g>
+<g id="wide-house">
+ <path fill="#303f60" d="M-48-95C-48-123-22-143 16-143C54-143 82-123 82-95V-12Q82 0 68 0H-34Q-48 0-48-12Z"/>
+ <path fill="#283650" d="M65-115Q82-108 82-95V-12Q82 0 68 0H64Z"/>
+ <path fill="#42557d" d="M-48-95C-48-123-22-143 16-143C54-143 82-123 82-95Q15-90-48-95Z"/>
+ <rect x="-28" y="-79" width="20" height="28" rx="7" fill="#f5c354"/>
+ <rect x="5" y="-79" width="20" height="28" rx="7" fill="#f5c354"/>
+</g>
+<g id="tree">
+ <rect x="-11" y="-99" width="23" height="99" rx="7" fill="#1c453c"/>
+ <path fill="#28594c" d="M-37-48C-75-45-83-99-48-111C-43-151 9-167 32-132C66-144 91-107 69-80C72-49 37-34 15-48C-1-30-23-32-37-48Z"/>
+ <path fill="#2e6251" d="M-48-111C-43-151 9-167 32-132C6-134-12-116-12-96C-33-107-49-91-55-77C-66-88-62-104-48-111Z"/>
+</g>
+<g id="pond">
+ <ellipse cx="0" cy="-3" rx="82" ry="29" fill="#35667a"/>
+ <path fill="#bca56e" d="M-77-13C-59-38 37-38 70-18C42-18 17-17 1-7C-14 3-32 10-56 12C-69 7-77-2-77-13Z"/>
+</g>
+</defs>
+<g transform="translate(748 385)"><g transform="scale(1.04)"><ellipse cx="45" cy="0" rx="99" ry="19" fill="#000" opacity=".22"/><use href="#house-back" transform="translate(50 0) scale(1)"/><use href="#short-house-clear-window" transform="translate(-18 0) scale(1)"/><rect x="72" y="-43" width="20" height="28" rx="7" fill="#f5c354"/><use href="#bush" transform="translate(-2 0) scale(0.4)"/></g></g>
+<g transform="translate(5 590)"><g transform="scale(1.08)"><ellipse cx="45" cy="0" rx="99" ry="19" fill="#000" opacity=".22"/><use href="#short-house-back" transform="translate(48 0) scale(1)"/><use href="#house" transform="translate(-17 0) scale(1)"/><use href="#bush" transform="translate(-2 0) scale(0.4)"/></g></g>
+<g transform="translate(808 760)"><ellipse cx="0" cy="0" rx="89" ry="16" fill="#000" opacity=".22"/><use href="#tree" transform="translate(13 0) scale(1)"/><use href="#bush" transform="translate(-29 0) scale(0.43)"/></g>
+<g transform="translate(34 940)"><ellipse cx="0" cy="0" rx="89" ry="16" fill="#000" opacity=".22"/><use href="#tree" transform="translate(13 0) scale(1)"/><use href="#bush" transform="translate(-29 0) scale(0.43)"/></g>
+<g transform="translate(800 1100)"><ellipse cx="-7" cy="0" rx="100" ry="18" fill="#000" opacity=".22"/><use href="#bush" transform="translate(-64 0) scale(0.38)"/><use href="#wide-house" transform="translate(0 0) scale(1)"/><use href="#bush" transform="translate(43 0) scale(0.35)"/></g>
+<g transform="translate(4 1320)"><g transform="scale(1.1)"><ellipse cx="45" cy="0" rx="99" ry="19" fill="#000" opacity=".22"/><use href="#short-house-back" transform="translate(48 0) scale(1)"/><use href="#house" transform="translate(-17 0) scale(1)"/><use href="#bush" transform="translate(-2 0) scale(0.4)"/></g></g>
+<g transform="translate(807 1450)"><use href="#bush" transform="translate(-16 -8) scale(0.6)"/><use href="#pond" transform="translate(0 0) scale(1)"/></g>
+<g transform="translate(30 1580)"><use href="#bush" transform="translate(-16 -8) scale(0.6)"/><use href="#pond" transform="translate(0 0) scale(1)"/></g>
+</svg>

@@ -1,7 +1,7 @@
 import {
     type Achieved,
     canBuy,
-    FIRST_WORN,
+    comesOff,
     featProgress,
     ITEMS,
     type Item,
@@ -71,6 +71,11 @@ export function Wardrobe(props: WardrobeProps) {
     const isOn = (id: ItemId) => inUse() === id;
     const isOwn = (id: ItemId) => props.owned.has(id);
     const isForRho = () => ON_RHO.has(slot());
+    const canTakeOff = (): boolean => {
+        const at = slot();
+
+        return isWornSlot(at) && comesOff(at);
+    };
     /** Nothing has to be done before it can be bought. */
     const isOpen = (id: ItemId): boolean => {
         const { needs } = itemOf(id);
@@ -220,8 +225,7 @@ export function Wardrobe(props: WardrobeProps) {
         <Switch>
             <Match when={!isWornSlot(slot()) && isOwn(deal.id)}>{null}</Match>
             <Match when={isOn(deal.id)}>
-                {/* There is always a headband and a color of the keys. */}
-                <Show when={!Object.values(FIRST_WORN).includes(deal.id)}>
+                <Show when={canTakeOff()}>
                     <Button kind="main" onClick={() => wear(null)}>
                         {isForRho() ? "Take off" : "Stop using"}
                     </Button>

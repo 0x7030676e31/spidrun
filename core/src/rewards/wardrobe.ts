@@ -63,29 +63,41 @@ export const ITEMS = [
     { id: "patch", slot: "eyes", price: 350 },
     { id: "hearts", slot: "eyes", price: 450 },
     { id: "stars", slot: "eyes", price: 600 },
+    { id: "threed", slot: "eyes", price: 700 },
     { id: "shades", slot: "eyes", price: 800 },
     { id: "goggles", slot: "eyes", price: 1000 },
+    { id: "snorkel", slot: "eyes", price: 1200 },
     { id: "monocle", slot: "eyes", price: 1500 },
+    { id: "pixel", slot: "eyes", from: { kind: "run", digits: 314 } },
     { id: "bow", slot: "neck", price: 100 },
     { id: "tie", slot: "neck", price: 200 },
     { id: "scarf", slot: "neck", price: 300 },
     { id: "bandana", slot: "neck", price: 450 },
+    { id: "bell", slot: "neck", price: 600 },
     { id: "lei", slot: "neck", price: 900 },
     { id: "chain", slot: "neck", price: 2000 },
     { id: "cape", slot: "neck", price: 3000 },
+    { id: "ribbon", slot: "neck", from: { kind: "medal", rank: 1 } },
+    { id: "wings", slot: "neck", from: { kind: "chunks", count: 20 } },
+    { id: "lollipop", slot: "paw", price: 250 },
     { id: "cocoa", slot: "paw", price: 300 },
     { id: "flag", slot: "paw", price: 350 },
     { id: "pencil", slot: "paw", price: 400 },
     { id: "balloon", slot: "paw", price: 600 },
     { id: "magnifier", slot: "paw", price: 800 },
+    { id: "icecream", slot: "paw", price: 1000 },
     { id: "pie", slot: "paw", price: 1200 },
     { id: "wand", slot: "paw", price: 1800 },
+    { id: "book", slot: "paw", from: { kind: "chunks", count: 5 } },
     { id: "band-green", slot: "band" },
     { id: "band-red-hot", slot: "band", from: { kind: "streak", days: 7 } },
     { id: "band-pink", slot: "band", from: { kind: "streak", days: 30 } },
     { id: "band-violet", slot: "band", from: { kind: "streak", days: 100 } },
     { id: "band-blue", slot: "band", from: { kind: "streak", days: 365 } },
     { id: "band-rainbow", slot: "band", from: { kind: "streak", days: 1000 } },
+    { id: "band-ice", slot: "band", from: { kind: "level", level: 40 } },
+    { id: "band-gold", slot: "band", from: { kind: "medal", rank: 2 } },
+    { id: "band-night", slot: "band", from: { kind: "run", digits: 1000 } },
     { id: "keys-slate", slot: "keys" },
     { id: "keys-sunset", slot: "keys", price: 75 },
     { id: "keys-ocean", slot: "keys", price: 200 },
@@ -99,15 +111,26 @@ export const ITEMS = [
     { id: "keys-rainbow", slot: "keys", price: 4000, needs: { kind: "medal", rank: 2 } },
     { id: "shape-round", slot: "shape", price: 500 },
     { id: "shape-square", slot: "shape", price: 500 },
+    { id: "shape-pebble", slot: "shape", price: 700 },
+    { id: "shape-leaf", slot: "shape", price: 900 },
+    { id: "shape-typewriter", slot: "shape", price: 1800 },
     { id: "shape-arcade", slot: "shape", price: 2500 },
+    { id: "shape-honeycomb", slot: "shape", from: { kind: "chunks", count: 3 } },
+    { id: "shape-bear", slot: "shape", from: { kind: "level", level: 15 } },
+    { id: "shape-gem", slot: "shape", from: { kind: "medal", rank: 3 } },
     { id: "digits-typewriter", slot: "digits", price: 500 },
     { id: "digits-pixel", slot: "digits", price: 600 },
+    { id: "digits-stencil", slot: "digits", price: 700 },
     { id: "digits-chalk", slot: "digits", price: 900 },
+    { id: "digits-western", slot: "digits", price: 1000 },
     { id: "digits-bubble", slot: "digits", price: 1200 },
     { id: "digits-calculator", slot: "digits", price: 1500 },
+    { id: "digits-deco", slot: "digits", price: 1600 },
     { id: "digits-stitch", slot: "digits", price: 1800 },
     { id: "digits-neon", slot: "digits", price: 2000, needs: { kind: "run", digits: 200 } },
     { id: "digits-paper", slot: "digits", price: 2200 },
+    { id: "digits-gothic", slot: "digits", price: 2500 },
+    { id: "digits-brush", slot: "digits", from: { kind: "run", digits: 100 } },
     { id: "path-meadow", slot: "path", price: 600 },
     { id: "path-autumn", slot: "path", price: 1200 },
     { id: "path-beach", slot: "path", price: 1500 },
@@ -155,10 +178,13 @@ export const bySlot = (make: (slot: WornSlot) => ItemId | null): Worn => ({
     path: make("path"),
 });
 
-const ALWAYS: Partial<Record<WornSlot, ItemId>> = { band: "band-green", keys: "keys-slate" };
+const FIRST: Partial<Record<WornSlot, ItemId>> = { band: "band-green", keys: "keys-slate" };
 
-/** Nothing, but for the headband and the color of the keys: there is always one of these. */
-export const FIRST_WORN: Worn = bySlot((slot) => ALWAYS[slot] ?? null);
+/** Until something else is picked. */
+export const FIRST_WORN: Worn = bySlot((slot) => FIRST[slot] ?? null);
+
+/** Keys always have a color. Everything else can be taken off. */
+export const comesOff = (slot: WornSlot): boolean => slot !== "keys";
 
 const BY_ID: ReadonlyMap<string, Item> = new Map(ITEMS.map((item) => [item.id, item]));
 
@@ -186,7 +212,8 @@ export const wornIn = (text: string): string | null =>
 
 /** The headband that day `days` of a streak brings, or null. */
 export const headbandFor = (days: number): ItemId | null =>
-    ITEMS.find((item: Item) => item.from?.kind === "streak" && item.from.days === days)?.id ?? null;
+    ITEMS.find(({ slot, from }: Item) => slot === "band" && from?.kind === "streak" && from.days === days)
+        ?.id ?? null;
 
 /** How far the player got, for what asks for a feat. */
 export interface Achieved {
@@ -278,9 +305,13 @@ export function buyOf(id: ItemId): Entry {
     return { id: `buy:${id}`, kind: "buy", coins: -price, items: [wearItem(id)] };
 }
 
-/** `worn` without what isn't the player's, or belongs somewhere else. */
+/** `worn` with the first thing in place of what isn't the player's, or belongs somewhere else. */
 export function wearable(worn: Worn, owned: ReadonlySet<ItemId>): Worn {
     const at = (slot: WornSlot): ItemId | null => {
+        if (worn[slot] === null && comesOff(slot)) {
+            return null;
+        }
+
         const item = findItem(worn[slot]);
 
         return item?.slot === slot && owned.has(item.id) ? item.id : FIRST_WORN[slot];

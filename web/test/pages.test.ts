@@ -1,4 +1,4 @@
-import { levelAt, type Mode, overview, type Run, startSession } from "@spidrun/core";
+import { type ItemId, levelAt, type Mode, overview, type Run, startSession } from "@spidrun/core";
 import { describe, expect, test } from "vitest";
 
 import type { Outcome } from "../src/account/account";
@@ -125,6 +125,17 @@ describe("the pages of a result", () => {
         expect(kinds(change, TALLY)).toEqual(["tally", "reached", "level"]);
         expect(kinds(change, { kind: "back" })).toEqual(["reached", "level"]);
         expect(reached?.kind === "reached" && reached.steps.length).toBeGreaterThan(1);
+    });
+
+    test("what is only ever earned gets a page, but not a headband of the streak or something bought", () => {
+        const { before, after, ...rest } = outcome({ lit: true });
+        const now = new Set<ItemId>([...before.owned, "book", "band-pink", "cap"]);
+
+        expect(pagesOf({ ...rest, before, after: { ...after, owned: now } }, TALLY, null)).toEqual([
+            TALLY,
+            { kind: "earned", items: ["book"] },
+            { kind: "streak" },
+        ]);
     });
 
     test("what is asked comes last", () => {

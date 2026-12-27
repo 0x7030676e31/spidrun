@@ -101,6 +101,14 @@ function stripesOf(colors: readonly string[]): string {
         .join("");
 }
 
+const bandArt = (band: Band): string =>
+    [
+        area(BAND_EDGE, band.shade),
+        band.stripes ? stripesOf(band.stripes) : area(HEADBAND, band.face),
+        line(PI, 1.7, band.pi),
+        `<ellipse cx="99.6" cy="51.6" rx="3.6" ry="4.6" fill="${band.shade}"/>`,
+    ].join("");
+
 /** What Rho has on, as drawings that fit him standing. */
 export interface Costume {
     head?: string;
@@ -110,8 +118,8 @@ export interface Costume {
     back?: string;
     /** In the paw at the left of the picture, drawn for `HOLDING`. */
     paw?: string;
-    /** Its color, also when a mood has one of its own. */
-    band?: Band;
+    /** Its color, also when a mood has one of its own, or null for none. */
+    band?: Band | null;
 }
 
 interface Mood {
@@ -203,17 +211,14 @@ export function rhoArt(mood: RhoMood, costume: Costume = {}): string {
         running ? `<g transform="translate(${held ? 1 : -4} 0) rotate(7 60 68)">` : "<g>",
         back,
         ear(27) + ear(93),
-        area(KNOT[0], band.shade),
-        area(KNOT[1], band.face),
+        band ? area(KNOT[0], band.shade) + area(KNOT[1], band.face) : "",
         running ? RUNNING_FEET : FEET,
         behind,
         area(BODY, SHADE, 'transform="translate(0 3)"') + area(BODY, FUR),
         area(BELLY, CREAM),
         `<g opacity="0.55" fill="${BLUSH}"><ellipse cx="38.5" cy="74.5" rx="4.4" ry="2.5"/><ellipse cx="81.5" cy="74.5" rx="4.4" ry="2.5"/></g>`,
         area(NOSE, INK),
-        area(BAND_EDGE, band.shade) + (band.stripes ? stripesOf(band.stripes) : area(HEADBAND, band.face)),
-        line(PI, 1.7, band.pi),
-        `<ellipse cx="99.6" cy="51.6" rx="3.6" ry="4.6" fill="${band.shade}"/>`,
+        band ? bandArt(band) : "",
         face + glasses + neck + head + front,
         "</g>",
     ].join("");

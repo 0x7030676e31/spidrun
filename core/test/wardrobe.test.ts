@@ -30,7 +30,7 @@ describe("what there is to wear", () => {
         }
     });
 
-    test("whatever asks for a feat too has a price, and all of the shop comes to 79,675", () => {
+    test("whatever asks for a feat too has a price, and all of the shop comes to 92,625", () => {
         const all: readonly Item[] = ITEMS;
 
         expect(all.filter(({ needs }) => needs).map(({ id }) => id)).toEqual([
@@ -40,10 +40,10 @@ describe("what there is to wear", () => {
             "path-space",
         ]);
         expect(all.every(({ needs, price }) => !needs || price !== undefined)).toBe(true);
-        expect(all.reduce((sum, { price = 0 }) => sum + price, 0)).toBe(79_675);
+        expect(all.reduce((sum, { price = 0 }) => sum + price, 0)).toBe(92_625);
     });
 
-    test("a headband and a keypad are always on, and both are there from the start", () => {
+    test("a headband and a keypad are there from the start", () => {
         expect([...ownedOf(EMPTY, NOTHING)]).toEqual(["band-green", "keys-slate"]);
         expect(WORN_SLOTS.filter((slot) => FIRST_WORN[slot] !== null)).toEqual(["band", "keys"]);
     });
@@ -127,4 +127,11 @@ test("only the player's own things are worn, each in its place", () => {
 
     expect(wearable(worn, new Set(["glasses", "band-green"]))).toEqual({ ...FIRST_WORN, eyes: "glasses" });
     expect(itemOf("glasses").slot).toBe("eyes");
+});
+
+test("the headband can be off, but the keys keep a color", () => {
+    const owned = ownedOf(EMPTY, NOTHING);
+
+    expect(wearable({ ...FIRST_WORN, band: null, keys: null }, owned)).toEqual({ ...FIRST_WORN, band: null });
+    expect(wearable({ ...FIRST_WORN, band: "band-pink" }, owned)).toEqual(FIRST_WORN);
 });

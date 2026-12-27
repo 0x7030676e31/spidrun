@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="1720" viewBox="0 0 860 1720">
+<title>Snow path</title>
+<defs>
+<g id="fir">
+ <rect x="-6" y="-70" width="14" height="70" rx="4" fill="#8f7f7c"/>
+ <path fill="#659dab" d="M0-230L39-154L27-154L54-99L40-99L73-31Q0-8-73-31L-40-99H-54L-27-154H-39Z"/>
+ <path fill="#b7d0df" d="M-38-94Q-17-82 0-91Q22-79 39-94L62-38Q30-27 0-35Q-31-27-62-38Z"/>
+ <path fill="#dcebf4" d="M-25-150Q-9-138 0-144Q12-136 25-150L44-106Q19-95 0-103Q-19-95-44-106Z"/>
+ <path fill="#ffffff" d="M0-230L30-169Q13-161 0-167Q-12-160-30-169Z"/>
+</g>
+<g id="stump">
+ <path fill="#a68b80" d="M-18-24H18L21-5Q21 0 14 0H-15Q-22 0-21-5Z"/>
+ <path fill="#8d746c" d="M8-24H18L21-5Q21 0 14 0H7Z"/>
+ <ellipse cy="-23" rx="24" ry="7" fill="#ffffff"/>
+</g>
+<g id="ice">
+ <ellipse cy="-2" rx="37" ry="15" fill="#9cc6dc"/>
+ <ellipse cx="-3" cy="-5" rx="28" ry="8" fill="#bfe0ee"/>
+</g>
+<g id="snowman">
+ <ellipse cy="-30" rx="28" ry="30" fill="#eef6fb"/>
+ <circle cy="-67" r="22" fill="#ffffff"/>
+ <g fill="#9a8278"><path id="arm" d="M-16-29L-42-47Q-46-50-43-53Q-41-55-38-53L-12-35Q-8-32-11-29Q-13-27-16-29Z"/><use href="#arm" transform="scale(-1 1)"/></g>
+ <path fill="#e8667a" d="M-21-54H20Q24-54 24-49Q24-44 19-44H11L14-27L3-24L1-44H-21Q-26-44-26-49Q-26-54-21-54Z"/>
+ <circle cx="-7" cy="-71" r="3" fill="#3c5264"/>
+ <circle cx="7" cy="-71" r="3" fill="#3c5264"/>
+ <path fill="#f59b4c" d="M-1-64L-18-60L-1-57Z"/>
+</g>
+</defs>
+<g transform="translate(0 338)"><g transform="scale(1)"><ellipse cx="25" cy="0" rx="84" ry="15" fill="#2a4d6b" opacity=".16"/><use href="#fir" transform="translate(5 0) scale(1.03)"/><use href="#fir" transform="translate(99 0) scale(0.64)"/><use href="#stump" transform="translate(48 0) scale(0.8)"/><use href="#ice" transform="translate(151 19) scale(1)"/></g></g>
+<g transform="translate(860 744)"><g transform="scale(1)"><ellipse cx="-58" cy="0" rx="125" ry="15" fill="#2a4d6b" opacity=".16"/><use href="#fir" transform="translate(0 0) scale(1.04)"/><use href="#fir" transform="translate(-93 0) scale(0.65)"/><use href="#stump" transform="translate(-45 0) scale(0.8)"/><use href="#snowman" transform="translate(-143 0) scale(1)"/></g></g>
+<g transform="translate(0 1240)"><g transform="scale(0.9)"><ellipse cx="25" cy="0" rx="84" ry="15" fill="#2a4d6b" opacity=".16"/><use href="#fir" transform="translate(5 0) scale(1.03)"/><use href="#fir" transform="translate(99 0) scale(0.64)"/><use href="#stump" transform="translate(48 0) scale(0.8)"/><use href="#ice" transform="translate(151 19) scale(1)"/></g></g>
+<g transform="translate(860 1620)"><g transform="scale(0.86)"><ellipse cx="-25" cy="0" rx="84" ry="15" fill="#2a4d6b" opacity=".16"/><use href="#fir" transform="translate(0 0) scale(1.04)"/><use href="#fir" transform="translate(-93 0) scale(0.65)"/><use href="#stump" transform="translate(-45 0) scale(0.8)"/><use href="#ice" transform="translate(-145 19) scale(0.9)"/></g></g>
+</svg>

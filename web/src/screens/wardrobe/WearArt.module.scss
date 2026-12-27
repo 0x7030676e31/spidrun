@@ -1,30 +1,32 @@
 @use "../../styles/mixins" as *;
 
 .keys {
+    // Three keys and two gaps are as wide as it is.
+    --u: calc(29.3cqw / 72);
+    --deep: calc(4cqw * var(--deep-by, 1));
+
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     // Room for the edge below each key, however deep its shape makes it.
     row-gap: calc(2% + 5% * var(--deep-by, 1));
     column-gap: 6%;
     width: 100%;
-    aspect-ratio: var(--keys-shape, 1.34);
+    aspect-ratio: var(--keys-shape, 1.65);
     container-type: size;
-
-    @include key-shapes;
 
     i {
         @include digits;
+        @include key;
 
         display: grid;
         place-items: center;
-        border-radius: var(--round, 8cqw);
-        background: var(--gleam, none) var(--key);
-        box-shadow: 0 calc(4cqw * var(--deep-by, 1)) 0 var(--key-edge);
         color: var(--key-ink, var(--text));
         font-size: 16cqw;
         font-style: normal;
         line-height: 1;
     }
+
+    @include key-shapes;
 }
 
 .digits svg {
@@ -55,35 +57,30 @@
 }
 
 .scenery {
-    display: block;
-    width: 100%;
+    @include scenery;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    width: min(300px, 100%);
     height: 100%;
     border-radius: 14px;
     background-image: var(--scenery);
-    background-position: 0 14%;
-    background-size: 190% auto;
+    background-position: 0 12%;
+    background-size: 100% auto;
 
-    &[data-large] {
-        background-position: 0 12%;
-        background-size: 100% auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 22px;
-        width: min(300px, 100%);
+    > :first-child {
+        translate: 0 -12px;
+    }
+
+    > :last-child {
+        translate: 0 12px;
+    }
+
+    &:not([style*="--night"]) {
         background-color: var(--bg);
-
-        > :first-child {
-            translate: 0 -12px;
-        }
-
-        > :last-child {
-            translate: 0 12px;
-        }
-
-        &:not([style*="--scenery"]) {
-            box-shadow: inset 0 0 0 2px var(--line);
-        }
+        box-shadow: inset 0 0 0 2px var(--line);
     }
 }
 
@@ -159,8 +156,22 @@
     }
 }
 
+// Both edges of the picture behind the path, moved together, with three stones between them.
 .view {
+    @include scenery;
+
     display: block;
     width: 100%;
     border-radius: 8px;
+    background-image: var(--scenery), var(--scenery);
+    background-position:
+        0 var(--view-left),
+        100% var(--view-right);
+    background-size: 200% auto;
+    aspect-ratio: 1.5;
+
+    svg {
+        display: block;
+        width: 100%;
+    }
 }

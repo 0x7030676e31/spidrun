@@ -107,7 +107,18 @@ const heart = (x: number): string =>
     '<path d="M0 10C-22-3-9-17 0-7C9-17 22-3 0 10Z" stroke="#b33260" stroke-width="4" transform="translate(0 1.5)"/>' +
     '<path d="M0 10C-22-3-9-17 0-7C9-17 22-3 0 10Z" stroke="#ff70a0" stroke-width="3.5"/></g>';
 
-export const EYEWEAR: Record<"stars" | "monocle" | "patch" | "hearts" | "goggles", Costume> = {
+const cardLens = (x: number, color: string): string =>
+    raised(`M${x} 51H${x + 24}V73H${x}ZM${x + 3} 54V70H${x + 21}V54Z`, WHITE, "#b8c8d0", 1.5) +
+    area(`M${x + 3} 54H${x + 21}V70H${x + 3}Z`, color, 'fill-opacity="0.45"');
+
+const pixelLens = (x: number): string =>
+    raised(`M${x} 53H${x + 28}V66H${x + 24}V70H${x + 4}V66H${x}Z`, "#171f24", "#0c1218", 1) +
+    area(`M${x + 4} 56H${x + 8}V60H${x + 4}ZM${x + 8} 60H${x + 12}V64H${x + 8}Z`, WHITE);
+
+export const EYEWEAR: Record<
+    "stars" | "monocle" | "patch" | "hearts" | "goggles" | "threed" | "snorkel" | "pixel",
+    Costume
+> = {
     stars: {
         eyes:
             strap(35, 59, 55, 3, GOLD_EDGE) +
@@ -144,6 +155,41 @@ export const EYEWEAR: Record<"stars" | "monocle" | "patch" | "hearts" | "goggles
             '<g fill="#d3f6ff" fill-opacity="0.16" stroke="#cce8ed" stroke-width="2.5"><rect x="34" y="50" width="23" height="21" rx="7"/><rect x="63" y="50" width="23" height="21" rx="7"/></g>' +
             line("M58 59Q60 56 62 59", 3, "#855333"),
     },
+    threed: {
+        eyes:
+            strap(34, 57, 55, 4, WHITE) +
+            strap(86, 57, 55, 4, WHITE) +
+            raised("M55 55H65V60H55Z", WHITE, "#b8c8d0", 1) +
+            cardLens(32, "#ef4952") +
+            cardLens(64, "#30c8ed"),
+    },
+    pixel: {
+        eyes:
+            strap(33, 56, 55, 4, "#171f24") +
+            strap(87, 56, 55, 4, "#171f24") +
+            area("M57 56H63V61H57Z", "#171f24") +
+            pixelLens(31) +
+            pixelLens(61),
+    },
+    snorkel: {
+        eyes:
+            strap(32, 60, 59, 6, "#2186b4") +
+            strap(88, 60, 59, 6, "#2186b4") +
+            line("M101 59H108Q114 59 114 53V17", 7, "#2186b4") +
+            line("M101 58H108Q113 58 113 52V17", 4.5, "#49c0f8") +
+            raised("M109 10H117V22H109Z", "#ff8593", "#b33246", 1) +
+            raised(
+                "M39 49H81Q91 49 91 59V65Q91 75 81 75H68L60 70L52 75H39Q29 75 29 65V59Q29 49 39 49ZM39 53Q33 53 33 59V65Q33 71 39 71H51L60 66L69 71H81Q87 71 87 65V59Q87 53 81 53Z",
+                "#49c0f8",
+                "#2186b4",
+                1.5,
+            ) +
+            area(
+                "M39 53H81Q87 53 87 59V65Q87 71 81 71H69L60 66L51 71H39Q33 71 33 65V59Q33 53 39 53Z",
+                "#c8f1ff",
+                'fill-opacity="0.22"',
+            ),
+    },
 };
 
 const flower = (x: number, y: number, color: string): string =>
@@ -154,7 +200,20 @@ const flower = (x: number, y: number, color: string): string =>
         1,
     )}${dot(1, 1, 3, GOLD)}</g>`;
 
-export const NECKWEAR: Record<"scarf" | "cape" | "tie" | "bandana" | "lei", Costume> = {
+const feathers =
+    raised(
+        "M28 66C18 62 8 52 3 46C-2 44-5 47-3 54L1 64C-7 58-9 64-5 71L2 81C-5 77-7 83-1 89C7 96 20 92 31 84Z",
+        "#f4f8fa",
+        "#b8c8d0",
+        2,
+    ) + line("M1 64L15 77M2 81L15 87", 2.8, "#c7d4da");
+// A little narrower than the square he is drawn in, which is all that a widget shows.
+const wing = `<g transform="translate(6.8 16.5) scale(0.78)">${feathers}</g>`;
+
+export const NECKWEAR: Record<
+    "scarf" | "cape" | "tie" | "bandana" | "lei" | "bell" | "ribbon" | "wings",
+    Costume
+> = {
     scarf: {
         neck:
             raised("M67 92L79 90L82.5 104Q77 107 70.5 105Z", "#ef5960", "#b33246", 1.6) +
@@ -198,6 +257,30 @@ export const NECKWEAR: Record<"scarf" | "cape" | "tie" | "bandana" | "lei", Cost
         ]
             .map(([x = 0, y = 0], i) => flower(x, y, i % 2 ? WHITE : "#ff8593"))
             .join(""),
+    },
+    bell: {
+        neck:
+            around(80, 89, 7, "#b33246") +
+            around(80, 89, 5, "#ef4952") +
+            line("M60 92V96", 4, GOLD_EDGE) +
+            dot(60, 100, 8, GOLD_EDGE) +
+            dot(60, 98.5, 8, GOLD) +
+            dot(60, 98.5, 2, "#8a5600") +
+            line("M60 100V104", 2, "#8a5600") +
+            line("M55.5 95.5L57 94.5", 2, WHITE),
+    },
+    ribbon: {
+        neck:
+            strap(60, 96, 80, 7, "#2677ae", false) +
+            strap(60, 96, 80, 7, "#2677ae", true) +
+            strap(60, 95, 80, 3, WHITE, false) +
+            strap(60, 95, 80, 3, WHITE, true) +
+            dot(60, 100.5, 9.5, GOLD_EDGE) +
+            dot(60, 99, 9.5, GOLD) +
+            line("M55 96H65M57.5 96L57 102M62 96V100.5Q62 102 64 101", 2, "#9b650f"),
+    },
+    wings: {
+        back: `${wing}<g transform="translate(120 0) scale(-1 1)">${wing}</g>`,
     },
 };
 
@@ -295,6 +378,54 @@ export const IN_PAW: Record<ItemFor<"paw">, Costume> = {
                 `<g transform="translate(21 44.5) scale(0.98)">${raised(STAR, GOLD, GOLD_EDGE)}${line("M-3.4-2.6Q-2.4-5-.6-6.6", 1.8, WHITE)}</g>` +
                 dot(33.4, 53, 1.3, "#c4adff") +
                 dot(9.4, 57.4, 1.6, "#c4adff"),
+        ),
+    },
+    book: {
+        paw: leaning(
+            -9,
+            raised("M5 64H28Q31 64 31 67V96H7Q3 96 3 92V68Q3 64 5 64Z", "#49b6ef", "#2677ae", 2) +
+                area("M7 90H29V95H7Q4 92.5 7 90Z", WHITE) +
+                line("M8 92.5H27", 1.6, "#d8c49b") +
+                raised("M7 62H29V89H7Q3 89 3 93V66Q3 62 7 62Z", "#49b6ef", "#2677ae", 1) +
+                line("M8 64V87", 2.2, "#2677ae") +
+                line("M12 72H24M15 72L14 81M21 72V79Q21 82 24 80.5", 2.6, GOLD),
+        ),
+    },
+    lollipop: {
+        paw: leaning(
+            -10,
+            line("M21 56V97", 3.4, WHITE) +
+                dot(21, 47.4, 13.4, "#c23d72") +
+                dot(21, 46, 13.4, "#ff70a0") +
+                line(
+                    "M21 46Q24 43 21.5 40.6Q17 39 14.8 44Q13.6 50.6 19.6 53.4Q27.4 55 29.6 47.6Q30.4 41 26.4 37.4",
+                    3,
+                    WHITE,
+                ),
+        ),
+    },
+    // Around the paw that holds it, so his ear stays free.
+    icecream: {
+        paw: leaning(
+            -16,
+            `<g transform="translate(21 90) scale(0.74) translate(-21 -90)">${
+                raised("M10 65H32L23 94Q21 98 19 94Z", "#e8aa51", "#b77535", 1.5) +
+                line("M14 71L26 80M17 81L23 86M28 71L16 80M25 81L19 87", 1.8, "#b77535") +
+                raised(
+                    "M8 62C3 48 15 43 21 49C29 42 39 51 34 62Q38 70 29 70Q23 73 19 69Q10 73 8 66Z",
+                    "#ff9eae",
+                    "#c76579",
+                ) +
+                raised(
+                    "M10 49C6 36 16 31 23 35C34 33 39 46 31 51Q26 55 21 51Q14 55 10 49Z",
+                    WHITE,
+                    "#d8c49b",
+                    1.5,
+                ) +
+                line("M23 33Q21 28 26 26", 2, "#568638") +
+                dot(22, 34, 4, "#b33246") +
+                dot(22, 33, 4, "#ef4952")
+            }</g>`,
         ),
     },
 };

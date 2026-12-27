@@ -65,23 +65,21 @@
 // In the units of the keypad, 236 across, so the way drawn over it fits at any size.
 .keys {
     --u: calc(min(196px, 24dvh) / 236);
+    --deep: calc(5 * var(--deep-by, 1) * var(--u));
 
     position: relative;
     display: grid;
     grid-template-columns: repeat(3, calc(72 * var(--u)));
     gap: calc(14 * var(--u)) calc(10 * var(--u));
 
-    @include key-shapes;
-
     @media (max-height: 640px) and (orientation: portrait) {
         --u: calc(15dvh / 236);
     }
 
     > i {
+        @include key;
+
         height: calc(68 * var(--u));
-        border-radius: var(--round, calc(16 * var(--u)));
-        background: var(--gleam, none) var(--key);
-        box-shadow: 0 calc(5 * var(--deep-by, 1) * var(--u)) 0 var(--key-edge);
         transition:
             transform var(--t-press) var(--ease),
             box-shadow var(--t-press),
@@ -89,17 +87,20 @@
     }
 
     > [data-way] {
-        background-color: color-mix(in srgb, var(--guide) 32%, var(--key));
+        --face: color-mix(in srgb, var(--guide) 32%, var(--key));
     }
 
     > [data-whole][data-way] {
-        background-color: color-mix(in srgb, var(--guide) 15%, var(--key));
+        --face: color-mix(in srgb, var(--guide) 15%, var(--key));
     }
 
     > [data-held] {
-        box-shadow: none;
-        transform: translateY(calc(5 * var(--u))) scale(0.97);
+        @include key-down;
+
+        transform: translateY(var(--deep)) scale(0.97);
     }
+
+    @include key-shapes;
 
     // The zero under them is left out.
     > div {

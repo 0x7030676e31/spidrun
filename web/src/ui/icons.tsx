@@ -30,6 +30,13 @@ export const TickIcon = () => (
     </Stroke>
 );
 
+/** As heavy as the digits it stands beside on the keypad. */
+export const KeyTickIcon = () => (
+    <Stroke width={2.9}>
+        <path d="M5.1 12.2 9.2 16.5Q9.8 17.1 10.4 16.4L19.1 6.8" />
+    </Stroke>
+);
+
 /** A cloud that can't be reached. */
 export const WaitIcon = () => (
     <Stroke width={2.5}>
@@ -184,8 +191,8 @@ export const GroupsIcon = () => (
 );
 
 export const DeleteIcon = () => (
-    <Stroke width={2.6}>
-        <path d="M9.5 5H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9.5L3 12zM12.5 9.5l5 5M17.5 9.5l-5 5" />
+    <Stroke width={2.35}>
+        <path d="M8.65 5.2H18.15Q20.35 5.2 20.35 7.4V16.6Q20.35 18.8 18.15 18.8H8.65Q7.95 18.8 7.45 18.2L2.55 12.8Q1.85 12 2.55 11.2L7.45 5.8Q7.95 5.2 8.65 5.2ZM10.65 9.4l5.2 5.2M15.85 9.4l-5.2 5.2" />
     </Stroke>
 );
 
