@@ -87,11 +87,9 @@ describe("choices on several devices", () => {
         });
 
         expect(
-            unpackPrefs('{"worn":{"head":"glasses","eyes":"telescope","neck":"bow","band":null}}').worn,
-        ).toEqual({
-            ...FIRST_WORN,
-            neck: "bow",
-        });
+            unpackPrefs('{"worn":{"head":"glasses","eyes":"telescope","neck":"bow","band":"cap"}}').worn,
+        ).toEqual({ ...FIRST_WORN, neck: "bow" });
+        expect(unpackPrefs('{"worn":{"band":null,"keys":null}}').worn).toEqual({ ...FIRST_WORN, band: null });
 
         for (const broken of [
             "",

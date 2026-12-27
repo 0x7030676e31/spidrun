@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 
 import {
-    changePlan,
     chunkSpan,
     createPiDigits,
     DEFAULT_PLAN,
@@ -71,24 +70,12 @@ describe("groups", () => {
         expect(readPlan(change(planText(DEFAULT_PLAN, 1, pi)), 1, pi)).toMatchObject(expected);
     });
 
-    test("a new chunk takes the groups of the one before", () => {
+    test("changed groups are for their own chunk, and every other one has groups of five", () => {
         const plan: Plan = [[50, 50]];
 
-        expect(planFor({}, 4)).toEqual(DEFAULT_PLAN);
-        expect(planFor({ 2: plan }, 4)).toEqual(plan);
         expect(planFor({ 2: plan }, 1)).toEqual(DEFAULT_PLAN);
-    });
-
-    test("changing a learned chunk doesn't change the ones after it", () => {
-        const plans = changePlan({}, 2, [[100]], 3);
-
-        expect(planFor(plans, 2)).toEqual([[100]]);
-        expect(planFor(plans, 3)).toEqual(DEFAULT_PLAN);
-        expect(planFor(plans, 9)).toEqual(DEFAULT_PLAN);
-    });
-
-    test("changing the chunk being learned does", () => {
-        expect(planFor(changePlan({}, 4, [[100]], 3), 5)).toEqual([[100]]);
+        expect(planFor({ 2: plan }, 2)).toEqual(plan);
+        expect(planFor({ 2: plan }, 3)).toEqual(DEFAULT_PLAN);
     });
 });
 

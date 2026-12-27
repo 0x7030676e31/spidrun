@@ -8,7 +8,7 @@ export const CHUNKS = 1000;
 /** How a chunk is cut up: its sections, each a list of group sizes. They add up to 100. */
 export type Plan = readonly (readonly number[])[];
 
-/** The chunks whose groups were changed. The others follow the nearest one before them. */
+/** The chunks whose groups were changed. All the others have `DEFAULT_PLAN`. */
 export type Plans = Readonly<Record<number, Plan>>;
 
 export const DEFAULT_PLAN: Plan = Array.from({ length: 4 }, () => [5, 5, 5, 5, 5]);
@@ -54,26 +54,7 @@ export function spanOf(groups: readonly Span[]): Span {
     return [first[0], last[1]];
 }
 
-export function planFor(plans: Plans, chunk: number): Plan {
-    for (let n = chunk; n > 0; n--) {
-        const plan = plans[n];
-
-        if (plan) {
-            return plan;
-        }
-    }
-
-    return DEFAULT_PLAN;
-}
-
-/** `learned` is how many chunks are learned. Changing one of those keeps the groups of the chunk after it as they are. */
-export function changePlan(plans: Plans, chunk: number, plan: Plan, learned: number): Plans {
-    const next = chunk + 1;
-
-    return chunk <= learned
-        ? { ...plans, [chunk]: plan, [next]: planFor(plans, next) }
-        : { ...plans, [chunk]: plan };
-}
+export const planFor = (plans: Plans, chunk: number): Plan => plans[chunk] ?? DEFAULT_PLAN;
 
 /** The chunk's digits with a space between groups and a line for each section. */
 export function planText(plan: Plan, chunk: number, pi: PiDigits): string {
