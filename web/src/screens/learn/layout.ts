@@ -47,6 +47,9 @@ export const besideX = (stop: Stop): number => beside(stopX(stop));
 
 export const beside = (x: number): number => (x === 0 ? -116 : x < 0 ? 102 : -102);
 
+/** Where the flag of the player's goal stands next to its stop: on the other side than Rho would. */
+export const flagX = (stop: Stop): number => stopX(stop) - 84 * Math.sign(besideX(stop) - stopX(stop));
+
 export function standing(next: NextUp): Stop {
     return next.kind === "checkpoint" ? { checkpoint: next.index } : { chunk: next.chunk };
 }

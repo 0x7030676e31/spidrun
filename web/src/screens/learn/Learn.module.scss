@@ -121,16 +121,33 @@
     }
 }
 
-.flag {
+// Next to its stop and as high as it, on the side where Rho never stands.
+.goal {
     position: absolute;
-    top: -27px;
-    right: -9px;
-    width: 32px;
+    left: clamp(28px, calc(50% + var(--x)), calc(100% - 28px));
+    display: grid;
+    justify-items: center;
+    margin-top: 2px;
+    line-height: 1.2;
+    white-space: nowrap;
     pointer-events: none;
-    transition: transform var(--t-press) var(--ease);
+    translate: -50%;
 
-    [data-pressed] > & {
-        transform: translateY(6px);
+    svg {
+        width: 30px;
+    }
+
+    b {
+        margin-top: 2px;
+        font-size: 0.9375rem;
+        font-weight: 900;
+    }
+
+    small {
+        color: var(--dim);
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
     }
 }
 

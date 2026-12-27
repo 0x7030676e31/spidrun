@@ -31,6 +31,7 @@ import { JumpSheet } from "./JumpSheet";
 import styles from "./Learn.module.scss";
 import {
     besideX,
+    flagX,
     hasMore,
     type Pressed,
     pathHeight,
@@ -275,7 +276,7 @@ export function Learn(props: LearnProps) {
                                 parts={parts()}
                                 isReady={next().kind === "pass"}
                                 open={open()}
-                                goalIn={props.goal === null ? null : chunkOf(props.goal)}
+                                goal={props.goal}
                                 onLight={light}
                                 onOpen={press}
                             />
@@ -387,8 +388,8 @@ interface UnitProps {
     /** Only the perfect pass of the current chunk is left. */
     isReady: boolean;
     open: Pressed | null;
-    /** The chunk with the player's goal in it, where a flag stands. */
-    goalIn: number | null;
+    /** The digit the player wants to reach. A flag stands next to its chunk. */
+    goal: number | null;
     onLight: (el: HTMLElement, stop: Stop) => void;
     onOpen: (stop: Stop) => void;
 }
@@ -399,6 +400,8 @@ function Unit(props: UnitProps) {
         (_, i): Stop => ({ chunk: props.unit * CHECKPOINT_EVERY + i + 1 }),
     );
     const stops: Stop[] = [...chunks, { checkpoint: props.unit }];
+    const holdsGoal = (stop: Stop) =>
+        props.goal !== null && "chunk" in stop && stop.chunk === chunkOf(props.goal);
     const said = { done: "learned", now: "current", locked: "locked" };
 
     return (
@@ -408,11 +411,23 @@ function Unit(props: UnitProps) {
                     {digitsOf(spanOfUnit(props.unit))}
                 </p>
             </Show>
+            <Show when={props.goal !== null && stops.find(holdsGoal)}>
+                {(stop) => (
+                    <p
+                        class={styles.goal}
+                        style={{ top: `${stopTop(stop())}px`, "--x": `${flagX(stop())}px` }}
+                        aria-hidden="true"
+                    >
+                        <Flag />
+                        <b>Goal</b>
+                        <small>{count(props.goal ?? 0)}</small>
+                    </p>
+                )}
+            </Show>
             <For each={stops}>
                 {(stop) => {
                     const state = createMemo(() => stateOf(stop, props.learning, props.at));
                     const medal = () => ("chunk" in stop ? props.medals[stop.chunk - 1]?.medal : undefined);
-                    const hasGoal = () => "chunk" in stop && stop.chunk === props.goalIn;
                     const waits = () => state() === "now" && props.isReady;
 
                     return (
@@ -421,7 +436,7 @@ function Unit(props: UnitProps) {
                             ref={(el) => onMount(() => props.onLight(el, stop))}
                             class={styles.stop}
                             style={{ top: `${stopTop(stop)}px`, "--x": `${stopX(stop)}px` }}
-                            aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}${waits() ? ", all 100 in one go" : ""}${medal() ? `, ${MEDAL_NAMES[medal() ?? "bronze"]} medal` : ""}${hasGoal() ? ", your goal" : ""}`}
+                            aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}${waits() ? ", all 100 in one go" : ""}${medal() ? `, ${MEDAL_NAMES[medal() ?? "bronze"]} medal` : ""}${holdsGoal(stop) ? ", your goal" : ""}`}
                             aria-expanded={props.open !== null && sameStop(props.open, stop)}
                             data-state={state()}
                             onClick={() => props.onOpen(stop)}
@@ -438,11 +453,6 @@ function Unit(props: UnitProps) {
                             ) : (
                                 <DiamondFace label={`${count(stop.checkpoint + 1)}K`} state={state()} />
                             )}
-                            <Show when={hasGoal()}>
-                                <span class={styles.flag}>
-                                    <Flag />
-                                </span>
-                            </Show>
                         </button>
                     );
                 }}
