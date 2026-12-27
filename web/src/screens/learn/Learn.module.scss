@@ -138,11 +138,6 @@
     margin-top: 12px;
     translate: -50%;
 
-    // Room for the ribbon of the goal.
-    &[data-goal] {
-        --number: -12px;
-    }
-
     // Its face goes down, not all of it.
     @include pressed {
         opacity: 1;

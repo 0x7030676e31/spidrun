@@ -31,6 +31,68 @@ const Shine = () => (
     </svg>
 );
 
+/** The player's own goal is in this chunk, and whether a run got there. */
+export type GoalHere = "ahead" | "reached";
+
+const POLE = "M4 4v20.500";
+const CLOTH = "M2.200 2.300H18.400q2.300 0 1 2l-2.700 4.300 2.700 4.400q1.300 2-1 2H2.200Z";
+
+/** A small flag in the color of the words next to it. */
+export const Pennant = () => (
+    <svg class={styles.pennant} viewBox="0 0 22 28" aria-hidden="true">
+        <Outline />
+    </svg>
+);
+
+/** The flag's shape, `wider` by that much all around. */
+const Outline = (props: { wider?: number }) => (
+    <>
+        <path d={POLE} stroke-width={4 + 2 * (props.wider ?? 0)} />
+        <path d={CLOTH} stroke-width={2 * (props.wider ?? 0)} />
+    </>
+);
+
+/** The place of the goal's flag, cut into the stone. The flag itself fills it once the goal is reached. */
+function FlagSlot(props: { filled: boolean }) {
+    const mask = createUniqueId();
+
+    return (
+        <svg class={styles.slot} viewBox="0 0 22 28" aria-hidden="true">
+            <mask id={mask} maskUnits="userSpaceOnUse" x="-5" y="-5" width="34" height="40">
+                <g fill="#fff" stroke="#fff">
+                    <Outline wider={1.1} />
+                </g>
+                <g fill="#000" stroke="#000" transform="translate(0 2.2)">
+                    <Outline wider={1.1} />
+                </g>
+            </mask>
+            <g class={styles.rim} transform="translate(0 1.4)">
+                <Outline wider={1.1} />
+            </g>
+            <g class={styles.floor}>
+                <Outline wider={1.1} />
+            </g>
+            <g class={styles.shade} mask={`url(#${mask})`}>
+                <Outline wider={1.4} />
+            </g>
+            <Show when={props.filled}>
+                <g data-flag>
+                    <g class={styles.gap}>
+                        <Outline wider={1.1} />
+                    </g>
+                    <g class={styles.side} transform="translate(0 0.9)">
+                        <Outline />
+                    </g>
+                    <g class={styles.front} transform="translate(0 -0.7)">
+                        <Outline />
+                    </g>
+                    <path class={styles.glint} d="M5.600 3.700H16.500" />
+                </g>
+            </Show>
+        </svg>
+    );
+}
+
 interface FaceProps {
     state: StopState;
     /** Around the chunk being learned. */
@@ -46,6 +108,7 @@ export function ChunkFace(
         medal?: MedalId;
         /** Every section is done, and it waits for its perfect pass. */
         waits?: boolean;
+        goal?: GoalHere;
     },
 ) {
     const size = () => (props.chunk > 999 ? "small" : props.chunk > 99 ? "middle" : undefined);
@@ -66,8 +129,13 @@ export function ChunkFace(
                 <Show when={props.state === "done"}>
                     <Shine />
                 </Show>
-                <b data-size={size()}>{props.chunk}</b>
+                <Show when={!props.goal}>
+                    <b data-size={size()}>{props.chunk}</b>
+                </Show>
             </span>
+            <Show when={props.goal}>
+                <FlagSlot filled={props.goal === "reached"} />
+            </Show>
             <Show when={props.waits}>
                 <Tag />
             </Show>

@@ -17,7 +17,7 @@ import { Button } from "../../ui/Button";
 import { Medal } from "../../ui/Medal";
 import styles from "./Bubble.module.scss";
 import { besideX, type Pressed, type Stop, type StopState, stopTop, stopX } from "./layout";
-import type { Part } from "./Node";
+import { type Part, Pennant } from "./Node";
 
 interface BubbleProps {
     about: Pressed;
@@ -28,6 +28,10 @@ interface BubbleProps {
     learning: Learning;
     medals: readonly ChunkMedal[];
     parts: readonly Part[];
+    /** The player's own goal in digits, if it is in this chunk. */
+    goal: number | null;
+    /** The longest ranked run. */
+    best: number;
     going: boolean;
     /** What the path scrolls in, to bring the whole bubble into view. */
     scroll: HTMLElement;
@@ -162,6 +166,14 @@ function AboutChunk(props: BubbleProps & { chunk: number }) {
     return (
         <>
             <h2>Chunk {count(chunk)}</h2>
+            <Show when={props.goal}>
+                {(goal) => (
+                    <p class={styles.goal} data-reached={props.best >= goal() || undefined}>
+                        <Pennant />
+                        {props.best >= goal() ? "Goal reached" : "Your goal"}: {count(goal())} digits
+                    </p>
+                )}
+            </Show>
             <Switch>
                 <Match when={props.state === "locked"}>
                     <p>

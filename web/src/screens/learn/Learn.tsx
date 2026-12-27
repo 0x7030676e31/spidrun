@@ -17,6 +17,7 @@ import { linger } from "../../lib/linger";
 import { MEDAL_NAMES } from "../../lib/medalLook";
 import { isCalm } from "../../lib/motion";
 import type { News } from "../../lib/news";
+import { rememberAs } from "../../lib/remember";
 import { play, smooth } from "../../lib/timeline";
 import { digitsOf } from "../../lib/words";
 import { ListIcon } from "../../ui/icons";
@@ -42,15 +43,17 @@ import {
     unitOf,
     unitTop,
 } from "./layout";
-import { appear, cheer, leap } from "./moves";
-import { ChunkFace, DiamondFace, type Part, partsOf } from "./Node";
-import { Ribbon } from "./Ribbon";
+import { appear, cheer, leap, plant } from "./moves";
+import { ChunkFace, DiamondFace, type GoalHere, type Part, partsOf } from "./Node";
 import { startSpecks } from "./specks";
 
 /** How far down the window the player's own stop is kept. */
 const EYE = 0.42;
 /** Units are drawn from this far above the window to this far below. */
 const NEAR = 500;
+
+/** How long the goal's stone is in view before its flag falls in, in ms. */
+const LOOKS = 900;
 
 interface LearnProps {
     learning: Learning;
@@ -94,6 +97,10 @@ export function Learn(props: LearnProps) {
     let rho!: HTMLButtonElement;
     const news = untrack(() => props.news);
     const born = performance.now();
+    /** The last goal whose flag was seen in its slot. */
+    const [planted, setPlanted] = rememberAs("planted", 0, (kept) =>
+        typeof kept === "number" ? kept : null,
+    );
     const next = createMemo(() => nextUp(props.learning, props.plans));
     const at = createMemo(() => standing(next()));
     const was = news && standing(nextUp(news.before, props.plans));
@@ -141,6 +148,38 @@ export function Learn(props: LearnProps) {
 
         return partsOf(props.plans, place.chunk, (groups) => sectionShare(groups, clean));
     });
+
+    const goalAt = (stop: Stop): GoalHere | undefined =>
+        props.goal === null || !("chunk" in stop) || stop.chunk !== chunkOf(props.goal)
+            ? undefined
+            : props.best >= props.goal && planted() === props.goal
+              ? "reached"
+              : "ahead";
+
+    /** The flag of a goal that was just reached falls into its slot, once the player sees it there. */
+    const plantIn = (el: HTMLElement, goal: number): void => {
+        let wait: ReturnType<typeof setTimeout> | undefined;
+        const seen = new IntersectionObserver(
+            ([entry]) => {
+                clearTimeout(wait);
+
+                if (entry?.isIntersecting) {
+                    wait = setTimeout(() => {
+                        seen.disconnect();
+                        setPlanted(goal);
+                        plant(el);
+                    }, LOOKS);
+                }
+            },
+            { root: scroll, threshold: 1 },
+        );
+
+        seen.observe(el);
+        onCleanup(() => {
+            clearTimeout(wait);
+            seen.disconnect();
+        });
+    };
 
     const eyeOn = (stop: Stop): number => Math.max(0, stopTop(stop) - scroll.clientHeight * EYE);
     const away = (): "up" | "down" | null => {
@@ -217,6 +256,12 @@ export function Learn(props: LearnProps) {
     });
 
     const light = (el: HTMLElement, stop: Stop): void => {
+        const { goal } = props;
+
+        if (goal !== null && goalAt(stop) === "ahead" && props.best >= goal) {
+            plantIn(el, goal);
+        }
+
         const time = "chunk" in stop ? lights.get(stop.chunk) : undefined;
 
         if (time !== undefined) {
@@ -277,8 +322,7 @@ export function Learn(props: LearnProps) {
                                 parts={parts()}
                                 isReady={next().kind === "pass"}
                                 open={open()}
-                                goal={props.goal}
-                                best={props.best}
+                                goalAt={goalAt}
                                 onLight={light}
                                 onOpen={press}
                             />
@@ -316,6 +360,8 @@ export function Learn(props: LearnProps) {
                                 learning={props.learning}
                                 medals={props.medals}
                                 parts={parts()}
+                                goal={what !== "rho" && goalAt(what) ? props.goal : null}
+                                best={props.best}
                                 going={bubble.going()}
                                 scroll={scroll}
                                 onStart={start}
@@ -390,9 +436,7 @@ interface UnitProps {
     /** Only the perfect pass of the current chunk is left. */
     isReady: boolean;
     open: Pressed | null;
-    /** The digit the player wants to reach. Its chunk has a ribbon with the number. */
-    goal: number | null;
-    best: number;
+    goalAt: (stop: Stop) => GoalHere | undefined;
     onLight: (el: HTMLElement, stop: Stop) => void;
     onOpen: (stop: Stop) => void;
 }
@@ -403,9 +447,8 @@ function Unit(props: UnitProps) {
         (_, i): Stop => ({ chunk: props.unit * CHECKPOINT_EVERY + i + 1 }),
     );
     const stops: Stop[] = [...chunks, { checkpoint: props.unit }];
-    const holdsGoal = (stop: Stop) =>
-        props.goal !== null && "chunk" in stop && stop.chunk === chunkOf(props.goal);
     const said = { done: "learned", now: "current", locked: "locked" };
+    const goalSaid = { none: "", ahead: ", your goal", reached: ", your goal, reached" };
 
     return (
         <section aria-label={digitsOf(spanOfUnit(props.unit))}>
@@ -426,10 +469,9 @@ function Unit(props: UnitProps) {
                             ref={(el) => onMount(() => props.onLight(el, stop))}
                             class={styles.stop}
                             style={{ top: `${stopTop(stop)}px`, "--x": `${stopX(stop)}px` }}
-                            aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}${waits() ? ", all 100 in one go" : ""}${medal() ? `, ${MEDAL_NAMES[medal() ?? "bronze"]} medal` : ""}${holdsGoal(stop) ? ", your goal" : ""}`}
+                            aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}${waits() ? ", all 100 in one go" : ""}${medal() ? `, ${MEDAL_NAMES[medal() ?? "bronze"]} medal` : ""}${goalSaid[props.goalAt(stop) ?? "none"]}`}
                             aria-expanded={props.open !== null && sameStop(props.open, stop)}
                             data-state={state()}
-                            data-goal={holdsGoal(stop) || undefined}
                             onClick={() => props.onOpen(stop)}
                         >
                             {"chunk" in stop ? (
@@ -439,14 +481,12 @@ function Unit(props: UnitProps) {
                                     medal={medal()}
                                     parts={state() === "now" ? props.parts : undefined}
                                     waits={waits()}
+                                    goal={props.goalAt(stop)}
                                     lively
                                 />
                             ) : (
                                 <DiamondFace label={`${count(stop.checkpoint + 1)}K`} state={state()} />
                             )}
-                            <Show when={holdsGoal(stop) && props.goal}>
-                                {(goal) => <Ribbon digits={goal()} reached={props.best >= goal()} />}
-                            </Show>
                         </button>
                     );
                 }}

@@ -75,6 +75,29 @@
     }
 }
 
+.goal {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    svg {
+        flex: none;
+    }
+
+    .bubble & {
+        color: var(--wrong-ink);
+        font-weight: 900;
+    }
+
+    .bubble &[data-reached] {
+        color: var(--link);
+    }
+
+    .bubble & + p {
+        margin-top: 2px;
+    }
+}
+
 .xp {
     margin-top: 12px;
 

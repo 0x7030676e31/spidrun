@@ -34,6 +34,40 @@ export function cheer(el: HTMLElement, delay: number): void {
     }
 }
 
+const FALL = 260;
+
+/** The goal's flag falls into its slot, and the stone gives way a little. `el` is the stop with both. */
+export function plant(el: HTMLElement): void {
+    if (isCalm()) {
+        return;
+    }
+
+    el.querySelector("[data-flag]")?.animate(
+        [
+            {
+                opacity: 0,
+                transform: "translateY(-46px) scale(1.7)",
+                easing: "cubic-bezier(0.5, 0, 0.9, 0.5)",
+            },
+            { opacity: 1, offset: 0.2 },
+            { transform: "none", offset: 0.5, easing: "ease-out" },
+            { transform: "scale(1.16, 0.88)", offset: 0.62, easing: "ease-in-out" },
+            { transform: "scale(0.97, 1.03)", offset: 0.82, easing: "ease-in-out" },
+            { opacity: 1, transform: "none" },
+        ],
+        { duration: 2 * FALL },
+    );
+    el.animate(
+        [
+            { transform: "none", easing: "ease-out" },
+            { transform: "translateY(5px) scale(1.05, 0.93)", offset: 0.25, easing: "ease-in-out" },
+            { transform: "translateY(-4px) scale(0.98, 1.03)", offset: 0.6, easing: "ease-in-out" },
+            { transform: "none" },
+        ],
+        { duration: 460, delay: FALL },
+    );
+}
+
 const READY = 220;
 const LAND = 320;
 

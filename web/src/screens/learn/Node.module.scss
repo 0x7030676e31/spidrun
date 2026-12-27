@@ -55,8 +55,71 @@
 
     > b {
         position: relative;
-        top: var(--number, -1px);
+        top: -1px;
     }
+}
+
+.pennant {
+    display: block;
+    width: 12px;
+    height: 15px;
+    fill: currentcolor;
+    stroke: currentcolor;
+    stroke-linecap: round;
+}
+
+// The goal has its flag in place of the number. It isn't in the disc, so the flag can come from above it.
+.slot {
+    position: absolute;
+    top: 12px;
+    left: 24.5px;
+    display: block;
+    width: 26px;
+    height: 33px;
+    overflow: visible;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+    transition:
+        transform var(--t-press) var(--ease),
+        filter var(--t-hover) var(--ease-hover);
+
+    [data-flag] {
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+}
+
+@mixin ink($color) {
+    fill: $color;
+    stroke: $color;
+}
+
+.rim {
+    @include ink(color-mix(in srgb, var(--face) 55%, #fff));
+}
+
+.floor {
+    @include ink(color-mix(in srgb, var(--face) 62%, #000));
+}
+
+.shade,
+.gap {
+    @include ink(color-mix(in srgb, var(--face) 38%, #000));
+}
+
+.side {
+    @include ink(#b92740);
+}
+
+.front {
+    @include ink(#ff5a70);
+}
+
+.glint {
+    fill: none;
+    stroke: #ff9aa7;
+    stroke-width: 1.5;
 }
 
 .shine {
@@ -205,6 +268,7 @@
 button {
     @include pressed {
         > .chunk .disc,
+        > .chunk .slot,
         > .check .face {
             filter: brightness(0.9);
             transform: translateY(7px);
@@ -217,7 +281,8 @@ button {
 }
 
 @media (hover: hover) {
-    button:hover > .chunk .disc {
+    button:hover > .chunk .disc,
+    button:hover > .chunk .slot {
         filter: brightness(1.06);
     }
 }

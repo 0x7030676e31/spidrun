@@ -32,6 +32,7 @@ const NEXT = "spidrun:dev:next";
 const INVITED = "spidrun:invited";
 const DARE = "spidrun:dare";
 const INTROS = "spidrun:intros";
+const PLANTED = "spidrun:planted";
 /** What was chosen for the last shared picture. */
 const PICTURE = "spidrun:share";
 const PIE = "spidrun:pie";
@@ -113,6 +114,7 @@ async function writeRecord(
     localStorage.removeItem(INVITED);
     localStorage.removeItem(DARE);
     localStorage.removeItem(INTROS);
+    localStorage.removeItem(PLANTED);
     localStorage.removeItem(UPDATE);
 
     const store = openStore(account.signedIn ? NAMES.account + UID : NAMES.guest);

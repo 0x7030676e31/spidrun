@@ -42,7 +42,9 @@ test("the portrait opens the profile, and the goal picked there is kept and show
     await page.getByText("188 to the next checkpoint").waitFor();
 
     await button(page, "Learn").click();
-    await page.getByRole("button", { name: "Chunk 8, locked, your goal" }).waitFor();
+    await page.getByRole("button", { name: "Chunk 8, locked, your goal" }).click();
+    await page.getByText("Your goal: 750 digits").waitFor();
+    await page.keyboard.press("Escape");
     await page.reload();
     await page.getByRole("button", { name: /^Profile/ }).click();
     expect(await page.locator('[data-stat="goal"]').textContent()).toBe("750");
