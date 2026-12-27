@@ -43,7 +43,7 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
     const at = (isAfter: boolean): Overview =>
         page.kind === "level"
             ? withXp(page.xp[isAfter ? 1 : 0])
-            : page.kind === "goal"
+            : page.kind === "goal" || page.kind === "earned"
               ? me
               : {
                     ...me,
@@ -60,7 +60,9 @@ export function PageScene(props: { page: NonNullable<Scene["page"]>; account: Ac
                     <div style={{ position: "fixed", inset: 0, "z-index": 50, background: "var(--bg)" }}>
                         <Result
                             outcome={{ session, run: null, before: at(false), after: at(true) }}
-                            pages={[page.kind === "goal" ? page : { kind: page.kind }]}
+                            pages={[
+                                page.kind === "goal" || page.kind === "earned" ? page : { kind: page.kind },
+                            ]}
                             actions={NEXT}
                             plans={account.plans()}
                             pi={props.pi}

@@ -64,6 +64,10 @@ test("everything a run came to has a page, once and in order", async () => {
     await page.getByText(/^\d+ to level 3$/).waitFor();
     await nextPage(page);
 
+    // Both are from the best run: one from digit 100, one from digit 314.
+    await page.getByRole("heading", { name: "2 things to wear!" }).waitFor();
+    await nextPage(page);
+
     // Typed without a slip, and still nothing on the path is learned by it.
     await page.getByRole("heading", { name: "1 day streak" }).waitFor();
     await pastResult(page, "Play again");

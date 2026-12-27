@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-dev/
+.vitest/
 .superpowers/
 *.log
 .firebase/

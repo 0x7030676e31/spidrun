@@ -74,6 +74,7 @@ export interface Scene {
     page?:
         | { kind: "goal"; at: number; from: number; to: number; run?: number }
         | { kind: "level"; xp: readonly [before: number, after: number] }
+        | { kind: "earned"; items: readonly ItemId[] }
         | { kind: "streak"; days: number; frozen?: number[] };
     /** A link that opens the app. */
     link?: string;
@@ -349,7 +350,7 @@ export const SCENES: Record<string, readonly Scene[]> = {
                         },
                     ];
                 case "path":
-                    return [{ name: `Path, ${id}`, player: "month", tab: "learn", ...worn }];
+                    return [{ name: `Path, ${id}`, player: "month", tab: "learn", goal: 1950, ...worn }];
                 case "share":
                     return [{ name: `Profile, ${id}`, player: "month", place: "profile", ...worn }];
                 default:
@@ -393,6 +394,8 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "Settings", player: "month", place: "settings" },
         { name: "Keyboard", player: "month", place: "keyboard" },
         { name: "Path with a goal", player: "month", tab: "learn", goal: 1950 },
+        { name: "Path, goal in this chunk", player: "month", tab: "learn", goal: 1780 },
+        { name: "Path, goal reached", player: "month", tab: "learn", goal: 1600 },
         { name: "Free, with a goal", player: "month", place: "free", goal: 2500 },
     ],
     Lessons: [
@@ -534,7 +537,23 @@ export const SCENES: Record<string, readonly Scene[]> = {
         ...[1, 2, 7, 30, 100, 365, 1000].map(
             (days): Scene => ({ name: `Day ${days}`, player: "month", page: { kind: "streak", days } }),
         ),
+        { name: "Something earned", player: "month", page: { kind: "earned", items: ["wings"] } },
+        { name: "Keys earned", player: "month", page: { kind: "earned", items: ["shape-honeycomb"] } },
+        {
+            name: "Three things earned",
+            player: "month",
+            page: { kind: "earned", items: ["book", "shape-bear", "digits-brush"] },
+        },
+        {
+            name: "Five things earned",
+            player: "month",
+            page: {
+                kind: "earned",
+                items: ["ribbon", "book", "shape-honeycomb", "digits-brush", "pixel"],
+            },
+        },
         { name: "Day 5, one frozen", player: "month", page: { kind: "streak", days: 5, frozen: [1] } },
+        { name: "Day 120, two frozen", player: "month", page: { kind: "streak", days: 120, frozen: [1, 2] } },
         { name: "Streak page", player: "month", place: "streak", ledger: () => RICH },
         { name: "Streak page, done today", player: "played", place: "streak" },
         { name: "Streak page, first week", player: "week", place: "streak" },
@@ -590,6 +609,21 @@ export const SCENES: Record<string, readonly Scene[]> = {
     "Runs from digit 1": [
         { name: "Show what you know", player: "new", activity: { mode: "place" }, typing: { to: 95 } },
         { name: "Ranked", player: "week", activity: { mode: "ranked" }, typing: { to: 20 } },
+        ...[25, 50, 100, 250, 500, 1000].map(
+            (inRow): Scene => ({
+                name: `Ranked, about to have ${inRow} in a row`,
+                player: "week",
+                activity: { mode: "ranked" },
+                typing: { to: inRow - 1 },
+            }),
+        ),
+        {
+            name: "Ranked, about to reach your goal",
+            player: "week",
+            goal: 150,
+            activity: { mode: "ranked" },
+            typing: { to: 140 },
+        },
         {
             name: "Ranked, about to pass your best",
             player: "week",
