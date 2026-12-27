@@ -11,6 +11,7 @@ import { onMount, Show } from "solid-js";
 import { count } from "../../lib/format";
 import { comeIn } from "../../lib/motion";
 import { boosterCount, chestCount } from "../../lib/rewardWords";
+import { hasSidebar } from "../../lib/screen";
 import type { SyncWords } from "../../lib/syncWords";
 import { outside } from "../../outside/plugin";
 import { type Person, PROVIDERS } from "../../sync/identity";
@@ -98,9 +99,11 @@ export function Profile(props: ProfileProps) {
                             }}
                         />
                     </Show>
-                    <button type="button" aria-label="Settings" onClick={() => props.onOpen("settings")}>
-                        <GearIcon />
-                    </button>
+                    <Show when={!hasSidebar()}>
+                        <button type="button" aria-label="Settings" onClick={() => props.onOpen("settings")}>
+                            <GearIcon />
+                        </button>
+                    </Show>
                 </div>
                 <button
                     type="button"

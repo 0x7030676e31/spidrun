@@ -47,6 +47,17 @@
             max-width: none;
         }
     }
+
+    // One group in the middle of a large window.
+    @include desk {
+        > header {
+            margin-bottom: auto;
+        }
+
+        > :last-child {
+            margin-bottom: auto;
+        }
+    }
 }
 
 .heat,
@@ -182,6 +193,11 @@
     min-height: 0;
     padding: 8px var(--s5);
     text-align: center;
+
+    @include desk {
+        flex: 0 1 auto;
+        padding-block: 40px;
+    }
 }
 
 .who {

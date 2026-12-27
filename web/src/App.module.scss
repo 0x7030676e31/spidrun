@@ -1,0 +1,21 @@
+.app {
+    display: contents;
+}
+
+.stage {
+    display: contents;
+}
+
+// What fills the window otherwise fills what the sidebar leaves of it.
+.app[data-beside] {
+    position: fixed;
+    inset: 0;
+    display: flex;
+
+    > .stage {
+        display: block;
+        flex: 1;
+        min-width: 0;
+        contain: layout;
+    }
+}

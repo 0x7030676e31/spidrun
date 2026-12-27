@@ -115,6 +115,9 @@
     --gift: 64px;
 
     position: relative;
+    width: 100%;
+    max-width: var(--page-width);
+    margin-inline: auto;
     text-align: center;
 
     .page:not([data-said]) & {

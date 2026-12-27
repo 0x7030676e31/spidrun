@@ -96,3 +96,24 @@
         animation: none;
     }
 }
+
+@include wide {
+    .goal {
+        grid-template-columns: 104px minmax(0, 1fr);
+        gap: 20px;
+        min-height: 108px;
+        margin-block: 0;
+
+        h1 {
+            font-size: 1.875rem;
+        }
+
+        p {
+            font-size: 1rem;
+        }
+    }
+
+    .bar {
+        margin-block: 12px 9px;
+    }
+}

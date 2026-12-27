@@ -39,6 +39,19 @@
     > footer {
         padding: var(--s3) var(--s4) calc(8px + env(safe-area-inset-bottom));
     }
+
+    // The button comes after what there is to choose, not at the far end of the window.
+    @include desk {
+        padding-top: 20px;
+
+        > div {
+            flex: 0 1 auto;
+        }
+
+        > footer {
+            padding-top: 20px;
+        }
+    }
 }
 
 @keyframes enter {

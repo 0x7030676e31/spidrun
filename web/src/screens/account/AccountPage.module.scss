@@ -25,6 +25,10 @@
         line-height: 1.3;
         overflow-wrap: anywhere;
     }
+
+    @include desk {
+        padding-top: 20px;
+    }
 }
 
 .hello {

@@ -243,3 +243,69 @@
         border-top: 0;
     }
 }
+
+// The same on a wide window, with more next to each other.
+@include wide {
+    .wardrobe {
+        --side: 0px;
+
+        grid-template-areas: "stage kinds" "stage rack" "deal rack";
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-columns: 360px minmax(0, 1fr);
+        column-gap: 48px;
+        margin: 0 var(--right) 0 var(--left);
+    }
+
+    .stage {
+        --high: min(280px, 40dvh);
+
+        align-self: center;
+        margin: 0;
+    }
+
+    // All of them can be seen at once.
+    .kinds {
+        padding-block: 16px 14px;
+
+        > * {
+            flex-wrap: wrap;
+            gap: 2px;
+        }
+
+        button {
+            padding: 0 11px;
+        }
+    }
+
+    .rack {
+        grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+        gap: 14px;
+        padding-bottom: var(--s7);
+        scrollbar-width: none;
+    }
+
+    .tile {
+        min-height: 148px;
+
+        @include hover {
+            border-color: color-mix(in srgb, var(--dim) 45%, var(--line));
+        }
+
+        &[aria-checked="true"] {
+            border-color: var(--go);
+        }
+    }
+
+    .art {
+        width: 92px;
+        height: 92px;
+    }
+
+    .deal {
+        margin-bottom: 40px;
+        padding: 0 18px;
+        border: 2px solid var(--line);
+        border-radius: var(--r-card);
+        background: var(--plate);
+    }
+}

@@ -20,6 +20,19 @@
             grid-column: 1 / -1;
         }
     }
+
+    @include desk {
+        display: grid;
+        grid-template: auto auto / minmax(0, 1fr) 320px;
+        align-content: start;
+        column-gap: 24px;
+        max-width: 880px;
+        padding-top: 20px;
+
+        > header {
+            grid-column: 1 / -1;
+        }
+    }
 }
 
 .options {
@@ -32,6 +45,10 @@
     border-bottom: 2px solid var(--line);
 
     @include low {
+        border-bottom: 0;
+    }
+
+    @include desk {
         border-bottom: 0;
     }
 }

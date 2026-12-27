@@ -15,6 +15,10 @@
         align-items: center;
         max-width: 800px;
     }
+
+    @include desk {
+        justify-content: center;
+    }
 }
 
 .skip {
@@ -42,6 +46,10 @@
     min-height: 0;
     padding: 20px var(--s5);
     text-align: center;
+
+    @include desk {
+        flex: 0 1 auto;
+    }
 
     h1 {
         margin-top: 26px;

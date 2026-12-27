@@ -1,5 +1,5 @@
-import { APK_URL } from "../src/lib/download";
 import { KEYS } from "../src/lib/keypadPath";
+import { APK_URL, SOURCE_URL } from "../src/lib/project";
 import { digitsBody } from "./digits";
 import { APP_ICON, chunkFigure, pathFigure, rho, runFigure, weekFigure } from "./figures";
 import { PAGES } from "./pages";
@@ -8,7 +8,6 @@ import { TRIAL } from "./trial";
 
 export type PageName = keyof typeof PAGES;
 
-const SOURCE = "https://github.com/0x7030676e31/spidrun";
 const DIGITS_SHOWN = 10_000;
 /** Skips the welcome, for someone who already pressed Start on another page. */
 const START = "/?start";
@@ -39,7 +38,7 @@ ${main}
 </main>
 <footer class="foot">
     <p>Spidrun is free and open source.</p>
-    <p><a href="${SOURCE}">Source on GitHub</a></p>
+    <p><a href="${SOURCE_URL}">Source on GitHub</a></p>
 </footer>`;
 }
 

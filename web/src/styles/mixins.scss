@@ -39,6 +39,14 @@
         box-shadow var(--t-press) var(--ease),
         filter var(--t-press) var(--ease);
 
+    @include hover {
+        filter: brightness(1.07);
+    }
+
+    &:disabled {
+        filter: none;
+    }
+
     @include pressed {
         box-shadow: 0 0 0 $edge;
         filter: brightness(0.9);
@@ -105,6 +113,10 @@
     text-align: left;
     transition: background-color var(--t-press);
 
+    @include hover {
+        background: color-mix(in srgb, var(--track) 35%, transparent);
+    }
+
     @include row-held;
 
     &:focus-visible {
@@ -116,6 +128,20 @@
 // A phone on its side: too low for everything in one column.
 @mixin low {
     @media (max-height: 480px) and (min-width: 600px) {
+        @content;
+    }
+}
+
+// Room for a bar at the left that stays. lib/screen.ts asks the same.
+@mixin desk {
+    @media (min-width: 1000px) and (min-height: 481px) {
+        @content;
+    }
+}
+
+// Room for a second column at the right as well.
+@mixin wide {
+    @media (min-width: 1240px) and (min-height: 481px) {
         @content;
     }
 }

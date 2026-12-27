@@ -3,6 +3,7 @@ import { onMount, Show } from "solid-js";
 
 import { canBuzz, feedback } from "../../lib/feedback";
 import { comeIn } from "../../lib/motion";
+import { hasSidebar } from "../../lib/screen";
 import {
     buzzStrength,
     input,
@@ -17,6 +18,7 @@ import {
     theme,
 } from "../../lib/settings";
 import { outside } from "../../outside/plugin";
+import { About } from "../../ui/About";
 import { BookIcon, KeysIcon, NextIcon } from "../../ui/icons";
 import { Segments } from "../../ui/Segments";
 import { Switch } from "../../ui/Switch";
@@ -133,6 +135,9 @@ export function Settings(props: SettingsProps) {
                         </button>
                     </div>
                 </section>
+                <Show when={!hasSidebar()}>
+                    <About />
+                </Show>
             </div>
         </main>
     );

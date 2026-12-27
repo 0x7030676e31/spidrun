@@ -51,8 +51,21 @@
     }
 }
 
+.profile {
+    position: relative;
+
+    // Larger to touch than it looks.
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -8px;
+    }
+}
+
 .me {
     position: relative;
+    display: block;
+    flex: none;
     width: 44px;
     height: 44px;
     border-radius: 50%;
@@ -74,13 +87,6 @@
         text-align: center;
         text-shadow: 0 1px 0 var(--go-low);
         transform: translateX(-50%);
-    }
-
-    // Larger to touch than it looks.
-    &::after {
-        content: "";
-        position: absolute;
-        inset: -8px;
     }
 }
 

@@ -12,6 +12,10 @@
     > :not(dialog) {
         animation: enter 240ms var(--ease-settle);
     }
+
+    @include desk {
+        padding-top: 20px;
+    }
 }
 
 .field {

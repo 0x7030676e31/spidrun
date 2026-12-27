@@ -82,9 +82,10 @@ test("a lesson goes on after each check, and No Mercy stays Classic", async () =
     expect(await button(page, "Check").count()).toBe(0);
     await page.keyboard.press("Escape");
 
-    // Nothing was typed yet, so the app greets them again.
     await page.reload();
-    await button(page, "Start from the beginning").click();
+    await button(page, "Learn").click();
+    await page.locator('button[data-state="now"]').click();
+    await button(page, "Start section 1").click();
     await page.getByRole("progressbar").waitFor();
     // Copied first, then from memory.
     const group = await page.locator('[data-look="shown"]').count();

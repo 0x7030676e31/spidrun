@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 .stats {
     gap: 14px;
 }
@@ -88,5 +90,33 @@
         > svg {
             width: 84px;
         }
+    }
+}
+
+// The days next to the chart.
+@include wide {
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px 40px;
+    }
+
+    .soFar,
+    .nothing {
+        grid-column: 1 / -1;
+    }
+
+    .soFar {
+        grid-template-columns: 104px minmax(0, 1fr);
+        width: calc(100% - var(--side) - 48px);
+        min-height: 108px;
+        margin-block: 0;
+
+        h1 {
+            font-size: 1.875rem;
+        }
+    }
+
+    .nothing > * {
+        max-width: 420px;
     }
 }

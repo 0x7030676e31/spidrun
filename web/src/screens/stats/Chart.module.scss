@@ -97,6 +97,10 @@
     touch-action: pan-y;
     user-select: none;
 
+    @include wide {
+        height: 220px;
+    }
+
     &:focus-visible {
         border-radius: 8px;
         outline: 3px solid var(--link);

@@ -30,6 +30,10 @@
         font-weight: 900;
     }
 
+    @include desk {
+        padding-bottom: 7dvh;
+    }
+
     // Of three, the first two share a line.
     @include low {
         &:has(> button:nth-of-type(3)) {

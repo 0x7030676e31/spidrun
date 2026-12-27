@@ -91,18 +91,6 @@
     }
 }
 
-.wordmark {
-    display: none;
-    color: var(--go);
-    font-size: 1.75rem;
-    font-weight: 1000;
-    letter-spacing: -0.02em;
-
-    span {
-        color: var(--text);
-    }
-}
-
 // Low and wide, as a phone on its side: the tabs stand on the left.
 @include low {
     .home {
@@ -119,47 +107,49 @@
     }
 }
 
-@media (min-width: 1000px) and (min-height: 481px) {
-    .home {
-        flex-direction: row;
+// The page scrolls behind the counters and the cards, which keep to the right. What a page leaves free at its sides is in
+// `--left` and `--right`.
+@include wide {
+    .page {
+        --side: 336px;
+        --edge: max(32px, (100cqw - 1200px) / 2);
+        --left: var(--edge);
+        --right: calc(var(--edge) + var(--side) + 48px);
+
+        container-type: inline-size;
+
+        &[data-full] {
+            --right: var(--edge);
+        }
+
+        > header {
+            position: absolute;
+            z-index: 2;
+            top: 6px;
+            right: var(--edge);
+            width: var(--side);
+            padding: 0;
+        }
     }
 
-    .tabs {
-        grid-auto-flow: row;
+    .rail {
+        position: absolute;
+        z-index: 1;
+        top: 76px;
+        right: calc(var(--edge) - 8px);
+        bottom: 0;
+        display: grid;
         align-content: start;
-        gap: 4px;
-        width: 248px;
-        padding: 20px 14px;
-        border-top: 0;
-        border-right: 2px solid var(--line);
+        gap: 24px;
+        width: calc(var(--side) + 16px);
+        overflow-y: auto;
+        padding: 0 8px 24px;
+        // The page behind it can be scrolled from between the cards.
+        pointer-events: none;
+        scrollbar-width: none;
 
-        button {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            min-height: 52px;
-            padding: 0 14px;
-            border-radius: var(--r-control);
-            font-size: 1.0625rem;
-            font-weight: 900;
-            transition:
-                color 160ms,
-                background-color 160ms,
-                transform var(--t-press) var(--ease),
-                opacity var(--t-press);
-
-            @include hover {
-                background: var(--track);
-            }
+        > * {
+            pointer-events: auto;
         }
-
-        [aria-current] {
-            background: var(--track);
-        }
-    }
-
-    .wordmark {
-        display: block;
-        padding: 0 14px 14px;
     }
 }

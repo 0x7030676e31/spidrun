@@ -187,3 +187,30 @@
         flex: 1 0 100%;
     }
 }
+
+// Who they are at the left, and what they have next to it, under the counters.
+@include wide {
+    .profile {
+        grid-template-rows: auto auto 1fr;
+        grid-template-columns: 420px minmax(0, 1fr);
+        gap: 28px 48px;
+
+        > * {
+            grid-column: 2;
+            align-self: start;
+        }
+
+        > :nth-child(2) {
+            margin-top: 56px;
+        }
+    }
+
+    .profile > .card {
+        grid-row: 1 / span 3;
+        grid-column: 1;
+    }
+
+    .stage > svg {
+        width: 190px;
+    }
+}

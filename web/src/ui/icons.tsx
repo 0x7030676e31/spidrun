@@ -122,6 +122,20 @@ export const PersonIcon = () => (
     </Stroke>
 );
 
+export const PhoneIcon = () => (
+    <Stroke>
+        <rect x="6.5" y="2.5" width="11" height="19" rx="2.6" />
+        <path d="M11 18h2" />
+    </Stroke>
+);
+
+export const TagIcon = () => (
+    <Stroke>
+        <path d="M3.5 5.5v6.2a2 2 0 0 0 .6 1.4l7.3 7.3a2 2 0 0 0 2.8 0l6.2-6.2a2 2 0 0 0 0-2.8l-7.3-7.3a2 2 0 0 0-1.4-.6H5.5a2 2 0 0 0-2 2Z" />
+        <path d="M8 8h.01" />
+    </Stroke>
+);
+
 export const KeysIcon = () => (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         {[2.5, 9.5, 16.5].flatMap((y) =>

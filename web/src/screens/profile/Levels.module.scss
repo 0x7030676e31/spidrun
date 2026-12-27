@@ -246,3 +246,10 @@
         animation: none;
     }
 }
+
+@include wide {
+    .scroll {
+        margin: 0 var(--right) 0 var(--left);
+        scrollbar-width: none;
+    }
+}

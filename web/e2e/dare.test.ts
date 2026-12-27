@@ -43,7 +43,7 @@ test("a friend's link asks for a run, waits until it is beaten and can be sent b
     await button(page, "Close").click();
     await waiting().waitFor();
     await page.reload();
-    await button(page, "Start from the beginning").waitFor();
+    await button(page, "Ranked").waitFor();
 
     await follow("/beat/12?by=Maya");
     await button(page, "Take it on").click();
@@ -97,7 +97,7 @@ test("a challenge can be removed, and a broken link only opens the app", async (
 
     for (const path of ["/beat/100001", "/beat/abc", "/beat/"]) {
         await follow(path);
-        await button(page, "Start from the beginning").waitFor();
+        await button(page, "Ranked").waitFor();
         expect(new URL(page.url()).pathname, path).toBe("/");
     }
 });

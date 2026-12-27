@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 .settings {
     display: flex;
     flex: 1;
@@ -18,6 +20,24 @@
         > :last-child {
             gap: 24px;
             padding-top: 16px;
+        }
+    }
+}
+
+@include wide {
+    .settings > :last-child {
+        display: block;
+        columns: 2;
+        column-gap: 48px;
+
+        // A single list has the whole width.
+        &:has(> :only-child) {
+            columns: 1;
+        }
+
+        > * {
+            margin-bottom: 32px;
+            break-inside: avoid;
         }
     }
 }

@@ -140,3 +140,43 @@
     font-size: 1.0625rem;
     font-weight: 900;
 }
+
+// What isn't next stands side by side, and one that is alone has the whole line.
+@include wide {
+    .today {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+
+        > * {
+            flex: 1 1 100%;
+        }
+
+        > .card {
+            min-height: 92px;
+            padding-inline: 22px;
+        }
+
+        > .card:not([data-main]) {
+            flex-basis: 40%;
+        }
+    }
+
+    .hello {
+        gap: 20px;
+        min-height: 108px;
+        margin-block: 0;
+
+        svg {
+            width: 104px;
+        }
+
+        h1 {
+            font-size: 1.875rem;
+        }
+
+        p {
+            font-size: 1.0625rem;
+        }
+    }
+}

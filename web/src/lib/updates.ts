@@ -1,8 +1,8 @@
 import { CapacitorHttp } from "@capacitor/core";
 
-import { APK_URL } from "./download";
 import { log } from "./log";
 import { isNative } from "./platform";
+import { APK_URL } from "./project";
 
 /** Written by the build next to the site. */
 const FILE = "/version.json";

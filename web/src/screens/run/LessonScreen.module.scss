@@ -99,6 +99,10 @@
         gap: 4px;
         margin-top: 0;
     }
+
+    @include desk {
+        align-self: end;
+    }
 }
 
 .cue {
@@ -115,6 +119,10 @@
 
     @include low {
         padding-bottom: 12px;
+    }
+
+    @include desk {
+        align-self: start;
     }
 }
 

@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 .head {
     width: 100%;
     max-width: calc(var(--page-width) + 32px);
@@ -24,5 +26,21 @@
         color: var(--dim);
         font-size: 0.9375rem;
         font-weight: 800;
+    }
+
+    @include wide {
+        width: auto;
+        max-width: none;
+        margin: 0 var(--right) 0 var(--left);
+        padding: 6px 0 10px;
+
+        > :not(header) {
+            margin-left: 46px;
+        }
+
+        header {
+            margin-left: -12px;
+            padding-inline: 0;
+        }
     }
 }

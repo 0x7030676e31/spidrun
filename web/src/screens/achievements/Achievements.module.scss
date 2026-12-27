@@ -267,3 +267,10 @@
         }
     }
 }
+
+@include wide {
+    .achievements {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 40px;
+    }
+}

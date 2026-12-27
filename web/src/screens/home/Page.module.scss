@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 /** A tab with ordinary content: one column that scrolls when it has to. */
 .page {
     display: grid;
@@ -11,6 +13,11 @@
     min-height: 0;
     overflow-y: auto;
     padding: var(--s2) max(var(--s4), calc((100% - var(--page-width)) / 2)) var(--s6);
+
+    @include wide {
+        gap: var(--s4);
+        padding: 20px var(--right) var(--s7) var(--left);
+    }
 }
 
 /** A heading with a button at its end. */

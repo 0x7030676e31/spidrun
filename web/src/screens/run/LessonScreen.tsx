@@ -113,7 +113,7 @@ export function LessonScreen(props: LessonScreenProps) {
     });
 
     return (
-        <main class={run.run} data-leaving={props.leaving || undefined}>
+        <main class={run.run} data-lesson="" data-leaving={props.leaving || undefined}>
             <header class={styles.bar} data-peek={canPeek() || undefined}>
                 <button type="button" class={run.close} aria-label="Leave" onClick={typing.leave}>
                     <CloseIcon />

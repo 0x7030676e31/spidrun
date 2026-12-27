@@ -10,8 +10,8 @@ import { APP_ROUTES, headersFile, redirectsFile } from "../site/routes";
 import { around } from "../site/search";
 import { nextStep, press, STEPS, TRIAL, TRIAL_START, type Trial } from "../site/trial";
 import { showWelcome } from "../site/welcomeGate";
-import { APK_URL } from "../src/lib/download";
 import { movesOf, stopsOf } from "../src/lib/keypadPath";
+import { APK_URL } from "../src/lib/project";
 
 const PI = readFileSync(join(__dirname, "../../core/data/pi-100k.txt"), "utf8").trim();
 

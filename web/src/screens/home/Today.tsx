@@ -111,7 +111,7 @@ export function Today(props: TodayProps) {
     );
 
     return (
-        <main class={scroll.page}>
+        <main class={`${scroll.page} ${styles.today}`}>
             <Show
                 when={isPiDay(me().today.day)}
                 fallback={

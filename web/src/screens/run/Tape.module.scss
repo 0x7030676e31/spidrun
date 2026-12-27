@@ -48,6 +48,11 @@
     @include low {
         --digit: min(17px, (100vw - 352px) / 20);
     }
+
+    @include desk {
+        --digit: 24px;
+        --gap: 16px;
+    }
 }
 
 .roll {

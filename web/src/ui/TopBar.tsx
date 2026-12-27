@@ -18,7 +18,8 @@ interface TopBarProps {
     onStreak: () => void;
     onCoins: () => void;
     onBest: () => void;
-    onProfile: () => void;
+    /** Missing where the portrait is somewhere else. */
+    onProfile?: () => void;
 }
 
 export function TopBar(props: TopBarProps) {
@@ -57,27 +58,42 @@ export function TopBar(props: TopBarProps) {
                 <TrophyIcon won={best() > 0} />
                 <b data-stat="best">{count(best())}</b>
             </button>
-            <button
-                type="button"
-                class={styles.me}
-                style={{ "--into": `${(100 * me().level.into) / me().level.needs}%` }}
-                aria-label={["Profile", `level ${me().level.level}`, props.sync?.title]
-                    .filter(Boolean)
-                    .join(", ")}
-                onClick={() => props.onProfile()}
-            >
-                <span class={styles.face}>
-                    <Rho mood="happy" />
-                </span>
-                <b data-stat="level">{me().level.level}</b>
-                <Show when={props.sync?.trouble}>
-                    {(trouble) => (
-                        <i class={styles.badge} data-trouble={trouble()}>
-                            {trouble() === "fail" ? <AlertIcon /> : <WaitIcon />}
-                        </i>
-                    )}
-                </Show>
-            </button>
+            <Show when={props.onProfile}>
+                {(open) => (
+                    <button
+                        type="button"
+                        class={styles.profile}
+                        aria-label={profileLabel(me(), props.sync)}
+                        onClick={() => open()()}
+                    >
+                        <Portrait overview={me()} sync={props.sync} />
+                    </button>
+                )}
+            </Show>
         </header>
+    );
+}
+
+export const profileLabel = ({ level }: Overview, sync: SyncWords | null): string =>
+    ["Profile", `level ${level.level}`, sync?.title].filter(Boolean).join(", ");
+
+/** Rho with the level, how far it is to the next one, and whether the account needs a look. */
+export function Portrait(props: { overview: Overview; sync: SyncWords | null }) {
+    const level = () => props.overview.level;
+
+    return (
+        <span class={styles.me} style={{ "--into": `${(100 * level().into) / level().needs}%` }}>
+            <span class={styles.face}>
+                <Rho mood="happy" />
+            </span>
+            <b data-stat="level">{level().level}</b>
+            <Show when={props.sync?.trouble}>
+                {(trouble) => (
+                    <i class={styles.badge} data-trouble={trouble()}>
+                        {trouble() === "fail" ? <AlertIcon /> : <WaitIcon />}
+                    </i>
+                )}
+            </Show>
+        </span>
     );
 }

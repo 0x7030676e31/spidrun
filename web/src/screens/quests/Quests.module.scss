@@ -218,3 +218,14 @@
         animation: none;
     }
 }
+
+@include wide {
+    .list {
+        background: var(--plate);
+    }
+
+    // The first of the cards at the right.
+    aside > .quests {
+        margin-top: 0;
+    }
+}

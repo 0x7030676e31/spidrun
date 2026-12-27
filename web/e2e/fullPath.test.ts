@@ -215,7 +215,7 @@ test("a second tab leaves the first one's run alone and hears when it is done", 
     const first = await openApp(site, context);
     await firstRun(first.page, 15);
     const second = await openApp(site, context);
-    await button(second.page, "Start from the beginning").waitFor();
+    await button(second.page, "Ranked").waitFor();
 
     await first.page.bringToFront();
     await endRun(first.page);
@@ -361,9 +361,7 @@ describe("learning", () => {
         await button(page, "Save").click();
         await box.waitFor({ state: "detached" });
 
-        // Nothing was typed yet, so the app still says hello.
         await page.reload();
-        await goHome(page);
         await button(page, "Learn").click();
         await edit();
         expect(await box.inputValue()).toBe(mine);
