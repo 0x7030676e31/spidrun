@@ -1,10 +1,8 @@
-import type { Tier } from "@spidrun/core";
-
 import { blend, rgbOf } from "../../lib/color";
 import { isCalm } from "../../lib/motion";
 import { part, smooth } from "../../lib/timeline";
 import { frontAt, paintRing, paintSky, reaches, roomAround, type Sky, SPREAD } from "../../ui/spreading";
-import { CHEST_LIGHT } from "./looks";
+import { CHEST_LIGHT, type Lit } from "./looks";
 
 /** Where a digit is around the chest: how far, at which angle, how large and how clearly it is seen. */
 interface Place {
@@ -54,7 +52,7 @@ function circle(far: number, size: number, alpha: number, speed: number): Circle
  * Always circles, and the better the chest, the more of everything: one circle more each time, brighter, turning faster,
  * reaching farther out and growing larger on the way.
  */
-const CIRCLES: Record<Tier, readonly Circle[]> = {
+const CIRCLES: Record<Lit, readonly Circle[]> = {
     plain: [circle(122, 0.95, 0.15, 0.02), circle(158, 0.95, 0.1, -0.02)],
     silver: [circle(116, 0.95, 0.21, 0.035), circle(146, 1, 0.17, -0.032), circle(180, 1.05, 0.12, 0.03)],
     gold: [
@@ -70,6 +68,12 @@ const CIRCLES: Record<Tier, readonly Circle[]> = {
         circle(197, 1.45, 0.22, -0.056),
         circle(242, 1.75, 0.17, 0.048),
     ],
+    earned: [
+        circle(128, 1, 0.3, 0.05),
+        circle(157, 1.1, 0.26, -0.045),
+        circle(191, 1.25, 0.21, 0.04),
+        circle(231, 1.45, 0.16, -0.036),
+    ],
     crown: [
         circle(106, 0.9, 0.46, 0.11),
         circle(129, 1, 0.42, -0.1),
@@ -81,7 +85,7 @@ const CIRCLES: Record<Tier, readonly Circle[]> = {
 };
 
 /** The sky of a chest: brightest behind it, and even from most of the way out. */
-const skyOf = (tier: Tier): Sky => {
+const skyOf = (tier: Lit): Sky => {
     const [color, night] = [rgbOf(CHEST_LIGHT[tier].color), rgbOf(CHEST_LIGHT[tier].night)];
 
     return [
@@ -119,11 +123,11 @@ function digitPictures(sharp: number): HTMLCanvasElement[] {
 }
 
 /** How the last chest left the digits, for the one that follows it. */
-let left: { tier: Tier; digits: Digit[] } | null = null;
+let left: { tier: Lit; digits: Digit[] } | null = null;
 
 export interface Field {
     /** The light of another chest spreads from this one, and the digits leave for its circles as it gets to them. */
-    turn(tier: Tier): void;
+    turn(tier: Lit): void;
     /** Light runs outward through them. */
     wave(strength: number): void;
     stop(): void;
@@ -137,7 +141,7 @@ export function digitField(
     canvas: HTMLCanvasElement,
     prop: HTMLElement,
     pi: string,
-    tier: Tier,
+    tier: Lit,
     follows: boolean,
 ): Field {
     const g = canvas.getContext("2d");
@@ -148,7 +152,7 @@ export function digitField(
     let since = 0;
     /** The chest whose sky is everywhere, and the lights on their way over it. */
     let under = tier;
-    let lights: { tier: Tier; since: number }[] = [];
+    let lights: { tier: Lit; since: number }[] = [];
     let waves: { since: number; strength: number }[] = [];
     let [x, y] = [0, 0];
     let room = roomAround(0, 0, 1, 1);

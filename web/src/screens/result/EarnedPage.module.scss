@@ -1,49 +1,77 @@
-// One row with names, or two rows of smaller things without them. Both are as high as the page's picture.
-.things {
-    --thing: min(84px, 11dvh);
+@use "../../styles/mixins" as *;
 
-    display: flex;
-    flex-wrap: wrap;
-    align-content: center;
-    justify-content: center;
-    gap: 14px 10px;
-    width: min(100%, var(--columns) * 114px);
+// Laid out like the page of a chest.
+.page {
+    @include result-shell(none);
 
-    > div {
-        display: grid;
-        width: calc(100% / var(--columns) - 10px);
-        align-content: start;
-        justify-items: center;
-        gap: 8px;
-    }
+    overflow: clip;
+    padding-top: 0;
 
-    b {
-        font-size: 0.9375rem;
-        font-weight: 900;
-        line-height: 1.2;
-        text-align: center;
-        text-wrap: balance;
-    }
-
-    &[data-many] {
-        --thing: min(64px, 9dvh);
-    }
-
-    &[data-alone] {
-        --thing: var(--art);
-
-        width: auto;
-
-        > div {
-            width: auto;
-        }
+    @include low {
+        flex-direction: row;
     }
 }
 
-.art {
+.field {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    animation: show 240ms ease-out;
+}
+
+@keyframes show {
+    from {
+        opacity: 0;
+    }
+}
+
+.stage {
+    position: relative;
+    z-index: 1;
     display: grid;
-    width: var(--thing);
-    height: var(--thing);
+    flex: 1;
+    place-items: center;
+    min-height: 170px;
+    padding-top: env(safe-area-inset-top);
+}
+
+// One soft light behind the thing.
+.glow {
+    --size: min(420px, 110vw);
+
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: radial-gradient(
+        closest-side,
+        rgb(212 242 255 / 0.34),
+        rgb(212 242 255 / 0.1) 50%,
+        transparent
+    );
+    pointer-events: none;
+    animation: show 700ms ease-out;
+}
+
+.around {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    color: #fff;
+    pointer-events: none;
+}
+
+.prop {
+    position: relative;
+    // Above the panel on its way there.
+    z-index: 3;
+    display: grid;
+    width: min(180px, 48vw, 26dvh);
+    aspect-ratio: 1;
     place-items: center;
 
     > svg {
@@ -51,5 +79,144 @@
         width: 100%;
         height: 100%;
         overflow: visible;
+    }
+}
+
+.words {
+    margin-top: 14px;
+    padding-inline: 20px;
+
+    b {
+        font-size: 1.25rem;
+        font-weight: 1000;
+    }
+
+    p {
+        margin-top: 2px;
+        color: var(--dim);
+        font-size: 1.0625rem;
+        font-weight: 800;
+    }
+}
+
+.panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 480px;
+    min-height: 0;
+    margin: 0 auto;
+    padding-top: 26px;
+    border-radius: 24px 24px 0 0;
+    background: var(--bg);
+    text-align: center;
+
+    h1 {
+        padding-inline: 20px;
+        font-size: 1.875rem;
+        font-weight: 1000;
+        line-height: 1.15;
+    }
+
+    ul {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px 8px;
+        max-width: calc(var(--in-row) * (6.5rem + 8px) + 32px);
+        min-height: 0;
+        margin: 18px auto 0;
+        padding: 0 16px;
+        overflow-y: auto;
+        list-style: none;
+    }
+
+    li {
+        display: grid;
+        width: 6.5rem;
+        align-content: start;
+        justify-items: center;
+        gap: 8px;
+
+        &[data-hidden] {
+            visibility: hidden;
+        }
+
+        b {
+            font-size: 1rem;
+            font-weight: 900;
+            line-height: 1.2;
+            text-wrap: balance;
+        }
+    }
+
+    [data-many] li {
+        width: 60px;
+
+        b {
+            display: none;
+        }
+    }
+
+    @media (max-height: 760px) {
+        padding-top: 18px;
+
+        h1 {
+            font-size: 1.5rem;
+        }
+
+        ul {
+            margin-top: 12px;
+        }
+    }
+
+    @media (max-width: 360px) {
+        li {
+            width: 5.5rem;
+        }
+    }
+
+    @media (min-width: 700px) and (min-height: 481px) {
+        margin-bottom: 24px;
+        border-radius: 24px;
+    }
+
+    @include low {
+        justify-content: center;
+        width: 50%;
+        margin: 0;
+        padding-top: 12px;
+        border-radius: 24px 0 0 24px;
+    }
+}
+
+.art {
+    display: grid;
+    width: 60px;
+    height: 60px;
+    place-items: center;
+
+    > svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+}
+
+.foot {
+    flex: none;
+    padding-top: 22px;
+
+    > div {
+        padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .field,
+    .glow {
+        animation: none;
     }
 }

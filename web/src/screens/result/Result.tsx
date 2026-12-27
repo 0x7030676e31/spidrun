@@ -154,7 +154,7 @@ export function Result(props: Props) {
                         case "raises":
                             return <RaisesPage {...own} raises={page.raises} pi={props.pi} />;
                         case "earned":
-                            return <EarnedPage {...own} items={page.items} />;
+                            return <EarnedPage {...own} items={page.items} pi={props.pi} />;
                         case "streak":
                             return <StreakPage {...own} pi={props.pi} />;
                         case "quests":
