@@ -136,6 +136,11 @@ export const SCENES: Record<string, readonly Scene[]> = {
         { name: "First visit", player: "new" },
         { name: "Today, first week", player: "week" },
         { name: "Today, a month in", player: "month" },
+        {
+            name: "Today, all done",
+            player: "finished",
+            ledger: (today) => [quests(today, "digits:400", "run:300", "row:9000")],
+        },
         { name: "Pi Day", player: "month", piDay: true },
         { name: "Pi Day, three slices", player: "snack", piDay: true },
         { name: "Pi Day, the whole pie", player: "played", piDay: true },

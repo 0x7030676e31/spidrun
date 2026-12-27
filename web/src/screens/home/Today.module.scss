@@ -51,12 +51,6 @@
     > svg {
         width: 16px;
     }
-
-    // On the green card.
-    [data-main] & {
-        background: #fff;
-        color: var(--go-low);
-    }
 }
 
 .card {
@@ -105,19 +99,20 @@
         @include raised(var(--go-edge));
 
         border-color: var(--go);
-        background: var(--go);
-        color: #fff;
-        text-shadow:
-            0 1px 0 var(--go-low),
-            0 0 3px color-mix(in srgb, var(--go-low) 45%, transparent);
-
-        small,
-        > svg {
-            color: #fff;
-        }
+        background: color-mix(in srgb, var(--go) 16%, var(--plate));
 
         small {
-            font-weight: 800;
+            color: var(--text);
+        }
+
+        // As wide as the tick of one that is done, so they line up.
+        > svg {
+            width: 28px;
+            height: 28px;
+            padding: 6px;
+            border-radius: 50%;
+            background: var(--go);
+            color: #fff;
         }
     }
 }
@@ -129,8 +124,7 @@
 
     // On the green card.
     [data-main] & {
-        --rail: rgb(0 0 0 / 22%);
-        --go: #fff;
+        --rail: color-mix(in srgb, var(--text) 16%, transparent);
     }
 }
 

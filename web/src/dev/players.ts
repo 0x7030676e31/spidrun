@@ -62,6 +62,8 @@ interface Progress {
     mercy?: readonly number[];
     /** Today's best ranked run, a minute ago. */
     today?: number;
+    /** The last of the sections was done today. */
+    lesson?: boolean;
     /** Digits missed yesterday, each in its whole chunk, oldest first. */
     slipped?: readonly number[];
 }
@@ -76,6 +78,7 @@ function runsOf(
         mercy = [],
         slipped = [],
         today: played,
+        lesson = false,
     }: Progress,
     today: DayKey,
     now: number,
@@ -97,7 +100,12 @@ function runsOf(
             : []),
         ...sectionsOf(DEFAULT_PLAN, learned + 1)
             .slice(0, sections)
-            .map((groups) => run("learn", spanOf(groups), { ...old, bonus: [spanOf(groups)] })),
+            .map((groups, i) =>
+                run("learn", spanOf(groups), {
+                    ...(lesson && i === sections - 1 ? { day: today, at: now - 120_000 } : old),
+                    bonus: [spanOf(groups)],
+                }),
+            ),
         ...ranked.flatMap((best, i) => {
             const back = ranked.length - i;
 
@@ -265,6 +273,14 @@ export const PLAYERS = {
         ranked: MONTH,
         mercy: [88, 141],
         today: 412,
+    }),
+    finished: player("A month in, all done today", {
+        learned: 17,
+        sections: 2,
+        ranked: MONTH,
+        mercy: [88, 141],
+        today: 1204,
+        lesson: true,
     }),
     snack: player("A month in, a short run today", {
         learned: 17,

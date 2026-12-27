@@ -10,7 +10,7 @@ import {
     sectionShare,
     sectionsOf,
 } from "@spidrun/core";
-import { type JSX, Show } from "solid-js";
+import { createMemo, For, type JSX, Show } from "solid-js";
 
 import { count } from "../../lib/format";
 import { isPiDay } from "../../lib/piDay";
@@ -74,7 +74,9 @@ function rankedWords({ today }: Overview): string {
         : `Today's goal is ${count(today.goal)}`;
 }
 
-/** Who you are today, one card for the next step, and the rest quiet. */
+type CardKind = "review" | "lesson" | "ranked" | "mercy";
+
+/** Who you are today, the green card for the next step, and the rest quiet under it. */
 export function Today(props: TodayProps) {
     const me = () => props.overview;
     const next = () => nextUp(me().learning, props.plans);
@@ -85,11 +87,26 @@ export function Today(props: TodayProps) {
     const due = () => reviewDue(me().recall, me().today.day);
     const isReviewFirst = () => due()?.isFirst ?? false;
     /** The green card: a review that is due, or else what today still misses. */
-    const main = (): "review" | "lesson" | "ranked" | "mercy" => {
+    const main = (): CardKind => {
         const { lesson, reached } = me().today;
 
         return isReviewFirst() ? "review" : !lesson ? "lesson" : !reached ? "ranked" : "mercy";
     };
+
+    /** The green one first. No Mercy is only here as that one. */
+    const order = createMemo(
+        (): CardKind[] => {
+            const rest: CardKind[] = [
+                "lesson",
+                ...(due() ? ["review" as const] : []),
+                ...(me().fresh ? [] : ["ranked" as const]),
+            ];
+
+            return [main(), ...rest.filter((kind) => kind !== main())];
+        },
+        [],
+        { equals: (a, b) => a.join() === b.join() },
+    );
 
     const shares = (): number[] => {
         const up = next();
@@ -101,14 +118,56 @@ export function Today(props: TodayProps) {
             : [];
     };
 
-    const reviewCard = ({ chunk, isFirst }: NonNullable<ReturnType<typeof reviewDue>>) => (
-        <Card
-            main={isFirst}
-            title={`Review chunk ${count(chunk.chunk)}`}
-            text={chunk.weak ? whyReview(chunk, me().today.day) : "Due today"}
-            onPress={() => props.onStart({ mode: "review", chunk: chunk.chunk })}
-        />
-    );
+    const cards: Record<CardKind, () => JSX.Element> = {
+        review: () => (
+            <Show when={due()}>
+                {(review) => (
+                    <Card
+                        main={main() === "review"}
+                        title={`Review chunk ${count(review().chunk.chunk)}`}
+                        text={review().chunk.weak ? whyReview(review().chunk, me().today.day) : "Due today"}
+                        onPress={() => props.onStart({ mode: "review", chunk: review().chunk.chunk })}
+                    />
+                )}
+            </Show>
+        ),
+        lesson: () => (
+            <Card
+                main={main() === "lesson"}
+                done={me().today.lesson}
+                title={said().title}
+                text={said().text}
+                onPress={() => props.onStart(step().activity)}
+            >
+                <Show when={shares().length > 1}>
+                    <span class={styles.sections}>
+                        <Bars parts={shares().map((share) => ({ share, digits: 1 }))} size="thin" />
+                    </span>
+                </Show>
+            </Card>
+        ),
+        ranked: () => (
+            <Card
+                main={main() === "ranked"}
+                done={me().today.reached}
+                title="Ranked"
+                text={rankedWords(me())}
+                onPress={() => props.onOpen("room")}
+            />
+        ),
+        mercy: () => (
+            <Card
+                main
+                title="No Mercy"
+                text={
+                    me().best.mercy > 0
+                        ? `One mistake and it's over. Your best is ${count(me().best.mercy)}.`
+                        : "One mistake and it's over."
+                }
+                onPress={() => props.onOpen("mercy")}
+            />
+        ),
+    };
 
     return (
         <main class={`${scroll.page} ${styles.today}`}>
@@ -126,21 +185,7 @@ export function Today(props: TodayProps) {
             >
                 <PiDay day={me().today.day} digits={me().today.digits} isFresh={me().fresh} pi={props.pi} />
             </Show>
-            <Show when={isReviewFirst() && due()}>{(review) => reviewCard(review())}</Show>
-            <Card
-                main={main() === "lesson"}
-                done={me().today.lesson}
-                title={said().title}
-                text={said().text}
-                onPress={() => props.onStart(step().activity)}
-            >
-                <Show when={shares().length > 1}>
-                    <span class={styles.sections}>
-                        <Bars parts={shares().map((share) => ({ share, digits: 1 }))} size="thin" />
-                    </span>
-                </Show>
-            </Card>
-            <Show when={!isReviewFirst() && due()}>{(review) => reviewCard(review())}</Show>
+            <For each={order()}>{(kind) => cards[kind]()}</For>
             <Show
                 when={!me().fresh}
                 fallback={
@@ -149,27 +194,6 @@ export function Today(props: TodayProps) {
                     </button>
                 }
             >
-                <Card
-                    main={main() === "ranked"}
-                    done={me().today.reached}
-                    title="Ranked"
-                    text={rankedWords(me())}
-                    onPress={() => props.onOpen("room")}
-                />
-                <Show when={main() === "mercy"}>
-                    <Card
-                        main
-                        title="No Mercy"
-                        text={
-                            me().best.mercy > 0
-                                ? `One mistake and it's over. Your best is ${count(me().best.mercy)}.`
-                                : "One mistake and it's over."
-                        }
-                        onPress={() => props.onOpen("mercy")}
-                    />
-                </Show>
-            </Show>
-            <Show when={!me().fresh}>
                 <Quests
                     overview={me()}
                     lesson={step().activity}
