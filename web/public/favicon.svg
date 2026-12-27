@@ -1,22 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <title>spidrun</title>
-  <g fill="#3f9a00">
-    <circle cx="25" cy="25" r="19"/>
-    <circle cx="95" cy="25" r="19"/>
-    <rect x="6" y="27" width="108" height="91" rx="30"/>
+  <clipPath id="head"><rect x="5" y="14" width="110" height="98" rx="40"/></clipPath>
+  <g fill="#bc733d"><circle cx="25" cy="25" r="19"/><circle cx="95" cy="25" r="19"/><rect x="5" y="20" width="110" height="98" rx="40"/></g>
+  <g fill="#f3b565"><circle cx="25" cy="21" r="19"/><circle cx="95" cy="21" r="19"/></g>
+  <g fill="#f3a18a"><circle cx="25" cy="21" r="10"/><circle cx="95" cy="21" r="10"/></g>
+  <rect x="5" y="14" width="110" height="98" rx="40" fill="#f3b565"/>
+  <g clip-path="url(#head)">
+    <path d="M0 45Q60 20 120 45V69Q60 45 0 69Z" fill="#328a10"/>
+    <path d="M0 40Q60 15 120 40V65Q60 41 0 65Z" fill="#58cc02"/>
+    <path d="M0 106C14 92 24 84 38 85C48 86 53 92 60 92C67 92 72 86 82 85C96 84 106 92 120 106V130H0Z" fill="#ffe4b9"/>
   </g>
-  <g fill="#58cc02">
-    <circle cx="25" cy="21" r="19"/>
-    <circle cx="95" cy="21" r="19"/>
-  </g>
-  <g fill="#3f9a00">
-    <circle cx="25" cy="21" r="9"/>
-    <circle cx="95" cy="21" r="9"/>
-  </g>
-  <rect x="6" y="18" width="108" height="91" rx="30" fill="#58cc02"/>
-  <g fill="none" stroke="#12300a" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -2)">
-    <path d="M32 48Q60 41 88 48"/>
-    <path d="M48.5 46.5Q48.5 69 42 87"/>
-    <path d="M71.5 46.5Q71.5 69 78 87"/>
-  </g>
+  <path d="M47.6 32.5Q57.75 30.3 72.4 32.5M53.9 31.8L52.35 48.5M66.3 31.8V45.4Q66.3 49 69.7 48.3" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#35241d"><ellipse cx="35" cy="75" rx="9" ry="10"/><ellipse cx="85" cy="75" rx="9" ry="10"/><path d="M52.5 86.5Q60 84 67.5 86.5L62.5 92.5Q60 94.5 57.5 92.5Z"/></g>
+  <g fill="#fff5df"><circle cx="38" cy="71.5" r="3"/><circle cx="88" cy="71.5" r="3"/></g>
+  <path d="M50 98.5Q60 107.5 70 98.5" fill="none" stroke="#35241d" stroke-width="4" stroke-linecap="round"/>
 </svg>
