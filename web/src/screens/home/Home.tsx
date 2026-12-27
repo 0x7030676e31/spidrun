@@ -29,6 +29,7 @@ import { BarsIcon, HomeIcon, MapIcon, TimerIcon } from "../../ui/icons";
 import { TopBar } from "../../ui/TopBar";
 import { Achievements } from "../achievements/Achievements";
 import { type HalfOpen, Inventory } from "../chests/Inventory";
+import { GoalCard } from "../journey/GoalCard";
 import { GoalPage } from "../journey/GoalPage";
 import { Learn } from "../learn/Learn";
 import { HowTo } from "../profile/HowTo";
@@ -41,7 +42,6 @@ import { Stats } from "../stats/Stats";
 import { Streak } from "../streak/Streak";
 import { Wardrobe } from "../wardrobe/Wardrobe";
 import { Widgets } from "../widgets/Widgets";
-import { GoalCard } from "./GoalCard";
 import styles from "./Home.module.scss";
 import { Ranked } from "./Ranked";
 import { Today } from "./Today";
@@ -314,6 +314,7 @@ export function Home(props: HomeProps) {
                                 pi={props.pi}
                                 news={props.news}
                                 goal={props.prefs.goal}
+                                best={props.overview.best.ranked}
                                 onStart={props.onStart}
                                 onShowKnown={() => props.onOpen("known")}
                                 onRegroup={props.onRegroup}

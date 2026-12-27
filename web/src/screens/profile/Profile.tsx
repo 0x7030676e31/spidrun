@@ -22,9 +22,9 @@ import { onEscape } from "../../ui/onKey";
 import { Rho } from "../../ui/Rho";
 import { Tile } from "../../ui/Tile";
 import scroll from "../home/Page.module.scss";
+import { GoalCard } from "../journey/GoalCard";
 import { Medals } from "../medals/Medals";
 import { ShareButton } from "../share/ShareButton";
-import { GoalRow } from "./GoalRow";
 import styles from "./Profile.module.scss";
 import rows from "./Rows.module.scss";
 
@@ -86,48 +86,59 @@ export function Profile(props: ProfileProps) {
 
     return (
         <main ref={page} class={`${scroll.page} ${styles.profile}`}>
-            <section class={styles.card}>
-                <div class={styles.tools}>
-                    <Show when={props.overview.best.ranked + learned() > 0}>
-                        <ShareButton
-                            what={{
-                                kind: "me",
-                                best: props.overview.best.ranked,
-                                learned: learned(),
-                                level: level().level,
-                                streak: props.overview.streak,
-                            }}
-                        />
-                    </Show>
-                    <Show when={!hasSidebar()}>
-                        <button type="button" aria-label="Settings" onClick={() => props.onOpen("settings")}>
-                            <GearIcon />
-                        </button>
-                    </Show>
-                </div>
-                <button
-                    type="button"
-                    class={styles.stage}
-                    aria-label="Dress Rho"
-                    onClick={() => props.onOpen("wardrobe")}
-                >
-                    <Rho mood="happy" />
-                </button>
-                <h1 data-long={name().length > SHORT || undefined}>{name()}</h1>
-                <p>{count(learned())} digits learned</p>
-                <button type="button" class={styles.level} onClick={() => props.onOpen("levels")}>
-                    <span class={styles.gem}>
-                        <Gem level={level().level} />
-                    </span>
-                    <span class={styles.far}>
-                        <b>Level {count(level().level)}</b>
-                        <em>{count(level().needs - level().into)} XP to go</em>
-                        <Bar share={level().into / level().needs} />
-                    </span>
-                    <NextIcon />
-                </button>
-                <GoalRow overview={props.overview} prefs={props.prefs} onOpen={() => props.onOpen("goal")} />
-            </section>
+            <div class={styles.who}>
+                <section class={styles.card}>
+                    <div class={styles.tools}>
+                        <Show when={props.overview.best.ranked + learned() > 0}>
+                            <ShareButton
+                                what={{
+                                    kind: "me",
+                                    best: props.overview.best.ranked,
+                                    learned: learned(),
+                                    level: level().level,
+                                    streak: props.overview.streak,
+                                }}
+                            />
+                        </Show>
+                        <Show when={!hasSidebar()}>
+                            <button
+                                type="button"
+                                aria-label="Settings"
+                                onClick={() => props.onOpen("settings")}
+                            >
+                                <GearIcon />
+                            </button>
+                        </Show>
+                    </div>
+                    <button
+                        type="button"
+                        class={styles.stage}
+                        aria-label="Dress Rho"
+                        onClick={() => props.onOpen("wardrobe")}
+                    >
+                        <Rho mood="happy" />
+                    </button>
+                    <h1 data-long={name().length > SHORT || undefined}>{name()}</h1>
+                    <p>{count(learned())} digits learned</p>
+                    <button type="button" class={styles.level} onClick={() => props.onOpen("levels")}>
+                        <span class={styles.gem}>
+                            <Gem level={level().level} />
+                        </span>
+                        <span class={styles.far}>
+                            <b>Level {count(level().level)}</b>
+                            <em>{count(level().needs - level().into)} XP to go</em>
+                            <Bar share={level().into / level().needs} />
+                        </span>
+                        <NextIcon />
+                    </button>
+                </section>
+                <GoalCard
+                    overview={props.overview}
+                    prefs={props.prefs}
+                    low
+                    onOpen={() => props.onOpen("goal")}
+                />
+            </div>
             <Medals medals={props.overview.medals} pi={props.pi} onVisit={props.onVisit} />
             <section class={rows.rows}>
                 <button type="button" onClick={() => props.onOpen("achievements")}>

@@ -19,7 +19,6 @@ import { isCalm } from "../../lib/motion";
 import type { News } from "../../lib/news";
 import { play, smooth } from "../../lib/timeline";
 import { digitsOf } from "../../lib/words";
-import { Flag } from "../../ui/Flag";
 import { ListIcon } from "../../ui/icons";
 import { JumpButton } from "../../ui/JumpButton";
 import { onKey } from "../../ui/onKey";
@@ -31,7 +30,6 @@ import { JumpSheet } from "./JumpSheet";
 import styles from "./Learn.module.scss";
 import {
     besideX,
-    flagX,
     hasMore,
     type Pressed,
     pathHeight,
@@ -46,6 +44,7 @@ import {
 } from "./layout";
 import { appear, cheer, leap } from "./moves";
 import { ChunkFace, DiamondFace, type Part, partsOf } from "./Node";
+import { Ribbon } from "./Ribbon";
 import { startSpecks } from "./specks";
 
 /** How far down the window the player's own stop is kept. */
@@ -62,6 +61,8 @@ interface LearnProps {
     news: News | null;
     /** The player's own goal in digits, once they picked one. */
     goal: number | null;
+    /** The longest ranked run. */
+    best: number;
     onStart: (activity: Activity) => void;
     onShowKnown: () => void;
     onRegroup: (chunk: number, plan: Plan) => Promise<void>;
@@ -251,7 +252,7 @@ export function Learn(props: LearnProps) {
             <div
                 ref={scroll}
                 class={styles.scroll}
-                style={sceneryOf(wearing().path)}
+                style={{ ...sceneryOf(wearing().path), "--path": `${pathHeight(units())}px` }}
                 data-scenery={wearing().path ? "" : undefined}
                 onScroll={() => setTop(scroll.scrollTop)}
                 onClick={(event) => {
@@ -277,6 +278,7 @@ export function Learn(props: LearnProps) {
                                 isReady={next().kind === "pass"}
                                 open={open()}
                                 goal={props.goal}
+                                best={props.best}
                                 onLight={light}
                                 onOpen={press}
                             />
@@ -388,8 +390,9 @@ interface UnitProps {
     /** Only the perfect pass of the current chunk is left. */
     isReady: boolean;
     open: Pressed | null;
-    /** The digit the player wants to reach. A flag stands next to its chunk. */
+    /** The digit the player wants to reach. Its chunk has a ribbon with the number. */
     goal: number | null;
+    best: number;
     onLight: (el: HTMLElement, stop: Stop) => void;
     onOpen: (stop: Stop) => void;
 }
@@ -411,19 +414,6 @@ function Unit(props: UnitProps) {
                     {digitsOf(spanOfUnit(props.unit))}
                 </p>
             </Show>
-            <Show when={props.goal !== null && stops.find(holdsGoal)}>
-                {(stop) => (
-                    <p
-                        class={styles.goal}
-                        style={{ top: `${stopTop(stop())}px`, "--x": `${flagX(stop())}px` }}
-                        aria-hidden="true"
-                    >
-                        <Flag />
-                        <b>Goal</b>
-                        <small>{count(props.goal ?? 0)}</small>
-                    </p>
-                )}
-            </Show>
             <For each={stops}>
                 {(stop) => {
                     const state = createMemo(() => stateOf(stop, props.learning, props.at));
@@ -439,6 +429,7 @@ function Unit(props: UnitProps) {
                             aria-label={`${"chunk" in stop ? `Chunk ${count(stop.chunk)}` : `Checkpoint at ${count((stop.checkpoint + 1) * 1000)} digits`}, ${said[state()]}${waits() ? ", all 100 in one go" : ""}${medal() ? `, ${MEDAL_NAMES[medal() ?? "bronze"]} medal` : ""}${holdsGoal(stop) ? ", your goal" : ""}`}
                             aria-expanded={props.open !== null && sameStop(props.open, stop)}
                             data-state={state()}
+                            data-goal={holdsGoal(stop) || undefined}
                             onClick={() => props.onOpen(stop)}
                         >
                             {"chunk" in stop ? (
@@ -453,6 +444,9 @@ function Unit(props: UnitProps) {
                             ) : (
                                 <DiamondFace label={`${count(stop.checkpoint + 1)}K`} state={state()} />
                             )}
+                            <Show when={holdsGoal(stop) && props.goal}>
+                                {(goal) => <Ribbon digits={goal()} reached={props.best >= goal()} />}
+                            </Show>
                         </button>
                     );
                 }}

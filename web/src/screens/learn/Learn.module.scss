@@ -52,27 +52,47 @@
 }
 
 .scroll {
+    container-type: inline-size;
+    isolation: isolate;
     flex: 1;
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
 }
 
-// It goes with the path.
+// The lines between thousands (-2), then what stands beside the path (-1), then the path itself.
 .scroll[data-scenery] {
-    background-attachment: local;
-    background-image: var(--scenery);
-    background-repeat: repeat-y;
-    background-size: 100% auto;
+    @include scenery;
+
+    position: relative;
+
+    &::before {
+        position: absolute;
+        z-index: -1;
+        top: 0;
+        right: 0;
+        left: 0;
+        height: max(100%, var(--path));
+        background: var(--scenery) repeat-y 0 0 / 100% auto;
+        content: "";
+        pointer-events: none;
+    }
 }
 
-// The pictures are dark, so what stands on them is as it is in the dark.
+// On colored ground, lines and rings are made of light or shade.
 .scroll[data-scenery] :is(.mark, .more, .stop) {
     --dim: #c3d0d8;
     --line: rgb(255 255 255 / 22%);
-    --lock: #34434c;
     --lock-ink: #93a6b0;
     --track: rgb(255 255 255 / 20%);
+
+    @include in-light {
+        --dim: #475862;
+        --line: rgb(30 50 60 / 20%);
+        --lock: #c3d0d8;
+        --lock-ink: #556a77;
+        --track: rgb(30 50 60 / 16%);
+    }
 }
 
 .path {
@@ -83,6 +103,7 @@
 
 .mark {
     position: absolute;
+    z-index: -2;
     right: 0;
     left: 0;
     display: flex;
@@ -98,8 +119,16 @@
     &::after {
         flex: 1;
         height: 2px;
-        background: var(--line);
+        background: linear-gradient(var(--to), var(--line) 30%, transparent);
         content: "";
+    }
+
+    &::before {
+        --to: to left;
+    }
+
+    &::after {
+        --to: to right;
     }
 }
 
@@ -108,6 +137,11 @@
     left: calc(50% + var(--x));
     margin-top: 12px;
     translate: -50%;
+
+    // Room for the ribbon of the goal.
+    &[data-goal] {
+        --number: -12px;
+    }
 
     // Its face goes down, not all of it.
     @include pressed {
@@ -118,36 +152,6 @@
     &:focus-visible {
         border-radius: 40px;
         outline-offset: 12px;
-    }
-}
-
-// Next to its stop and as high as it, on the side where Rho never stands.
-.goal {
-    position: absolute;
-    left: clamp(28px, calc(50% + var(--x)), calc(100% - 28px));
-    display: grid;
-    justify-items: center;
-    margin-top: 2px;
-    line-height: 1.2;
-    white-space: nowrap;
-    pointer-events: none;
-    translate: -50%;
-
-    svg {
-        width: 30px;
-    }
-
-    b {
-        margin-top: 2px;
-        font-size: 0.9375rem;
-        font-weight: 900;
-    }
-
-    small {
-        color: var(--dim);
-        font-size: 0.875rem;
-        font-variant-numeric: tabular-nums;
-        font-weight: 800;
     }
 }
 

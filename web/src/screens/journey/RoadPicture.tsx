@@ -14,19 +14,19 @@ interface View {
     height: number;
     /** How wide the whole land would be. */
     size: number;
-    /** Where the flag stands. Without `x` the land is seen from edge to edge. */
-    tip: { x?: number; y: number };
-    /** The road is out of sight from here on: under the words, or below the picture. */
-    hidden: { x: number; y: number };
+    /** How high the flag stands. */
+    tip: number;
+    /** The road is out of sight from here on down. */
+    hidden: number;
     /** How large Rho is. */
     rho: number;
 }
 
 const VIEWS = {
-    /** Next to the words of a row, which the road comes out from under. */
-    row: { width: 214, height: 124, size: 236, tip: { x: 104, y: 57 }, hidden: { x: 78, y: 92 }, rho: 40 },
     /** Over the words of a card. */
-    card: { width: 336, height: 200, size: 336, tip: { y: 78 }, hidden: { x: 336, y: 176 }, rho: 50 },
+    card: { width: 336, height: 200, size: 336, tip: 78, hidden: 176, rho: 50 },
+    /** The same, with only what is right around the flag. */
+    low: { width: 336, height: 116, size: 336, tip: 62, hidden: 104, rho: 36 },
 } satisfies Record<string, View>;
 
 /** Drawn larger than it is shown, for sharp screens. */
@@ -35,7 +35,7 @@ const SHARP = 3;
 /** The end of the road with its flag, and Rho as far along it as he is on the whole way. */
 export function RoadPicture(props: { trip: Trip; best: number; view?: keyof typeof VIEWS }) {
     let canvas!: HTMLCanvasElement;
-    const view: View = VIEWS[untrack(() => props.view) ?? "row"];
+    const view: View = VIEWS[untrack(() => props.view) ?? "card"];
     const { width, height, size, tip, hidden } = view;
     const wearing = useContext(Wearing);
     const party = useContext(Party);
@@ -51,14 +51,14 @@ export function RoadPicture(props: { trip: Trip; best: number; view?: keyof type
             return;
         }
 
-        // Never mirrored, so that the road always comes out from under the words.
+        // Never mirrored, so that it looks the same everywhere.
         const plain = { ...trip, isFlipped: false };
         const { end } = new Way(plain, { x: 0, y: 0, size });
-        const way = new Way(plain, { x: (tip.x ?? end.x) - end.x, y: tip.y - end.y, size });
+        const way = new Way(plain, { x: 0, y: tip - end.y, size });
         const isThere = best >= trip.goal;
         let first = 1;
 
-        while (first > 0 && (way.along(first).y < hidden.y || way.along(first).x > hidden.x)) {
+        while (first > 0 && way.along(first).y < hidden) {
             first -= 0.004;
         }
 
