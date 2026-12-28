@@ -96,7 +96,7 @@
 }
 
 .rim {
-    @include ink(color-mix(in srgb, var(--face) 55%, #fff));
+    @include ink(color-mix(in srgb, var(--face) 86%, #fff));
 }
 
 .floor {

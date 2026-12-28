@@ -92,11 +92,13 @@ export class Way {
         readonly trip: Trip,
         readonly frame: Frame,
         height = Number.POSITIVE_INFINITY,
+        /** Another road than the land's own, traced the same way, and how wide a land it is made for. */
+        { road, made = frame.size }: { road?: readonly number[]; made?: number } = {},
     ) {
-        const flat = even(curveOf(ROADS[trip.land.id])).map(([u, v]) => ({
+        const flat = even(curveOf(road ?? ROADS[trip.land.id])).map(([u, v]) => ({
             x: frame.x + (trip.isFlipped ? 1 - u : u) * frame.size,
             y: frame.y + v * TALL * frame.size,
-            scale: (mix(0.78, 1.06, v) * frame.size) / 360,
+            scale: (mix(0.78, 1.06, v) * made) / 360,
         }));
 
         this.#spots = flat.map((spot, i) => {

@@ -137,13 +137,14 @@
     }
 }
 
-@include wide {
-    .page:not([data-alone]) {
+@include desk {
+    .page {
+        --side: 240px;
+
         flex-direction: row;
-        gap: 48px;
-        width: auto;
-        max-width: none;
-        margin: 20px var(--right) 28px var(--left);
+        gap: 32px;
+        max-width: var(--page-width);
+        padding-block: 8px 24px;
 
         .panel {
             flex: none;
@@ -151,6 +152,37 @@
             width: var(--side);
             margin-top: 0;
             padding: 0;
+        }
+
+        // All of the window is for the walk.
+        &[data-alone] {
+            --side: 300px;
+
+            max-width: none;
+            padding: 24px max(24px, (100% - 1120px) / 2);
+
+            .panel {
+                padding: 0;
+            }
+        }
+    }
+}
+
+@include wide {
+    .page {
+        --side: 336px;
+
+        gap: 48px;
+
+        &:not([data-alone]) {
+            width: auto;
+            max-width: none;
+            margin: 0 var(--right) 0 var(--left);
+            padding-block: 20px 28px;
+        }
+
+        &[data-alone] {
+            --side: 336px;
         }
     }
 }

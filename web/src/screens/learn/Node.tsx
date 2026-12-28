@@ -66,7 +66,7 @@ function FlagSlot(props: { filled: boolean }) {
                     <Outline wider={1.1} />
                 </g>
             </mask>
-            <g class={styles.rim} transform="translate(0 1.4)">
+            <g class={styles.rim} transform="translate(0 0.9)">
                 <Outline wider={1.1} />
             </g>
             <g class={styles.floor}>
