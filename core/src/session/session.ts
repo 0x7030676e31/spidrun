@@ -18,7 +18,7 @@ export const MODES = [
 
 export type Mode = (typeof MODES)[number];
 
-/** Classic takes every digit as it is typed. Runway holds them until the player checks them all at once. */
+/** Classic takes every digit as it is typed. Runway holds what is typed from memory until the player checks it all at once. */
 export type Input = "classic" | "runway";
 
 /** Modes where the player may look at a group. */
@@ -311,9 +311,14 @@ function openTry(session: Session): Try {
     return { from: session.from, to: session.reached, slips: session.missed, aided: session.aided };
 }
 
+/** Keys wait for a check. Never while copying: the digits are there to see, so there is nothing to look over first. */
+export function holds(session: Session): boolean {
+    return session.input === "runway" && stepOf(session).kind !== "copy";
+}
+
 /** What was checked was never a finger running ahead. */
 function forgives(session: Session): boolean {
-    return session.mode === "learn" && session.input !== "runway";
+    return session.mode === "learn" && !holds(session);
 }
 
 function miss(session: Session, pos: number, now: number): Typed {
@@ -384,7 +389,7 @@ export function press(session: Session, pi: PiDigits, key: number, now: number):
         return { session, effect: "ignored" };
     }
 
-    if (session.input === "runway") {
+    if (holds(session)) {
         return hold(session, pi, key, now);
     }
 

@@ -10,7 +10,7 @@
 .keys {
     --most: 72px;
     --deep: calc(5px * var(--deep-by, 1));
-    --size: min(var(--most), 11.5dvh, (100vw - 52px) / 3);
+    --size: min(var(--most) * var(--keys-grow, 1), 11.5dvh, (100vw - 52px) / 3);
     --u: calc(var(--size) / 72);
 
     position: relative;
@@ -61,7 +61,8 @@
             transform var(--t-press) var(--ease),
             box-shadow var(--t-press),
             filter var(--t-press),
-            background-color 180ms;
+            background-color 180ms,
+            opacity 180ms;
         user-select: none;
 
         &[data-digit="0"] {
@@ -111,6 +112,11 @@
         display: block;
         height: calc(var(--size) * 0.44);
         margin: auto;
+    }
+
+    [data-idle] {
+        opacity: 0.35;
+        pointer-events: none;
     }
 
     [data-tool="check"] {

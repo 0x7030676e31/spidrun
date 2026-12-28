@@ -1,4 +1,4 @@
-import type { KeyEffect, Session } from "@spidrun/core";
+import { holds, type KeyEffect, type Session } from "@spidrun/core";
 import { type Accessor, createSignal, onCleanup, onMount } from "solid-js";
 
 import { feedback } from "../../lib/feedback";
@@ -18,7 +18,7 @@ export interface Typing {
     type: (digit: number) => void;
     /** Only in Runway. */
     use: ((tool: Tool) => void) | undefined;
-    /** Puts the wrong key away. */
+    /** Puts the wrong key away, or the digit a check found. */
     forget: () => void;
     leave: () => void;
     stay: () => void;
@@ -37,13 +37,19 @@ export function useTyping(props: TypingProps): Typing {
     const [wrong, setWrong] = createSignal<number | null>(null);
     const [down, setDown] = createSignal<number | Tool | null>(null);
     const [asking, setAsking] = createSignal(false);
+    /** How many slips there were when the last one was put away. */
+    const [away, setAway] = createSignal(0);
 
     whenChanged(
-        () => props.session.id,
-        () => setWrong(null),
+        () => `${props.session.id} ${props.session.step}`,
+        () => {
+            setWrong(null);
+            setAway(0);
+        },
     );
 
     const isRunway = () => props.session.input === "runway";
+    const flagged = () => (props.session.slips.length > away() ? flaggedIn(props.session) : null);
 
     const type = (digit: number): void => {
         const effect = props.onDigit(digit);
@@ -60,6 +66,10 @@ export function useTyping(props: TypingProps): Typing {
     };
 
     const use = (tool: Tool): void => {
+        if (!holds(props.session)) {
+            return;
+        }
+
         if (tool === "back") {
             props.onTakeBack();
             feedback("key");
@@ -88,11 +98,11 @@ export function useTyping(props: TypingProps): Typing {
             event.preventDefault();
             setDown(Number(event.key));
             type(Number(event.key));
-        } else if (isRunway() && event.key === "Backspace") {
+        } else if (holds(props.session) && event.key === "Backspace") {
             event.preventDefault();
             setDown("back");
             use("back");
-        } else if (isRunway() && event.key === "Enter" && !event.repeat && !isOnButton(event)) {
+        } else if (holds(props.session) && event.key === "Enter" && !event.repeat && !isOnButton(event)) {
             event.preventDefault();
             setDown("check");
             use("check");
@@ -109,14 +119,17 @@ export function useTyping(props: TypingProps): Typing {
     });
 
     return {
-        wrong: () => (isRunway() ? flaggedIn(props.session) : wrong()),
+        wrong: () => (holds(props.session) ? flagged() : wrong()),
         down,
         asking,
         type,
         get use() {
             return isRunway() ? use : undefined;
         },
-        forget: () => setWrong(null),
+        forget() {
+            setWrong(null);
+            setAway(props.session.slips.length);
+        },
         leave,
         stay: () => setAsking(false),
     };

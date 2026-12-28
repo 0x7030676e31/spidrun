@@ -125,6 +125,43 @@ test("a lesson counts every checked mistake", () => {
     expect(check(press(lesson, pi, 3, 500).session, pi, 510).session.slips).toEqual([1]);
 });
 
+describe("copying a new group", () => {
+    const lesson = (): Session =>
+        begin({
+            mode: "learn",
+            lives: null,
+            steps: [
+                { kind: "copy", from: 1, to: 5 },
+                { kind: "stage", from: 1, to: 5 },
+            ],
+            groups: [[1, 5]],
+        });
+
+    test("takes each digit as it's typed, and only holds them once it's from memory", () => {
+        const first = press(lesson(), pi, 1, 1000);
+        expect(first.effect).toBe("right");
+        expect(first.session).toMatchObject({ reached: 1, pending: [] });
+
+        const copied = typeAll(first.session, "4159", 1100);
+        expect(copied).toMatchObject({ step: 1, reached: 0, pending: [] });
+
+        const recalled = typeAll(copied, "14", 3000);
+        expect(pending(recalled)).toBe("14");
+        expect(recalled.reached).toBe(0);
+    });
+
+    test("says at once that a digit is wrong, and Delete and Check have nothing to do", () => {
+        const slipped = press(typeAll(lesson(), "1415", 2000), pi, 2, 2400);
+
+        expect(slipped.effect).toBe("wrong");
+        expect(slipped.session).toMatchObject({ reached: 4, slips: [5], pending: [], flagged: false });
+        expect(takeBack(slipped.session)).toBe(slipped.session);
+        expect(check(slipped.session, pi, 4000).effect).toBe("ignored");
+        // A finger running ahead is forgiven there, as in Classic.
+        expect(press(slipped.session, pi, 3, 2400 + LOCK_MS).effect).toBe("forgiven");
+    });
+});
+
 test("a peek helps with the group being typed, not the one waiting for its check", () => {
     const session = begin({ mode: "practice", lives: null });
     const groups = [

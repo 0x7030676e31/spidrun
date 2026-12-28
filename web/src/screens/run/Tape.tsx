@@ -179,6 +179,10 @@ function Lines(props: TapeProps & { start: number }) {
             return "";
         }
 
+        if (within(pos, props.peeked)) {
+            return "peeked";
+        }
+
         if (ahead(pos) !== undefined) {
             return "ahead";
         }
@@ -187,7 +191,7 @@ function Lines(props: TapeProps & { start: number }) {
             return "shown";
         }
 
-        return within(pos, props.peeked) || within(pos, hint) ? "peeked" : hasSlots ? "slot" : "";
+        return within(pos, hint) ? "peeked" : hasSlots ? "slot" : "";
     };
 
     /** How bright a digit is, from 1 for the last one typed down to 0 at the end of the trail. */

@@ -30,6 +30,8 @@ interface KeypadProps {
     onDigit: (digit: number) => void;
     /** Adds Delete and Check beside the zero, for Runway. */
     onTool?: (tool: Tool) => void;
+    /** Delete and Check have nothing to do for now. */
+    idle?: boolean;
     /** Shows the way through a group on the keys. */
     guide?: GuideProps | null;
     /** The wrong key just pressed. */
@@ -72,8 +74,13 @@ export function Keypad(props: KeypadProps) {
             zero: zero(),
         };
     };
-    const guide = () => props.guide ?? null;
-    const { at, walking } = useWalk(guide);
+    const { at, walking } = useWalk(() => props.guide ?? null);
+    /** A walk through digits that are all typed already leads nowhere once it's over. */
+    const guide = () => {
+        const given = props.guide ?? null;
+
+        return given?.walks && !walking() && given.at >= given.digits.length ? null : given;
+    };
     const way = linger(() => guide()?.digits ?? null, 180);
     /** Once there is nothing to lead to, the marker fades out where it is. After the last digit it is done. */
     const lead = createMemo(
@@ -112,7 +119,7 @@ export function Keypad(props: KeypadProps) {
             () => props.wrong,
             (wrong) => {
                 if (typeof wrong === "number" && guide() && !isCalm()) {
-                    keys.querySelector("svg")?.animate(
+                    keys.querySelector(":scope > svg")?.animate(
                         [0, -7, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
                         { duration: 220 },
                     );
@@ -140,6 +147,7 @@ export function Keypad(props: KeypadProps) {
                         style={oneKey(wearing().keys, Math.min(i(), 9))}
                         data-digit={typeof key === "number" ? key : undefined}
                         data-tool={typeof key === "string" ? key : undefined}
+                        data-idle={(typeof key === "string" && props.idle) || undefined}
                         aria-label={typeof key === "string" ? TOOL_NAMES[key] : undefined}
                         data-down={props.down === key || undefined}
                         data-next={next() === String(key) || undefined}

@@ -113,7 +113,11 @@ export function LessonScreen(props: LessonScreenProps) {
     });
 
     return (
-        <main class={run.run} data-lesson="" data-leaving={props.leaving || undefined}>
+        <main
+            class={run.run}
+            data-lesson={isLesson() || props.session.mode === "sequence" ? "short" : "long"}
+            data-leaving={props.leaving || undefined}
+        >
             <header class={styles.bar} data-peek={canPeek() || undefined}>
                 <button type="button" class={run.close} aria-label="Leave" onClick={typing.leave}>
                     <CloseIcon />
@@ -204,6 +208,7 @@ export function LessonScreen(props: LessonScreenProps) {
                     guide={guide()}
                     onDigit={typing.type}
                     onTool={typing.use}
+                    idle={isCopy()}
                 />
             </div>
             <LeaveSheet
