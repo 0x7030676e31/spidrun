@@ -1,5 +1,7 @@
 const VISITED = "spidrun:visited";
 const PLAYING = "spidrun:playing";
+/** The website's front page, also for someone who is signed in or playing. */
+export const FRONT = "/?welcome";
 
 /** What the app opens with: the player's day, or the place to sign in. */
 export type Way = "play" | "sign-in";

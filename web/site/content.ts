@@ -1,5 +1,6 @@
 import { KEYS } from "../src/lib/keypadPath";
 import { APK_URL, SOURCE_URL } from "../src/lib/project";
+import { FRONT } from "../src/lib/welcome";
 import { digitsBody } from "./digits";
 import { APP_ICON, chunkFigure, pathFigure, rho, runFigure, weekFigure } from "./figures";
 import { privacy, terms } from "./legal";
@@ -40,8 +41,8 @@ function linksTo(pages: typeof NAV, current: string): string {
 
 function frame(current: string, main: string): string {
     return `<header class="bar">
-    <a class="wordmark" href="/" aria-label="Spidrun home"><img src="/favicon.svg" width="36" height="36" alt="" /><span>s<span class="pi">pi</span>drun</span></a>
-    <nav aria-label="Pages">${linksTo(NAV, current)}<a class="enter" href="${SIGN_IN}">Sign in</a></nav>
+    <a class="wordmark" href="${FRONT}" aria-label="Spidrun home"><img src="/favicon.svg" width="36" height="36" alt="" /><span>s<span class="pi">pi</span>drun</span></a>
+    <nav aria-label="Pages">${linksTo(NAV, current)}<a class="enter" data-only="guest" href="${SIGN_IN}">Sign in</a><a class="enter" data-only="member" href="${START}">Open the app</a></nav>
 </header>
 <main class="page">
 ${main}
@@ -88,7 +89,7 @@ function welcome(pi: string): string {
             ${START_BUTTON}
             <a href="${APK_URL}">Get the Android app</a>
         </div>
-        <p class="note">Free, and you don't need an account.</p>
+        <p class="note" data-only="guest">Free, and you don't need an account.</p>
     </div>
     ${trial()}
 </div>

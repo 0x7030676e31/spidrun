@@ -92,6 +92,22 @@ test("a guest meets the welcome again in a new tab, and this one stays in the ap
     await other.getByRole("button", { name: "I already know some digits" }).waitFor();
 });
 
+test("someone who is signed in is offered the app instead of signing in again", async () => {
+    await page.goto(`${site.url}privacy.html`);
+    await page.getByRole("link", { name: "Sign in" }).waitFor();
+    expect(await page.getByRole("link", { name: "Open the app" }).count()).toBe(0);
+
+    await page.evaluate(() => localStorage.setItem("spidrun:person", "{}"));
+    await page.reload();
+    await page.getByRole("link", { name: "Open the app" }).waitFor();
+    expect(await page.getByRole("link", { name: "Sign in" }).count()).toBe(0);
+
+    // The logo leads to the landing page, not into the app.
+    await page.getByRole("link", { name: "Spidrun home" }).click();
+    await page.getByRole("heading", { name: "Learn the digits of pi, a few each day" }).waitFor();
+    expect(await page.locator("#root main").count()).toBe(0);
+});
+
 test("Start learning on another page opens the app at once", async () => {
     await page.goto(`${site.url}how-to-memorize-pi.html`);
     await page.getByRole("link", { name: "Start learning" }).click();

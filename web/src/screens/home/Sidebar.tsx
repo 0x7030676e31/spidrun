@@ -1,7 +1,9 @@
 import type { Overview } from "@spidrun/core";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 
+import { hasFront } from "../../lib/platform";
 import type { SyncWords } from "../../lib/syncWords";
+import { FRONT } from "../../lib/welcome";
 import { About } from "../../ui/About";
 import { GearIcon } from "../../ui/icons";
 import { Portrait, profileLabel } from "../../ui/TopBar";
@@ -33,6 +35,15 @@ interface SidebarProps {
     onOpen: (place: "profile" | "settings") => void;
 }
 
+const logo = () => (
+    <>
+        <img src="/favicon.svg" width="36" height="36" alt="" />
+        <span aria-hidden="true">
+            s<i>pi</i>drun
+        </span>
+    </>
+);
+
 /** On a wide window: the way to every page. It stays while they change. */
 export function Sidebar(props: SidebarProps) {
     const current = (): Item | null =>
@@ -45,12 +56,11 @@ export function Sidebar(props: SidebarProps) {
 
     return (
         <nav class={styles.bar} aria-label="Main">
-            <p class={styles.logo} aria-hidden="true">
-                <img src="/favicon.svg" width="36" height="36" alt="" />
-                <span>
-                    s<i>pi</i>drun
-                </span>
-            </p>
+            <Show when={hasFront()} fallback={<p class={styles.logo}>{logo()}</p>}>
+                <a class={styles.logo} href={FRONT} aria-label="Spidrun's front page">
+                    {logo()}
+                </a>
+            </Show>
             <For each={TABS}>
                 {(tab) => (
                     <button type="button" aria-current={markOf(tab.id)} onClick={() => props.onTab(tab.id)}>

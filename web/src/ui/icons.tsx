@@ -136,26 +136,6 @@ export const PhoneIcon = () => (
     </Stroke>
 );
 
-export const TagIcon = () => (
-    <Stroke>
-        <path d="M3.5 5.5v6.2a2 2 0 0 0 .6 1.4l7.3 7.3a2 2 0 0 0 2.8 0l6.2-6.2a2 2 0 0 0 0-2.8l-7.3-7.3a2 2 0 0 0-1.4-.6H5.5a2 2 0 0 0-2 2Z" />
-        <path d="M8 8h.01" />
-    </Stroke>
-);
-
-export const ShieldIcon = () => (
-    <Stroke>
-        <path d="M12 3 4.5 5.8v5.4c0 4.6 3 7.9 7.5 9.8 4.5-1.9 7.5-5.2 7.5-9.8V5.8Z" />
-    </Stroke>
-);
-
-export const PageIcon = () => (
-    <Stroke>
-        <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-        <path d="M9 12.5h6M9 16.5h4" />
-    </Stroke>
-);
-
 export const KeysIcon = () => (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         {[2.5, 9.5, 16.5].flatMap((y) =>

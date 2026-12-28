@@ -2,18 +2,26 @@
 
 .about {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 20px;
-    list-style: none;
+    flex-direction: column;
+    align-items: flex-start;
+
+    p {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 16px;
+    }
+
+    p:last-child {
+        gap: 0 6px;
+    }
 
     a {
         display: flex;
         align-items: center;
-        gap: 8px;
-        min-height: 44px;
+        min-height: 40px;
         color: var(--dim);
-        font-size: 0.9375rem;
-        font-weight: 800;
+        font-size: 0.875rem;
+        font-weight: 700;
         text-decoration: none;
         white-space: nowrap;
         transition: color 160ms;
@@ -23,9 +31,17 @@
         }
     }
 
+    .app {
+        gap: 8px;
+        font-size: 0.9375rem;
+        font-weight: 800;
+    }
+
     svg {
         flex: none;
         width: 18px;
         height: 18px;
+        // The phone is narrow, so its edge starts further in than the letters below it.
+        margin-left: -3px;
     }
 }

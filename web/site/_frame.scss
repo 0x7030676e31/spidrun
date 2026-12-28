@@ -45,6 +45,12 @@
         }
     }
 
+    // The head script marks the page of someone who is signed in.
+    :root[data-member] & [data-only="guest"],
+    :root:not([data-member]) & [data-only="member"] {
+        display: none;
+    }
+
     nav a[aria-current="page"] {
         color: var(--text);
     }

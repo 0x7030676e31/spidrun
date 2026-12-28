@@ -88,6 +88,20 @@ test("the digits of a run are next to the keypad, and the bar is away", async ()
     expect(errors).toEqual([]);
 });
 
+test("the logo leads to the front page, and Continue leads back", async () => {
+    const { page, errors } = await openApp(site, context);
+    await goHome(page);
+
+    await page.getByRole("link", { name: "Spidrun's front page" }).click();
+    await page.getByRole("heading", { name: "Learn the digits of pi, a few each day" }).waitFor();
+    expect(await page.locator("#root main").count()).toBe(0);
+
+    await page.getByRole("button", { name: "Continue" }).first().click();
+    await expect.poll(() => current(page)).toBe("Today");
+    expect(new URL(page.url()).search).toBe("");
+    expect(errors).toEqual([]);
+});
+
 test("who made it and which version it is can be found at every size", async () => {
     const { page, errors } = await openApp(site, context);
     await goHome(page);

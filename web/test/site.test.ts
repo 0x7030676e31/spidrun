@@ -6,7 +6,7 @@ import { licensesFile, packageOf } from "../notices";
 import { pageBody } from "../site/content";
 import { digitsBody } from "../site/digits";
 import { headTags, ORIGIN, PAGES, robotsTxt, sitemapXml } from "../site/pages";
-import { renderHtml } from "../site/render";
+import { PAGE_FILES, renderHtml } from "../site/render";
 import { APP_ROUTES, headersFile, redirectsFile } from "../site/routes";
 import { around } from "../site/search";
 import { nextStep, press, STEPS, TRIAL, TRIAL_START, type Trial } from "../site/trial";
@@ -126,7 +126,7 @@ describe("page bodies", () => {
             const body = pageBody(name, PI);
 
             expect(body.match(/<h1[ >]/g)).toHaveLength(1);
-            expect(body).toContain('<a class="wordmark" href="/"');
+            expect(body).toContain('<a class="wordmark" href="/?welcome"');
             expect(body).toContain("https://github.com/0x7030676e31/spidrun");
             expect(body).toContain('href="/privacy"');
             expect(body).toContain('href="/terms"');
@@ -208,6 +208,24 @@ describe("filling a page template", () => {
         expect(gate).toContain("spidrun:person");
         expect(html).toContain("html[data-welcome] #root");
         expect(() => new Function(gate)).not.toThrow();
+    });
+
+    it("marks every page for someone who is signed in, so its header offers the app instead of signing in", () => {
+        const page = document.documentElement;
+
+        for (const file of Object.keys(PAGE_FILES)) {
+            const script = renderHtml(template, file, PI).match(/<script>(try{if[^<]+)<\/script>/)?.[1] ?? "";
+            localStorage.clear();
+            new Function(script)();
+            expect(page.dataset.member).toBeUndefined();
+
+            localStorage.setItem("spidrun:person", "{}");
+            new Function(script)();
+            expect(page.dataset.member, file).toBe("");
+            delete page.dataset.member;
+        }
+
+        localStorage.clear();
     });
 
     it("leaves files that aren't site pages alone", () => {

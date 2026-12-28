@@ -56,6 +56,7 @@
     font-size: 1.625rem;
     font-weight: 1000;
     letter-spacing: -0.02em;
+    text-decoration: none;
 
     img {
         display: block;
@@ -82,19 +83,7 @@
     margin-top: auto;
     padding: 16px 14px 0;
 
-    // Two to a row, so the list stays short; the author and the Android app are too long for that.
-    ul {
-        display: grid;
-        grid-auto-flow: dense;
-        grid-template-columns: 1fr 1fr;
-    }
-
-    li:nth-child(2),
-    li:nth-child(6) {
-        grid-column: 1 / -1;
-    }
-
     a {
-        min-height: 34px;
+        min-height: 30px;
     }
 }
