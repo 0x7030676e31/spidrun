@@ -2,16 +2,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { licensesFile, packageOf } from "../notices";
 import { pageBody } from "../site/content";
 import { digitsBody } from "../site/digits";
-import { headTags, PAGES, robotsTxt, sitemapXml } from "../site/pages";
+import { headTags, ORIGIN, PAGES, robotsTxt, sitemapXml } from "../site/pages";
 import { renderHtml } from "../site/render";
 import { APP_ROUTES, headersFile, redirectsFile } from "../site/routes";
 import { around } from "../site/search";
 import { nextStep, press, STEPS, TRIAL, TRIAL_START, type Trial } from "../site/trial";
 import { showWelcome } from "../site/welcomeGate";
 import { movesOf, stopsOf } from "../src/lib/keypadPath";
-import { APK_URL } from "../src/lib/project";
+import { APK_URL, AUTHOR_NAME, CONTACT, PRIVACY_URL, TERMS_URL } from "../src/lib/project";
 
 const PI = readFileSync(join(__dirname, "../../core/data/pi-100k.txt"), "utf8").trim();
 
@@ -21,6 +22,15 @@ describe("app routes", () => {
         expect(redirectsFile()).toBe("/beat/* / 200\n");
         expect(redirectsFile()).not.toMatch(/^\/ \/ 200$/m);
         expect(headersFile()).not.toMatch(/^\/\n/m);
+    });
+
+    it("keep the app's screens out of search and send the safety headers with everything", () => {
+        const [all, beat] = headersFile().split("/beat/*\n");
+
+        expect(all).toMatch(/^\/\*\n {2}Strict-Transport-Security: /);
+        expect(all).toContain("frame-ancestors 'none'");
+        expect(all).not.toContain("noindex");
+        expect(beat).toBe("  X-Robots-Tag: noindex\n");
     });
 });
 
@@ -82,6 +92,8 @@ describe("crawler files", () => {
             "https://spidrun.com/",
             "https://spidrun.com/pi-digits",
             "https://spidrun.com/how-to-memorize-pi",
+            "https://spidrun.com/privacy",
+            "https://spidrun.com/terms",
         ]);
         expect(robotsTxt()).toContain("Sitemap: https://spidrun.com/sitemap.xml");
     });
@@ -107,7 +119,7 @@ describe("the welcome page", () => {
 });
 
 describe("page bodies", () => {
-    const names = ["home", "digits", "guide", "notFound"] as const;
+    const names = ["home", "digits", "guide", "privacy", "terms", "notFound"] as const;
 
     it("give each page one main heading inside the shared header and footer", () => {
         for (const name of names) {
@@ -116,6 +128,8 @@ describe("page bodies", () => {
             expect(body.match(/<h1[ >]/g)).toHaveLength(1);
             expect(body).toContain('<a class="wordmark" href="/"');
             expect(body).toContain("https://github.com/0x7030676e31/spidrun");
+            expect(body).toContain('href="/privacy"');
+            expect(body).toContain('href="/terms"');
         }
     });
 
@@ -138,6 +152,41 @@ describe("page bodies", () => {
 
         expect(`${lengths[0]}.${lengths.slice(1).join("")}`).toBe(`3.${PI.slice(0, lengths.length - 1)}`);
         expect(lengths.length).toBeGreaterThan(10);
+    });
+});
+
+describe("the legal pages", () => {
+    it("say who is responsible and how to reach them", () => {
+        for (const name of ["privacy", "terms"] as const) {
+            expect(pageBody(name, PI)).toContain(AUTHOR_NAME);
+            expect(pageBody(name, PI)).toContain(`href="mailto:${CONTACT}"`);
+        }
+    });
+
+    it("are where the app links to", () => {
+        expect(PRIVACY_URL).toBe(ORIGIN + PAGES.privacy.path);
+        expect(TERMS_URL).toBe(ORIGIN + PAGES.terms.path);
+    });
+});
+
+describe("the licenses file", () => {
+    const solid = join(__dirname, "../node_modules/solid-js/dist/solid.js");
+
+    it("names a bundled file's package", () => {
+        expect(packageOf("/a/node_modules/.bun/x@1/node_modules/@b/c/dist/d.js")).toBe(
+            "/a/node_modules/.bun/x@1/node_modules/@b/c",
+        );
+        expect(packageOf("/a/web/src/App.tsx")).toBeNull();
+    });
+
+    it("has the text of each package in the build once, with the fonts and what Android adds", () => {
+        const file = licensesFile([solid, `${solid}?again`, "/a/web/src/App.tsx"]);
+
+        expect(file.match(/^solid-js /gm)).toHaveLength(1);
+        expect(file).toContain("Ryan Carniato");
+        expect(file).toContain("@capacitor/android");
+        expect(file).toContain("The Nunito Project Authors");
+        expect(file).toContain("Apache License");
     });
 });
 

@@ -118,7 +118,14 @@ test("the digits page finds a number, steps through its matches and says when th
 });
 
 test("the public pages fit every width without scrolling sideways", async () => {
-    for (const path of ["", "pi-digits.html", "how-to-memorize-pi.html", "404.html"]) {
+    for (const path of [
+        "",
+        "pi-digits.html",
+        "how-to-memorize-pi.html",
+        "privacy.html",
+        "terms.html",
+        "404.html",
+    ]) {
         for (const [width, text] of SIZES) {
             await page.setViewportSize({ width, height: 800 });
             await page.goto(site.url + path);

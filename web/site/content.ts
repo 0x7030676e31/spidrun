@@ -2,6 +2,7 @@ import { KEYS } from "../src/lib/keypadPath";
 import { APK_URL, SOURCE_URL } from "../src/lib/project";
 import { digitsBody } from "./digits";
 import { APP_ICON, chunkFigure, pathFigure, rho, runFigure, weekFigure } from "./figures";
+import { privacy, terms } from "./legal";
 import { PAGES } from "./pages";
 import { around } from "./search";
 import { TRIAL } from "./trial";
@@ -22,23 +23,32 @@ const NAV = [
     { path: PAGES.digits.path, label: "Digits of pi" },
 ];
 
-function frame(current: string, main: string): string {
-    const links = NAV.map((link) =>
-        link.path === current
-            ? `<a href="${link.path}" aria-current="page">${link.label}</a>`
-            : `<a href="${link.path}">${link.label}</a>`,
-    ).join("");
+const LEGAL = [
+    { path: PAGES.privacy.path, label: "Privacy" },
+    { path: PAGES.terms.path, label: "Terms" },
+];
 
+function linksTo(pages: typeof NAV, current: string): string {
+    return pages
+        .map(({ path, label }) =>
+            path === current
+                ? `<a href="${path}" aria-current="page">${label}</a>`
+                : `<a href="${path}">${label}</a>`,
+        )
+        .join("");
+}
+
+function frame(current: string, main: string): string {
     return `<header class="bar">
     <a class="wordmark" href="/" aria-label="Spidrun home"><img src="/favicon.svg" width="36" height="36" alt="" /><span>s<span class="pi">pi</span>drun</span></a>
-    <nav aria-label="Pages">${links}<a class="enter" href="${SIGN_IN}">Sign in</a></nav>
+    <nav aria-label="Pages">${linksTo(NAV, current)}<a class="enter" href="${SIGN_IN}">Sign in</a></nav>
 </header>
 <main class="page">
 ${main}
 </main>
 <footer class="foot">
     <p>Spidrun is free and open source.</p>
-    <p><a href="${SOURCE_URL}">Source on GitHub</a></p>
+    <nav aria-label="About Spidrun">${linksTo(LEGAL, current)}<a href="${SOURCE_URL}">Source on GitHub</a></nav>
 </footer>`;
 }
 
@@ -202,6 +212,10 @@ ${next("How many can you learn?", `<a class="button" data-variant="primary" href
             );
         case "guide":
             return frame(page.path, guide(pi));
+        case "privacy":
+            return frame(page.path, privacy());
+        case "terms":
+            return frame(page.path, terms());
         case "notFound":
             return frame(page.path, notFound(pi));
     }

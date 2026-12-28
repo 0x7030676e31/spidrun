@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from "vite";
 import solid from "vite-plugin-solid";
 
 import { buildDefines, release } from "./buildInfo";
+import { licensesFile } from "./notices";
 import { robotsTxt, sitemapXml } from "./site/pages";
 import { PAGE_FILES, renderHtml } from "./site/render";
 import { headersFile, redirectsFile } from "./site/routes";
@@ -18,6 +19,23 @@ function versionFile(): Plugin {
                 fileName: "version.json",
                 source: `${JSON.stringify(release())}\n`,
             });
+        },
+    };
+}
+
+/** Writes /licenses.txt from the packages that are really in the build. */
+function licenses(): Plugin {
+    return {
+        name: "spidrun-licenses",
+        generateBundle(_, bundle) {
+            const ids = Object.values(bundle).flatMap((file) =>
+                file.type === "chunk"
+                    ? Object.entries(file.modules).flatMap(([id, code]) =>
+                          code.renderedLength > 0 ? [id] : [],
+                      )
+                    : [],
+            );
+            this.emitFile({ type: "asset", fileName: "licenses.txt", source: licensesFile(ids) });
         },
     };
 }
@@ -57,7 +75,7 @@ function sitePages(): Plugin {
 
 // `--mode dev` builds the app with the dev tools. The dev server always has them, any other build never does.
 export default defineConfig(({ command, mode, isPreview }) => ({
-    plugins: [solid(), versionFile(), sitePages()],
+    plugins: [solid(), versionFile(), licenses(), sitePages()],
     define: buildDefines({ devUi: mode === "dev" || (command === "serve" && !isPreview) }),
     build: {
         outDir: mode === "dev" ? "dist-dev" : "dist",

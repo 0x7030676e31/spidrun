@@ -82,8 +82,16 @@
     margin-top: auto;
     padding: 16px 14px 0;
 
+    // Two to a row, so the list stays short; the author and the Android app are too long for that.
     ul {
-        flex-direction: column;
+        display: grid;
+        grid-auto-flow: dense;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    li:nth-child(2),
+    li:nth-child(6) {
+        grid-column: 1 / -1;
     }
 
     a {

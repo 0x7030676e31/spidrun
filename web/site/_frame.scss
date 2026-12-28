@@ -40,10 +40,13 @@
             color: var(--text-2);
         }
 
-        nav a[aria-current="page"],
         nav .enter {
             color: var(--text);
         }
+    }
+
+    nav a[aria-current="page"] {
+        color: var(--text);
     }
 
     .wordmark {
@@ -102,6 +105,12 @@
         border-top: 2px solid var(--line);
         color: var(--text-2);
         font-size: 0.9375rem;
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 var(--s5);
+        }
     }
 
     .actions {

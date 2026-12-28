@@ -1,0 +1,18 @@
+The Android app also contains these libraries.
+
+Under the Apache License 2.0, printed below:
+AndroidX, copyright The Android Open Source Project
+Kotlin, kotlinx.coroutines, kotlinx.serialization and JetBrains annotations, copyright JetBrains s.r.o. and contributors
+Firebase Common, Components, Annotations and App Check interop, copyright Google LLC
+Error Prone annotations and Guava ListenableFuture, copyright Google LLC and the Guava authors
+JSpecify annotations, copyright The JSpecify Authors
+javax.inject, copyright The JSR-330 Expert Group
+
+Under the Android Software Development Kit License (https://developer.android.com/studio/terms.html):
+Google Play services, Google Identity, Firebase Authentication and reCAPTCHA
+
+Under their own terms:
+Play Core (https://developer.android.com/guide/playcore/license)
+Play Integrity (https://developer.android.com/google/play/integrity/overview#tos)
+
+Google's libraries contain parts by others. Those that aren't under the Apache License 2.0 follow.

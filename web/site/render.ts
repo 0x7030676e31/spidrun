@@ -7,6 +7,8 @@ export const PAGE_FILES: Record<string, PageName> = {
     "/index.html": "home",
     "/pi-digits.html": "digits",
     "/how-to-memorize-pi.html": "guide",
+    "/privacy.html": "privacy",
+    "/terms.html": "terms",
     "/404.html": "notFound",
 };
 

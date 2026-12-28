@@ -29,7 +29,15 @@
         animation: wait 1.1s ease-in-out infinite;
     }
 
-    p {
+    .note {
+        padding: 0 0 8px;
+        color: var(--dim);
+        font-size: 0.875rem;
+        text-align: center;
+        text-wrap: pretty;
+    }
+
+    [role="alert"] {
         padding: 2px 0 8px;
         color: var(--wrong-ink);
         text-align: center;

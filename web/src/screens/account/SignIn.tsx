@@ -1,5 +1,6 @@
-import { createSignal, For, onCleanup, onMount } from "solid-js";
+import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 
+import { PRIVACY_URL, TERMS_URL } from "../../lib/project";
 import { PROVIDERS, type Provider, SignInError, type SignInProblem } from "../../sync/identity";
 import { GitHubMark, GoogleMark } from "../../ui/brands";
 import { Unfold } from "../../ui/Unfold";
@@ -80,6 +81,19 @@ export function SignIn(props: SignInProps) {
                 )}
             </For>
             <Unfold when={problem()}>{(words) => <p role="alert">{words()}</p>}</Unfold>
+            <Show when={props.only === undefined}>
+                <p class={styles.note}>
+                    You stay signed in here until you sign out. See the{" "}
+                    <a href={TERMS_URL} target="_blank" rel="noreferrer">
+                        terms
+                    </a>{" "}
+                    and{" "}
+                    <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+                        privacy page
+                    </a>
+                    .
+                </p>
+            </Show>
         </div>
     );
 }

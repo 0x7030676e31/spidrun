@@ -9,7 +9,19 @@ export function redirectsFile(): string {
     return `${SCREENS.map((route) => `${route} / 200`).join("\n")}\n`;
 }
 
+/** For every answer: only over HTTPS, never inside another site's frame, and no guessing of file types. */
+const SAFETY = [
+    "Strict-Transport-Security: max-age=31536000",
+    "X-Content-Type-Options: nosniff",
+    "X-Frame-Options: DENY",
+    "Referrer-Policy: strict-origin-when-cross-origin",
+    "Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
+];
+
 /** Cloudflare's `_headers`: app screens are for players, not search results. */
 export function headersFile(): string {
-    return `${SCREENS.map((route) => `${route}\n  X-Robots-Tag: noindex`).join("\n")}\n`;
+    const rule = (route: string, headers: string[]): string =>
+        [route, ...headers.map((header) => `  ${header}`)].join("\n");
+
+    return `${[rule("/*", SAFETY), ...SCREENS.map((route) => rule(route, ["X-Robots-Tag: noindex"]))].join("\n")}\n`;
 }

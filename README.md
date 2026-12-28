@@ -33,3 +33,7 @@ There's no backend code. The app is a static site, and the data lives in Firebas
 | `firebase` | Firestore security rules and their emulator tests. |
 
 The UI calls into `core` and never re-implements a rule, so every client scores runs the same way.
+
+## License
+
+The code is under the [MIT license](LICENSE). The name Spidrun, its logo and the drawings of Rho the hamster aren't part of it: please use your own for anything you publish. The fonts in `web/public/fonts` are under the SIL Open Font License, and [spidrun.com/licenses.txt](https://spidrun.com/licenses.txt) lists everything else the app is built with.

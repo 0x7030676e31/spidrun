@@ -61,6 +61,11 @@
     margin-bottom: 18px;
     transform-origin: 50% 90%;
 
+    @media (max-height: 600px) {
+        width: 15dvh;
+        margin-bottom: 8px;
+    }
+
     svg {
         display: block;
         width: 100%;

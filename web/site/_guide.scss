@@ -17,6 +17,48 @@
     }
 }
 
+// Long text without pictures. The headings get a column of their own once there is room for both.
+.legal {
+    section {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 62ch);
+        gap: var(--s3) var(--s6);
+        padding-top: var(--s5);
+
+        @media (max-width: 860px) {
+            grid-template-columns: minmax(0, 62ch);
+        }
+    }
+
+    h2 {
+        margin: 0;
+    }
+
+    section > div {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s3);
+    }
+
+    ul {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s2);
+        margin: 0;
+        padding-left: 1.25em;
+        font-size: 1.0625rem;
+        line-height: 1.6;
+    }
+
+    a {
+        overflow-wrap: anywhere;
+    }
+
+    .dated {
+        color: var(--text-2);
+    }
+}
+
 .slots {
     @include digits;
 

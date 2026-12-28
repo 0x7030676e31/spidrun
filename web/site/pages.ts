@@ -38,6 +38,19 @@ export const PAGES = {
             "Learn pi in groups of five: follow each group's path on a keypad, type it back from memory, join it to the last one, and recite from the start every day.",
         indexed: true,
     },
+    privacy: {
+        path: "/privacy",
+        title: "Privacy · Spidrun",
+        description:
+            "What Spidrun keeps about you, where, why and for how long, and how to download or delete it. No ads, no analytics and no cookies.",
+        indexed: true,
+    },
+    terms: {
+        path: "/terms",
+        title: "Terms · Spidrun",
+        description: "The rules for using Spidrun, a free game for learning the digits of pi.",
+        indexed: true,
+    },
     notFound: {
         path: "/404",
         title: "Page not found · Spidrun",

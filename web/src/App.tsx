@@ -340,11 +340,15 @@ export function App(props: AppProps) {
         });
 
     const download = (): void => {
-        const { runs, plans, prefs } = account.everything();
+        const { runs, plans, prefs, entries } = account.everything();
         const day = account.overview().today.day;
         void saveText(
             `spidrun-${day}.json`,
-            JSON.stringify({ app: "spidrun", day, runs, plans, ...prefs }, null, 2),
+            JSON.stringify(
+                { app: "spidrun", day, name: member.person?.name, runs, rewards: entries, plans, ...prefs },
+                null,
+                2,
+            ),
         );
     };
 
