@@ -1,6 +1,6 @@
 {
     "name": "spidrun",
-    "version": "0.13.4",
+    "version": "0.13.5",
     "minimumVersion": "0.13.0",
     "private": true,
     "license": "MIT",
