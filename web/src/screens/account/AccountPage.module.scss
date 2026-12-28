@@ -26,8 +26,30 @@
         overflow-wrap: anywhere;
     }
 
+    @include desk-page;
+
+    // Who it is and how it stands, and what can be done about it next to that.
     @include desk {
-        padding-top: 20px;
+        > div {
+            display: grid;
+            flex: 1;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-auto-rows: max-content;
+            column-gap: var(--between);
+            padding: 24px 0;
+
+            > * {
+                grid-column: 1;
+            }
+
+            > .rows,
+            > .hello + :last-child {
+                grid-row: 1 / span 9;
+                grid-column: 2;
+                align-self: start;
+                margin-top: 0;
+            }
+        }
     }
 }
 

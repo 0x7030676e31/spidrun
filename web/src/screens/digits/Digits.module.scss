@@ -13,8 +13,31 @@
         animation: enter 240ms var(--ease-settle);
     }
 
+    @include desk-page;
+
+    // The search and the page it is on share a line, and the digits have all of the width.
     @include desk {
-        padding-top: 20px;
+        display: grid;
+        grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) var(--column);
+        column-gap: var(--between);
+        align-items: center;
+
+        > header,
+        > .book {
+            grid-column: 1 / -1;
+        }
+
+        > .field {
+            margin: 0;
+        }
+
+        > .turner {
+            padding: 14px 0;
+        }
+
+        > .book {
+            align-self: stretch;
+        }
     }
 }
 

@@ -83,14 +83,17 @@ $hot: (#ff7a3c, #ff9540, #ffae45, #ffc653, #ffdf80, #fff0bd);
 
     // The same in a large window, closer to the middle of it.
     @include desk {
+        --across: 1000px;
+        --keys: 336px;
+
         display: grid;
         grid-template:
             "bar bar" auto
-            "map hold" auto
+            "map map" auto
             "tape hold" minmax(0, 1fr)
-            "cue hold" auto / minmax(0, 1fr) 336px;
+            "cue hold" auto / minmax(0, 1fr) var(--keys);
         column-gap: 24px;
-        padding: 12px max(24px, (100% - 1000px) / 2) 9dvh;
+        padding: 12px max(24px, (100% - var(--across)) / 2) 9dvh;
 
         > :not(dialog) {
             max-width: none;
@@ -98,8 +101,19 @@ $hot: (#ff7a3c, #ff9540, #ffae45, #ffc653, #ffdf80, #fff0bd);
 
         // A lesson has a line or two at a time, so what is said about them stays right by them.
         &[data-lesson] {
+            grid-template-areas: "bar bar" "map hold" "tape hold" "cue hold";
             grid-template-rows: auto minmax(0, 1fr) minmax(0, 300px) minmax(0, 1fr);
         }
+
+        &[data-lesson="short"] {
+            grid-template-rows: auto minmax(0, 1fr) minmax(0, 156px) minmax(0, 1fr);
+        }
+    }
+
+    @include wide {
+        --across: 1120px;
+        --keys: 376px;
+        --keys-grow: 1.15;
     }
 }
 

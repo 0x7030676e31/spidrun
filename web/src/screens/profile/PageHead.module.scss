@@ -28,11 +28,10 @@
         font-weight: 800;
     }
 
-    @include wide {
-        width: auto;
-        max-width: none;
-        margin: 0 var(--right) 0 var(--left);
-        padding: 6px 0 10px;
+    // The arrow and the end of the line are level with the page below.
+    @include desk {
+        max-width: var(--page-width);
+        padding: 0 0 14px;
 
         > :not(header) {
             margin-left: 46px;
@@ -42,5 +41,12 @@
             margin-left: -12px;
             padding-inline: 0;
         }
+    }
+
+    @include wide {
+        width: auto;
+        max-width: none;
+        margin: 0 var(--right) 0 var(--left);
+        padding: 6px 0 10px;
     }
 }

@@ -1,5 +1,6 @@
-import type { JSX } from "solid-js";
+import { type JSX, Show } from "solid-js";
 
+import { hasSidebar } from "../lib/screen";
 import { PadLine } from "../screens/profile/PadLine";
 import { BackBar } from "./BackBar";
 import { Button } from "./Button";
@@ -18,19 +19,24 @@ interface SetupPageProps {
     onBack: () => void;
 }
 
-/** What comes before typing starts: a way back, what it is about and one button at the foot. */
+/** What comes before typing starts: a way back, what it is about and one button at the foot, or beside it all in a large window. */
 export function SetupPage(props: SetupPageProps) {
+    const say = () => (
+        <p class={styles.say}>
+            <Rho mood={props.mood} />
+            {props.text}
+        </p>
+    );
+
     return (
         <main class={styles.page}>
             <BackBar title={props.title} onBack={props.onBack} />
             <div>
-                <p class={styles.say}>
-                    <Rho mood={props.mood} />
-                    {props.text}
-                </p>
+                <Show when={!hasSidebar()}>{say()}</Show>
                 {props.children}
             </div>
             <footer>
+                <Show when={hasSidebar()}>{say()}</Show>
                 <Button kind="main" onClick={() => props.onStart()}>
                     Start
                 </Button>

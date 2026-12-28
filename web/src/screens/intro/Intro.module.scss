@@ -47,6 +47,21 @@
         }
     }
 
+    // The slide, the dots and the button are one group in the middle of it.
+    @include desk {
+        justify-content: center;
+
+        > header {
+            position: absolute;
+            top: 12px;
+            max-width: none;
+
+            button {
+                left: 24px;
+            }
+        }
+    }
+
     > footer {
         flex: none;
         width: 100%;
@@ -71,6 +86,11 @@
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
+
+    @include desk {
+        flex: 0 1 auto;
+        margin-top: 56px;
+    }
 
     > section {
         display: flex;
@@ -114,6 +134,11 @@
     @include short {
         gap: 8px;
         height: 25dvh;
+    }
+
+    @media (min-width: 1000px) and (min-height: 760px) {
+        margin-block: 3dvh;
+        transform: scale(1.2);
     }
 }
 

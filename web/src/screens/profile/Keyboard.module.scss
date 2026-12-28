@@ -21,13 +21,12 @@
         }
     }
 
+    @include desk-page;
+
     @include desk {
         display: grid;
-        grid-template: auto auto / minmax(0, 1fr) 320px;
-        align-content: start;
-        column-gap: 24px;
-        max-width: 880px;
-        padding-top: 20px;
+        grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--column);
+        column-gap: var(--between);
 
         > header {
             grid-column: 1 / -1;
@@ -49,6 +48,7 @@
     }
 
     @include desk {
+        padding: 18px 0 24px;
         border-bottom: 0;
     }
 }
@@ -102,6 +102,11 @@
     @include low {
         display: grid;
         align-content: center;
+    }
+
+    // Its first row is level with the first choice.
+    @include desk {
+        padding: 24px 0;
     }
 }
 

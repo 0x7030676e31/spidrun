@@ -136,7 +136,7 @@
 }
 
 // What isn't next stands side by side, and one that is alone has the whole line.
-@include wide {
+@include desk {
     .today {
         display: flex;
         flex-wrap: wrap;
@@ -146,14 +146,16 @@
             flex: 1 1 100%;
         }
 
-        > .card {
-            min-height: 92px;
-            padding-inline: 22px;
-        }
-
         > .card:not([data-main]) {
             flex-basis: 40%;
         }
+    }
+}
+
+@include wide {
+    .today > .card {
+        min-height: 92px;
+        padding-inline: 22px;
     }
 
     .hello {

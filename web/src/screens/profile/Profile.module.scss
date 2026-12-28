@@ -150,26 +150,34 @@
     }
 }
 
-// Who they are at the left, and what they have next to it, under the counters.
-@include wide {
+// Who they are at the left, and what they have next to it.
+@include desk {
     .profile {
         grid-template-rows: auto auto 1fr;
-        grid-template-columns: 420px minmax(0, 1fr);
-        gap: 28px 48px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
 
         > * {
             grid-column: 2;
             align-self: start;
-        }
-
-        > :nth-child(2) {
-            margin-top: 56px;
         }
     }
 
     .profile > .who {
         grid-row: 1 / span 3;
         grid-column: 1;
+    }
+}
+
+@include wide {
+    .profile {
+        grid-template-columns: 420px minmax(0, 1fr);
+        gap: 28px 48px;
+
+        // Under the counters.
+        > :nth-child(2) {
+            margin-top: 56px;
+        }
     }
 
     .stage > svg {

@@ -23,6 +23,24 @@
         container-type: inline-size;
         max-width: 480px;
         margin: 0 auto;
+
+        @include desk {
+            width: 100%;
+            max-width: none;
+        }
+    }
+
+    @include desk {
+        padding-inline: 0;
+        scrollbar-width: none;
+    }
+
+    // Two chunks next to each other.
+    @include wide {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        column-gap: 56px;
     }
 
     h2 {

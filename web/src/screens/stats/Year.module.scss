@@ -6,6 +6,12 @@
     gap: 14px 12px;
     padding: 4px 2px;
 
+    // All of it is next to the chart without scrolling.
+    @include wide {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px 6px;
+    }
+
     button {
         align-self: start;
         padding: 4px 6px 6px;

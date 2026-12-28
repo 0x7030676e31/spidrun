@@ -35,6 +35,11 @@
     @include low {
         flex-direction: row;
     }
+
+    // The chest and what is said about it stay close.
+    @include desk {
+        justify-content: center;
+    }
 }
 
 @keyframes show {
@@ -52,6 +57,11 @@
     min-height: 200px;
     padding-top: env(safe-area-inset-top);
     cursor: pointer;
+
+    @include desk {
+        flex: 0 1 min(500px, 52dvh);
+        min-height: 0;
+    }
 }
 
 .field {
@@ -115,6 +125,10 @@
 
     @media (max-height: 700px) {
         width: min(170px, 46vw);
+    }
+
+    @include desk {
+        width: min(270px, 30dvh);
     }
 }
 

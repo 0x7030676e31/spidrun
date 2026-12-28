@@ -53,6 +53,11 @@
         --digit: 24px;
         --gap: 16px;
     }
+
+    @include wide {
+        --digit: 28px;
+        --gap: 20px;
+    }
 }
 
 .roll {

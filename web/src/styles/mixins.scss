@@ -350,6 +350,34 @@
     }
 }
 
+// A screen of its own next to the bar at the left. Its head and its sides are where those of the other pages are.
+@mixin desk-page {
+    @include desk {
+        --column: 280px;
+        --between: 32px;
+
+        max-width: none;
+        padding: 6px max(20px, (100% - 720px) / 2) 0;
+
+        > header {
+            min-height: 60px;
+            padding: 0 0 10px;
+            border-bottom: 2px solid var(--line);
+
+            > button:first-child {
+                margin-left: -12px;
+            }
+        }
+    }
+
+    @include wide {
+        --column: 336px;
+        --between: 48px;
+
+        padding-inline: max(32px, (100% - 1200px) / 2);
+    }
+}
+
 // Chunky key or button: a flat face on a darker bottom edge that squishes on press.
 // Colors come from --face, --face-edge and --face-ink, so a variant only swaps those.
 @mixin pressable {

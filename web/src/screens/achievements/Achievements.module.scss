@@ -268,9 +268,15 @@
     }
 }
 
-@include wide {
+@include desk {
     .achievements {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+    }
+}
+
+@include wide {
+    .achievements {
         gap: 40px;
     }
 }

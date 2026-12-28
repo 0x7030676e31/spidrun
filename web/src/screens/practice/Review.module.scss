@@ -87,6 +87,19 @@
     overflow-y: auto;
     overscroll-behavior: contain;
 
+    @include desk {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        > :nth-child(2) {
+            border-top: 0;
+        }
+
+        > :nth-child(even) {
+            border-left: 2px solid var(--line);
+        }
+    }
+
     // There can be a thousand.
     li {
         contain-intrinsic-height: 66px;

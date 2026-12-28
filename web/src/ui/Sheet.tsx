@@ -11,6 +11,8 @@ interface SheetProps {
     title: string;
     /** A cross in the corner, for a sheet without a button that leaves it. */
     cross?: boolean;
+    /** Room for two columns, where the window has it. */
+    wide?: boolean;
     onClose: () => void;
     children: JSX.Element;
 }
@@ -25,7 +27,13 @@ export function Sheet(props: SheetProps & { open: boolean }) {
     return (
         <Show when={sheet.shown()}>
             <Portal>
-                <Panel title={props.title} cross={props.cross} going={sheet.going()} onClose={props.onClose}>
+                <Panel
+                    title={props.title}
+                    cross={props.cross}
+                    wide={props.wide}
+                    going={sheet.going()}
+                    onClose={props.onClose}
+                >
                     {props.children}
                 </Panel>
             </Portal>
@@ -51,6 +59,7 @@ function Panel(props: SheetProps & { going: boolean }) {
             ref={dialog}
             class={styles.sheet}
             data-going={props.going || undefined}
+            data-wide={props.wide || undefined}
             aria-label={props.title}
             onCancel={(event) => event.preventDefault()}
             onClick={(event) => event.target === dialog && props.onClose()}

@@ -13,6 +13,10 @@
     @media (max-height: 620px) {
         --size: 92px;
     }
+
+    @include desk {
+        --size: min(210px, 22dvh);
+    }
 }
 
 .content {

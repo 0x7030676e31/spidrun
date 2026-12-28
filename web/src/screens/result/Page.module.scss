@@ -32,6 +32,10 @@
         @include result-text;
     }
 
+    @include desk {
+        --art: min(260px, 28dvh);
+    }
+
     @media (max-height: 700px) {
         --art: 21dvh;
         --under: 10px;
@@ -76,6 +80,8 @@
 .art {
     display: grid;
     grid-area: art;
+    // As high as its row, which can shrink, and no higher.
+    grid-template-rows: minmax(0, 1fr);
     align-self: stretch;
     place-items: center;
     min-height: 0;

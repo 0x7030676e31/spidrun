@@ -107,6 +107,13 @@
     }
 }
 
+// Room for two things next to each other, on every page alike, so the counters above them stay where they are.
+@include desk {
+    .page {
+        --page-width: 720px;
+    }
+}
+
 // The page scrolls behind the counters and the cards, which keep to the right. What a page leaves free at its sides is in
 // `--left` and `--right`.
 @include wide {

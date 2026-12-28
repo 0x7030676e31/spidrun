@@ -70,6 +70,7 @@ export function Review(props: ReviewProps) {
                             open={choosing()}
                             title="Choose a chunk"
                             cross
+                            wide
                             onClose={() => setChoosing(false)}
                         >
                             <ul class={styles.list}>

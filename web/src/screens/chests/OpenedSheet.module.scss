@@ -9,6 +9,10 @@
         max-height: 48dvh;
     }
 
+    @include desk {
+        max-height: 72dvh;
+    }
+
     p {
         margin: 14px 0 0;
     }

@@ -48,14 +48,23 @@
         }
     }
 
-    // One group in the middle of a large window.
+    // Rho at the left, the runs and the way in at the right, level with each other in the middle.
     @include desk {
-        > header {
-            margin-bottom: auto;
+        display: grid;
+        grid-template:
+            "bar bar" auto
+            "middle history" 1fr
+            "middle foot" 1fr / 1fr 1fr;
+        column-gap: 40px;
+        padding: 12px max(24px, (100% - 1000px) / 2) 9dvh;
+
+        > :not(.heat, .embers) {
+            max-width: none;
         }
 
-        > :last-child {
-            margin-bottom: auto;
+        > header {
+            grid-area: bar;
+            padding: 0;
         }
     }
 }
@@ -155,6 +164,13 @@
     border-radius: 16px;
     background: var(--track);
 
+    // In the middle, with as much room at the right as Back takes at the left.
+    @include desk {
+        max-width: 480px;
+        margin: 0 auto;
+        transform: translateX(-29px);
+    }
+
     > i {
         position: absolute;
         inset: 4px auto 4px 4px;
@@ -193,11 +209,6 @@
     min-height: 0;
     padding: 8px var(--s5);
     text-align: center;
-
-    @include desk {
-        flex: 0 1 auto;
-        padding-block: 40px;
-    }
 }
 
 .who {
@@ -218,6 +229,10 @@
 
     @include low {
         width: min(130px, 34dvh);
+    }
+
+    @include desk {
+        width: min(236px, 30dvh);
     }
 }
 
@@ -418,6 +433,10 @@
         --bars: 44px;
 
         margin-top: 8px;
+    }
+
+    @include desk {
+        --bars: min(120px, 16dvh);
     }
 }
 

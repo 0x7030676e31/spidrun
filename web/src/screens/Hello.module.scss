@@ -32,6 +32,12 @@
     height: 48px;
     color: var(--dim);
 
+    // In the corner of the window, which is wider than the page.
+    @include desk {
+        top: 16px;
+        right: calc((100% - 100vw) / 2 + 24px);
+    }
+
     svg {
         width: 26px;
     }

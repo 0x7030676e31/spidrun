@@ -32,6 +32,20 @@
     @media (max-width: 350px) {
         --rho: 108px;
     }
+
+    // Rho beside the words, so that what there is to do is still in sight.
+    @include desk {
+        grid-template-columns: auto minmax(0, 19em);
+        column-gap: 48px;
+        align-items: center;
+        justify-content: center;
+        padding: 84px 32px 22px;
+        text-align: left;
+
+        > .scene {
+            margin-bottom: 0;
+        }
+    }
 }
 
 // Quiet, so that Rho and the words stay in front of it.

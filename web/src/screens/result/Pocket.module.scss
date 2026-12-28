@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 // The coins look as they do at the top of the app.
 .pocket {
     position: absolute;
@@ -7,6 +9,11 @@
     display: flex;
     gap: 22px;
     font-weight: 900;
+
+    @include desk {
+        top: 20px;
+        right: 32px;
+    }
 
     > span {
         position: relative;

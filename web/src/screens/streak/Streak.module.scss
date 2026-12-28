@@ -45,6 +45,17 @@
         margin-top: 18px;
     }
 
+    // The flame beside its number, so the rewards are in sight under them.
+    @include desk {
+        --u: 0.72px;
+
+        grid-template-columns: auto minmax(0, 340px);
+        align-items: center;
+        justify-content: center;
+        column-gap: 48px;
+        padding-block: 14px 6px;
+    }
+
     &[data-lit] {
         h2 {
             color: color-mix(in srgb, var(--hot), #000 var(--ink-share));

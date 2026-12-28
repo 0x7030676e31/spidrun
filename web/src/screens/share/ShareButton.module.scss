@@ -1,3 +1,5 @@
+@use "../../styles/mixins" as *;
+
 // There from the start, so nothing moves when it comes.
 .share {
     display: grid;
@@ -18,11 +20,22 @@
         z-index: 2;
         top: calc(8px + env(safe-area-inset-top));
         right: 8px;
+
+        // In the corner of the window, also where the page is narrower.
+        @include desk {
+            top: 16px;
+            right: calc((100% - 100vw) / 2 + 24px);
+        }
     }
 
     &[data-corner="left"] {
         right: auto;
         left: 8px;
+
+        @include desk {
+            right: auto;
+            left: calc((100% - 100vw) / 2 + 24px);
+        }
     }
 
     &[data-bright] {

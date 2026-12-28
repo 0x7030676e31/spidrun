@@ -30,6 +30,10 @@
         margin: auto;
         border: 2px solid var(--line);
         border-radius: 24px;
+
+        &[data-wide] {
+            max-width: 760px;
+        }
     }
 
     &[data-going] {

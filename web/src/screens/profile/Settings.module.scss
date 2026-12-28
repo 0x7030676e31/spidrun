@@ -24,20 +24,25 @@
     }
 }
 
-@include wide {
-    .settings > :last-child {
-        display: block;
-        columns: 2;
-        column-gap: 48px;
-
-        // A single list has the whole width.
-        &:has(> :only-child) {
-            columns: 1;
-        }
+// What has to do with typing at the left, everything else at the right. A single list has the whole width.
+@include desk {
+    .settings > :last-child:not(:has(> :only-child)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 24px;
 
         > * {
-            margin-bottom: 32px;
-            break-inside: avoid;
+            grid-column: 2;
         }
+
+        > :first-child {
+            grid-row: 1 / span 6;
+            grid-column: 1;
+        }
+    }
+}
+
+@include wide {
+    .settings > :last-child:not(:has(> :only-child)) {
+        column-gap: 48px;
     }
 }
